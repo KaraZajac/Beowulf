@@ -103,7 +103,7 @@ const tests = {
   },
   async "another browser"(name) {
     const page = await open(name, READY, {serial: false});
-    check(`${name}: says which one can`, /Chrome or Edge/.test(await text(page, "#connect .note")) && !(await page.locator("[data-do=connect]").count()));
+    check(`${name}: says which one can`, /Chrome, Edge/.test(await text(page, "#connect .note")) && !(await page.locator("[data-do=connect]").count()));
     await picture(page, "unable");
   },
   async "the cable comes out while flashing"(name) {

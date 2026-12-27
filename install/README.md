@@ -1,6 +1,7 @@
 # The page that installs it
 
-Puts Beowulf on a radio right from the browser: no Python, no terminal. Chrome or Edge on a computer, and the programming cable. It does what
+Puts Beowulf on a radio right from the browser: no Python, no terminal. Chrome, Edge or Firefox (151 or later, which asks one more question the first time) on a
+computer, and the programming cable. It does what
 [`loader/beowulf.py install`](../loader/README.md) does, in the same order and with the same checks.
 
 **It has only met simulated radios.** Until Beowulf has been on a real one, the page copies a real radio and goes no further; everything else works
@@ -28,6 +29,7 @@ internet. Its own rules (a Content-Security-Policy) forbid it to connect to anyt
 python3 test_install.py                                 # the loader's own tests with radio.js instead of beowulf.py, 75 s
 node test_pretend.mjs                                   # all parts but the page, 10 s
 PLAYWRIGHT=/folder/with/node_modules/ node test_page.mjs [FOLDER FOR PICTURES]      # the page in a real browser, 40 s
+node test_firefox.mjs                                   # the most important ways through it in this computer's Firefox, 15 s
 ```
 
 `test_install.py` is the one that counts: at the other end of the cable is the loader's simulated radio, with the real bootloader's code, the real firmware file and,

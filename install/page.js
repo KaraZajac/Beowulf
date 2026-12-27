@@ -292,7 +292,10 @@ async function choose(filters) {
     port = await navigator.serial.requestPort({filters});
   } catch (e) {
     go("connect", "nothing");
-    if (e.name === "SecurityError") $("#connect .note").innerHTML = "<b>This page may not use the cable here.</b>Open it in a window of its own, in Chrome or Edge on a computer.";
+    if (e.name === "SecurityError") {
+      $("#connect .note").innerHTML = self === top ? "<b>The browser didn't let this page use a cable.</b>It asks you for that. If you said no, choose again." :
+        "<b>This page may not use the cable here.</b>Open it in a window of its own, on a computer.";
+    }
     return;
   }
   radio = null;
