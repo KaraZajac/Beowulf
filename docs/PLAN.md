@@ -209,7 +209,7 @@ Kestrel's 24 apps can be rebuilt for Beowulf as extras later; Spectrum first.
 | From | Size | Use |
 |---|---|---|
 | `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", the loader or CHIRP |
-| `0x010000` | 672 KB | the lists, 420 KB of them; today the factory's Chinese font and empty space |
+| `0x010000` | 672 KB | the lists, 426 KB of them; today the factory's Chinese font and empty space |
 | `0x0B8000` | 32 KB | languages, up to 8 |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 720 KB | Beowulf's own. The first 16 KB hold what the owner set: record after record, the newest counts, so a power cut costs the last change at most. The rest is free |

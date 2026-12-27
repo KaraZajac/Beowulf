@@ -222,7 +222,7 @@ def on_page(source, output, tone, call, again=False):
         near = " ".join(lines[j] for i in at for j in range(max(0, i - 6), min(len(lines), i + 9)))
         # A tone that all of them share, or all on a band, is often said once, above the list or below.
         near += " " + " ".join(x for x in lines if re.search(r"tone|\bPL\b|CTCSS|\bHz\b", x, re.I) and (
-            re.search(r"\b(all|every|each)\b", x, re.I) or re.search(r"\b(VHF|UHF|2 ?m|70 ?cm)\b", x, re.I) and not FREQUENCY.search(x)))
+            re.search(r"\b(all|every|each)\b", x, re.I) or re.search(r"\b(VHF|UHF|2 ?m|70 ?cm|repeaters)\b", x, re.I) and not FREQUENCY.search(x)))
         number = tone.lstrip("D")
         found = re.search(rf"(?<!\d){int(number):03}(?!\d)", near) if tone[0] == "D" else any(x in (tone, tone.split(".")[0]) for x in re.findall(r"(?<![\d.])\d{2,3}(?:\.\d)?(?![\d.]*\d)", near))
         if not found:
