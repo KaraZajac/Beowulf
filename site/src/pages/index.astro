@@ -82,8 +82,8 @@ const LAYERS = [
         </div>
       </section>
 
-      <Story title="Hear everybody at once" example="everyone" screen={everyone} alt="The radio's screen: 22 channels in a row, and a tall bar on channel 20. Talking now.">
-        <p>One press on the orange key, and every channel is a bar. Whoever talks makes theirs jump, and the green key takes you there.</p>
+      <Story title="Hear everybody at once" example="everyone" screen={everyone} alt="The radio's screen: 22 channels in a row, and the tallest bar on channel 19. Talking now.">
+        <p>One press on the orange key on the side, and every channel is a bar. Whoever talks makes theirs jump, and the green key takes you there.</p>
         <Fragment slot="keys"><Cap k="side" /> <Cap k="menu" /></Fragment>
       </Story>
 
@@ -113,8 +113,7 @@ const LAYERS = [
 
       <Story title="For hams, too" example="nearest" screen={repeater} alt="The radio's screen: Ham, WW7SEA, Magnolia, 444.550, plus 5, tone 103.5, hearing.">
         <p>
-          The repeaters around you, the nearest first, with their shift and tone. Hold the orange key to hear the others without the repeater. Hold the talk button, and the keys are touch
-          tones.
+          The repeaters around you, the nearest first, with their shift and tone. Hold the orange VFO/MR key to hear the others without the repeater. Hold the talk button, and the keys are touch tones.
         </p>
         <Untried what="tones">Touch tones have only been tried on a simulated radio so far.</Untried>
         <Fragment slot="keys"><Cap k="band" /> <Cap k="2" /> <Cap k="vfo" /> <Cap k="ptt" /></Fragment>
@@ -126,8 +125,7 @@ const LAYERS = [
 
       <Story title="Five taps for help" example="help" screen={help} alt="The radio's screen: Emergency. Loud alarm. Talk on any channel, only to save a life.">
         <p>
-          Five quick taps on the flashlight's key, and a yes. Light and loudspeaker call SOS, and every channel it can talk on is open, those of boats and rescue teams too, until you turn it
-          off. Only to save a life.
+          Five quick taps on the flashlight's key, and a yes. Light and loudspeaker call SOS, and every channel it can talk on is open, those of boats and rescue teams too, until you turn the radio off. Only to save a life.
         </p>
         <Untried what="emergency">So far only tried on a simulated radio. Don't rely on it yet.</Untried>
         <Fragment slot="keys"><Cap k="torch" /> <Cap k="menu" /></Fragment>
@@ -136,7 +134,7 @@ const LAYERS = [
       <Story title="It asks before it talks" example="talk" screen={rules} alt="The radio's screen: Talk on Family. The FCC allows only approved radios here. This one isn't. GMRS also needs a license.">
         <p>
           At first it only listens. Press the talk button, and it says what this channel takes: a ham license, a GMRS license, or a radio the FCC has approved for it, which this one isn't.
-          What you switch on is up to you.
+          What you switch on is your own responsibility.
         </p>
         <Fragment slot="keys"><Cap k="ptt" /> <Cap k="menu" /></Fragment>
       </Story>

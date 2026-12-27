@@ -11,7 +11,7 @@ const KEYS = [
   { k: "menu", name: "Green key", tap: "Options for what's on the screen. Also: yes", hold: "Settings" },
   { k: "exit", name: "Red key", tap: "Back", hold: "Everything back to normal" },
   { k: "vfo", name: "VFO/MR", tap: "Type a frequency, and back", hold: "On a repeater's channel: hear the others directly, without the repeater" },
-  { k: "ab", name: "A/B", tap: "The last channel", hold: "Watch both, this one and the last" },
+  { k: "ab", name: "A/B", tap: "Back to the channel you were on before", hold: "Listen to both in turn, this one and the one before" },
   { k: "arrows", press: "up", name: "▲ ▼", tap: "Next channel", hold: "Scan the group" },
   { k: "star", name: "✱", tap: "Weather. In a scan: leave this channel out", hold: "Lock the keys" },
   { k: "hash", name: "#", tap: "What's near: the channels of this group as a list, the nearest first", hold: "Scan" },
@@ -115,8 +115,7 @@ const NUMBERS = [
       <section class="panel">
         <h2>If you get lost</h2>
         <p>
-          Hold <Cap k="exit" />. Scanning stops, the noise is gone, and you're back on a channel. Nothing is deleted by it. If that's not enough, turn the radio on with the red key held: then
-          it starts from the beginning.
+          Hold <Cap k="exit" />. Scanning stops, the noise is gone, and you're back on a channel. Nothing is deleted by it. If that's not enough, turn the radio on with the red key held: then all its settings are new, and it asks its first questions again. Your own channels stay.
         </p>
       </section>
 

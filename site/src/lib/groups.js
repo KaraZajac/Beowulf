@@ -7,7 +7,7 @@ export const GROUPS = [
   ["5", "FM radio", "The stations that reach you, by name, in the order of the dial"],
   ["6", "Boats", "All marine channels by their usual numbers. It opens on 16, where everybody calls"],
   ["7", "Trains", "The railroads' channels, 7 to 97"],
-  ["8", "Emergency", "Where hams call, rescue teams, boats 16, the Coast Guard, and what fire, medical and police teams share in a disaster"],
+  ["8", "Emergency", "The hams' calling channel, rescue teams, boats 16, the Coast Guard, and what fire, medical and police teams share in a disaster"],
   ["9", "Mine", "Whatever you keep"],
   ["0", "Heard", "Who's on the air right now, on whatever frequency, in a list or not"],
 ];

@@ -5,6 +5,7 @@ import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
 import { day, lists, made, many, megabytes } from "../lib/facts.js";
 import { GROUPS } from "../lib/groups.js";
+import { INSTALLS } from "../lib/stage.js";
 import "../styles/features.css";
 
 // What each group looks like when one gets there, and that in words.
@@ -164,7 +165,7 @@ const NUMBERS = [
         <li>
           <h3>Two channels</h3>
           <div>
-            <p>This one and the last, in turn. Whoever talks gets the screen, and your answer goes to them.</p>
+            <p>This one and the one you were on before, in turn. Whoever talks gets the screen, and your answer goes to them.</p>
             <Untried what="two" />
           </div>
           <p class="caps">Hold <Cap k="ab" /></p>
@@ -185,7 +186,7 @@ const NUMBERS = [
         <li>
           <h3>FM radio</h3>
           <div>
-            <p>The stations that reach you, by their call signs. Meanwhile the radio keeps an ear on your last channel: a call stops the music, and six seconds after the last word it's back.</p>
+            <p>The stations that reach you, by their call signs. Meanwhile the radio keeps an ear on the channel you were on before: a call stops the music, and six seconds after the last word it's back.</p>
           </div>
           <p class="caps"><Cap k="band" /> <Cap k="5" /></p>
         </li>
@@ -235,8 +236,7 @@ const NUMBERS = [
           <h3>It asks first</h3>
           <div>
             <p>
-              Press the talk button, and it says what this channel takes: a ham license, a GMRS license, or a radio the FCC has approved for it, which this one isn't. What you switch on is up to
-              you.
+              Press the talk button, and it says what this channel takes: a ham license, a GMRS license, or a radio the FCC has approved for it, which this one isn't. What you switch on is your own responsibility.
             </p>
           </div>
           <p class="caps"><Cap k="ptt" /></p>
@@ -252,7 +252,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Power</h3>
-          <div><p>Three levels. The radio picks what the rules allow on each channel, and warns you when you choose more.</p></div>
+          <div><p>Three levels. On each channel the radio uses no more than the rules allow there, and it warns you when you choose more.</p></div>
           <p class="caps">Hold <Cap k="2" /></p>
         </li>
         <li>
@@ -313,7 +313,7 @@ const NUMBERS = [
       <ul class="can">
         <li>
           <h3>One key back to normal</h3>
-          <div><p>It ends the scan and the noise, and goes back to your last channel. Nothing is deleted.</p></div>
+          <div><p>It ends the scan and the noise, and goes back to the channel you were on. Nothing is deleted.</p></div>
           <p class="caps">Hold <Cap k="exit" /></p>
         </li>
         <li>
@@ -346,14 +346,21 @@ const NUMBERS = [
       <h2>With a computer</h2>
       <ul class="can">
         <li>
-          <h3>From the browser</h3>
-          <div><p>Installing takes the programming cable and a web page. A later update needs none of the radio's keys, and your settings stay. <a href="/install/">How it goes</a></p></div>
+          <h3>Installing</h3>
+          <div>
+            <p>
+              {INSTALLS
+                ? "It takes the programming cable, and either a web page or a program for Python."
+                : "It takes the programming cable and a program for Python. The installer in the browser only backs up real radios so far."}
+              {" "}A later update needs none of the radio's keys, and your settings stay. <a href="/install/">How it goes</a>
+            </p>
+          </div>
         </li>
                 <li>
           <h3>And back again</h3>
           <div>
-            <p>If your radio says 5RHNRF, without a B, the same page puts Baofeng's own firmware back. Your channels stay. <a href="/install/#back">The way back</a></p>
-            <Untried what="stock">This has worked on a real radio with another program. In the browser it has only been tried on simulated ones so far.</Untried>
+            <p>If your radio says 5RHNRF, without a B, the same program puts Baofeng's own firmware back. Your channels stay. <a href="/install/#back">The way back</a></p>
+            <Untried what="stock">This has worked on a real radio with an earlier program. The present one has only been tried on simulated ones so far.</Untried>
           </div>
         </li>
         <li>
