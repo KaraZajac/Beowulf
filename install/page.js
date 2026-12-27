@@ -130,14 +130,15 @@ function progress(what, share) {
   if (["chip", "lists", "languages"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
 }
 
-/** Waits until the owner presses one of these. */
-const pressed = what => new Promise(done => { said = {what, done}; });
+/** Waits for the owner's answer. */
+const answered = () => new Promise(done => { said = done; });
 
 const FOUND = {factory: "It's on, with the factory firmware.", kestrel: "It's on, with Kestrel or Radio-Mod.", flash: "It's in flash mode."};
 const owner = {
   tell(what, d = {}) {
     if (what === "found") {
       result("connect", FOUND[d.who] ?? `It has Beowulf ${d.version}.`);
+      if (d.who === "beowulf") screen("percent 0");
       if (onlyCopy) return go("copy", d.who === "factory" ? "copy" : "copy-chip");
       if (d.who === "kestrel") result("check", "Kestrel runs on it, so it's the right one.", true);
       if (d.who === "factory" || d.who === "kestrel") return go("copy", d.who === "factory" ? "copy" : "copy-chip");
@@ -146,6 +147,7 @@ const owner = {
       go("firmware", "flash");
     } else if (what === "same") {
       result("connect", `It has Beowulf ${d.version} already.`);
+      screen("percent 0");
       for (const s of ["copy", "check", "firmware"]) result(s, "Not needed.", true);
       go("lists", "lists");
     } else if (what === "kept") {
@@ -185,7 +187,7 @@ const owner = {
       screen("board");
       $("#first").textContent = radio ? "5RHNRF B" : "?";
       if (matchMedia("(hover: hover)").matches) $("#check input").focus({preventScroll: true});
-      const line = await pressed(["board"]);
+      const line = await answered();
       result("check", `It says ${line.trim().toUpperCase()}. That's the right one.`);
       look("whole");
       screen("factory");
@@ -193,7 +195,7 @@ const owner = {
     }
     go("firmware", what === "no copy" ? "uncopied" : "replace");
     look("whole");
-    return await pressed(["replace", "keep"]) === "replace";
+    return await answered() === "replace";
   },
   progress(what, share) {
     if (what === "lists" && work === "chip") { go("lists", "lists"); }
@@ -337,8 +339,8 @@ const DO = {
     says.textContent = `Saved as ${name}`;
   },
   know: () => ready(),
-  replace: () => said?.done("replace"),
-  keep: () => said?.done("keep"),
+  replace: () => said?.("replace"),
+  keep: () => said?.("keep"),
   async hands(button) {
     button.disabled = true;
     radio.turnOff();
@@ -362,7 +364,7 @@ document.addEventListener("submit", e => {
   if (!line.trim()) return $("input", e.target).focus();
   // Somebody may have mistyped it: ask once more before that's the end.
   if (!fits(line) && other.hidden) { other.hidden = false; $(".go", e.target).textContent = "Yes, that's what it says"; return; }
-  said?.done(line);
+  said?.(line);
 });
 document.addEventListener("input", e => {
   const other = e.target.name === "line" && $("[data-part=other]", e.target.form);

@@ -1,1 +1,20 @@
 output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,checked
+146.7200,-0.6,146.2,,Pierce Mountain,Alpine,TX,30.36,-103.66,area,FM,on; linked,https://bigbendarc.org/repeaters/,2026-12-26
+147.0200,+0.6,146.2,,Elephant Mountain,Alpine,TX,30.36,-103.66,area,FM,on; hub of the system,https://bigbendarc.org/repeaters/,2026-12-26
+146.8800,-0.6,107.2,W5KA,"North Austin, Pickle Research Center",Austin,TX,30.30,-97.75,area,FM,on,https://austinhams.org/repeaters/,2026-12-26
+146.9400,-0.6,107.2,W5KA,Buckman Mountain,Austin,TX,30.30,-97.75,area,FM,on,https://austinhams.org/repeaters/,2026-12-26
+224.8000,-1.6,107.2,W5KA,Buckman Mountain,Austin,TX,30.30,-97.75,area,FM,on,https://austinhams.org/repeaters/,2026-12-26
+444.1000,+5.0,103.5,W5KA,"North Austin, Pickle Research Center",Austin,TX,30.30,-97.75,area,FM,on,https://austinhams.org/repeaters/,2026-12-26
+444.2000,+5.0,107.2,W5KA,Buckman Mountain,Austin,TX,30.30,-97.75,area,FM,on,https://austinhams.org/repeaters/,2026-12-26
+146.8200,-0.6,107.2,N5CRP,,Corpus Christi,TX,27.75,-97.17,area,FM,on; wide area,https://www.n5crp.org/repeaters/,2026-12-26
+146.8800,-0.6,107.2,N5CRP,,Corpus Christi,TX,27.75,-97.17,area,FM,on; linked,https://www.n5crp.org/repeaters/,2026-12-26
+147.1000,+0.6,107.2,N5CRP,Bayfront,Corpus Christi,TX,27.75,-97.17,area,FM,on; weather alerts,https://www.n5crp.org/repeaters/,2026-12-26
+442.2500,+5.0,107.2,N5CRP,,Corpus Christi,TX,27.75,-97.17,area,FM,"on; wide area, linked",https://www.n5crp.org/repeaters/,2026-12-26
+146.6200,-0.6,146.2,,McDonald Observatory,Fort Davis,TX,30.58,-103.89,area,FM,on; linked,https://bigbendarc.org/repeaters/,2026-12-26
+146.9200,-0.6,146.2,,Glass Mountains,Fort Stockton,TX,30.89,-102.88,area,FM,on; linked,https://bigbendarc.org/repeaters/,2026-12-26
+145.1800,-0.6,107.2,W5KA,Baylor Scott and White,Lakeway,TX,30.35,-97.99,area,FM,on; narrow,https://austinhams.org/repeaters/,2026-12-26
+147.2200,+0.6,146.2,,Cielo Grande,Marfa,TX,30.31,-104.03,area,FM,on; linked,https://bigbendarc.org/repeaters/,2026-12-26
+145.3700,-0.6,110.9,K5NRH,,North Richland Hills,TX,32.86,-97.22,area,FM,on,https://k5nrh.com/repeaters/,2026-12-26
+441.7500,+5.0,100.0,K5NRH,,North Richland Hills,TX,32.86,-97.22,area,FM,on,https://k5nrh.com/repeaters/,2026-12-26
+147.1200,+0.6,146.2,,"Shafter, Cibolo Creek",Presidio,TX,29.56,-104.37,area,FM,on; linked,https://bigbendarc.org/repeaters/,2026-12-26
+146.8200,-0.6,146.2,,"Terlingua, Christmas Mountains",Study Butte,TX,29.34,-103.54,area,FM,on; linked,https://bigbendarc.org/repeaters/,2026-12-26
