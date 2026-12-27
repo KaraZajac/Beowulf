@@ -12,14 +12,16 @@ const get = async (address) => {
   if (!answer.ok) throw new Error(`${address}: ${answer.status}`);
   return new Uint8Array(await answer.arrayBuffer());
 };
+// Everything at once, not one after the other.
+const bytes = get(program), words = get(spanish);
 /** The lists, for the radio and for the map. */
 export const lists = get(pack);
-lists.catch(() => {});
+for (const p of [bytes, words, lists]) p.catch(() => {});
 
 // Browsers that don't run WebAssembly get the same program as plain JavaScript.
 async function core() {
   try {
-    return (await WebAssembly.instantiate(await get(program), {})).instance.exports;
+    return (await WebAssembly.instantiate(await bytes, {})).instance.exports;
   } catch {
     await new Promise((ok, no) => {
       const s = document.createElement("script");
@@ -53,7 +55,7 @@ export async function start({ heard = () => {} } = {}) {
     radio = await mountRadio(stage.querySelector(".radio"), {
       core,
       lists: await lists,
-      words: await get(spanish),
+      words: await words,
       says: tell,
       touched: () => (touched = performance.now()),
       fingers: (key, down) => caps.forEach((c) => (c.dataset.cap === key || (c.dataset.cap === "arrows" && (key === "up" || key === "down"))) && c.classList.toggle("hit", down)),

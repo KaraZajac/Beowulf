@@ -106,6 +106,18 @@ const tests = [
     await on(p);
     check("the radio remembers", await until(async () => /^8[0-2]/.test(String(await zip(p)))), await zip(p));
   },
+  async function early() {
+    // On a slow line: typed before the radio is there.
+    const c = await browser.newContext({ viewport: { width: 1280, height: 860 } }), p = await c.newPage();
+    p.on("pageerror", (e) => check("typing early: no errors", false, e.message));
+    await p.route(/\.(pack|wasm)$/, async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); });
+    await p.goto(base() + "/");
+    await p.waitForTimeout(400);
+    await p.locator("#zip input").pressSequentially("98101", { delay: 40 });
+    check("the boxes show what's typed at once", (await p.locator("#zip .boxes").innerText()).replace(/\s/g, "") === "98101", await p.locator("#zip .boxes").innerText());
+    check("the radio isn't there yet", !(await p.evaluate(() => document.getElementById("stage").radio)));
+    check("and sets itself up when it is", await until(async () => (await zip(p)) === 98101, 14), await zip(p));
+  },
   async function stories() {
     const p = await open("the stories", "/", { reducedMotion: "reduce" });
     await on(p);

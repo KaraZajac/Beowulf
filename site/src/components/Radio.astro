@@ -4,8 +4,13 @@ import radio from "../../../page/radio.html?raw";
 import "../../../page/radio.css";
 import "../styles/with-radio.css";
 import first from "../radio/screens/first.png";
+import program from "../radio/radio.wasm?url";
+import pack from "../../../lists/us.pack?url";
 ---
 
+<!-- The two large files, before the scripts ask for them. -->
+<link rel="preload" href={program} as="fetch" crossorigin />
+<link rel="preload" href={pack} as="fetch" crossorigin />
 <div class="stage" id="stage" style={`--first:url(${first.src})`}>
   <a class="skip past" href="#after-radio">Past the radio</a>
   <Fragment set:html={radio} />
