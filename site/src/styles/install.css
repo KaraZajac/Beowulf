@@ -28,6 +28,14 @@
 .two ul,.two h2+p{margin-top:18px}
 .two li+li{margin-top:.75em}
 .two .untried{margin-top:16px}
+.python{display:grid;grid-template-columns:1fr 1.25fr;gap:28px clamp(36px,6vw,88px);align-items:start}
+.python h2+p{margin-top:16px}
+.shell{margin:0;background:#1b1426;color:#f3eaff;border-radius:20px;padding:8px 26px 14px}
+.shell div{padding:16px 0 14px}
+.shell div+div{border-top:1px solid #3d3254}
+.shell dt{font-size:15.5px;color:#c3b2e0}
+.shell dd{margin:5px 0 0}
+.shell code{font:500 17px/1.5 ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .trouble{margin:24px 0 0}
 .trouble div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:4px 40px;padding:17px 0 19px;border-top:1px solid var(--line)}
 .trouble dt{font-weight:600}
@@ -36,5 +44,5 @@
 #rules h2+p{margin-top:16px}
 @media(max-width:1019px){.id b{font-size:33px}}
 @media(max-width:899px){.how{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:859px){.look,.two,.need{grid-template-columns:1fr}.need{gap:26px}.trouble div{grid-template-columns:1fr}}
+@media(max-width:859px){.look,.two,.need,.python{grid-template-columns:1fr}.need{gap:26px}.trouble div{grid-template-columns:1fr}}
 @media(max-width:559px){.how{grid-template-columns:1fr;gap:12px}.how li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 16px;padding:18px 18px 20px}.how li::before{grid-row:1/3}}

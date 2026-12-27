@@ -31,7 +31,7 @@ npm run build && PLAYWRIGHT=... node scripts/test.mjs
 
 - `UNTRIED` has a word for each function that only the simulated radio has seen. Take one out, and the note beside that function goes away on the front page and on `/features/`.
 - The two lists on `/about/`, "What real radios have shown" and "What's still open there", are written by hand, and so are the versions.
-- `docs/FIRST-RADIO.md` says what's true. Kara's place, desk and radios stay out of the pages.
+- `../docs/FIRST-RADIO.md` says what's true.
 
 ## The looks
 

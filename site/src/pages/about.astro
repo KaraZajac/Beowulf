@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
-import { day, lists, made, many, SOURCE } from "../lib/facts.js";
-import { FIRST_RADIO, PUBLIC } from "../lib/stage.js";
+import { day, lists, made, many, RELEASE, SOURCE } from "../lib/facts.js";
+import { FIRST_RADIO } from "../lib/stage.js";
 import "../styles/about.css";
 
 // What it's built by: "Rules we build by" in ../../../docs/PLAN.md.
@@ -22,7 +22,7 @@ const TRIED = [
   "The same channel, set by Beowulf and by Baofeng's own firmware: the radio chip gets the same settings, except where Beowulf differs on purpose.",
   "A memory chip full of garbage, noise on the cable, an empty battery, a button that's stuck.",
 ];
-// These two lists are BEOWULF's to say: ../../../docs/FIRST-RADIO.md. When one of the open ones is tried, its word leaves UNTRIED in ../lib/stage.js, too.
+// These two lists follow ../../../docs/FIRST-RADIO.md. When one of the open ones is tried, its word leaves UNTRIED in ../lib/stage.js, too.
 const SHOWN = [
   "Beowulf went on both at the first try, and updates go on without holding a key.",
   "A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot. The other three showed two faults, which are fixed.",
@@ -164,10 +164,24 @@ const LISTS = [
         </p>
         <p>
           Kestrel is free software under the GPL 3, and so is Beowulf: everybody may use it, read it, change it and pass it on.
-          {PUBLIC ? <Fragment>The <a href={SOURCE}>source is on GitHub</a>.</Fragment> : <Fragment>The source code will be public, too.</Fragment>}
+          The <a href={SOURCE}>source</a> and <a href={RELEASE}>every release</a> are on GitHub.
           The typefaces are Departure Mono, Jersey, Silkscreen, Red Hat Text and Red Hat Display, all under the Open Font License.
         </p>
       </div>
+    </section>
+
+    <section id="help" class="wider">
+      <div>
+        <h2>You can help</h2>
+        <p>
+          <a href={`${SOURCE}/issues`}>Open an issue</a> on GitHub, and say what the first line of your radio is and which version of Beowulf it has.
+        </p>
+      </div>
+      <ul>
+        <li>You have a radio with a B at the end of its first line? Beowulf hasn't been on a real one. <a href={`${SOURCE}/blob/main/docs/FIRST-RADIO.md#trying-it-on-another-radio`}>What to look at</a></li>
+        <li>You know a repeater that's missing or wrong? Tell us, and where the people who run it say so. <a href={`${SOURCE}/blob/main/lists/README.md`}>What may go into the list</a></li>
+        <li>You grew up with Spanish? The radio speaks it, and somebody who did should read its words. <a href={`${SOURCE}/blob/main/firmware/core/src/words.rs`}>All of them in one table</a></li>
+      </ul>
     </section>
 
     <section id="site">

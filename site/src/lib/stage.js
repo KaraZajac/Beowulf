@@ -1,12 +1,12 @@
 // Where Beowulf stands. The one place to change when more has been tried on a real radio, or when something opens; every sentence about it on the site hangs on this.
-// What has been tried is the firmware's to say: ../../../docs/FIRST-RADIO.md.
+// What has been tried: ../../../docs/FIRST-RADIO.md.
 
 /** The day Beowulf first ran on real radios: on two of them. */
 export const FIRST_RADIO = "2026-12-27";
 /** true once install/build.py says READY: then the installer writes to real radios. */
 export const INSTALLS = false;
 /** true once the site is open, and the source code with it. They belong together: the pages carry the firmware, and what it's built on is under the GPL. */
-export const PUBLIC = false;
+export const PUBLIC = true;
 
 /**
  * What only the simulated radio has seen so far. Whoever takes a word out of here also takes the note away that stands beside that function on the front page and on

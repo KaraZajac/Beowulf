@@ -2,6 +2,7 @@
 import Cap from "../components/Cap.astro";
 import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
+import { RELEASE } from "../lib/facts.js";
 import { INSTALLS } from "../lib/stage.js";
 import "../styles/install.css";
 
@@ -44,7 +45,9 @@ const TROUBLE = [
               </a>
               <p class="untried">
                 <i aria-hidden="true" />
-                <span>The installer isn't open for real radios yet: it backs them up, but doesn't replace anything. First it has to prove itself on ours.</span>
+                <span>
+                  The installer isn't open for real radios yet: it backs them up, but doesn't replace anything. First it has to prove itself on ours. Until then there's <a href="#python">the program for Python</a>.
+                </span>
               </p>
             </Fragment>
           )
@@ -121,6 +124,21 @@ const TROUBLE = [
         }
       </ol>
       <p class="after">Updates go on the same way later. You don't have to hold any button then, and your settings stay.</p>
+    </section>
+
+    <section id="python" class="python">
+      <div>
+        <h2>With Python</h2>
+        <p>
+          A program for the command line does the same, in the same steps, and it has put Beowulf on both of our radios. Take <a href={RELEASE}>the latest release</a>, unpack it, and start it in its folder.
+        </p>
+        <p>Linux and macOS need nothing but Python. Windows also needs pyserial.</p>
+      </div>
+      <dl class="shell">
+        <div><dt>Install Beowulf, or update it</dt><dd><code>python3 beowulf.py install</code></dd></div>
+        <div><dt>Back to the factory firmware</dt><dd><code>python3 beowulf.py stock</code></dd></div>
+        <div><dt>Only on Windows, once</dt><dd><code>pip install pyserial</code></dd></div>
+      </dl>
     </section>
 
     <div class="two">
