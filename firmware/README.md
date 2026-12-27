@@ -29,6 +29,10 @@ Seven places everything goes through:
 - **The memory chip:** `src/memory.rs` is the only code that writes to it, and only from `0x14C000` on. The factory's settings and
   calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there.
   A computer at the cable may write channels, lists, languages and the large letters, and nothing else (`may_erase` in `core/src/cable.rs`).
+- **What's fetched from the memory chip:** the program is full, so what isn't needed every day can lie in the memory chip and is fetched into 4 KB of the working memory when
+  somebody opens it (`core/src/extra.rs`, `extra.x`). So far that's the picture of the band (`core/src/ui/band.rs`). It's compiled together with everything else, and calls the rest like any
+  other part. Every function of it says `link_section = ".extra"`, and closures and tables can't say that, so there are none. `./build.sh` looks
+  whether something of it has ended up in the program all the same, takes it out of there, puts its checksum in, and the part itself into `build/words.pack`. The radio doesn't run any other.
 - **The keys:** `look` in `src/keys.rs` reads them. Everything that takes longer than a few milliseconds calls it in between, or a quick finger is missed.
 - **The cable:** its receiving wire is the talk button's, too. `button` in `src/radio.rs` doesn't believe the button while bytes arrive; without
   that, data can switch the transmitter on, and the tests show it.

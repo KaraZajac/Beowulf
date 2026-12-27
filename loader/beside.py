@@ -68,6 +68,7 @@ WALK = [
     ("hear them directly", "VFO!", 0.7, "chip"),
     ("its list", "#", 0.6),
     ("its options", "EXIT MENU", 0.5),
+    ("see the band", "UP UP UP MENU", 4.5),
     ("aircraft", "EXIT! BAND 4", 0.7),
     ("FM radio", "BAND 5", 0.8),
     ("next FM station", "UP", 0.7),

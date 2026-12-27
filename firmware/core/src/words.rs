@@ -16,10 +16,11 @@ use crate::rules::is_music;
 #[derive(Clone, Copy)]
 pub struct Lang(&'static [u8]);
 
-/// Where the languages lie in the memory chip: after the lists, 4 KB each. Behind them come the large letters (`font::LARGE_AT`).
+/// Where the languages lie in the memory chip: after the lists, 4 KB each. Behind them comes the part of the program that's fetched from there (`extra::AT`), and then the
+/// large letters (`font::LARGE_AT`).
 pub const LANGUAGES: u32 = 0x0B_8000;
 pub const SPACE: u32 = 4_096;
-pub const SLOTS: u8 = 5;
+pub const SLOTS: u8 = 4;
 /// A language's file begins with `BEOW`, the checksum of the English words it was made for, its length, its name in 16 bytes, and the
 /// checksum of the words. Then come the words.
 pub const HEAD_SIZE: usize = 28;
@@ -310,6 +311,7 @@ words! {
     OptLicense   BODY  80  "License"             "Licencia";
     OptSquelch   BODY  80  "Squelch"             "Silenciador";
     OptMatch     BODY 100  "Match a radio"       "Igualar radio";
+    OptBand      BODY 100  "See the band"        "Ver la banda";
     OptBoth      BODY  80  "Watch two"           "Vigilar dos";
     OptDirect    BODY 100  "Hear directly"       "Oír directo";
     OptKeep      BODY 130  "Keep in Mine"        "Guardar en Míos";
@@ -403,6 +405,7 @@ words! {
     KeyDelete    BODY  56  "Delete"              "Borrar";
     KeyStart     BODY  56  "Start"               "Empezar";
     KeyNewZip    BODY  56  "New ZIP"             "Otro ZIP";
+    KeyZoom      BODY  49  "Zoom"                "Zoom";
     KeyGo        BODY  56  "Go here"             "Ir aquí";
 }
 
@@ -419,15 +422,17 @@ pub fn file(name: &str, words: &str) -> Vec<u8> {
     head
 }
 
-/// Everything from `LANGUAGES` on, as the loader puts it into the memory chip: these languages, the large letters, and at the very end a checksum for the
-/// loader.
+/// Everything from `LANGUAGES` on, as the loader puts it into the memory chip: these languages, the part of the program that's fetched, the large letters, and at the
+/// very end a checksum for the loader.
 #[cfg(any(test, feature = "picture"))]
-pub fn pack(languages: &[Vec<u8>]) -> Vec<u8> {
+pub fn pack(languages: &[Vec<u8>], extra: &[u8]) -> Vec<u8> {
+    assert!(languages.len() <= SLOTS as usize && extra.len() <= SPACE as usize);
     use crate::font::{LARGE_AT, LARGE_END};
     let mut b = vec![0xFF; (LARGE_END - LANGUAGES) as usize];
     for (i, l) in languages.iter().enumerate() {
         b[i * SPACE as usize..][..l.len()].copy_from_slice(l);
     }
+    b[(crate::extra::AT - LANGUAGES) as usize..][..extra.len()].copy_from_slice(extra);
     let letters = include_bytes!("large.bin");
     b[(LARGE_AT - LANGUAGES) as usize..][..letters.len()].copy_from_slice(letters);
     let end = b.len() - 2;

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds build/beowulf.bin, the firmware file, and build/words.pack, the Spanish words and the large letters for its memory chip. The two belong together: a
-# radio doesn't take words or letters that were made for another version, and speaks English in small ones. build/es.lang are the Spanish words alone.
+# Builds build/beowulf.bin, the firmware file, and build/words.pack for its memory chip: the Spanish words, the part of the program that's fetched from there, and the large
+# letters. The two belong together: a radio doesn't take what was made for another version, and speaks English in small letters. build/es.lang are the Spanish words alone, build/extra.bin
+# is that part of the program.
 # The compiler lives in .toolchain/ next to this file, one fixed version, so nothing on the computer is changed and everybody gets the
 # same bytes. The first run downloads it.
 set -euo pipefail
@@ -13,5 +14,5 @@ if [ ! -d "$RUSTUP_HOME/toolchains/$RUST-x86_64-unknown-linux-gnu/lib/rustlib/th
 fi
 cargo "+$RUST" build --release --locked "$@"
 mkdir -p build
-python3 -I tools/elf2bin.py "$CARGO_TARGET_DIR/thumbv7em-none-eabi/release/beowulf" build/beowulf.bin | grep image
-cargo "+$RUST" run --quiet --locked -p beowulf-core --target x86_64-unknown-linux-gnu --features picture --example language -- es "$PWD/build/es.lang" "$PWD/build/words.pack"
+python3 -I tools/elf2bin.py "$CARGO_TARGET_DIR/thumbv7em-none-eabi/release/beowulf" build/beowulf.bin build/extra.bin | grep -E "^(image|extra)"
+cargo "+$RUST" run --quiet --locked -p beowulf-core --target x86_64-unknown-linux-gnu --features picture --example language -- es "$PWD/build/es.lang" "$PWD/build/words.pack" "$PWD/build/extra.bin"

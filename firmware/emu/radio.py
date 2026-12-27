@@ -211,7 +211,9 @@ class Chip(base.Rf):
         self.reads += 1
         v, mhz = self.loudest(), self.freq_hz() / 1e6
         noise = self.floor + self.reads * 7919 % 5
-        return (max(v.dbm, noise) if v else noise) + (0 if self.kind != PLAIN or not 108 <= mhz < 174 else 9 if mhz < 137 else 10)
+        # In the first 12 ms after tuning it reads less, and not a trace of whoever was there before (measured on the plain one).
+        early = max(0, 12_000 - (self.radio.t_us - self.since)) // 1_500
+        return (max(v.dbm, noise) if v else noise) - early + (0 if self.kind != PLAIN or not 108 <= mhz < 174 else 9 if mhz < 137 else 10)
 
     def unclean(self):
         """How much noise the plain one reads, and how many glitches. That takes it a moment, and longer if a station was there just before."""
@@ -376,10 +378,16 @@ def load_lists(memory):
     return memory
 
 
+def extra():
+    """The part of the program that lies in the memory chip (core/src/extra.rs), as build.sh made it with this firmware."""
+    return IMAGE.with_name("extra.bin").read_bytes()
+
+
 def load_letters(memory):
-    """Puts the large letters where the loader will."""
+    """Puts the large letters where the loader will, and the part of the program that lies in front of them."""
     letters = (pathlib.Path(__file__).resolve().parents[1] / "core" / "src" / "large.bin").read_bytes()
     memory[0xB_D000:0xB_D000 + len(letters)] = letters
+    memory[0xB_C000:0xB_C000 + len(extra())] = extra()
     return memory
 
 
@@ -878,9 +886,10 @@ class Radio(base.Radio):
         return bytes(self.nor.mem)
 
     def stack_used(self):
-        """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. The first 4 KB hold the words of a language."""
+        """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. The first 4 KB hold the words of a language. In the next 4 KB runs what's
+        fetched from the memory chip: if that's there and whole, the stack hasn't been in it. What it remembers is right below 0x2000, so there it would show, too."""
         ram = bytes(self.uc.mem_read(base.RAM_BASE, 0x4000))
-        low = 0x1000
+        low = 0x2000 if ram[0x1000:0x1000 + len(extra())] == extra() else 0x1000
         while low < 0x4000 and ram[low:low + 16] == b"\xa5" * 16:
             low += 16
         return 0x4000 - low

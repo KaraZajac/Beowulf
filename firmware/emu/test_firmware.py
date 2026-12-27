@@ -16,7 +16,7 @@ import sys
 import time
 
 import screen_emu
-from radio import ANY_TONE, CALIBRATION, FACTORY, LISTS, Radio, Voice, calibrated, digital, load_language, load_letters, load_lists, write_channel
+from radio import ANY_TONE, CALIBRATION, FACTORY, LISTS, Radio, Voice, calibrated, digital, extra, load_language, load_letters, load_lists, write_channel
 
 W, H = 160, 128
 OURS = 0x14_C000
@@ -854,12 +854,12 @@ def test_open_squelch_light_and_beep():
     r.hold("EXIT", after_ms=300)
     assert not r.speaker, "still open"
     # Squelch 0 is the same for good, but a scan needs one that closes.
-    r.tap("MENU", "UP", "UP", "UP", "MENU", "0", "MENU", "4")
+    r.tap("MENU", *["DOWN"] * 4, "MENU", "0", "MENU", "4")
     r.run_ms(200)
     assert r.speaker, "squelch 0, and nothing is heard"
     r.hold("UP", after_ms=1_000)
     assert not r.speaker and r.rf.tuned[-1] != family(5), "the scan hangs"
-    r.tap("EXIT", "MENU", "UP", "UP", "UP", "MENU", "3", "MENU")
+    r.tap("EXIT", "MENU", *["DOWN"] * 4, "MENU", "3", "MENU")
     r.run_ms(300)
     assert not r.speaker, "squelch 3, and it's open"
     # The light goes out after 15 seconds and comes back with a key.
@@ -1338,6 +1338,179 @@ def test_radio_sense_repeater():
     r.talk(200)
     same([(s.hz, s.tone) for s in r.sent], [(447_962_500, 1148)], "talks to the repeater")
     return f"found after {(r.t_us - began) / 1e6:.0f} s"
+
+
+# --- what's fetched from the memory chip ---
+
+# Three repeaters, two of them in no list. A real signal is wider than the raster of the picture's looks.
+ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, half=9_000), Voice(147_555_000, -92, half=9_000)]
+
+
+def see_the_band(r):
+    """From a ham channel or a frequency: the third line of the options from the end."""
+    r.tap("MENU", "UP", "UP", "UP", "MENU")
+
+
+def fetched(r):
+    """Is the part from the memory chip in the working memory, whole?"""
+    return bytes(r.uc.mem_read(0x2000_1000, len(extra()))) == extra()
+
+
+def test_the_picture_of_the_band():
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=ON_TWO_METERS)
+    r.tap("BAND", "2")
+    assert not fetched(r), "it's fetched before anybody wants it"
+    before = r.snap()
+    see_the_band(r)
+    assert fetched(r) and r.snap() != before, "the picture isn't there"
+    r.sounds.clear()
+    n = len(r.rf.tuned)
+    r.run_ms(5_000)
+    look = (r.rf.tuned_at[-1] - r.rf.tuned_at[n]) / (len(r.rf.tuned) - 1 - n)
+    same((r.sounds, r.sent), ([], []), "sounds and transmissions")
+    assert r.light, "the light goes out while one looks at it"
+    # Green: the strongest one, and all that the list knows of it.
+    r.tap("MENU")
+    r.run_ms(600)
+    at(r, 146_960_000, "the strongest")
+    r.talk(200)
+    same([(s.hz, s.tone) for s in r.sent], [(146_360_000, 1035)], "through the repeater")
+    # The arrows go to the next one. In no list, but exactly on its frequency.
+    see_the_band(r)
+    r.run_ms(4_000)
+    r.tap("DOWN")
+    r.run_ms(1_000)
+    r.tap("MENU")
+    r.run_ms(600)
+    at(r, 145_330_000, "the next one down")
+    assert r.speaker, "nothing to hear there"
+    r.tap("VM")
+    at(r, 146_960_000, "orange leads back")
+    # Red, the side key, and the talk button lead out of it, and what was fetched isn't needed any more.
+    for out in ("EXIT", "SIDE1"):
+        see_the_band(r)
+        r.run_ms(400)
+        r.tap(out)
+        r.run_ms(300)
+        at(r, 146_960_000, f"{out}: nothing has changed")
+    see_the_band(r)
+    r.run_ms(2_000)
+    r.talk(300)
+    same([(s.hz, s.tone) for s in r.sent][1:], [(146_360_000, 1035)], "the button in the middle of it")
+    assert r.stack_used() < 8192, f"the stack used {r.stack_used()} bytes"
+    round_ = look * 320 / 1000
+    assert round_ < 2.2, f"{round_:.1f} s for a round"
+    return f"{look:.1f} ms a look, so a round of the usual width takes {round_:.1f} s; the stack used {r.stack_used()} bytes"
+
+
+def test_the_picture_of_the_band_with_a_weak_one():
+    """Far away, and beside somebody who's much stronger: it has its exact frequency and its name all the same. Nothing but the difference to the noise counts."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Voice(146_520_000, -104, half=9_000), Voice(146_960_000, -78, half=9_000)])
+    r.tap("BAND", "2", "4")
+    see_the_band(r)
+    r.run_ms(200)
+    for _ in range(40):  # to the piece of the band where they are
+        if any(144e6 <= f < 148e6 for f in r.rf.tuned[-3:]):
+            break
+        r.tap("DOWN")
+        r.run_ms(60)
+    r.run_ms(4_000)
+    r.tap("DOWN")
+    r.run_ms(1_200)
+    r.tap("MENU")
+    r.run_ms(500)
+    at(r, 146_520_000, "the weak one")
+    # It's a channel like any other: the arrow leads to the next one of the group. A frequency without a name would only go one step.
+    r.tap("DOWN")
+    assert abs(r.mhz - 146.52) > 0.1, f"it had no name: {r.mhz}"
+
+
+def test_the_picture_of_the_band_needs_its_part():
+    """It isn't there, it's damaged, or it was made with another version: the radio says so, and works."""
+    whole = bytes(remember(load_letters(load_lists(calibrated())), GMRS | HAM | FAMILY, zips=(98101,)))
+    missing, damaged, last = bytearray(whole), bytearray(whole), bytearray(whole)
+    missing[0xB_C000:0xB_D000] = b"\xFF" * 4096
+    damaged[0xB_C000 + 700] ^= 4
+    last[0xB_C000 + len(extra()) - 1] ^= 0x80
+    shown = []
+    for nor in (missing, damaged, last):
+        r = started(nor=bytes(nor), on_air=ON_TWO_METERS)
+        r.tap("BAND", "2")
+        see_the_band(r)
+        r.run_ms(200)
+        shown.append(r.snap())
+        n = len(r.rf.tuned)
+        r.run_ms(500)
+        same(len(r.rf.tuned), n, "looks around although nobody can draw them")
+        r.tap("EXIT")
+        r.tap("BAND", "1", "7")
+        r.run_ms(1_200)
+        at(r, family(7), "and the radio works")
+    assert shown[0] == shown[1] == shown[2], "three different answers"
+    r = started(nor=whole, on_air=ON_TWO_METERS)
+    r.tap("BAND", "2")
+    see_the_band(r)
+    r.run_ms(200)
+    assert r.snap() != shown[0], "it says so although everything is there"
+
+
+def test_a_computer_while_the_band_is_shown():
+    """The computer presses keys there and copies the picture. When it begins to work on the memory chip, the picture gives way."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=ON_TWO_METERS)
+    r.tap("BAND", "2")
+    see_the_band(r)
+    r.run_ms(5_000)
+    r.cable.said.clear()
+    r.cable.send(frame(b"S"))
+    r.run_ms(900)
+    said = bytes(r.cable.said)
+    dots, i = {}, 6 + 2
+    while said[i] != 255:
+        x, y, w, h = said[i:i + 4]
+        i += 4
+        k = 0
+        while k < w * h:
+            n, c = said[i], said[i + 1] << 8 | said[i + 2]
+            for _ in range(n):
+                dots[x + k % w, y + k // w] = c
+                k += 1
+            i += 3
+    copy = [dots.get((x, y)) for y in range(128) for x in range(160)]
+    now = r.snap()
+    differ = sum(a != b for a, b in zip(copy, now))
+    assert differ < 1_600, f"{differ} dots of the copy are different"
+    # Green by cable, on the strongest one.
+    r.cable.send(frame(b"K", 12))
+    r.run_ms(600)
+    at(r, 146_960_000, "there")
+    see_the_band(r)
+    r.run_ms(500)
+    assert fetched(r)
+    # From here on the stack may have the place of what was fetched. It stays away from what the radio always remembers, in the first 4 KB.
+    before = r.snap()
+    r.cable.send(frame(b"R", 0, bytes(4)))
+    r.run_ms(300)
+    assert r.snap() != before, "the picture is still there"
+    same(bytes(r.uc.mem_read(0x2000_0F40, 0xC0)), b"\xA5" * 0xC0, "the end of the first 4 KB, where nothing is")
+
+
+def test_wild_keys_in_the_band():
+    """Every key there is, for as long or as short as one likes, while the picture is there. It never sends without the button, and red always leads home."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[*ON_TWO_METERS, Voice(162_550_000, -70, half=9_000), Voice(153_000_000, -60, every=3, lasts=1, half=9_000)])
+    rnd = random.Random(int(os.environ.get("SEED", 7)))
+    r.tap("BAND", "2")
+    opened = 0
+    for n in range(70):
+        if n % 10 == 0:
+            r.hold("EXIT")
+            r.tap("BAND", "2")
+            see_the_band(r)
+            opened += 1
+        r.press(rnd.choice(["UP", "DOWN", "UP", "DOWN", "BAND", "BAND", "MENU", "EXIT", "VM", "AB", "SIDE1", "SIDE2", "*", "#", *"0123456789"]), ms=rnd.choice((30, 60, 120, 700)), after_ms=rnd.choice((20, 60, 400)))
+    same(r.sent, [], "transmissions")
+    assert r.stack_used() < 8192, f"the stack used {r.stack_used()} bytes"
+    assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
+    return f"{opened} times opened, the stack used {r.stack_used()} bytes, the watchdog waited {r.hungry / 1000:.0f} ms at most"
 
 
 def weather_around(lat, lon):

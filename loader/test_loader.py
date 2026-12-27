@@ -338,7 +338,8 @@ def test_power_cut_while_flashing_early():
 def test_power_cut_while_flashing_late():
     t, _ = cut_while("Installing", 0.9)
     t.body.run(3_000)
-    assert isinstance(t.body.state, Dead), "half a firmware runs"
+    # If it gets far enough to be one, it's dead. If something is missing right at its start, the processor ends in the bootloader's handler for faults, and stays there.
+    assert isinstance(t.body.state, (Dead, Boot)), "half a firmware runs"
     t.body.turn_on(buttons=True)
     then_again(t)
 

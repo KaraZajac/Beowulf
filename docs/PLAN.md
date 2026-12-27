@@ -41,6 +41,8 @@ radio to work. You type a ZIP code and the radio sets itself up.
 | A group of emergency channels, and an emergency mode: until the radio is turned off it can talk with full power on every channel it's capable of | 2026-12-27 |
 | Baofeng's V0.22 is there for the way back, in [a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), apart from Beowulf | 2026-12-27 |
 | Our own list of repeaters is free for everyone and any use (CC0) | 2026-12-27 |
+| Extras from the memory chip, for whoever looks for them: first a picture of the band | 2026-12-27 |
+| The places are in the settings, too: held down, the lime key alone was too well hidden | 2026-12-27 |
 
 ## How it works
 
@@ -161,6 +163,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Channel | the home screen. Family shows a big number and the code, the others a name, with frequency, shift and tone small. Green edge while hearing, red while talking |
 | Groups, Places, Near me | lists. Near me has four channels a page with distance, direction, frequency and what it's for, and a green mark where somebody was heard. Five places: home, work, weekend, vacation, on the way |
 | Busy view | one bar per channel of the group, refreshed in turn; go to the one that's talking |
+| See the band | in the options: every signal between 144 and 148 MHz, for example, whether a list knows it or not, and how that was in the last 40 seconds. The mark goes to the strongest one, finds its exact frequency and says who it is. The arrows go to the next one, lime zooms from 8 MHz down to 1, green goes there |
 | Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
@@ -259,13 +262,14 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.2.0 **60,732**. That works because the large letters went into the memory
-chip on 2026-12-27, which gave 2.4 KB back. What's left, 0.7 KB, is for what real radios teach us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **61,148**. That works because the large letters went into the memory
+chip on 2026-12-27, which gave 2.4 KB back. What's left, 0.3 KB, is for what real radios teach us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
 them for the words of another language, 11 for a moment at the start, and 13 while a computer works on it.
 
-So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more
-to go wrong. **The next big feature needs it, though,** or something has to go.
-Kestrel's 24 apps can be rebuilt for Beowulf as extras later; Spectrum first.
+**What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs less than 8 KB of its stack while it runs, so 4 KB of
+the working memory are free for one such part at a time, its program and what it remembers. The first one is the picture of the band, 3.4 KB. It's compiled together with the firmware, and the firmware has its
+checksum: a part that's missing, damaged or made for another version isn't run. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once, so there's
+less to go wrong. It lies where the fifth language would be, so the loader and the page didn't have to change. **For larger ones there are 704 KB more,** from `0x150000` on, and that takes a new loader.
 
 **The memory chip, 2,048 KB:**
 
@@ -273,7 +277,8 @@ Kestrel's 24 apps can be rebuilt for Beowulf as extras later; Spectrum first.
 |---|---|---|
 | `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", the loader or CHIRP |
 | `0x010000` | 672 KB | the lists, 593 KB of them; today the factory's Chinese font and empty space |
-| `0x0B8000` | 20 KB | languages, up to 5 |
+| `0x0B8000` | 16 KB | languages, up to 4 |
+| `0x0BC000` | 4 KB | the part of the program that's fetched: the picture of the band |
 | `0x0BD000` | 12 KB | the large letters |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 720 KB | Beowulf's own. The first 16 KB hold what the owner set: record after record, the newest counts, so a power cut costs the last change at most. The rest is free |
@@ -329,6 +334,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6f ✓ | **The other radio chip.** Kara's radio says `5RHNRF`, not `5RHNRFB`: another chip inside. Beowulf asks which one it is and fits both ([hardware](HARDWARE.md#the-other-radio-chip-fd6818)) | done 2026-12-27; on ten channels every register is as Baofeng's own firmware for that board sets it, and what's different is on purpose |
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 ✓ | **First radio.** Copies, the factory firmware out of both and back on one, then Beowulf, each step when Kara said go. [How it went, and what's open](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
+| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, then messages from radio to radio | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
 | 8 | **Computer companion and AIOC** | see below |
 
 ## Computer companion, later

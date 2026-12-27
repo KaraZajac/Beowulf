@@ -39,7 +39,7 @@ CHANNELS = 32_000
 CALIBRATION = 0xF000
 MARKS = 0xE000  # from here to 0x1_0000: what tells one radio from another
 LISTS, LISTS_ROOM = 0x1_0000, 672 * 1024
-WORDS, WORDS_ROOM, SLOTS = 0xB_8000, 32 * 1024, 5
+WORDS, WORDS_ROOM, SLOTS = 0xB_8000, 32 * 1024, 4
 LISTS_END = 0xC_0000
 PROGRAM_ROOM = 61_440
 FD6818 = 0x4819  # what the radio chip says on boards without a B
@@ -684,7 +684,7 @@ class Files:
         return b.ljust(-(-len(b) // SECTOR) * SECTOR, b"\xff")
 
     def words(self):
-        """The languages, a sector each, in the last three sectors the large letters, and at the end a checksum."""
+        """The languages, a sector each, then a part of the program that the radio fetches from there, in the last three sectors the large letters, and at the end a checksum."""
         b = self.find("words.pack", "firmware/build/words.pack")
         if b[:4] != b"BEOW" or len(b) != WORDS_ROOM or binascii.crc_hqx(b, 0xFFFF):
             raise Trouble("words.pack is damaged. Nothing was changed.")

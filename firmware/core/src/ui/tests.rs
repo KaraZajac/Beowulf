@@ -371,7 +371,7 @@ fn half_a_number_is_forgotten() {
 #[test]
 fn choosing_the_squelch() {
     let mut b = bench(USED);
-    b.keys("muuum0");
+    b.keys("muuuum0");
     assert_eq!((b.ui.tuning().squelch, b.ui.kept.squelch), (0, 3));
     b.keys("x");
     assert_eq!(b.ui.tuning().squelch, 3);
@@ -947,7 +947,7 @@ fn keeping_a_channel() {
     // An aircraft channel keeps its name and stays silent.
     b.keys("b4");
     let air = b.ui.here;
-    b.keys("mddm");
+    b.keys("mdddm");
     let Some(Notice::Kept(n)) = b.ui.notice() else { panic!("{:?}", b.ui.screen) };
     b.keys("xb9");
     b.keys(&format!("{n:03}"));
@@ -1190,7 +1190,7 @@ fn radio_sense() {
     b.keys("1");
     assert_eq!(b.ui.tuning().hears, 146_595_000);
     b.check(&SILENCE);
-    b.keys("mddm");
+    b.keys("mdddm");
     assert_eq!(b.ui.notice(), Some(Notice::Kept(2)));
     // One that no list knows: the shift is the band's, the tone is the one that was heard.
     b.keys("xb0");
@@ -2434,13 +2434,187 @@ fn emergency_without_lists() {
     assert_eq!(b.ui.permit().map(|p| (p.hz(), p.power())), Some((462_562_500, Power::High)));
 }
 
+// --- the picture of the band ---
+
+/// Answers what the picture of the band asks, for so many questions. `air` has frequencies and how strong they are, in dBm; the noise wavers around -120.
+fn receive(b: &mut Bench, air: &[(u32, i16)], questions: usize) {
+    for n in 0..questions {
+        let Some(Probe::Level(t)) = b.ui.probe(&mut b.chip) else { panic!("no question on {:?}", b.ui.screen) };
+        let flat = if t.wide { 10_500 } else { 4_000 };
+        let level = air.iter().map(|&(hz, dbm)| dbm - (t.hears.abs_diff(hz).saturating_sub(flat) / 280).min(200) as i16).max().unwrap_or(-200);
+        let level = level.max(-120 + (n * 7 % 5) as i16) + b.ui.band.shift;
+        b.ui.answer(Answer::Level(level), 5);
+        if n % 6 == 0 {
+            b.wait(30, &SILENCE);
+            b.check(&SILENCE);
+        }
+    }
+}
+
+/// Opens it from the options of the channel.
+fn see_the_band(b: &mut Bench) {
+    b.keys("m");
+    let (rows, n) = b.ui.rows();
+    let at = rows[..n as usize].iter().position(|&r| r == Row::Band).expect("no line for it");
+    b.keys(&"d".repeat(at));
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!(b.ui.screen, Screen::Band);
+}
+
+/// What's written under the picture: the frequency at the mark, and the channel there.
+fn marked(b: &mut Bench) -> (u32, Option<Place>) {
+    b.ui.band.marked()
+}
+
+#[test]
+fn the_picture_of_the_band() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], owner: EVERYTHING, ..USED });
+    b.keys("b2");
+    let was = b.at();
+    see_the_band(&mut b);
+    // Nobody there: the mark stays with the channel one came from.
+    receive(&mut b, &[], 170);
+    assert_eq!(marked(&mut b), (146_520_000, Some(Place { group: was.0, n: was.1 })));
+    // The strongest one, and by its name: a repeater near the ZIP code.
+    let air = [(146_960_000, -80), (145_330_000, -95), (147_555_000, -101)];
+    receive(&mut b, &air, 400);
+    let (hz, place) = marked(&mut b);
+    assert_eq!(hz, 146_960_000);
+    let seattle = place.expect("the lists know it");
+    assert_eq!(seattle.group, Group::Ham);
+    // The arrows go from one to the next. Whoever is in no list has at least the exact frequency.
+    b.keys("d");
+    receive(&mut b, &air, 200);
+    assert_eq!(marked(&mut b).0, 145_330_000);
+    b.keys("uu");
+    receive(&mut b, &air, 200);
+    assert_eq!(marked(&mut b), (147_555_000, None));
+    // It stays there, although another one is stronger, and while the picture gets narrower around it.
+    for wide in [2, 1, 8, 4] {
+        b.keys("b");
+        receive(&mut b, &air, 700);
+        assert_eq!((marked(&mut b).0, b.ui.band.wide()), (147_555_000, wide));
+    }
+    // Green: there, in frequency mode. Orange leads back to where it all began.
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.at().0, b.ui.tuning().hears), (Screen::Channel, Group::Vfo, 147_555_000));
+    b.check(&SILENCE);
+    b.keys("o");
+    assert_eq!(b.at(), was);
+    // Green on somebody the lists know: that's a channel like any other, with its shift and its tone.
+    see_the_band(&mut b);
+    receive(&mut b, &air, 400);
+    b.keys("m");
+    assert_eq!((b.at(), b.ui.here.hears, b.ui.here.talks), ((seattle.group, seattle.n), 146_960_000, 146_360_000));
+    // Whoever stops talking is gone one round later. The mark goes to somebody else, or stays, and then it's quiet there.
+    see_the_band(&mut b);
+    receive(&mut b, &air, 700);
+    assert_eq!((marked(&mut b).0, b.ui.band.talks()), (146_960_000, true));
+    receive(&mut b, &[], 330);
+    assert_eq!((marked(&mut b).0, b.ui.band.talks()), (146_960_000, false));
+    receive(&mut b, &air[1..], 700);
+    assert_eq!((marked(&mut b).0, b.ui.band.talks()), (145_330_000, true));
+    // Red: nothing has changed.
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.at()), (Screen::Channel, (seattle.group, seattle.n)));
+}
+
+/// Every channel that a list knows is found by its name, whichever piece of the band it's in and however wide the picture is.
+#[test]
+fn the_picture_knows_every_channel() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], owner: EVERYTHING, ..USED });
+    let mut tried = 0;
+    for (keys, group) in [("b1", Group::Family), ("b2", Group::Ham), ("b3", Group::Weather), ("b4", Group::Aircraft), ("b6", Group::Boats), ("b7", Group::Trains)] {
+        let count = b.ui.book.count(group, false);
+        for k in (0..count).step_by(1 + count as usize / 7) {
+            b.hold(Key::Exit);
+            b.keys(keys);
+            let p = b.ui.book.nth(group, k, false).unwrap();
+            let hz = b.ui.book.at(&mut b.chip, p, &b.ui.kept).unwrap().hears;
+            see_the_band(&mut b);
+            // To the piece where it is, and then so much narrower or wider.
+            for _ in 0..200 {
+                let (from, to) = b.ui.band.piece();
+                match hz {
+                    _ if hz < from => b.keys("d"),
+                    _ if hz >= to => b.keys("u"),
+                    _ => break,
+                }
+            }
+            for _ in 0..tried % 4 {
+                receive(&mut b, &[(hz, -88)], 700);
+                b.keys("b");
+            }
+            receive(&mut b, &[(hz, -88)], 1_500);
+            let (found, place) = marked(&mut b);
+            let known = place.and_then(|p| b.ui.book.at(&mut b.chip, p, &b.ui.kept)).map(|c| c.hears);
+            assert_eq!((found, known), (hz, Some(hz)), "{group:?} {}, {} MHz wide", p.n, b.ui.band.wide());
+            tried += 1;
+        }
+    }
+    assert!(tried > 30, "{tried}");
+}
+
+/// Whoever is just strong enough to be somebody has a frequency and a name like everybody else, and there's never one that no channel has.
+#[test]
+fn weak_signals_in_the_picture() {
+    let mut bad = vec![];
+    for (hz, known) in [(146_520_000, true), (146_960_000, true), (147_555_000, false), (145_287_500, false), (444_550_000, true), (462_637_500, true), (155_752_500, true), (121_500_000, true)] {
+        for (i, dbm) in (-106..-70).step_by(3).enumerate() {
+            let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], owner: EVERYTHING, ..USED });
+            b.keys("o");
+            b.ui.dial(hz + 200_000, &mut b.chip);
+            see_the_band(&mut b);
+            // The same on a band where everything reads much less, and on one where noise is as strong as a voice elsewhere.
+            b.ui.band.shift = [0, -24, 40][i % 3];
+            receive(&mut b, &[(hz, dbm)], 700);
+            let (found, place) = marked(&mut b);
+            if found != hz && !(hz == 145_287_500 && found.abs_diff(hz) <= 2_500) || place.is_some() != known {
+                bad.push((hz, dbm, found, place));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} of them: {bad:?}", bad.len());
+}
+
+/// Around the ends of what the radio can hear, and with the strongest signals there are.
+#[test]
+fn the_ends_of_the_picture() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    for (hz, key) in [(LOWEST, "d"), (HIGHEST, "u")] {
+        b.hold(Key::Exit);
+        b.keys("b1");
+        b.keys("o");
+        b.ui.dial(hz, &mut b.chip);
+        see_the_band(&mut b);
+        for _ in 0..12 {
+            receive(&mut b, &[(hz, -20)], 200);
+            b.keys(key);
+        }
+        let (from, to) = b.ui.band.piece();
+        assert!(from <= HIGHEST && to > LOWEST, "{from} to {to}");
+        for zoom in 0..6usize {
+            b.keys("b");
+            receive(&mut b, &[(hz, -20), (hz.abs_diff(3_000_000), 10)], 700 + zoom);
+        }
+    }
+    // Music comes from another chip, so there's no line for it.
+    b.hold(Key::Exit);
+    b.keys("b1o885");
+    b.wait(2_000, &SILENCE);
+    assert!(b.ui.here.is_music());
+    b.keys("m");
+    assert!(!b.ui.rows().0[..b.ui.rows().1 as usize].contains(&Row::Band));
+}
+
 /// Six of them, and together they must have come to every screen.
 #[test]
 fn anything_at_any_time() {
     let everybody: Vec<_> = (1..=6).map(|seed| std::thread::spawn(move || anything(seed))).collect();
     let seen: Vec<Screen> = everybody.into_iter().flat_map(|t| t.join().unwrap()).collect();
     let all = [Screen::Channel, Screen::Talking, Screen::Groups, Screen::Options, Screen::Code, Screen::Squelch, Screen::Tone, Screen::Licenses, Screen::FamilyTalk, Screen::List, Screen::Uses,
-        Screen::Zip, Screen::Found, Screen::Places, Screen::Scan, Screen::Busy, Screen::Match, Screen::Settings, Screen::About, Screen::Notice];
+        Screen::Zip, Screen::Found, Screen::Places, Screen::Scan, Screen::Busy, Screen::Band, Screen::Match, Screen::Settings, Screen::About, Screen::Notice];
     let missing: Vec<_> = all.iter().filter(|s| !seen.contains(s)).collect();
     assert!(missing.is_empty(), "nobody saw {missing:?}");
 }

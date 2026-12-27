@@ -23,6 +23,7 @@
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from CHIRP and from a file.
+- What's new since 0.2.0: the picture of the band, which is fetched from the memory chip, and "Places" in the settings.
 - What it sends, measured with a receiver on a computer.
 - Radios whose first line ends with a B.
 
@@ -58,8 +59,10 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 14. FM radio: `BAND 5`. Are the stations right, without a hum or a whistle? A call from another radio on the channel beside the blue key has to stop the music, and then it comes back.
 15. The storm alert: hold the green key, "Storm alert" on. The channel must stay quiet, without a click every four seconds. On a Wednesday between 11 and noon: does the radio go to the weather station?
 16. On a repeater's channel, hold orange: "Direct" on the screen, and its other frequency. Hold it again: back.
-17. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
-18. Tap the small black side key five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody touches the talk button now,** those channels are for
+17. On a ham channel: green key, "See the band". Within two seconds every signal is a bar, and the mark is at the strongest one. Does the name fit? The arrows go to the next one, lime zooms, green
+    goes there. Is every station a single thin bar, or does a strong one smear over its neighbors?
+18. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
+19. Tap the small black side key five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody touches the talk button now,** those channels are for
     real emergencies. Turned off and on, it has to be over: no orange "Emergency" at the top.
 
 **With a license,** on low power and a free frequency, 446.000 for example, with the call sign, five seconds at a time:

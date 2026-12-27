@@ -19,7 +19,7 @@ nor = factory_chip()
 for at, what in ((beowulf.LISTS, beowulf.Files().lists()), (beowulf.WORDS, beowulf.Files().words())):
     nor[at:at + len(what)] = what
 steps = FIRST + WALK
-on_air = [emulated.Voice(162_550_000, -93), emulated.Voice(462_712_500, -86), *(emulated.Voice(hz, -58) for hz in range(87_900_000, 90_000_000, 200_000))]
+on_air = [*(emulated.Voice(hz, dbm, half=9_000) for hz, dbm in ((444_375_000, -80), (445_212_500, -97), (447_100_000, -90))), emulated.Voice(162_550_000, -93), emulated.Voice(462_712_500, -86), *(emulated.Voice(hz, -58) for hz in range(87_900_000, 90_000_000, 200_000))]
 pictures, _, _ = twin(nor, steps, {"on_air": on_air})
 w, h = 160 * SCALE, 128 * SCALE
 sheet = Image.new("RGB", (ROW * (w + GAP) + GAP, -(-len(steps) // ROW) * (h + GAP + TOP) + GAP), (24, 24, 34))

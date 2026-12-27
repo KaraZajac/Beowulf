@@ -11,7 +11,8 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - **The way back to the factory firmware** (`loader/beowulf.py stock`, and `#back` on the page in `install/`) and **the page itself** have only met simulated radios. `READY` in `install/build.py` stays
   `False` until the page has been on a real one.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
-- 0.7 KB of the program's 61,440 bytes are free. The next big feature needs parts that are loaded from the memory chip.
+- 0.3 KB of the program's 61,440 bytes are free. What isn't needed every day is fetched from the memory chip (`firmware/core/src/extra.rs`): the picture of the band since 0.3.0, which hasn't been on a real
+  radio yet. **0.2.0 is the released version,** on the website, too.
 - `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
 
 ## What only Kara decides

@@ -11,6 +11,7 @@
 use crate::channels::is_am;
 use crate::codes::Tone;
 use crate::copying::{nearest_step, Answer, Ear, Probe};
+use crate::kept::Vfo;
 use crate::ui::Tuning;
 
 /// Where people talk: from and to in megahertz, how far apart it looks, and the steps its channels keep to, one or the other, all in 1.25 kHz. The wide filter
@@ -21,6 +22,8 @@ const BANDS: [(u16, u16, [u8; 3]); 6] =
 /// Somebody is this much stronger than the noise around, in dB, and at least this strong.
 const OVER: i32 = 10;
 const LEAST: i16 = -114;
+/// Noise, before it has read any, in dBm.
+pub const QUIET: i16 = -120;
 /// The middle is looked for in steps of 2.5 kHz, this many of them: far enough that a signal between two looks of the sweep is wholly in view.
 const LOOKS: usize = 15;
 const LOOK: u32 = 2_500;
@@ -51,7 +54,7 @@ impl Rover {
     pub const NEW: Rover = Rover {
         band: 0,
         hz: BANDS[0].0 as u32 * 1_000_000,
-        noise: -120 * 16,
+        noise: QUIET as i32 * 16,
         stage: Stage::Sweep,
         levels: [0; LOOKS],
         ear: Ear::NEW,
@@ -72,8 +75,9 @@ impl Rover {
         self.hz - (LOOKS as u32 / 2) * LOOK
     }
 
-    /// The receiver's answer, and the milliseconds since the last one. It passes frequencies that are `known`.
-    pub fn hear(&mut self, a: Answer, ms: u32, known: impl Fn(u32) -> bool) {
+    /// The receiver's answer, and the milliseconds since the last one. It passes frequencies that are among its `finds` already, or right beside one.
+    pub fn hear(&mut self, a: Answer, ms: u32, finds: &[Vfo]) {
+        let known = |hz: u32| finds.iter().any(|f| f.hz.abs_diff(hz) <= 15_000);
         match (self.stage, a) {
             (Stage::Sweep, Answer::Level(dbm)) => {
                 let over = dbm as i32 * 16 - self.noise;
@@ -115,6 +119,24 @@ impl Rover {
                 None => {}
             },
             _ => {}
+        }
+    }
+
+    /// Somebody else has seen a signal here, over noise that reads `QUIET`: where's its middle? Then `probe` and `hear` until `aimed` says so.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra")]
+    pub fn aim(&mut self, hz: u32) {
+        // Everywhere else it's as careful as among boats and trains.
+        self.band = BANDS.iter().position(|b| (b.0 as u32..b.1 as u32).contains(&(hz / 1_000_000))).unwrap_or(3) as u8;
+        (self.hz, self.noise, self.stage) = (hz, QUIET as i32 * 16, Stage::Middle(0));
+    }
+
+    /// The frequency, 0 if there's no middle, and None as long as it's looking.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra")]
+    pub fn aimed(&self) -> Option<u32> {
+        match self.stage {
+            Stage::Middle(_) => None,
+            Stage::Sweep => Some(0),
+            _ => Some(self.hz),
         }
     }
 
@@ -253,7 +275,7 @@ mod tests {
                 r.go_on();
                 continue;
             }
-            let known = |hz: u32| found.iter().any(|f| f.0.abs_diff(hz) <= 15_000);
+            let known: Vec<_> = found.iter().map(|f| Vfo { hz: f.0, ..Vfo::NEW }).collect();
             let (a, took) = match r.probe().unwrap() {
                 Probe::Level(p) => (Answer::Level(level(air, p.hears, p.wide, noise, &mut seed)), if p.wide { 6 } else { 14 }),
                 Probe::Tone { hz, least } => {
@@ -266,7 +288,7 @@ mod tests {
                 }
                 Probe::Count { .. } => unreachable!(),
             };
-            r.hear(a, took, known);
+            r.hear(a, took, &known);
             t += took;
         }
         found

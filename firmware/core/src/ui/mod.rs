@@ -5,6 +5,7 @@
 //!
 //! This file is the radio's behaviour, `draw.rs` its looks.
 
+mod band;
 mod draw;
 #[cfg(test)]
 mod tests;
@@ -12,6 +13,7 @@ mod tests;
 use crate::channels::{loud, self, Book, Channel, Group, Name, Place};
 use crate::codes::{self, Tone, CODES, SORTED};
 use crate::copying::{Answer, Copying, Phase, Probe};
+use crate::extra;
 use crate::family;
 use crate::kept::{Kept, Vfo, HIGHEST, LIGHT, LIMITS, LOWEST, SQUELCH, STEPS};
 use crate::lists::Zip;
@@ -143,6 +145,8 @@ pub enum Screen {
     Scan,
     /// All channels of the group at once, a bar for each.
     Busy,
+    /// Everything on a piece of the band, listed or not. This part of the program is fetched from the memory chip.
+    Band,
     /// Finding out what another radio is set to.
     Match,
     /// Choosing a number: the code of a family channel, the squelch, the tone in frequency mode.
@@ -205,6 +209,7 @@ const PLACES: [Word; 5] = [Word::Home, Word::Work, Word::Weekend, Word::Vacation
 enum Row {
     Code,
     Match,
+    Band,
     Power,
     Talking,
     License,
@@ -228,7 +233,7 @@ enum Row {
     Questions,
     About,
 }
-const ROWS: usize = 10;
+const ROWS: usize = 11;
 
 /// From here on the screen counts down, in seconds.
 const LAST: u32 = 10;
@@ -343,6 +348,7 @@ pub struct Ui {
     /// Radio sense, and the search for another radio's channel.
     rover: Rover,
     copying: Copying,
+    band: band::Room,
     /// Which way the scan goes.
     up: bool,
     /// Where it is: the weather channel it's reading, when to read them again, and what to tell the owner about it as soon as they look at the radio.
@@ -463,6 +469,7 @@ impl Ui {
             looked_out: 0,
             outlook: 0,
             rover: Rover::NEW,
+            band: band::Room::NEW,
             sure: false,
             reading: READ,
             check: SOON,
@@ -611,6 +618,7 @@ impl Ui {
     pub fn probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
         match self.screen {
             Screen::Match => self.copying.probe(),
+            Screen::Band => self.band_probe(m),
             Screen::Scan if self.wanders() => self.rover.probe(),
             Screen::Channel if self.reading < READ => {
                 Some(Probe::Level(Tuning { hears: channels::weather(self.reading), wide: true, am: false, tone: Tone::None, squelch: 1 }))
@@ -628,7 +636,8 @@ impl Ui {
     pub fn answer(&mut self, a: Answer, ms: u32) {
         match (self.screen, a) {
             (Screen::Match, a) => self.copying.found(a, ms),
-            (Screen::Scan, a) => self.rover.hear(a, ms, |hz| self.book.was_caught(hz)),
+            (Screen::Band, a) => self.band_answer(a, ms),
+            (Screen::Scan, a) => self.rover.hear(a, ms, self.book.finds()),
             (Screen::Channel, Answer::Level(dbm)) if self.reading < READ => {
                 self.levels[self.reading as usize] = dbm;
                 self.reading += 1;
@@ -664,7 +673,7 @@ impl Ui {
 
     /// The receiver only waits for somebody, and has time for something else.
     fn idle(&self) -> bool {
-        !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Match | Screen::Talking | Screen::Cable) && self.reading == READ && !self.alarm
+        !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Band | Screen::Match | Screen::Talking | Screen::Cable) && self.reading == READ && !self.alarm
     }
 
     /// Looks at the weather station every few seconds, and says when it sends its alarm. True while the receiver is there and not on its channel.
@@ -1250,6 +1259,7 @@ impl Ui {
                 }
             }
             (Screen::Busy, Go::Side) => self.home(m),
+            (Screen::Band, go) => self.band_key(go, m),
             (Screen::Match, Go::Ok) => {
                 if self.copying.phase == Phase::Done {
                     self.copied(m);
@@ -1417,6 +1427,16 @@ impl Ui {
         if within(hz, LOWEST, HIGHEST) {
             self.dial(hz, m);
         }
+    }
+
+    /// Frequency mode, and there to this frequency.
+    fn to_frequency<M: Memory>(&mut self, hz: u32, m: &mut M) {
+        if self.kept.group != Group::Vfo {
+            self.kept.left = self.kept.group;
+        }
+        self.tune(Place { group: Group::Vfo, n: 1 }, m);
+        self.dial(hz, m);
+        self.meant();
     }
 
     /// Goes to a frequency and fills in what usually goes with it: the repeater's own shift and tone if the lists know it.
@@ -1590,11 +1610,7 @@ impl Ui {
                 self.look_again(m);
             }
             None => {
-                if self.kept.group != Group::Vfo {
-                    self.kept.left = self.kept.group;
-                }
-                self.tune(Place { group: Group::Vfo, n: 1 }, m);
-                self.dial(hz, m);
+                self.to_frequency(hz, m);
                 self.kept.vfo.shift = Shift::None;
                 self.kept.vfo.tone = codes::place(tone);
                 self.look_again(m);
@@ -1682,7 +1698,7 @@ impl Ui {
         const C: u8 = 64;
         const S: u8 = 128;
         const KINDS: [u8; 11] = [F, H, L, L, P, L, L, L, M, V, C];
-        const ALL: [(Row, u8); 24] = [
+        const ALL: [(Row, u8); 25] = [
             (Row::Code, F),
             (Row::Shift, V),
             (Row::Tone, V),
@@ -1694,6 +1710,7 @@ impl Ui {
             (Row::Squelch, F | H | L | M | V | P | C),
             (Row::Both, F | H | L | M | V | C),
             (Row::Direct, F | H | M | V | C),
+            (Row::Band, F | H | L | M | V | C),
             (Row::Match, F | V),
             (Row::Keep, H | L | V | P | C),
             (Row::Edit, H | L | M | P | C),
@@ -1719,6 +1736,7 @@ impl Ui {
                 Row::Power => !matches!(rules::most(self.here.talks, &self.kept.owner), Err(Why::OnlyListening(_))),
                 Row::Language => self.languages != 0,
                 Row::Direct => self.direct || self.relayed(),
+                Row::Band => !self.here.is_music(),
                 Row::Storm => place == S || group == Group::Weather,
                 _ => true,
             };
@@ -1805,6 +1823,12 @@ impl Ui {
                 self.copying = Copying::NEW;
                 self.go(Screen::Match);
             }
+            // Nothing else leads there: without the part from the memory chip there's no such screen.
+            Row::Band if extra::fetch(m) => {
+                self.band_open();
+                self.go(Screen::Band);
+            }
+            Row::Band => self.tell(Notice::NoLists),
             Row::Keep => {
                 // The owner's channels have names of 12 letters.
                 let mut name = Line::new();

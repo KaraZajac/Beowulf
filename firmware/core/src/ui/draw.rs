@@ -37,13 +37,13 @@ pub struct Shown {
 impl Shown {
     pub const NOTHING: Shown = Shown { screen: 0, parts: [0; PARTS], meter: 0, start: 0 };
 
-    fn new(&mut self, part: usize, value: u32) -> bool {
+    pub(super) fn new(&mut self, part: usize, value: u32) -> bool {
         core::mem::replace(&mut self.parts[part], !value) != !value
     }
 }
 
 // The parts of the channel screen; the talking screen has some of them. Lists have a part for each line.
-const TITLE: usize = 0;
+pub(super) const TITLE: usize = 0;
 const BATTERY: usize = 1;
 const EDGE: usize = 2;
 const LAYOUT: usize = 3;
@@ -57,16 +57,16 @@ const METER: usize = 10;
 
 /// A colour, as its number in the palette. A number of four bits fits beside a text's place, a colour doesn't.
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Tint(u8);
+pub(super) struct Tint(pub(super) u8);
 
-const PAPER: Tint = Tint(0);
+pub(super) const PAPER: Tint = Tint(0);
 const BAR: Tint = Tint(1);
-const LINE: Tint = Tint(2);
+pub(super) const LINE: Tint = Tint(2);
 const DIM: Tint = Tint(3);
 const SOFT: Tint = Tint(4);
 const INK: Tint = Tint(5);
-const MARK: Tint = Tint(6);
-const GREEN: Tint = Tint(7);
+pub(super) const MARK: Tint = Tint(6);
+pub(super) const GREEN: Tint = Tint(7);
 const RED: Tint = Tint(8);
 const ORANGE: Tint = Tint(9);
 /// Behind everything while the radio is sending, and a dark step of the meter on it.
@@ -76,7 +76,7 @@ const UNLIT: Tint = Tint(11);
 const SOFT_ON_MARK: Tint = Tint(12);
 const DIM_ON_MARK: Tint = Tint(13);
 /// A marked bar with nobody there, and the mark of somebody heard a while ago.
-const MARK_DARK: Tint = Tint(14);
+pub(super) const MARK_DARK: Tint = Tint(14);
 const GREEN_DARK: Tint = Tint(15);
 
 const PALETTE: [Color; 16] = {
@@ -86,12 +86,12 @@ const PALETTE: [Color; 16] = {
 };
 
 impl Tint {
-    fn color(self) -> Color {
+    pub(super) fn color(self) -> Color {
         PALETTE[self.0 as usize & 15]
     }
 }
 
-fn fill<C: Canvas>(c: &mut C, x: i16, y: i16, w: i16, h: i16, t: Tint) {
+pub(super) fn fill<C: Canvas>(c: &mut C, x: i16, y: i16, w: i16, h: i16, t: Tint) {
     paint::fill(c, x, y, w, h, t.color());
 }
 
@@ -219,6 +219,7 @@ impl Ui {
             }
             Screen::Channel | Screen::Scan => self.draw_channel(c, st, fresh),
             Screen::Busy => self.draw_busy(c, m, fresh),
+            Screen::Band => self.draw_band(c, m, fresh),
             Screen::Match => self.draw_match(c, fresh),
             Screen::Cable => self.draw_cable(c, fresh),
             Screen::About => {
@@ -262,7 +263,7 @@ impl Ui {
 
     /// The bottom line: one or two keys and what they do here.
     #[inline(never)]
-    fn keys<C: Canvas>(&self, c: &mut C, one: Cap, does: Word, two: Cap, does_too: Word) {
+    pub(super) fn keys<C: Canvas>(&self, c: &mut C, one: Cap, does: Word, two: Cap, does_too: Word) {
         keycaps::line(c, &[(one, self.text(does)), (two, self.text(does_too))]);
     }
 
@@ -500,7 +501,7 @@ impl Ui {
         self.name_of(t, self.on(), &self.here);
     }
 
-    fn name_of(&self, t: &mut Line, p: Place, h: &Channel) {
+    pub(super) fn name_of(&self, t: &mut Line, p: Place, h: &Channel) {
         match h.name {
             Name::Own(name) => {
                 t.own(&name);
@@ -896,6 +897,7 @@ impl Ui {
                     (Word::OptStep, Word::Blank)
                 }
                 Row::Match => (Word::OptMatch, Word::Blank),
+                Row::Band => (Word::OptBand, Word::Blank),
                 Row::Keep => (Word::OptKeep, Word::Blank),
                 Row::Edit => (Word::OptEdit, Word::Blank),
                 Row::Both => (Word::OptBoth, switch(kept.both)),
@@ -973,13 +975,19 @@ impl Ui {
                     Some(p) => self.name_of(&mut t, p, &h),
                     None => core::mem::swap(&mut t, &mut hz),
                 }
-                t.fit(font(1), NAME_ROOM);
-                fill(c, 0, 83, W, 30, PAPER);
-                put(c, t.as_str(), at(6, 96).head());
-                self.say(c, if somebody { Word::TalkingNow } else { Word::Quiet }, at(6, 109).ink(if somebody { GREEN } else { DIM }));
-                put(c, hz.as_str(), at(155, 109).right().ink(DIM));
+                self.draw_who(c, &mut t, hz.as_str(), somebody);
             }
         }
+    }
+
+    /// Under the bars: a name, or the frequency if there's none. Below it whether somebody is there, and the frequency if there's a name.
+    #[inline(never)]
+    pub(super) fn draw_who<C: Canvas>(&self, c: &mut C, name: &mut Line, hz: &str, somebody: bool) {
+        name.fit(font(1), NAME_ROOM);
+        fill(c, 0, 83, W, 30, PAPER);
+        put(c, name.as_str(), at(6, 96).head());
+        self.say(c, if somebody { Word::TalkingNow } else { Word::Quiet }, at(6, 109).ink(if somebody { GREEN } else { DIM }));
+        put(c, hz, at(155, 109).right().ink(DIM));
     }
 
     /// Hold down talk on the other radio, and this one works out the rest.
@@ -1183,7 +1191,7 @@ impl Ui {
 }
 
 /// The bar at the top.
-fn bar<C: Canvas>(c: &mut C, title: &str, right: &str) {
+pub(super) fn bar<C: Canvas>(c: &mut C, title: &str, right: &str) {
     fill(c, 0, 0, W, 14, BAR);
     put(c, title, at(5, 10).on(BAR));
     put(c, right, at(155, 10).right().ink(DIM).on(BAR));

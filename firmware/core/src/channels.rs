@@ -389,9 +389,9 @@ impl Book {
         self.finds -= 1;
     }
 
-    /// Has it been found already, or something right beside it?
-    pub fn was_caught(&self, hz: u32) -> bool {
-        self.caught[..self.finds as usize].iter().any(|f| f.hz.abs_diff(hz) <= 15_000)
+    /// What radio sense has found so far.
+    pub fn finds(&self) -> &[Vfo] {
+        &self.caught[..self.finds as usize % (FINDS + 1)]
     }
 
     /// What usually goes with a frequency: the repeater's own shift and tone if the lists know it, or else the band's usual shift.
@@ -997,14 +997,15 @@ mod tests {
         let mut m = Chip::blank();
         let mut b = Book::open(&mut m);
         let find = |n: u32| Vfo { hz: 150_000_000 + n * 50_000, ..Vfo::NEW };
+        let has = |b: &Book, n: u32| b.finds().iter().any(|f| f.hz == find(n).hz);
         let all = |b: &Book| b.caught[..b.finds as usize].iter().map(|f| (f.hz - 150_000_000) / 50_000).collect::<Vec<_>>();
         for n in 0..16 {
-            assert_eq!((b.was_caught(find(n).hz + 10_000), b.catch(find(n)), b.was_caught(find(n).hz + 10_000)), (false, n as u16 + 1, true));
+            assert_eq!((has(&b, n), b.catch(find(n)), has(&b, n)), (false, n as u16 + 1, true));
         }
         assert_eq!((b.catch(find(16)), b.catch(find(17))), (1, 2));
         assert_eq!(all(&b), [&[16, 17][..], &(2..16).collect::<Vec<_>>()].concat());
         b.drop_newest();
-        assert_eq!((b.count(Group::Caught, false), b.was_caught(find(17).hz)), (15, false));
+        assert_eq!((b.count(Group::Caught, false), has(&b, 17)), (15, false));
         assert_eq!((b.catch(find(18)), b.count(Group::Caught, false)), (16, 16));
         for _ in 0..16 {
             b.drop_newest();
