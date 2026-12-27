@@ -21,6 +21,7 @@ import csv
 import datetime
 import glob
 import hashlib
+import itertools
 import json
 import os
 import pathlib
@@ -35,6 +36,7 @@ CHIP = 0x20_0000
 SECTOR = 4_096
 CHANNELS = 32_000
 CALIBRATION = 0xF000
+MARKS = 0xE000  # from here to 0x1_0000: what tells one radio from another
 LISTS, LISTS_ROOM = 0x1_0000, 672 * 1024
 WORDS, WORDS_ROOM, SLOTS = 0xB_8000, 32 * 1024, 5
 LISTS_END = 0xC_0000
@@ -616,6 +618,22 @@ def sectors(b):
     return [b[i:i + SECTOR] for i in range(0, len(b), SECTOR)]
 
 
+def lines(marks):
+    """The factory firmware writes down the channel it's on whenever it starts: 16 bytes, twice, always behind the older ones, until the sector is full and it
+    begins anew. The first 32 bytes say which lines are over."""
+    n = SECTOR - 32
+    while n and marks[16 + n:32 + n] == b"\xff" * 16:
+        n -= 16
+    return marks[32:32 + n]
+
+
+def one_radio(a, b):
+    """Can these be the marks of one radio, once earlier and once later? The calibration has to be the same. That isn't enough: Kara's two radios have the same
+    one, byte for byte. So one list has to go on where the other one stops, too. No firmware but the factory's writes there."""
+    x, y = sorted((lines(a), lines(b)), key=len)
+    return a[SECTOR:] == b[SECTOR:] and y.startswith(x) and bool(x) == bool(y)
+
+
 class Files:
     """What goes on the radio: beside this program in a release, in their own folders in the project."""
 
@@ -683,11 +701,29 @@ class Loader:
 
     # Copies.
 
-    def folder(self, calibration):
-        """One for each radio. What the factory measured on it is different on every one, and every firmware can read it."""
-        f = self.backups / f"radio-{hashlib.sha256(calibration).hexdigest()[:8]}"
-        f.mkdir(parents=True, exist_ok=True)
-        return f
+    def folder(self, marks):
+        """One for each radio, named after what the factory measured on it. Of radios with the same calibration, the second one's name ends in -2. A radio whose
+        list has begun anew gets another folder, too. That does no harm; taking two radios for one could."""
+        name = f"radio-{hashlib.sha256(marks[SECTOR:]).hexdigest()[:8]}"
+        for n in itertools.count(1):
+            f = self.backups / (f"{name}-{n}" if n > 1 else name)
+            known = self.marks_in(f)
+            if not known or any(one_radio(marks, k) for k in known):
+                f.mkdir(parents=True, exist_ok=True)
+                return f
+
+    @staticmethod
+    def marks_in(folder):
+        """The marks in the copies that are there."""
+        out = []
+        for p in (*folder.glob("factory-*.bin"), *folder.glob("memory-chip-*.bin")):
+            with open(p, "rb") as f:
+                f.seek(MARKS)
+                b = f.read(0x1_0000 - MARKS)
+            if len(b) == 0x1_0000 - MARKS:
+                # What came over the factory's cable wears its veil, all but the calibration.
+                out.append(b if p.stat().st_size == CHIP else unveiled(b[:SECTOR]) + b[SECTOR:])
+        return out
 
     @staticmethod
     def keep(path, data):
@@ -726,15 +762,15 @@ class Loader:
         for at in range(0, 0x1_0000, 64):
             wire += f.read(at)
             self.person.progress("Copying channels, settings and calibration", len(wire) / 0x1_0000)
-        calibration = bytes(wire[CALIBRATION:])
-        self.check_calibration(calibration)
-        folder = self.folder(calibration)
+        marks = unveiled(bytes(wire[MARKS:CALIBRATION])) + bytes(wire[CALIBRATION:])
+        self.check_calibration(marks[SECTOR:])
+        folder = self.folder(marks)
         self.keep(folder / f"factory-{self.today()}.bin", bytes(wire))
         about = {"date": self.today(), "answers": [a.hex() for a in f.about], "texts": ["".join(chr(c) if 32 <= c < 127 else "." for c in a) for a in f.about],
                  "note": "As it came over the cable: addresses below 0xF000 wear the factory's veil, see unveiled() in beowulf.py"}
         self.keep(folder / f"factory-{self.today()}.json", json.dumps(about, indent=1).encode())
         self.person.say(f"  Kept in {folder}")
-        return calibration
+        return marks
 
     def copy_kestrel(self):
         """Kestrel gives away the whole memory chip. It takes some minutes."""
@@ -742,11 +778,11 @@ class Loader:
         while len(b) < CHIP:
             b += k.read(len(b))
             self.person.progress("Copying the memory chip", len(b) / CHIP)
-        calibration = bytes(b[CALIBRATION:CALIBRATION + 0x1000])
-        self.check_calibration(calibration)
-        path = self.keep(self.folder(calibration) / f"memory-chip-{self.today()}.bin", bytes(b))
+        marks = bytes(b[MARKS:0x1_0000])
+        self.check_calibration(marks[SECTOR:])
+        path = self.keep(self.folder(marks) / f"memory-chip-{self.today()}.bin", bytes(b))
         self.person.say(f"  Kept in {path}")
-        return calibration
+        return marks
 
     def copy_chip(self, known=None):
         """The whole memory chip. The radio's own sum of each sector says which are as in `known`, or blank, and whether the others have arrived well."""
@@ -767,13 +803,12 @@ class Loader:
                 self.radio.percent((n + 1) * 100 // len(full))
         return bytes(b)
 
-    def calibration(self):
-        return b"".join(self.radio.read(CALIBRATION + k, 1024) for k in range(0, 0x1000, 1024))
+    def marks(self):
+        return b"".join(self.radio.read(at, 1024) for at in range(MARKS, 0x1_0000, 1024))
 
     def have_copy(self):
         """Is there a whole copy of this radio's memory chip from before the lists? If not, it's made now."""
-        calibration = self.calibration()
-        folder = self.folder(calibration)
+        folder = self.folder(self.marks())
         if any(p.stat().st_size == CHIP for p in folder.glob("memory-chip-*.bin")):
             return folder
         self.person.say("Now a copy of the whole memory chip. That takes about two minutes.")
@@ -895,7 +930,7 @@ class Loader:
                 if self.hello.battery == 0:
                     raise Trouble("The radio's battery is too low for this. Charge it first.")
                 say("The radio has another Beowulf. This one goes on it now. Your settings and channels stay.")
-                before = self.calibration()
+                before = self.marks()
             elif who == "flash":
                 if not any(self.backups.glob("radio-*/*")):
                     say("The radio is in flash mode, where nothing can be copied from it, and I have no copy\n"
@@ -916,7 +951,7 @@ class Loader:
                 self.flash_mode(who == "beowulf")
             self.flash(program)
             say(f"  Beowulf {self.hello.version} is on the radio.")
-            if before and self.calibration() != before:
+            if before and self.marks()[SECTOR:] != before[SECTOR:]:
                 raise Trouble("The radio's calibration isn't what it was. Please don't transmit with it, and report\n"
                               "this with the copies.")
         self.have_copy()
@@ -969,7 +1004,7 @@ class Loader:
         if len(fresh) > len(free):
             raise Trouble(f"There's room for {len(free)} more channels, and this file has {len(fresh)}. Nothing was changed.")
         if fresh:
-            folder = self.folder(self.calibration())
+            folder = self.folder(self.marks())
             self.keep(folder / f"channels-{self.today()}.csv", table([to_row(i + 1, b) for i, b in enumerate(now)]).encode())
             for i, b in zip(free, fresh):
                 now[i] = b
@@ -1003,7 +1038,7 @@ class Loader:
             raise Trouble("The radio is in flash mode, where nothing can be copied from it. Turn it off and on normally.")
         self.need_beowulf()
         b = self.copy_chip()
-        path = self.keep(self.folder(b[CALIBRATION:CALIBRATION + 0x1000]) / f"memory-chip-{self.today()}.bin", b)
+        path = self.keep(self.folder(b[MARKS:0x1_0000]) / f"memory-chip-{self.today()}.bin", b)
         self.radio.restart()
         self.person.say(f"Kept in {path}")
 
@@ -1012,8 +1047,12 @@ class Loader:
         if len(b) != CHIP:
             raise Trouble(f"{path} isn't a copy of a memory chip: it should be {CHIP:,} bytes long.")
         self.need_beowulf()
-        if self.calibration() != b[CALIBRATION:CALIBRATION + 0x1000]:
+        here, there = self.marks(), b[MARKS:0x1_0000]
+        if here[SECTOR:] != there[SECTOR:]:
             raise Trouble("That copy is from another radio. Nothing was changed.")
+        if not one_radio(here, there) and self.person.ask("That copy looks like another radio's, one with the same calibration.\n"
+                                                          "Type sure if you know that it's from this one:").lower() != "sure":
+            raise Stopped("Nothing was changed.")
         self.person.say("This puts back the channels, and what the factory had where the lists are now.\n"
                         "Beowulf goes on without lists until the next install.")
         if self.person.ask("Type yes to go on:").lower() != "yes":

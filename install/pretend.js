@@ -98,7 +98,7 @@ export class Pretend {
       if (this.coming.length < n) return;
       const q = this.coming.splice(0, n);
       if (n === 25) this.say(Uint8Array.of(6), 5);
-      else if (n === 1) this.say(q[0] === 0x46 ? Uint8Array.of(1, 0x36, 1, 0x74, 4, 0, 5, 0x20, 2, 0x20, 2, 0x60, 0, 0, 0, 0) : join("5RH     +L00000"), 5);
+      else if (n === 1) this.say(q[0] === 0x46 ? Uint8Array.of(1, 0x36, 1, 0x74, 4, 0, 5, 0x20, 2, 0x20, 2, 0x60, 1, 3, 0x50, 3) : join("5RH     +L00000"), 5);
       else this.say(join(q, this.memory.slice(be(q, 1, 2), be(q, 1, 2) + 64)), 3);
     }
   }

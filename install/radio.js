@@ -4,12 +4,13 @@
 // Nothing in here knows about the page:
 //   port    the cable: write(bytes), read(n, seconds) gives what has come by then, clear(), wait(seconds), clock() in seconds
 //   person  tell(what, data), ask(what, data), progress(what, done from 0 to 1)
-//   store   keeps the copies: any(), chip(radio): is there a whole copy of its memory chip?, keep(radio, name, bytes)
+//   store   keeps the copies: any(), of(radio): those of one as {name, bytes}, chip(radio): is there a whole copy of its memory chip?, keep(radio, name, bytes)
 //   files   {program, lists, words}
 //
 // This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
 
-const CHIP = 0x20_0000, SECTOR = 4096, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 672 * 1024, WORDS = 0xB_8000, WORDS_ROOM = 32 * 1024, PROGRAM_ROOM = 61_440;
+// MARKS: from there to 0x1_0000 is what tells one radio from another.
+const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 672 * 1024, WORDS = 0xB_8000, WORDS_ROOM = 32 * 1024, PROGRAM_ROOM = 61_440;
 const ACK = 6, NOTHING = new Uint8Array(0);
 
 /** Something the owner has to know, in words for them. `kind` lets the page add a picture. */
@@ -65,6 +66,36 @@ export function crc32(b) {
 }
 
 const sectors = b => Array.from({length: Math.ceil(b.length / SECTOR)}, (_, i) => b.subarray(i * SECTOR, (i + 1) * SECTOR));
+
+// --- which radio is it? ---
+
+/** The factory firmware's cable language veils everything below the calibration. */
+function unveiled(b) {
+  const key = letters("CO 7");
+  return b.map((x, i) => { const k = key[i % 4]; return k === 32 || x === 0 || x === 255 || x === k || x === (k ^ 255) ? x : x ^ k; });
+}
+
+/** The factory firmware writes down the channel it's on whenever it starts: 16 bytes, twice, always behind the older ones, until the sector is full and it
+    begins anew. The first 32 bytes say which lines are over. */
+function lines(marks) {
+  let n = SECTOR - 32;
+  while (n && marks.subarray(16 + n, 32 + n).every(x => x === 255)) n -= 16;
+  return marks.subarray(32, 32 + n);
+}
+
+/** Can these be the marks of one radio, once earlier and once later? The calibration has to be the same. That isn't enough: Kara's two radios have the same
+    one, byte for byte. So one list has to go on where the other one stops, too. No firmware but the factory's writes there. */
+function oneRadio(a, b) {
+  const [x, y] = [lines(a), lines(b)].sort((p, q) => p.length - q.length);
+  return same(a.subarray(SECTOR), b.subarray(SECTOR)) && same(y.subarray(0, x.length), x) && !x.length === !y.length;
+}
+
+/** The marks in a copy, if it has any. What came over the factory's cable wears its veil, all but the calibration. */
+function marksIn({name, bytes}) {
+  if (!/^(factory|memory-chip)-.*\.bin$/.test(name) || bytes.length < 0x1_0000) return [];
+  const b = bytes.subarray(MARKS, 0x1_0000);
+  return [bytes.length === CHIP ? b : join(unveiled(b.subarray(0, SECTOR)), b.subarray(SECTOR))];
+}
 
 // --- talking to Beowulf ---
 
@@ -322,14 +353,18 @@ export class Loader {
 
   // Copies.
 
-  /** A name for each radio. What the factory measured on it is different on every one, and every firmware can read it. */
-  async name(calibration) {
-    const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", calibration));
-    return Array.from(sum.subarray(0, 4), b => b.toString(16).padStart(2, "0")).join("");
+  /** A name for each radio, after what the factory measured on it. Of radios with the same calibration, the second one's name ends in -2. A radio whose list
+      has begun anew gets another name, too. That does no harm; taking two radios for one could. */
+  async name(marks) {
+    const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", marks.slice(SECTOR))), plain = Array.from(sum.subarray(0, 4), b => b.toString(16).padStart(2, "0")).join("");
+    for (let n = 1; ; n++) {
+      const radio = n > 1 ? `${plain}-${n}` : plain, known = this.store.of(radio).flatMap(marksIn);
+      if (!known.length || known.some(k => oneRadio(marks, k))) return radio;
+    }
   }
 
-  async keep(calibration, name, bytes) {
-    const radio = await this.name(calibration);
+  async keep(marks, name, bytes) {
+    const radio = await this.name(marks);
     await this.store.keep(radio, name, bytes);
     await this.person.tell("kept", {radio, name, bytes});
   }
@@ -351,14 +386,14 @@ export class Loader {
       wire.set(await f.read(at), at);
       await this.person.progress("copy", (at + 64) / wire.length);
     }
-    const calibration = wire.slice(CALIBRATION);
-    this.checkCalibration(calibration);
+    const marks = join(unveiled(wire.subarray(MARKS, CALIBRATION)), wire.subarray(CALIBRATION));
+    this.checkCalibration(marks.subarray(SECTOR));
     const about = {date: this.today(), answers: f.about.map(a => Array.from(a, b => b.toString(16).padStart(2, "0")).join("")),
       texts: f.about.map(a => Array.from(a, c => c >= 32 && c < 127 ? String.fromCharCode(c) : ".").join("")),
       note: "As it came over the cable: addresses below 0xF000 wear the factory's veil, see unveiled() in beowulf.py"};
-    await this.keep(calibration, `factory-${this.today()}.bin`, wire);
-    await this.keep(calibration, `factory-${this.today()}.json`, letters(JSON.stringify(about, null, 1)));
-    return calibration;
+    await this.keep(marks, `factory-${this.today()}.bin`, wire);
+    await this.keep(marks, `factory-${this.today()}.json`, letters(JSON.stringify(about, null, 1)));
+    return marks;
   }
 
   /** Kestrel gives away the whole memory chip. It takes some minutes. */
@@ -368,10 +403,10 @@ export class Loader {
       b.set(await k.read(at), at);
       await this.person.progress("chip", (at + 64) / CHIP);
     }
-    const calibration = b.slice(CALIBRATION, CALIBRATION + 0x1000);
-    this.checkCalibration(calibration);
-    await this.keep(calibration, `memory-chip-${this.today()}.bin`, b);
-    return calibration;
+    const marks = b.slice(MARKS, 0x1_0000);
+    this.checkCalibration(marks.subarray(SECTOR));
+    await this.keep(marks, `memory-chip-${this.today()}.bin`, b);
+    return marks;
   }
 
   /** The whole memory chip. The radio's own sum of each sector says which are blank, and whether the others have arrived well. */
@@ -391,20 +426,20 @@ export class Loader {
     return b;
   }
 
-  async calibration() {
+  async marks() {
     const parts = [];
-    for (let k = 0; k < 0x1000; k += 1024) parts.push(await this.radio.read(CALIBRATION + k, 1024));
+    for (let at = MARKS; at < 0x1_0000; at += 1024) parts.push(await this.radio.read(at, 1024));
     return join(...parts);
   }
 
   /** Is there a whole copy of this radio's memory chip from before the lists? If not, it's made now. */
   async haveCopy() {
-    const calibration = await this.calibration();
-    if (await this.store.chip(await this.name(calibration))) return;
+    const marks = await this.marks();
+    if (await this.store.chip(await this.name(marks))) return;
     await this.person.tell("chip");
     const b = await this.copyChip();
     this.checkCalibration(b.subarray(CALIBRATION));
-    await this.keep(calibration, `memory-chip-${this.today()}.bin`, b);
+    await this.keep(marks, `memory-chip-${this.today()}.bin`, b);
   }
 
   // The firmware.
@@ -494,7 +529,7 @@ export class Loader {
       await person.tell("found", {who, version: this.hello?.version});
       if (who === "beowulf") {
         if (this.hello.battery === 0) throw new Trouble("battery", "The radio's battery is too low for this. Charge it first.");
-        before = await this.calibration();
+        before = await this.marks();
       } else if (who === "flash") {
         if (!await this.store.any() && !await person.ask("no copy")) throw new Stopped("no copy", "Nothing was changed.");
       } else {
@@ -507,7 +542,7 @@ export class Loader {
       if (who !== "flash") await this.flashMode(who === "beowulf");
       await this.flash(program);
       await person.tell("installed", {version: this.hello.version});
-      if (before && !same(await this.calibration(), before)) {
+      if (before && !same((await this.marks()).subarray(SECTOR), before.subarray(SECTOR))) {
         throw new Trouble("calibration", "The radio's calibration isn't what it was. Please don't transmit with it, and report this with the copies.");
       }
     }
@@ -528,7 +563,7 @@ export class Loader {
     if (who === "factory") return void await this.copyFactory();
     if (who === "kestrel") return void await this.copyKestrel();
     const b = await this.copyChip();
-    await this.keep(b.slice(CALIBRATION, CALIBRATION + 0x1000), `memory-chip-${this.today()}.bin`, b);
+    await this.keep(b.slice(MARKS, 0x1_0000), `memory-chip-${this.today()}.bin`, b);
     await this.radio.restart();
   }
 }

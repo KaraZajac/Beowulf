@@ -5,7 +5,7 @@ Three programs take turns on the same processor flash and the same memory chip, 
 - the bootloader is the real code of the published one, run by dumper/at32emu.py;
 - Beowulf is the real firmware file, run by firmware/emu/radio.py, from the flash the bootloader has written;
 - the factory firmware is a stand-in that speaks its language the way CHIRP expects it, with what k5njm saw on a real 5RHNRFB-YP07
-  (reference/uv-5rm-research/AUDIT.md, rows 25 and 26).
+  (reference/uv-5rm-research/AUDIT.md, rows 25 and 26), and with the answers and the habits of Kara's two 5RHNRF (docs/HARDWARE.md, "Two real radios").
 
 `Body` is the radio and the cable in one: it has the methods of the loader's `Port`, with a clock of its own.
 """
@@ -36,10 +36,29 @@ def factory_program(version="NRF_FD6818/5RH_NRF_V0.13_231121"):
     return beowulf.scrambled(raw[16:16 + a])[:a], beowulf.scrambled(raw[16 + a:16 + a + b])[:b]
 
 
-def factory_chip(full=False):
+def write_down(nor, channel):
+    """A line in the factory firmware's list of the last channel, as in the copies of Kara's two radios: 16 bytes behind the older ones, and a bit for every line
+    that's over. When the sector is full, it begins anew."""
+    n = sum(nor[at:at + 16] != b"\xff" * 16 for at in range(0xE020, 0xF000, 16))
+    if n == 254:
+        nor[0xE000:0xF000], n = b"\xff" * 0x1000, 0
+    nor[0xE020 + n * 16:0xE030 + n * 16] = b"\2\0\0\0" + channel.to_bytes(2, "little") + bytes(8) + b"\xf9\x75"
+    if n:
+        nor[0xE000 + (n - 1) // 8] &= ~(1 << (n - 1) % 8)
+
+
+def without_list(nor):
+    """The memory chip without that list. Nobody but the factory firmware changes it, and that does it whenever it starts."""
+    return bytes(nor[:0xE000]) + b"\xff" * 0x1000 + bytes(nor[0xF000:])
+
+
+def factory_chip(full=False, used=range(1, 8)):
     """The memory chip of a radio from the shop: 22 channels, settings, a calibration, a font, voices, and blank parts. The tests that don't need
-    all of the font and the voices get a little of each."""
+    all of the font and the voices get a little of each. `used`: the channels in its list. Everything else is the same on every radio, calibration included:
+    that's how it is with Kara's two."""
     m = emulated.calibrated()
+    for channel in used:
+        write_down(m, channel)
     m[0xF123:0xF140] = bytes(range(0x21, 0x3E))
     for n in range(1, 23):
         emulated.write_channel(m, n, f"CH-{n:03}", 400_000_000 + n * 5_000_000, 400_000_000 + n * 5_000_000)
@@ -56,10 +75,18 @@ class Factory:
     """The factory firmware, as far as the cable sees it. The real one (stock.py) listens for the letters PR, or RO, and is in its computer mode from then on: it
     wants exactly the rest of its greeting, or two seconds of silence."""
     REST = beowulf.Factory.GREETING[2:]
+    WRITES = True
 
     def __init__(self, body):
         self.body, self.buf, self.out, self.open, self.last, self.saying = body, bytearray(), bytearray(), False, 0.0, []
         self.before, self.listens = b"", False
+        self.starts()
+
+    def starts(self):
+        """Every time, it writes down the channel it's on, twice. Baofeng's V0.14 does that in stock.py, and so do Kara's radios with V0.22."""
+        if self.WRITES:
+            for _ in range(2):
+                write_down(self.body.nor, 904)
 
     def hear(self, data):
         self.last = self.body.ms + len(data) * BYTE
@@ -84,7 +111,7 @@ class Factory:
                 return
             words, self.buf = bytes(self.buf[:n]), self.buf[n:]
             if words[:1] in b"FM":
-                self.say(b"\x01\x36\x01\x74\x04\x00\x05\x20\x02\x20\x02\x60\0\0\0\0" if words == b"F" else b"5RH     +L00000")
+                self.say(b"\x01\x36\x01\x74\x04\x00\x05\x20\x02\x20\x02\x60\x01\x03\x50\x03" if words == b"F" else b"5RH     +L00000")
             elif words[:1] == b"S":
                 self.say(b"\x06")
             else:
@@ -107,11 +134,14 @@ class Factory:
         while self.saying and self.saying[0][0] <= self.body.ms:
             self.out += self.saying.pop(0)[1]
         if self.body.ms - self.last > 2_000:
+            if self.open:
+                self.starts()  # the computer is done with it, so it starts anew
             self.open, self.listens, self.buf = False, False, bytearray()
 
 
 class Kestrel(Factory):
     """Kestrel's programming mode, reading only (its source: firmware/src/cps/mod.rs). It compares letter by letter, so another greeting before its own does no harm."""
+    WRITES = False
 
     def hear(self, data):
         import binascii

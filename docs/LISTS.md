@@ -13,7 +13,7 @@ unpacked. `firmware/core/src/lists.rs` reads it.
 | Airports | 5,078 with 11,030 channels | FAA, every 28 days | public domain |
 | Weather stations | 1,031 | National Weather Service | public domain |
 | Emergency channels | 42 | CISA, National Interoperability Field Operations Guide 2.01 ([`lists/emergency.csv`](../lists/emergency.csv), with the page for each) | public domain |
-| FM stations | 21,445: 11,223 stations, 2,001 small community ones, 8,266 relays | FCC, its license database of the day ([`lists/fcc.py`](../lists/fcc.py)) | public domain |
+| FM stations | 21,445: 11,190 stations, 1,998 small community ones, 8,257 relays | FCC, its license database of the day ([`lists/fcc.py`](../lists/fcc.py)) | public domain |
 
 Where several lists have a repeater, ours wins over Indiana's, and that one over HearHam's. Of 111 repeaters that Indiana's list and HearHam could both have, 30 were in
 both, all with the same tone; 81 were missing in HearHam.

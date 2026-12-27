@@ -90,7 +90,7 @@ From the [5RM manual](https://www.miklor.com/5RM/DOC/5RM%20Manual.pdf) (section 
 | `0x00B000` | "First start done" marker (`AURA`) | rewritten |
 | `0x00C000` | FM presets | yes |
 | `0x00D000` | Scratch, overwritten when a channel or contact is edited on the radio | |
-| `0x00E000` | Last used channel and mode | yes |
+| `0x00E000` | Last used channel and mode: [a list](#two-real-radios) that gets two lines longer at every start | yes |
 | **`0x00F000`** | **Factory calibration: power, squelch, battery, crystal** | |
 | `0x010000` | Factory Chinese font; Kestrel's app slots 16 to 31 | |
 | `0x090000` | Blank from the factory | |
@@ -105,6 +105,22 @@ A radio that already ran Radio-Mod or Kestrel has the marker, so its settings ar
 The usual stock backup (`radio_read.py`) reads `0x0000` to `0x803F`, `0x9000` to `0x903F`, `0xA000`
 to `0xA2BF` and `0xD000` to `0xD03F`, and nothing else. The factory firmware answers for all of
 `0x0000` to `0xFFFF`, though, calibration included (found by k5njm on a real `5RHNRFB-YP07`).
+
+### Two real radios
+
+Kara's two, `5RHNRF` with `V0.22`, were copied on 2026-12-27 with `loader/beowulf.py backup`, each of them twice. That only reads.
+
+- **The factory's cable language is the same as in the other versions.** All 64 KB come over in seconds. To `F` they answer `01 36 01 74 04 00 05 20 02 20 02 60 01 03 50 03`,
+  to `M` `5RH     +L00000`.
+- **Both have the same calibration, byte for byte,** and many of its numbers are round. So the calibration doesn't tell one radio from another, and it may never have been measured on each of
+  them.
+- **The factory firmware writes by itself.** At `0xE000` it keeps a list of the last channel: 32 bytes with a bit for every line that's over, then up to 254 lines of 16 bytes. There were
+  two more in every second copy, and nothing else had changed. Baofeng's V0.14 does the same in the emulator (`loader/stock.py`): two lines at every start, and it starts anew when a computer
+  is done with it. **That list is how the loader tells two radios apart:** in a newer copy of the same radio it goes on where it stopped in the older one. No firmware but the factory's
+  writes there, except that Radio-Mod and Kestrel erase it once.
+- **With their calibration Beowulf sets the radio chip as Baofeng's V0.14 does,** both in the emulator: in all 36 states that `test_same_as_factory.py` compares, every register but the
+  few that differ on purpose, which are listed there. The transmitter's strength is the same everywhere. The crystal's number (`0xF216`) is 9, a step up from the middle, so channel 5 is
+  tuned 230 Hz higher.
 
 ## Flash mode
 

@@ -4,9 +4,9 @@ The goal is a complete copy of Baofeng's firmware, so that a radio can go back t
 copy is known for the FD6818B version (`5RHNRFB-YP07`, or `5RHNRF B` with `V0.07`).
 [Searched on 2026-12-25](#is-it-online): nothing public.
 
-**Status, 2026-12-26:** nothing has been tried on a radio yet. The tools got a second, independent
-review on that day, and a guided program, `dumper/dump.py`, that keeps the two radios apart. Kara has
-two of these radios, which makes an exact copy possible. Try these in order; the first three only read.
+**Status, 2026-12-27:** ways 1 and 2 are done with both of Kara's radios, and nothing was written to them. The rest
+has only run in the simulation. The tools got a second, independent review on 2026-12-26, and a guided program, `dumper/dump.py`,
+that keeps the two radios apart. Two radios make an exact copy possible. Try these in order; the first three only read.
 
 | | Way | Gets | Costs |
 |---|---|---|---|
@@ -40,8 +40,8 @@ screen:
 python3 loader/beowulf.py backup
 ```
 
-It only asks for reading, and keeps a folder for each radio in `~/beowulf-backup`. It was tested with
-Baofeng's real code of two published versions, running on a simulated radio. If it finds nobody
+It only asks for reading, and keeps a folder for each radio in `~/beowulf-backup`. **It has read two real radios with
+`V0.22`** (2026-12-27, [what they showed](HARDWARE.md#two-real-radios)). If it finds nobody
 although the plug is all the way in, there's k5njm's program, which has read a real `5RHNRFB-YP07`.
 Give each radio its own file names, or the second copy replaces the first:
 
@@ -152,8 +152,9 @@ dumper, so it doesn't matter where the call lands.
 ### Steps
 
 `dump.py` does all of it, and decides what goes on which radio. The two look alike, and the wrong
-program on the wrong one would cost the last copy. So it recognizes each radio by its calibration,
-which the factory measured on it.
+program on the wrong one would cost the last copy. So it recognizes each radio by its calibration and, because
+Kara's two have the same calibration, by the list of channels that the factory firmware goes on with at every
+start ([how](HARDWARE.md#two-real-radios)). After an interruption it asks for the tape, too: that can't look the same on both.
 
 ```sh
 cd dumper

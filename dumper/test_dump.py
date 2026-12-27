@@ -19,7 +19,7 @@ import dump  # noqa: E402
 import rehearse  # noqa: E402
 import testrun  # noqa: E402
 from beowulf import Trouble  # noqa: E402
-from simulated import Body, Boot, Factory, Owner, factory_chip, factory_program  # noqa: E402
+from simulated import Body, Boot, Factory, Owner, factory_chip, factory_program, without_list  # noqa: E402
 
 V13, V14 = "NRF_FD6818/5RH_NRF_V0.13_231121", "NRF_FD6818/5RH_NRF_Fangti_V0.14_231124"
 
@@ -42,18 +42,18 @@ class Runs:
 
 
 class Handset(Body):
-    """One of the two radios, with its own calibration and chip number."""
+    """One of the two radios. Its chip has a number of its own, but the calibration is the same on both, as on Kara's. `used`: what's in its list of the last
+    channel, by which they can be told apart."""
 
-    def __init__(self, number, version=V13, says="5RHNRF B V0.13", **chip):
-        nor = factory_chip()
-        nor[0xF130:0xF138] = bytes([number] * 8)
+    def __init__(self, number, version=V13, says="5RHNRF B V0.13", used=None, **chip):
+        nor = factory_chip(used=used or [number] * 3)
         self.says = says
         super().__init__("factory", nor=nor, version=version, chip={"uid": bytes([number] * 12), **chip})
         self.run(1_500)
-        self.new = self.everything()
+        self.new, self.marks = self.everything(), bytes(self.nor[0xE000:0x1_0000])
 
     def everything(self):
-        return bytes(self.chip.flash), bytes(self.chip.info), bytes(self.nor)
+        return bytes(self.chip.flash), bytes(self.chip.info), without_list(self.nor)
 
     def start_program(self):
         app = bytes(self.chip.flash[0x1000:])
@@ -66,7 +66,7 @@ class Handset(Body):
     def stock(self):
         """Every byte as before, and the factory firmware runs."""
         self.run(3_000)
-        return self.everything() == self.new and isinstance(self.state, Factory)
+        return self.everything() == self.new and isinstance(self.state, Factory) and beowulf.one_radio(self.marks, bytes(self.nor[0xE000:0x1_0000]))
 
 
 class Person(Owner):
@@ -74,8 +74,9 @@ class Person(Owner):
 
     def __init__(self, table, **answers):
         super().__init__(table, [])
-        self.table, self.answers = table, {"What do the first two lines say": lambda: table.radio.says, "Type yes": lambda: "yes",
-                                           "What does the screen show": lambda: "channel 1" if isinstance(table.radio.state, Factory) else "dark", **answers}
+        usual = {"What do the first two lines say": lambda: table.radio.says, "Type yes": lambda: "yes",
+                 "What does the screen show": lambda: "channel 1" if isinstance(table.radio.state, Factory) else "dark"}
+        self.table, self.answers = table, {**answers, **{k: v for k, v in usual.items() if k not in answers}}
 
     def say(self, text=""):
         self.heard.append(text)
@@ -246,6 +247,22 @@ def test_the_other_radio_after_an_interruption():
     b.turn_on(buttons=True)
     b.run(1_500)
     said(t.start(**{"What does the screen show": dark}), "OTHER one")
+    same(b.stock, True, "the other radio")
+    t.radio = a
+    same(t.start(), None, "trouble with the right one")
+    assert "given everything it has" in t.person.text
+
+
+def test_the_other_radio_when_they_are_the_same_in_every_byte():
+    """Two radios of one batch that were hardly ever used. After an interruption only the tape says which one is at the cable."""
+    a, b = Handset(1), Handset(2, used=[1] * 3)
+    same(a.marks == b.marks, True, "nothing tells them apart")
+    t = Table(a, b)
+    a.later(21, lambda: setattr(a, "unplugged", True))  # while it's sending
+    said(t.start(), "cable is gone")
+    a.unplugged = False
+    t.radio = b
+    said(t.start(**{"with the tape": lambda: "no"}), "may be the OTHER radio")
     same(b.stock, True, "the other radio")
     t.radio = a
     same(t.start(), None, "trouble with the right one")

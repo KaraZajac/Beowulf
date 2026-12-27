@@ -15,10 +15,11 @@ import time
 
 import beowulf
 import testrun
-from simulated import PROJECT, Beowulf, Body, Boot, Dead, Factory, Owner, emulated, factory_chip
+from simulated import PROJECT, Beowulf, Body, Boot, Dead, Factory, Owner, emulated, factory_chip, without_list
 
-CALIBRATION = slice(0xF000, 0x1_0000)
+CALIBRATION, MARKS = slice(0xF000, 0x1_0000), slice(0xE000, 0x1_0000)
 OURS = 0x14_C000  # from here on Beowulf keeps what the owner set
+beowulf_loader = beowulf.Loader  # the installer's tests put the page's own in its place
 SMALL = PROJECT / "firmware/core/tests/seattle.pack"
 YES = [("What does the first line say", "5RHNRF"), ("NO WAY BACK", "yes")]
 
@@ -63,6 +64,11 @@ def same(got, want, what):
         raise AssertionError(f"{what}: {str(got)[:300]}, should be {str(want)[:300]}")
 
 
+def list_goes_on(t):
+    """The factory firmware's list of the last channel: longer perhaps, but nobody else has written there."""
+    same(beowulf.one_radio(t.before[MARKS], bytes(t.body.nor[MARKS])), True, "the list of the last channel, and the calibration")
+
+
 def installed(t, lists=None):
     """Everything is where it belongs, nothing else has changed, and the radio works."""
     b, image = t.body, t.files.program()
@@ -74,7 +80,8 @@ def installed(t, lists=None):
     lists = lists or t.files.lists()
     same(nor[0x1_0000:0x1_0000 + len(lists)] == lists, True, "the lists")
     same(nor[0xB_8000:0xC_0000] == t.files.words(), True, "the languages and the letters")
-    same(nor[:0x1_0000] == t.before[:0x1_0000], True, "channels, settings and calibration, untouched")
+    same(without_list(nor)[:0x1_0000] == without_list(t.before)[:0x1_0000], True, "channels, settings and calibration, untouched")
+    list_goes_on(t)
     same(nor[0xC_0000:0x14_C000] == t.before[0xC_0000:0x14_C000], True, "the factory's voices, untouched")
     assert isinstance(b.state, Beowulf), "Beowulf doesn't run"
     r = b.state.r
@@ -109,7 +116,7 @@ def test_from_the_shop():
     about, = t.copies("factory-*.json")
     assert "5RH" in json.loads(about.read_text())["texts"][1]
     whole, = t.copies("memory-chip-*.bin")
-    same(whole.read_bytes()[:OURS] == t.before[:OURS], True, "the copy of the memory chip")
+    same(without_list(whole.read_bytes())[:OURS] == without_list(t.before)[:OURS], True, "the copy of the memory chip")
     same(raw.parent, whole.parent, "one folder for one radio")
     # In this order: the copy, the board, the warning, the buttons.
     text = t.owner.text
@@ -139,6 +146,23 @@ def test_again_changes_nothing():
     same(bytes(t.body.nor) == before, True, "the memory chip")
     assert not any("both" in what for what, _ in t.body.log), "it wanted flash mode"
     same(len(t.copies("*")), 3, "copies")
+
+
+def test_two_radios_with_the_same_calibration():
+    """Kara's two radios have the same one, byte for byte. Each gets a folder of its own, finds it again, and has its own whole copy before the lists go on."""
+    one, two = Table(), Table(nor=factory_chip(used=(1, 2, 9, 4)))
+    two.backups = one.backups
+    same(one.before[CALIBRATION] == two.before[CALIBRATION], True, "one calibration")
+    for what in ("backup", "backup", "install"):
+        for t in (one, two):
+            t.body.run(4_000)
+            getattr(t.again(), what)()
+    folders = sorted(one.backups.glob("radio-*"))
+    same([f.name[14:] for f in folders], ["", "-2"], "a folder for each radio")
+    for t, f in zip((one, two), folders):
+        installed(t)
+        same([sorted(p.name.split("-2")[0] for p in f.glob(e)) for e in ("factory-*.bin", "memory-chip-*.bin")], [["factory"] * 3, ["memory-chip"]], "the copies in it")
+        same(all(beowulf.one_radio(m, t.before[MARKS]) for m in beowulf_loader.marks_in(f)), True, "they are from this radio")
 
 
 def older():
@@ -188,7 +212,8 @@ def test_from_kestrel():
 
 def nothing_changed(t):
     t.body.run(3_000)
-    same(bytes(t.body.nor) == t.before, True, "the memory chip")
+    same(without_list(t.body.nor) == without_list(t.before), True, "the memory chip")
+    list_goes_on(t)
     same(bytes(t.body.chip.flash[0x1000:0x1000 + len(t.body.factory)]) == t.body.factory, True, "the factory firmware")
     assert isinstance(t.body.state, Factory), "the factory firmware doesn't run"
 
@@ -295,7 +320,7 @@ def then_again(t):
     t.owner.says = YES + [("go on", "go on")]
     t.loader.install()
     installed(t)
-    same([c.read_bytes()[:OURS] == t.before[:OURS] for c in t.copies("memory-chip-*.bin")], [True], "one copy of the memory chip, as it was")
+    same([without_list(c.read_bytes())[:OURS] == without_list(t.before)[:OURS] for c in t.copies("memory-chip-*.bin")], [True], "one copy of the memory chip, as it was")
 
 
 def test_power_cut_while_flashing_early():
@@ -581,6 +606,20 @@ def test_put_back():
     (t.backups / "other.bin").write_bytes(other)
     t.again()
     assert "from another radio" in t.trouble(lambda: t.loader.restore(t.backups / "other.bin"))
+
+
+def test_put_back_from_a_radio_with_the_same_calibration():
+    """It looks like the other radio's copy, so the loader asks, and without a clear answer nothing is changed."""
+    for answer, goes in (("yes", False), ("sure", True)):
+        t = Table("beowulf", says=[("looks like another radio's", answer), ("Type yes", "yes")])
+        (t.backups / "other.bin").write_bytes(factory_chip(used=(1, 2, 9, 4)))
+        if goes:
+            t.loader.restore(t.backups / "other.bin")
+            assert "Done." in t.owner.text, t.owner.text
+        else:
+            assert "Nothing was changed" in t.trouble(lambda: t.loader.restore(t.backups / "other.bin"))
+        t.body.run(1_500)
+        same(bytes(t.body.nor[MARKS]) == t.before[MARKS], True, "its own list and calibration")
 
 
 # --- other programs ---

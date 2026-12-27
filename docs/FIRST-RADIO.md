@@ -1,7 +1,10 @@
 # The first real radio
 
-So far every radio was simulated. This is the list for the day it's a real one: about an hour, and only when Kara says go. The first radio gets
+So far Beowulf has only run on simulated radios. This is the list for the day it's a real one: about an hour, and only when Kara says go. The first radio gets
 Beowulf. **The second one stays as it is.**
+
+**Step 1 is done** (2026-12-27): both radios were copied, each of them twice, and [what they showed](HARDWARE.md#two-real-radios) is in the programs. The first radio should have a
+piece of tape on it. The installation was rehearsed in the simulation with both copies: it went through, channels and calibration stayed as they were, and nothing was sent.
 
 ## Before that day
 
@@ -14,7 +17,7 @@ Beowulf. **The second one stays as it is.**
 
 | | What happens | What Kara does | The radio afterwards |
 |---|---|---|---|
-| 1 | Both radios are copied: channels, settings, calibration | plugs the cable in | unchanged |
+| 1 ✓ | Both radios are copied: channels, settings, calibration | plugs the cable in | unchanged |
 | 2 | The first radio hands out its factory firmware, all but 1 KB of it, and its bootloader | puts tape on it, and holds both small side buttons, orange and black, while turning it on | **no factory firmware any more**; it only wakes up in flash mode |
 | 3 | Rehearsals in the simulation with what it has given: step 4, and the second radio's part for later | nothing | the same |
 | 4 | Beowulf goes on it | the two buttons once more | runs Beowulf |

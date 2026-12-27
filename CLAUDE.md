@@ -5,8 +5,9 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 
 ## Where it stands (2026-12-27)
 
-- Steps 1 to 6 of the plan are done, **in emulators only. No real radio has been touched.**
+- Steps 1 to 6 of the plan are done, **in emulators only. Nothing has been written to a real radio.** Both were copied on 2026-12-27, which only reads.
 - Kara has two radios. Both say `5RHNRF`, `V0.22`, `Factory`: the board **without** the B, radio chip FD6818. Beowulf fits both boards and asks the chip. **Kestrel doesn't fit Kara's.**
+- **Both have the same calibration, byte for byte.** Programs that tell radios apart need more than that ([how](docs/HARDWARE.md#two-real-radios)).
 - Kara has a programming cable. A dump of the factory firmware isn't needed ([why](docs/STOCK-DUMP.md)).
 - 0.8 KB of the program's 61,440 bytes are free. The next big feature needs parts that are loaded from the memory chip.
 

@@ -1,6 +1,7 @@
 # The loader
 
-Puts Beowulf on the radio through a programming cable, and brings it up to date. **It has only met simulated radios so far.**
+Puts Beowulf on the radio through a programming cable, and brings it up to date. **So far it has copied two real radios (2026-12-27); everything
+else has only met simulated ones.**
 
 ```sh
 python3 beowulf.py install             # the firmware, the lists, languages and letters; also for updates
@@ -31,7 +32,8 @@ the two-pin plug (K1); the USB-C port on the battery only charges.
 
 An update needs no questions and usually no buttons: the radio restarts into flash mode by itself.
 
-Copies go to `beowulf-backup` in the home folder, in a folder for each radio, named after its calibration. Nothing there is ever overwritten.
+Copies go to `beowulf-backup` in the home folder, in a folder for each radio, named after its calibration. Two radios can have the same one: then the second one's name ends in `-2`
+([how they're told apart](../docs/HARDWARE.md#two-real-radios)). Nothing there is ever overwritten.
 
 ## If something goes wrong
 

@@ -7,7 +7,7 @@
 /design/radio.*
 /design/screens*
 
-# What radios have given: their calibration is unique, and the factory firmware is Baofeng's.
+# What radios have given: that's their owner's, and the factory firmware is Baofeng's.
 /backup/
 beowulf-backup/
 factory*.BF

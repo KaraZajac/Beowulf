@@ -6,7 +6,8 @@
   python3 dump.py stock FILE    puts a radio back to stock with the complete file
 
 The two radios look alike, and the wrong program on the wrong one would cost the last copy. So this finds out by itself which radio it has, by what the factory
-measured on it, and decides what goes on. The first radio loses its firmware; the second one gets back what it gave. Why it works: docs/STOCK-DUMP.md
+measured on it and by the list of channels its firmware keeps, and decides what goes on. The first radio loses its firmware; the second one gets back what it
+gave. Why it works: docs/STOCK-DUMP.md
 
 Everything goes to ~/beowulf-backup, a folder for each radio. Keep it private: the firmware is Baofeng's. Linux and macOS need nothing but Python 3.9.
 """
@@ -209,7 +210,7 @@ class Dump:
         if who == "factory":
             raise Trouble("This radio has its factory firmware. Nothing was changed.")
         if who == "beowulf":
-            radio = self.loader.folder(self.loader.calibration())
+            radio = self.loader.folder(self.loader.marks())
             copies = [c for c in sorted(radio.glob("memory-chip-*.bin")) if not c.read_bytes().startswith(b"BEOL", beowulf.LISTS)]
             if not copies:
                 raise Trouble("Beowulf's lists are where the factory firmware has its letters, and there's no copy of this radio's\nmemory chip from before. Without it its screens would stay empty. Nothing was changed.")
@@ -235,6 +236,9 @@ class Dump:
             # Either the small program never went on, or it's the other radio.
             if self.loader.folder(self.loader.copy_factory()) != radio:
                 raise Trouble("But this is the OTHER radio! Nothing was changed on it. Take the one that was at the cable last time.")
+            # Two radios that were hardly ever used can look the same in every byte. The tape can't.
+            if part == "first" and self.person.ask("Is this the radio with the tape? Type yes or no:").lower() != "yes":
+                raise Trouble("Then it may be the OTHER radio. Nothing was changed on it. Take the one that was at the cable last time.")
             (radio / "begun.json").unlink()
             say("Nothing had been changed on it yet. So once more from the beginning.")
             return self.go()
@@ -320,8 +324,8 @@ class Dump:
                 break
         else:
             raise Trouble("The factory firmware doesn't answer. Turn the radio off and on. If its screen stays dark, start this again.")
-        calibration = self.loader.copy_factory()
-        if radio and self.loader.folder(calibration) != radio:
+        marks = self.loader.copy_factory()
+        if radio and self.loader.folder(marks) != radio:
             raise Trouble("The factory firmware runs, but this isn't the radio I expected.")
         self.person.say("The factory firmware is back, and it runs.")
 
