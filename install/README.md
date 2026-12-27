@@ -4,15 +4,22 @@ Puts Beowulf on a radio right from the browser: no Python, no terminal. Chrome, 
 computer, and the programming cable. It does what
 [`loader/beowulf.py install`](../loader/README.md) does, in the same order and with the same checks.
 
-**It has only met simulated radios.** Until Beowulf has been on a real one, the page copies a real radio and goes no further; everything else works
-with the pretend radio that's built in. `READY` in `build.py` changes that, and only after the day in [FIRST-RADIO.md](../docs/FIRST-RADIO.md).
+It has a second way through it, **back to the factory firmware** (`#back` in its address), which does what [`beowulf.py stock`](../loader/README.md#back-to-the-factory-firmware) does.
+
+**The page has only met simulated radios.** Until it has been tried on a real one, it copies a real radio and goes no further; everything else works with the pretend radio that's built in. `READY` in
+`build.py` changes that. For a trial with a real radio on this computer:
+
+```sh
+python3 build.py --ready --stock ~/beowulf-backup http://localhost:8765/stock/ --out FOLDER/index.html      # and serve FOLDER there, with Baofeng's two files in FOLDER/stock
+```
 
 ```sh
 python3 build.py                                        # makes build/index.html, one file with everything in it
 ```
 
 That one file is the whole thing: the firmware, the lists, the languages, the fonts, the pictures. It works from a web server (`https`) or saved on a disk, without the
-internet. Its own rules (a Content-Security-Policy) forbid it to connect to anything, so what it copies from a radio stays on that computer.
+internet. Its own rules (a Content-Security-Policy) forbid it to connect to anything but the place where Baofeng's two files are, and it only asks there when somebody presses the button for the way
+back. So what it copies from a radio stays on that computer. It knows both files by their sums and takes no others.
 
 | File | |
 |---|---|

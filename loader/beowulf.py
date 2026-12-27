@@ -9,9 +9,10 @@
   beowulf.py backup              copies everything the radio's firmware gives away, whichever it is, and changes nothing
   beowulf.py restore FILE        puts the channels, and what was where the lists are now, back from such a copy
   beowulf.py screen FILE.png     a picture of the radio's screen
+  beowulf.py stock               puts Baofeng's firmware back, V0.22, for radios that say 5RHNRF without a B. The channels stay
 
 Linux and macOS need nothing but Python 3.9 or later. Windows also needs pyserial: pip install pyserial
-What it can't do is put the factory firmware back: nobody has a copy of it. See docs/STOCK-DUMP.md.
+Only "stock" needs the internet, and only once: it gets Baofeng's two files, which aren't part of Beowulf.
 
 This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
 """
@@ -41,6 +42,11 @@ LISTS, LISTS_ROOM = 0x1_0000, 672 * 1024
 WORDS, WORDS_ROOM, SLOTS = 0xB_8000, 32 * 1024, 5
 LISTS_END = 0xC_0000
 PROGRAM_ROOM = 61_440
+FD6818 = 0x4819  # what the radio chip says on boards without a B
+# Baofeng's firmware for those, and what it has in the memory chip where Beowulf's lists are: its letters. They're Baofeng's, so they have a place of their own.
+STOCK = "https://raw.githubusercontent.com/KaraZajac/baofeng-5rhnrf-stock/main/"
+STOCK_FILES = {"firmware": ("Baofeng_UV-5RM_5RHNRF_V0.22.BF", "628d194c66d4ba94fca012968664dfbe09331d48d0d2552140d134de35663eac"),
+               "letters": ("Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin", "11a11141cbf6f4e79c2c4e795b1cf58b1f35fbf7ad6825a340c253cb916cb3a7")}
 ACK = b"\x06"
 
 
@@ -302,6 +308,14 @@ class Beowulf:
         """All 128 registers of the radio chip, and the battery as it's measured."""
         *registers, battery = (int.from_bytes(self.ask(b"G", n), "big") for n in range(129))
         return registers, battery
+
+    def inside(self):
+        """What the radio chip says it is. While the radio saves its battery the chip sleeps and says nothing, but it wakes up twice a second."""
+        for _ in range(40):
+            if n := int.from_bytes(self.ask(b"G", 0), "big"):
+                return n
+            self.port.wait(0.05)
+        return 0
 
     def restart(self):
         try:
@@ -610,6 +624,15 @@ def read_file(path):
 
 # --- the work ---
 
+def regions(raw):
+    """The two parts of one of Baofeng's own files, as they go over the wire: the firmware, and the block of data that belongs to it. The bootloader wants whole
+    kilobytes, so they're filled up with what blank memory holds."""
+    n, a, b = struct.unpack_from(">BLL", raw) if len(raw) > 16 else (0, 0, 0)
+    if n != 2 or len(raw) != 16 + a + b or not 56 * 1024 < a <= PROGRAM_ROOM or not 0 < b <= SECTOR:
+        raise Trouble("That isn't a complete factory firmware. Nothing was changed.")
+    return [part.ljust(-(-len(part) // 1024) * 1024, b"\xff") for part in (raw[16:16 + a], raw[16 + a:])]
+
+
 def crc(b):
     return zlib.crc32(b)
 
@@ -666,6 +689,27 @@ class Files:
         if b[:4] != b"BEOW" or len(b) != WORDS_ROOM or binascii.crc_hqx(b, 0xFFFF):
             raise Trouble("words.pack is damaged. Nothing was changed.")
         return b
+
+    def stock(self, keep, say):
+        """Baofeng's firmware and its letters: from the folder `keep`, or from the internet, and then they're kept there."""
+        out = []
+        for name, sum_ in STOCK_FILES.values():
+            places = [f / name for f in (self.folder, keep) if f]
+            b = next((p.read_bytes() for p in places if p.exists()), None)
+            if b is None:
+                import urllib.request
+                say(f"Getting {name}")
+                try:
+                    with urllib.request.urlopen(STOCK + name, timeout=30) as r:
+                        b = r.read(CHIP)
+                except OSError as e:
+                    raise Trouble(f"I can't get it: {e}. Is this computer on the internet? Nothing was changed.\nWithout it: put {name} into {keep}") from None
+            if hashlib.sha256(b).hexdigest() != sum_:
+                raise Trouble(f"{name} isn't what it should be. Nothing was changed. If it's in {keep}, delete it there and start again.")
+            if not places[-1].exists():
+                Loader.keep(places[-1], b)
+            out.append(b)
+        return out
 
 
 class Loader:
@@ -840,8 +884,10 @@ class Loader:
                "  If it's interrupted, nothing is lost: just start this program again.\n"
                "Type yes to go on:")
 
-    OLDER = ("  (For your board an older firmware from Baofeng is public, V0.14. Nobody has tried yet\n"
-             "  whether that goes on after another one.)\n")
+    REPLACE = ("Now the factory firmware is replaced.\n"
+               "  You can have Baofeng's V0.22 back whenever you like: beowulf.py stock\n"
+               "  If it's interrupted, nothing is lost: just start this program again.\n"
+               "Type yes to go on:")
 
     HOLD = ("Turn the radio off. Then hold both small buttons on its left side, the orange one above\n"
             "the big talk button and the black one below it, and turn the radio on.\n"
@@ -868,18 +914,26 @@ class Loader:
             self.port.wait(0.3)
         raise Trouble("The radio didn't come up in flash mode. Nothing was changed: turned off and on, it works as before.")
 
+    def send(self, what, *parts):
+        """The bootloader is there. It gets the firmware, and the block of data that belongs to it if there's one, both as they go over the wire. Then it
+        starts them."""
+        lost = ("The radio stopped answering while its firmware was being replaced. That's no harm:\n"
+                "its bootloader is untouched. If its screen stays dark, hold both small buttons on its left\n"
+                "side while you turn it on. Then start this program again.")
+        sent = 0
+        for command, part in zip((4, 5), parts):
+            if not self.boot.ask(command, 0, bytes([len(part) // 1024])):
+                raise Trouble(lost)
+            for i in range(0, len(part), 1024):
+                if not self.boot.ask(3, i // 1024, part[i:i + 1024]):
+                    raise Trouble(lost)
+                sent += 1024
+                self.person.progress(what, sent / sum(map(len, parts)))
+        self.boot.ask(0x45, times=2)
+
     def flash(self, program):
         """The bootloader is there. Sends the program and waits until it runs."""
-        blocks = [scrambled(program)[i:i + 1024] for i in range(0, len(program), 1024)]
-        lost = ("The radio stopped answering while its firmware was being replaced. That's no harm:\n"
-                "its bootloader is untouched. Just start this program again.")
-        if not self.boot.ask(4, 0, bytes([len(blocks)])):
-            raise Trouble(lost)
-        for i, block in enumerate(blocks):
-            if not self.boot.ask(3, i, block):
-                raise Trouble(lost)
-            self.person.progress("Installing the firmware", (i + 1) / len(blocks))
-        self.boot.ask(0x45, times=2)
+        self.send("Installing the firmware", scrambled(program))
         for _ in range(20):
             self.port.wait(0.3)
             self.hello = self.radio.hello(times=1)
@@ -945,7 +999,7 @@ class Loader:
                     say()
                     plain = self.ask_board()
                     say()
-                    if self.person.ask(self.OLDER * plain + self.WARNING).lower() != "yes":
+                    if self.person.ask(self.REPLACE if plain else self.WARNING).lower() != "yes":
                         raise Stopped("Nothing was changed.")
             if who != "flash":
                 self.flash_mode(who == "beowulf")
@@ -963,6 +1017,56 @@ class Loader:
         self.radio.restart()
         say("Done. The radio is ready.")
 
+    BACK = ("Baofeng's V0.22 goes on the radio now, and Beowulf goes off. Your channels stay.\n"
+            "You can put Beowulf on again whenever you like.\n"
+            "Type yes to go on:")
+    HALFWAY = ("The radio is in flash mode, where I can't see which one it is. If it was on its way back to\n"
+               "the factory firmware and something interrupted that, I can go on from here.\n"
+               "Only then, and only if it's a 5RHNRF without a B, type go on:")
+
+    def stock(self, firmware, letters):
+        """Back to the factory firmware. First its letters, because only Beowulf can write there, then the firmware and its block of data."""
+        say, parts = self.person.say, regions(firmware)
+        room = LISTS_END - LISTS
+        if not 0 < len(letters) <= room:
+            raise Trouble("The factory's letters aren't what they should be. Nothing was changed.")
+        who, before = self.who(), None
+        if who == "nobody":
+            raise Trouble(self.NOBODY)
+        if who == "factory":
+            raise Trouble("This radio has its factory firmware already. Nothing was changed.")
+        if who == "beowulf":
+            # Before anything else: once a computer reads the memory chip, the radio chip is off.
+            inside = self.radio.inside()
+            if self.hello.battery == 0:
+                raise Trouble("The radio's battery is too low for this. Charge it first.")
+        if who == "kestrel" or who == "beowulf" and inside != FD6818:
+            raise Trouble("This is the board with a B, 5RHNRFB. Nobody has a factory firmware for it, and this one\n"
+                          "doesn't fit. Nothing was changed.")
+        if who == "beowulf":
+            say("The radio has Beowulf.")
+            if self.person.ask(self.BACK).lower() != "yes":
+                raise Stopped("Nothing was changed.")
+            before = self.marks()
+            self.radio.percent(0)
+            self.fill("Putting the factory's letters back", LISTS, letters.ljust(room, b"\xff"), first_last=True)
+        elif self.person.ask(self.HALFWAY).lower() != "go on":
+            raise Stopped("Nothing was changed.")
+        self.flash_mode(who == "beowulf")
+        self.send("Installing the factory firmware", *parts)
+        say("It starts...")
+        self.port.wait(3)
+        for _ in range(6):
+            if self.who() == "factory":
+                break
+        else:
+            raise Trouble("The factory firmware is on the radio, but it doesn't answer. Turn the radio off and on.\n"
+                          "If its screen stays dark, start this program again.")
+        if before and self.copy_factory()[SECTOR:] != before[SECTOR:]:
+            raise Trouble("The radio's calibration isn't what it was. Please don't transmit with it, and report\n"
+                          "this with the copies.")
+        say("Done. The factory firmware is back, and it runs.")
+
     def need_beowulf(self):
         who = self.who()
         if who != "beowulf":
@@ -978,7 +1082,7 @@ class Loader:
             return
         h = self.hello
         # Before anything else: once a computer reads the memory chip, the radio chip is off.
-        inside = int.from_bytes(self.radio.ask(b"G", 0), "big")
+        inside = self.radio.inside()
         head = self.radio.read(LISTS, 64)
         date = int.from_bytes(head[24:28], "little")
         names = [b[8:24].decode("utf-8", "replace").strip() for b in (self.radio.read(WORDS + i * SECTOR, 64) for i in range(SLOTS)) if b[:4] == b"BEOW"]
@@ -1104,7 +1208,7 @@ def table(rows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["install", "check", "channels", "save", "backup", "restore", "screen"])
+    p.add_argument("what", choices=["install", "check", "channels", "save", "backup", "restore", "screen", "stock"])
     p.add_argument("file", nargs="?")
     p.add_argument("--port", help="the cable, if there's more than one")
     p.add_argument("--backups", default=str(pathlib.Path.home() / "beowulf-backup"), metavar="FOLDER", help="where copies go (%(default)s)")
@@ -1118,7 +1222,8 @@ def main():
         port = open_port(a.port)
         loader = Loader(port, person, Files(a.files), a.backups)
         {"install": loader.install, "check": loader.check, "backup": loader.backup, "channels": lambda: loader.add_channels(a.file),
-         "save": lambda: loader.save_channels(a.file), "restore": lambda: loader.restore(a.file), "screen": lambda: loader.screen(a.file)}[a.what]()
+         "save": lambda: loader.save_channels(a.file), "restore": lambda: loader.restore(a.file), "screen": lambda: loader.screen(a.file),
+         "stock": lambda: loader.stock(*loader.files.stock(loader.backups, person.say))}[a.what]()
     except Trouble as e:
         person.say(str(e))
         return 1

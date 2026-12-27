@@ -11,6 +11,7 @@ python3 beowulf.py save FILE.csv       # writes the channels in "Mine" to such a
 python3 beowulf.py backup              # copies everything the radio gives away, whichever firmware it has, and changes nothing
 python3 beowulf.py restore FILE        # puts back what was where the lists are now, and the channels
 python3 beowulf.py screen FILE.png     # a picture of the radio's screen
+python3 beowulf.py stock               # Baofeng's own firmware back, V0.22, for radios that say 5RHNRF without a B
 ```
 
 [The page in `install/`](../install/README.md) does the same as `install` in the browser. **What changes here has to change in its `radio.js`**; both pass the same tests.
@@ -20,12 +21,12 @@ the two-pin plug (K1); the USB-C port on the battery only charges.
 
 ## What `install` does, in this order
 
-1. **Copies what the factory firmware gives away:** channels, settings and the calibration, which the factory measured on this very radio. If the
+1. **Copies what the factory firmware gives away:** channels, settings and the calibration from the factory. If the
    calibration doesn't look right in the copy, it stops.
 2. **Asks what the radio's own screen says** (hold 8 while turning it on). Beowulf fits `5RHNRF` and `5RHNRFB`; on any other board it would neither hear nor
    talk.
-3. **Asks for a yes.** The factory firmware can't be put back: nobody has a copy. (For `5RHNRF` an older one is public; that way back is untried.) With two radios you can make one
-   first ([STOCK-DUMP.md](../docs/STOCK-DUMP.md)).
+3. **Asks for a yes.** On a `5RHNRF` the factory firmware can come back at any time, [see below](#back-to-the-factory-firmware). On a `5RHNRFB` it can't: nobody has a copy. With two of
+   those one can make it first ([STOCK-DUMP.md](../docs/STOCK-DUMP.md)).
 4. **Installs the firmware** and checks it on the radio.
 5. **Copies the whole memory chip,** checks the copy, and compares the calibration with the one from before.
 6. **Writes the lists, the languages and the large letters,** only what's new, and checks them. Until then the radio does with its small letters.
@@ -34,6 +35,17 @@ An update needs no questions and usually no buttons: the radio restarts into fla
 
 Copies go to `beowulf-backup` in the home folder, in a folder for each radio, named after its calibration. Two radios can have the same one: then the second one's name ends in `-2`
 ([how they're told apart](../docs/HARDWARE.md#two-real-radios)). Nothing there is ever overwritten.
+
+## Back to the factory firmware
+
+`beowulf.py stock` puts Baofeng's V0.22 on a radio that has Beowulf, and in the memory chip the letters that belong to it, because Beowulf's lists are in their place. Channels and calibration
+stay as they are. It takes no copy of one's own, and no buttons.
+
+Both files are Baofeng's, not part of Beowulf, so they're in [a repository of their own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). The loader gets them once, checks that they're exactly
+the ones it knows, and keeps them in `beowulf-backup`. First it asks the radio which chip is inside: on a board with a B it refuses.
+
+If it's interrupted while the letters go back, Beowulf is still there, only without its lists. If it's interrupted while the firmware is being replaced, hold both small buttons on the side while
+turning the radio on. Start it again in both cases, and it goes on.
 
 ## If something goes wrong
 

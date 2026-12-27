@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the page: build/index.html, one file with everything in it. Nothing is loaded from anywhere, so it also works saved on a disk.
 
-  python3 build.py [--ready] [--preview] [--out FILE]
+  python3 build.py [--ready] [--preview] [--stock FOLDER URL] [--out FILE]
 
 It needs firmware/build (firmware/build.sh) and lists/us.pack.
 """
@@ -12,6 +12,7 @@ import json
 import pathlib
 import re
 import struct
+import sys
 import zlib
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -21,6 +22,9 @@ READY = False
 # For the preview: what a search among pages may find it by.
 SEARCH = ("A page that puts Beowulf, a free firmware, on a Baofeng UV-5RM handheld radio through its programming cable, like a web flasher. Six steps on a lilac page, beside a drawn radio "
           "that shows which buttons to press. It can be tried with a pretend radio, without any hardware.")
+sys.path.insert(0, str(PROJECT / "loader"))
+from beowulf import STOCK, STOCK_FILES  # noqa: E402
+
 MODULES = ("radio.js", "computer.js", "pretend.js", "page.js")
 
 
@@ -49,6 +53,17 @@ def count(pack):
     return out
 
 
+SIZES = {"firmware": 65_552, "letters": 495_616}
+
+
+def stock(test=None):
+    """Where Baofeng's files are, and by what they're known. They aren't in here."""
+    if not test:
+        return {"from": STOCK, "files": {k: {"name": name, "size": SIZES[k], "sum": s} for k, (name, s) in STOCK_FILES.items()}}
+    folder, url = pathlib.Path(test[0]), test[1]
+    return {"from": url, "files": {k: {"name": name, "size": len(b := (folder / name).read_bytes()), "sum": hashlib.sha256(b).hexdigest()} for k, (name, _) in STOCK_FILES.items()}}
+
+
 def module(name):
     """One of the programs, in a scope of its own, with what it takes from the others and what it gives them."""
     text = (HERE / name).read_text()
@@ -62,6 +77,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--ready", action="store_true", default=READY, help="lets it replace the firmware of real radios")
     a.add_argument("--preview", action="store_true", help="leaves out the page's own rules on what it may load, for places that wrap pages in theirs")
+    a.add_argument("--stock", nargs=2, metavar=("FOLDER", "URL"), help="for tests: gets Baofeng's files from there, and takes the ones in this folder for the right ones")
     a.add_argument("--out", type=pathlib.Path, default=HERE / "build/index.html")
     a = a.parse_args()
     program, pack = (PROJECT / "firmware/build/beowulf.bin").read_bytes(), (PROJECT / "lists/us.pack").read_bytes()
@@ -72,7 +88,7 @@ def main():
     exec(names, space)
     day = str(struct.unpack_from("<I", pack, 24)[0])
     about = {"version": re.search(r'^version = "([\d.]+)"', (PROJECT / "firmware/Cargo.toml").read_text(), re.M)[1], "date": f"{day[:4]}-{day[4:6]}-{day[6:]}", "ready": a.ready,
-             "pictures": space["NAMES"], **count(pack)}
+             "pictures": space["NAMES"], "stock": stock(a.stock), **count(pack)}
     assert about["version"].encode() in program, "firmware/build is of another version"
     page = (HERE / "page.html").read_text()
     pieces = "".join(f'<script type="text/plain" id="{k}">{squeezed(v)}</script>\n' for k, v in files.items())
@@ -86,7 +102,7 @@ def main():
     else:
         # The browser enforces them: no connection to anywhere, and no other program than this one.
         script = re.search(r'<script type="module">(.*?)</script>', page, re.S)[1]
-        rules = f"default-src 'none'; script-src 'sha256-{base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()}'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
+        rules = f"default-src 'none'; connect-src {about['stock']['from']}; script-src 'sha256-{base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()}'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
         page = page.replace("<!--RULES-->", f'<meta http-equiv="Content-Security-Policy" content="{rules}">')
     a.out.parent.mkdir(exist_ok=True)
     a.out.write_text(page)

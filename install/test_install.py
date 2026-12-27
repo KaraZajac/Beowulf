@@ -21,11 +21,12 @@ FOUND = {"beowulf": "The radio has another Beowulf.", "flash": "", "kestrel": "F
 # What the page shows, in the words the tests know.
 TELL = {"found": lambda d: FOUND[d["who"]], "kept": lambda d: f"Kept in radio-{d['radio']}, {d['name']}, {d['size']} bytes", "chip": lambda d: "Now a copy of the whole memory chip.",
         "hold": lambda d: Python.HOLD, "flashing": lambda d: "", "installed": lambda d: f"Beowulf {d['version']} is on the radio.",
+        "back found": lambda d: "The radio has Beowulf." * (d["who"] == "beowulf"), "starts": lambda d: "It starts...", "stocked": lambda d: "Done. The factory firmware is back, and it runs.",
         "same": lambda d: f"The radio has this Beowulf already ({d['version']}).", "up to date": lambda d: "Its lists and languages are up to date, too.", "done": lambda d: "Done."}
-ASK = {"board": (Python.BOARD, lambda a: a), "no way back": (Python.WARNING, lambda a: a == "yes"),
+ASK = {"board": (Python.BOARD, lambda a: a), "no way back": (Python.WARNING, lambda a: a == "yes"), "back": (Python.BACK, lambda a: a == "yes"), "halfway": (Python.HALFWAY, lambda a: a == "go on"),
        "no copy": ("The radio is in flash mode, and I have no copy. Can you turn it off and on normally? If that's not possible, go on:", lambda a: a == "go on")}
 WORK = {"copy": "Copying channels, settings and calibration", "chip": "Copying the memory chip", "firmware": "Installing the firmware", "lists": "Writing the lists",
-        "words": "Writing languages and letters"}
+        "words": "Writing languages and letters", "letters": "Putting the factory's letters back", "stock": "Installing the factory firmware"}
 
 
 class Loader:
@@ -33,7 +34,7 @@ class Loader:
 
     def __init__(self, port, person, files, backups):
         self.port, self.person = port, person
-        folder = pathlib.Path(testrun.folder())
+        folder = self.folder = pathlib.Path(testrun.folder())
         if files:
             (folder / "beowulf.bin").write_bytes(files.program())
             lists = files.lists()
@@ -78,7 +79,7 @@ class Loader:
 
     def on_ask(self, what, d=None):
         question, meaning = ASK[what]
-        return meaning(self.person.ask(Python.OLDER * bool((d or {}).get("plain")) + question))
+        return meaning(self.person.ask(Python.REPLACE if (d or {}).get("plain") else question))
 
     def on_progress(self, what, done):
         self.person.progress(WORK[what], done)
@@ -91,6 +92,11 @@ class Loader:
 
     def backup(self):
         self.order("backup")
+
+    def stock(self, firmware, letters):
+        (self.folder / "stock.BF").write_bytes(firmware)
+        (self.folder / "letters.bin").write_bytes(letters)
+        self.order("stock")
 
     def copy_factory(self):
         self.order("copy")

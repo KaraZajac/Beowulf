@@ -16,13 +16,14 @@ import time
 
 import beowulf
 import testrun
-from simulated import PROJECT, Beowulf, Body, Boot, Dead, Factory, Owner, emulated, factory_chip, without_list
+from simulated import PROJECT, RE, Beowulf, Body, Boot, Dead, Factory, Owner, at32emu, emulated, factory_chip, factory_program, without_list
 
 CALIBRATION, MARKS = slice(0xF000, 0x1_0000), slice(0xE000, 0x1_0000)
 OURS = 0x14_C000  # from here on Beowulf keeps what the owner set
 beowulf_loader = beowulf.Loader  # the installer's tests put the page's own in its place
 SMALL = PROJECT / "firmware/core/tests/seattle.pack"
-YES = [("What does the first line say", "5RHNRF"), ("NO WAY BACK", "yes")]
+YES = [("What does the first line say", "5RHNRF"), ("Type yes", "yes")]
+V14 = "NRF_FD6818/5RH_NRF_Fangti_V0.14_231124"  # Baofeng's public one for this board, in the place of V0.22, which isn't in reference/
 
 
 class Few(beowulf.Files):
@@ -121,7 +122,7 @@ def test_from_the_shop():
     same(raw.parent, whole.parent, "one folder for one radio")
     # In this order: the copy, the board, the warning, the buttons.
     text = t.owner.text
-    order = [text.index(x) for x in ("copy what can be copied", "Kept in", "What does the first line say", "NO WAY BACK", "hold both small buttons", "is on the radio", "Done.")]
+    order = [text.index(x) for x in ("copy what can be copied", "Kept in", "What does the first line say", "factory firmware is replaced", "hold both small buttons", "is on the radio", "Done.")]
     assert order == sorted(order), text
     return f"{t.body.ms / 60_000:.1f} minutes on a real radio"
 
@@ -233,7 +234,7 @@ def test_what_is_on_it():
 
 
 def test_no():
-    t = Table(says=[YES[0], ("NO WAY BACK", "no")])
+    t = Table(says=[YES[0], ("Type yes", "no")])
     assert "Nothing was changed" in t.trouble(t.loader.install)
     nothing_changed(t)
     same(len(t.copies("factory-*.bin")), 1, "the copy is there anyway")
@@ -241,15 +242,15 @@ def test_no():
 
 def test_the_boards_it_fits():
     for said, plain in (("5RHNRF", True), ("5rhnrf ver:v0.22", True), ("5RHNRF V0.13", True), ("5RHNRF B", False), ("5RHNRFB-YP07", False), ("5RH NRF B V0.07", False)):
-        t = Table(says=[("What does the first line say", said), ("NO WAY BACK", "no")])
+        t = Table(says=[("What does the first line say", said), ("Type yes", "no")])
         assert "Nothing was changed" in t.trouble(t.loader.install), said
-        same("older firmware from Baofeng" in t.owner.text, plain, said)
+        same(("have Baofeng's V0.22 back" in t.owner.text, "THERE'S NO WAY BACK" in t.owner.text), (plain, not plain), said)
         nothing_changed(t)
 
 
 def test_another_radio_inside():
     for said in ("5RHBK", "5RHNRFC", "5RHN", "UV-5R", ""):
-        t = Table(says=[("What does the first line say", said), ("NO WAY BACK", "yes")])
+        t = Table(says=[("What does the first line say", said), ("Type yes", "yes")])
         assert "Nothing was changed" in t.trouble(t.loader.install), said
         nothing_changed(t)
 
@@ -425,6 +426,166 @@ def test_a_bad_cable_while_flashing():
     installed(t)
     assert counts["hurt"] > 10, counts
     return f"{counts['hurt']} disturbed bytes"
+
+
+# --- back to the factory firmware ---
+
+def with_beowulf():
+    """A radio from the shop that has had Beowulf since yesterday. From here on the stand-in for the factory firmware runs when Baofeng's file is on it, both parts."""
+    t = Table()
+    t.loader.install()
+    t.body.run(3_000)
+    t.body.factory, t.data = factory_program(V14)
+    starts, block = t.body.start_program, lambda: bytes(t.body.chip.info)[at32emu.EXT - at32emu.INFO:][:len(t.data)]
+
+    def start_program():
+        # The firmware calls something in its block of data right away. Without that it gets nowhere.
+        if bytes(t.body.chip.flash[0x1000:]).startswith(t.body.factory) and block() != t.data:
+            t.body.state = Dead(t.body)
+        else:
+            starts()
+    t.body.start_program = start_program
+    t.again()
+    t.owner.says = [("Type yes", "yes"), ("type go on", "go on")]
+    return t
+
+
+def baofengs(t):
+    """The firmware as a file, and the letters as they were in this radio."""
+    return (RE / f"factory_firmware/{V14}.BF").read_bytes(), t.before[0x1_0000:0x9_0000]
+
+
+def stocked(t):
+    """Baofeng's firmware runs, with its block of data, and in the memory chip everything is as it came from the shop, but for the part where only Beowulf looks."""
+    t.body.run(3_000)
+    flash, block, at = bytes(t.body.chip.flash), bytes(t.body.chip.info), at32emu.EXT - at32emu.INFO
+    assert isinstance(t.body.state, Factory), "the factory firmware doesn't run"
+    same(flash[0x1000:0x1000 + len(t.body.factory)] == t.body.factory, True, "the firmware, to the last byte")
+    same(block[at:at + 0x1000] == t.data.ljust(0x1000, b"\xff"), True, "its block of data")
+    same(flash[:0x1000] == Body_bootloader(), True, "the bootloader, untouched")
+    same(without_list(t.body.nor)[:OURS] == without_list(t.before)[:OURS], True, "channels, settings, calibration, letters and voices")
+    list_goes_on(t)
+
+
+def test_stock():
+    """And then Beowulf once more, because one may change one's mind."""
+    t = with_beowulf()
+    began = t.body.ms
+    t.loader.stock(*baofengs(t))
+    took = t.body.ms - began
+    assert "Your channels stay" in t.owner.text and "both small buttons" not in t.owner.text and "is back, and it runs" in t.owner.text, t.owner.text
+    stocked(t)
+    t.again().install()
+    installed(t)
+    return f"{took / 60_000:.1f} minutes on a real radio"
+
+
+def stock_cut(what, share, cable=False, buttons=False):
+    """The power goes, or the cable comes out, in the middle of the way back. Then the same once more."""
+    t = with_beowulf()
+
+    def progress(name, done, plain=t.owner.progress):
+        plain(name, done)
+        if name.startswith(what) and done >= share and not t.cut:
+            t.cut = True
+            t.body.later(0.03, (lambda: setattr(t.body, "unplugged", True)) if cable else t.body.cut_power)
+    t.cut, t.owner.progress = False, progress
+    t.trouble(lambda: t.loader.stock(*baofengs(t)))
+    assert t.cut, "it never came to that"
+    t.body.unplugged = False
+    t.body.run(6_000)
+    if buttons:
+        assert isinstance(t.body.state, (Dead, Boot)), "half a firmware runs"
+        t.body.turn_on(buttons=True)
+        t.body.run(1_500)
+    else:
+        assert isinstance(t.body.state, Beowulf), "Beowulf doesn't run"
+        assert bytes(t.body.nor[0x1_0000:0x1_0004]) != b"BEOL", "half of the lists look like whole ones"
+    t.again()
+    t.owner.says = [("Type yes", "yes"), ("type go on", "go on")]
+    t.loader.stock(*baofengs(t))
+    stocked(t)
+
+
+def test_stock_and_the_power_goes_in_the_letters():
+    stock_cut("Putting the factory's letters", 0.4)
+
+
+def test_stock_and_the_cable_comes_out_in_the_letters():
+    stock_cut("Putting the factory's letters", 0.7, cable=True)
+
+
+def test_stock_and_the_power_goes_while_flashing():
+    stock_cut("Installing the factory", 0.3, buttons=True)
+
+
+def test_stock_and_the_power_goes_in_the_block_of_data():
+    main, data = map(len, beowulf.regions((RE / f"factory_firmware/{V14}.BF").read_bytes()))
+    stock_cut("Installing the factory", (main + 1024) / (main + data), buttons=True)
+
+
+def beowulf_stays(t, why, says=()):
+    """It refuses, or the owner does, and the radio goes on as before."""
+    before = bytes(t.body.nor)
+    t.again()
+    t.owner.says = list(says)
+    said = t.trouble(lambda: t.loader.stock(*t.give))
+    assert why in said and "Nothing was changed" in said, said
+    t.body.run(6_000)
+    same(bytes(t.body.nor)[:OURS] == before[:OURS], True, "the memory chip")
+    assert isinstance(t.body.state, Beowulf), "Beowulf doesn't run"
+
+
+def test_stock_only_where_it_fits():
+    """Not on the board with a B, not with a damaged file, not over itself, and not without a yes."""
+    t = Table("beowulf", says=[])
+    t.body.around["chip"], t.give = 0x4829, baofengs(t)
+    t.body.turn_on()
+    # Ten quiet seconds, and the radio chip sleeps most of the time.
+    t.body.run(16_000)
+    beowulf_stays(t, "5RHNRFB")
+    t = Table("beowulf", says=[])
+    file, letters = baofengs(t)
+    t.give = file, letters
+    beowulf_stays(t, "Nothing was changed", [("Type yes", "no")])
+    for give in ((file[:-1], letters), (b"", letters), (file[16:], letters), (file, b""), (file, bytes(0xC_0000))):
+        t.give, sent = give, t.body.sent
+        beowulf_stays(t, "Nothing was changed")
+        same(t.body.sent, sent, "bytes sent to the radio")
+    t = Table(says=[])
+    assert "already" in t.trouble(lambda: t.loader.stock(file, letters))
+    nothing_changed(t)
+    t.body.turn_on(buttons=True)
+    t.body.run(1_500)
+    t.again()
+    t.owner.says = [("type go on", "no")]
+    assert "Nothing was changed" in t.trouble(lambda: t.loader.stock(file, letters))
+    t.body.turn_on()
+    t.body.run(1_500)
+    nothing_changed(t)
+
+
+def test_put_back_from_the_internet():
+    """Baofeng's two files are kept once they're here, and one that isn't what it should be is refused."""
+    import io
+    import urllib.request
+    keep, asked, right = pathlib.Path(testrun.folder()), [], {name: name.encode() * 9 for name, _ in beowulf.STOCK_FILES.values()}
+    plain, sums = urllib.request.urlopen, dict(beowulf.STOCK_FILES)
+    urllib.request.urlopen = lambda url, timeout: asked.append(url) or io.BytesIO(right[url.rsplit("/", 1)[1]])
+    beowulf.STOCK_FILES.update({k: (name, beowulf.hashlib.sha256(right[name]).hexdigest()) for k, (name, _) in sums.items()})
+    try:
+        for n in (2, 2):
+            same(beowulf.Files().stock(keep, print), list(right.values()), "the files")
+            same((len(asked), all(u.startswith("https://") for u in asked)), (n, True), "how often it asked")
+        next(keep.iterdir()).write_bytes(b"something else")
+        try:
+            beowulf.Files().stock(keep, print)
+            raise AssertionError("it took a damaged file")
+        except beowulf.Trouble as e:
+            assert "isn't what it should be" in str(e)
+    finally:
+        urllib.request.urlopen = plain
+        beowulf.STOCK_FILES.update(sums)
 
 
 # --- channels ---

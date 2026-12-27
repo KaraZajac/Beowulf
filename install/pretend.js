@@ -23,10 +23,20 @@ function chip(which) {
 }
 
 export class Pretend {
-  /** `program`: a Beowulf that's on it already. `pace`: how much time it takes for its answers; 0 is none. `which`: every radio has another calibration. */
-  constructor({program = null, pace = 1, which = 0} = {}) {
-    Object.assign(this, {pace, program, memory: chip(which), runs: "off", half: null, coming: [], greeted: false, talk: Promise.resolve(), wrote: new Set()});
+  /** `program`: a Beowulf that's on it already. `pace`: how much time it takes for its answers; 0 is none. `which`: every radio has another calibration. `lists`,
+      `words`: what Beowulf has in the memory chip. `inside`: what its radio chip says it is. */
+  constructor({program = null, lists = null, words = null, pace = 1, which = 0, inside = 0x4819} = {}) {
+    Object.assign(this, {pace, program, inside, block: null, memory: chip(which), runs: "off", half: null, coming: [], greeted: false, talk: Promise.resolve(), wrote: new Set()});
+    this.letters = this.memory.slice(0x1_0000, 0x2_2000);
+    if (lists) this.memory.set(lists, 0x1_0000);
+    if (words) this.memory.set(words, 0xB_8000);
     this.turnOn();
+  }
+
+  /** Files like Baofeng's for this radio: a firmware that isn't Beowulf, with a block of data, and the letters it came with. */
+  baofengs() {
+    const some = (n, seed) => Uint8Array.from({length: n}, (_, i) => 1 + (i * seed >>> 9) % 251), size = n => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];
+    return {firmware: join([2], size(61_440), size(4096), new Uint8Array(7), some(61_440, 40503), some(4096, 9973)), letters: this.letters};
   }
 
   // The browser's end of the cable.
@@ -77,6 +87,10 @@ export class Pretend {
   }
 
   hear(b) {
+    // The factory firmware starts anew when the computer has said nothing for two seconds.
+    const now = performance.now();
+    if (this.greeted && now - this.heard > (this.pace ? 2000 * this.pace : 100)) Object.assign(this, {greeted: false, coming: []});
+    this.heard = now;
     this.coming.push(...b);
     if (this.runs === "factory") this.asFactory();
     else if (this.runs === "flash" || this.runs === "starting") this.asBootloader();
@@ -121,13 +135,18 @@ export class Pretend {
       else if (this.runs === "starting") { this.runs = "flash"; continue; }
       else if (command === 0x42) continue;
       else if (command === 4) this.half = {blocks: data[0], next: 0, data: new Uint8Array(data[0] * 1024)};
+      else if (command === 5) this.half = {blocks: data[0], next: 0, data: new Uint8Array(data[0] * 1024), main: this.half.data};
       else if (command === 3 && number !== this.half?.next) how = 0xE2;
       else if (command === 3) { this.half.data.set(data, number * 1024); this.half.next++; }
       const answer = [command, how, 0, 0], c = crc16(answer, 0);
       this.say(join([0xAA], answer, [c >> 8, c & 255, 0xEF]), command === 3 ? 80 : 20);
       if (command === 0x45 && how === 6) {
         if (this.half?.next === this.half?.blocks) {
-          this.program = this.half ? scrambled(this.half.data) : this.program;  // the veil comes off the same way it went on
+          if (this.half) {
+            const main = scrambled(this.half.main ?? this.half.data);  // the veil comes off the same way it went on
+            this.block = this.half.main ? this.half.data : this.block;
+            this.program = words(main).includes("BEOWULF") ? main : null;
+          }
           this.half = null;
         }
         this.talk = this.talk.then(() => this.start());
@@ -145,6 +164,7 @@ export class Pretend {
       };
       if (crc16(f.subarray(1, -2), 0xFFFF) !== be(f, f.length - 2, 2)) answer([1], 1, "!");
       else if (what === "H") answer([0, ...this.version, ...Array(12).fill(0x42), 0xEF, 0x40, 0x15, 3], 20);
+      else if (what === "G") answer(number ? [0, 0] : [this.inside >> 8, this.inside & 255], 5);
       else if (what === "F") answer(sum(this.program.subarray(0, number * 1024)), 60);
       else if (what === "R") answer(m.slice(at, at + be(data, 0, 2)), 28);
       else if (what === "C") answer(join(...Array.from({length: be(data, 0, 2)}, (_, i) => sum(m.subarray(at + i * SECTOR, at + (i + 1) * SECTOR)))), 40);

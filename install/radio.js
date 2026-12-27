@@ -10,7 +10,9 @@
 // This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
 
 // MARKS: from there to 0x1_0000 is what tells one radio from another.
-const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 672 * 1024, WORDS = 0xB_8000, WORDS_ROOM = 32 * 1024, PROGRAM_ROOM = 61_440;
+const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 672 * 1024, WORDS = 0xB_8000, WORDS_ROOM = 32 * 1024, LISTS_END = 0xC_0000, PROGRAM_ROOM = 61_440;
+/** What the radio chip says on boards without a B. */
+const FD6818 = 0x4819;
 const ACK = 6, NOTHING = new Uint8Array(0);
 
 /** Something the owner has to know, in words for them. `kind` lets the page add a picture. */
@@ -168,6 +170,16 @@ export class Radio {
   /** CRC-32 of the first so many KB of the program. */
   async program(kb) { return get(await this.ask("F", kb), 0, 4); }
 
+  /** What the radio chip says it is. While the radio saves its battery the chip sleeps and says nothing, but it wakes up twice a second. */
+  async inside() {
+    for (let i = 0; i < 40; i++) {
+      const n = get(await this.ask("G", 0), 0, 2);
+      if (n) return n;
+      await this.port.wait(0.05);
+    }
+    return 0;
+  }
+
   async restart() {
     try {
       await this.ask("E", 0, NOTHING, 2, 2);
@@ -317,6 +329,14 @@ export function checked({program, lists, words}) {
   // The languages, a sector each, in the last three sectors the large letters, and at the end a checksum.
   if (!begins(words, "BEOW") || words.length !== WORDS_ROOM || crc16(words, 0xFFFF)) throw damaged("The file of words and letters");
   return {program: padded(program, 1024, 0), lists: padded(lists, SECTOR, 255), words};
+}
+
+/** The two parts of one of Baofeng's own files, as they go over the wire: the firmware, and the block of data that belongs to it. The bootloader wants whole
+    kilobytes, so they're filled up with what blank memory holds. */
+export function regions(raw) {
+  const [n, a, b] = raw.length > 16 ? [raw[0], get(raw, 1, 4), get(raw, 5, 4)] : [0, 0, 0];
+  if (n !== 2 || raw.length !== 16 + a + b || a <= 56 * 1024 || a > PROGRAM_ROOM || !b || b > SECTOR) throw new Trouble("damaged", "That isn't a complete factory firmware. Nothing was changed.");
+  return [raw.subarray(16, 16 + a), raw.subarray(16 + a)].map(part => padded(part, 1024, 255));
 }
 
 // --- the work ---
@@ -475,17 +495,25 @@ export class Loader {
     throw new Trouble("flash mode", "The radio didn't come up in flash mode. Nothing was changed: turned off and on, it works as before.");
   }
 
-  /** The bootloader is there. Sends the program and waits until it runs. */
-  async flash(program) {
-    const veiled = scrambled(program), n = veiled.length / 1024;
+  /** The bootloader is there. It gets the firmware, and the block of data that belongs to it if there's one, both as they go over the wire. Then it starts them. */
+  async send(what, ...parts) {
     const lost = "The radio stopped answering while its firmware was being replaced. That's no harm: the part that takes a new one is untouched. Just start again.";
+    const all = parts.reduce((n, p) => n + p.length, 0);
+    let sent = 0;
     await this.person.tell("flashing");
-    if (!await this.boot.ask(4, 0, Uint8Array.of(n))) throw new Trouble("flashing", lost);
-    for (let i = 0; i < n; i++) {
-      if (!await this.boot.ask(3, i, veiled.subarray(i * 1024, (i + 1) * 1024))) throw new Trouble("flashing", lost);
-      await this.person.progress("firmware", (i + 1) / n);
+    for (const [k, part] of parts.entries()) {
+      if (!await this.boot.ask(4 + k, 0, Uint8Array.of(part.length / 1024))) throw new Trouble("flashing", lost);
+      for (let i = 0; i < part.length; i += 1024) {
+        if (!await this.boot.ask(3, i / 1024, part.subarray(i, i + 1024))) throw new Trouble("flashing", lost);
+        await this.person.progress(what, (sent += 1024) / all);
+      }
     }
     await this.boot.ask(0x45, 0, NOTHING, 2, 2);
+  }
+
+  /** The bootloader is there. Sends the program and waits until it runs. */
+  async flash(program) {
+    await this.send("firmware", scrambled(program));
     this.hello = null;
     for (let i = 0; i < 20 && !this.hello; i++) {
       await this.port.wait(0.3);
@@ -552,6 +580,45 @@ export class Loader {
     if (!listsNew && !wordsNew) await person.tell("up to date");
     await this.radio.restart();
     await person.tell("done", {version: this.hello.version});
+  }
+
+  /** Back to the factory firmware. First its letters, because only Beowulf can write there, then the firmware and its block of data. */
+  async stock({firmware, letters}) {
+    const {person} = this, parts = regions(firmware), room = new Uint8Array(LISTS_END - LISTS).fill(255);
+    if (!letters.length || letters.length > room.length) throw new Trouble("damaged", "The factory's letters aren't what they should be. Nothing was changed.");
+    room.set(letters);
+    const who = await this.who();
+    let inside = FD6818, before = null;
+    if (who === "nobody") throw this.nobody();
+    if (who === "factory") throw new Trouble("stock already", "This radio has its factory firmware already. Nothing was changed.");
+    if (who === "beowulf") {
+      // Before anything else: once a computer reads the memory chip, the radio chip is off.
+      inside = await this.radio.inside();
+      if (this.hello.battery === 0) throw new Trouble("battery", "The radio's battery is too low for this. Charge it first.");
+    }
+    if (who === "kestrel" || inside !== FD6818) {
+      throw new Trouble("no stock", "This is the board with a B, 5RHNRFB. Nobody has a factory firmware for it, and this one doesn't fit. Nothing was changed.");
+    }
+    await person.tell("back found", {who, version: this.hello?.version});
+    if (who === "beowulf") {
+      if (!await person.ask("back")) throw new Stopped("back", "Nothing was changed.");
+      before = await this.marks();
+      await this.radio.percent(0);
+      await this.fill("letters", LISTS, room, true);
+    } else if (!await person.ask("halfway")) {
+      throw new Stopped("back", "Nothing was changed.");
+    }
+    await this.flashMode(who === "beowulf");
+    await this.send("stock", ...parts);
+    await person.tell("starts");
+    await this.port.wait(3);
+    for (let i = 0; await this.who() !== "factory"; i++) {
+      if (i === 5) throw new Trouble("starting", "The factory firmware is on the radio, but it doesn't answer. Turn the radio off and on. If its screen stays dark, start again.");
+    }
+    if (before && !same((await this.copyFactory()).subarray(SECTOR), before.subarray(SECTOR))) {
+      throw new Trouble("calibration", "The radio's calibration isn't what it was. Please don't transmit with it, and report this with the copies.");
+    }
+    await person.tell("stocked");
   }
 
   /** Copies everything the radio's firmware gives away, whichever it is, and changes nothing. */

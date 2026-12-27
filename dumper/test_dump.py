@@ -200,7 +200,7 @@ def test_back_with_the_public_firmware():
     a = Handset(1, V13, "5RHNRF VER:V0.22")
     t = Table(a)
     before = a.everything()[2]
-    beowulf.Loader(t, Person(t, **{"What does the first line say": lambda: "5RHNRF", "NO WAY BACK": lambda: "yes"}), Few(), t.shelf).install()
+    beowulf.Loader(t, Person(t, **{"What does the first line say": lambda: "5RHNRF", "Type yes": lambda: "yes"}), Few(), t.shelf).install()
     a.run(3_000)
     assert b"BEOWULF" in a.everything()[0], "Beowulf isn't on it"
     # From here on the stand-in for the factory firmware runs when exactly this one is on it, both parts.

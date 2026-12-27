@@ -2,16 +2,28 @@
 //   PLAYWRIGHT=/folder/with/node_modules/ node test_page.mjs [FOLDER FOR PICTURES]
 import {execFileSync} from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import {createRequire} from "node:module";
 import os from "node:os";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
+import {Pretend} from "./pretend.js";
 
 const pw = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-core");
 const VERSION = /^version = "(.+)"/m.exec(fs.readFileSync(path.join(import.meta.dirname, "../firmware/Cargo.toml"), "utf8"))[1];
 const pictures = process.argv[2], temp = fs.mkdtempSync(path.join(os.tmpdir(), "beowulf-page-"));
 const build = (name, ...options) => { const f = path.join(temp, name); execFileSync("python3", [path.join(import.meta.dirname, "build.py"), "--out", f, ...options]); return f; };
 const READY = build("ready.html", "--ready"), EARLY = build("early.html");
+// Something in the place of Baofeng's two files, and somebody in the place of GitHub who gives them away.
+const baofengs = new Pretend({pace: 0}).baofengs(), names = {firmware: "Baofeng_UV-5RM_5RHNRF_V0.22.BF", letters: "Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin"};
+for (const [k, b] of Object.entries(baofengs)) fs.writeFileSync(path.join(temp, names[k]), b);
+const server = http.createServer((q, a) => {
+  const name = path.basename(q.url);
+  a.writeHead(Object.values(names).includes(name) ? 200 : 404, {"Access-Control-Allow-Origin": "*"});
+  a.end(a.statusCode === 200 ? fs.readFileSync(path.join(temp, name)) : "");
+}).listen(0, "127.0.0.1");
+await new Promise(done => server.on("listening", done));
+const FROM = `http://127.0.0.1:${server.address().port}/stock/`, STOCK = build("stock.html", "--ready", "--stock", temp, FROM);
 const parts = /<script type="module">([\s\S]*?)<\/script>/.exec(fs.readFileSync(READY, "utf8"))[1].split("// ----- page.js -----")[0];
 const browser = await pw.chromium.launch();
 let bad = 0;
@@ -34,7 +46,8 @@ async function open(name, file, {radio = "{pace: 0}", serial = true, ...options}
       getPorts: async () => real.lost ? [] : [real], addEventListener() {}};
     Object.defineProperty(navigator, "serial", {value: serial, configurable: true});
   }` : "delete Navigator.prototype.serial");
-  await page.goto(pathToFileURL(file).href);
+  const [name_, hash = ""] = file.split("#");
+  await page.goto(pathToFileURL(name_).href + (hash && "#" + hash));
   return page;
 }
 const picture = async (page, name) => { if (pictures) { await page.waitForTimeout(1000); await page.screenshot({path: path.join(pictures, name + ".png")}); } };
@@ -57,7 +70,108 @@ async function agree(page) {
 }
 const hold = page => page.waitForSelector("#firmware .bar.waits").then(() => page.evaluate(() => { real.turnOff(); real.turnOn(true); }));
 
+/** The page on its way back, with a radio that has had Beowulf from this page. */
+async function wayBack(name, options = {}) {
+  const page = await open(name, STOCK, options);
+  await page.evaluate(async () => {
+    const unpack = async id => new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(document.querySelector("#" + id).textContent), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    window.shop = T["radio.js"].crc32(real.memory);
+    real.program = await unpack("program");
+    real.memory.set(await unpack("pack"), 0x1_0000);
+    real.memory.set(await unpack("words"), 0xB_8000);
+    real.turnOn();
+  });
+  await page.click("#ways a[href='#back']");
+  await page.waitForSelector("#files [data-do=get]");
+  return page;
+}
+const asFromTheShop = page => page.evaluate(() => real.runs === "factory" && T["radio.js"].crc32(real.memory) === shop && real.block?.length === 4096);
+
 const tests = {
+  async "back to the factory firmware"(name) {
+    const page = await wayBack(name);
+    check(`${name}: another title`, (await page.locator("h1:visible").innerText()) === "Back to the factory firmware" && (await page.title()) === "Back to the factory firmware");
+    check(`${name}: nothing is fetched before somebody wants it`, page.asked.length === 1);
+    await page.click("#files [data-do=get]");
+    await page.click("#plug-in [data-do=connect]");
+    await page.waitForSelector("#letters [data-do=keep]");
+    check(`${name}: it asks first`, await page.evaluate(() => real.runs === "beowulf" && !real.wrote.size));
+    await picture(page, "back-sure");
+    await page.click("#letters [data-do=replace]");
+    await page.waitForSelector("#home .save");
+    check(`${name}: everything is as it came from the shop, and no buttons were needed`, await asFromTheShop(page));
+    check(`${name}: it asked for the two files, and nobody for anything else`, page.asked.length === 3 && page.asked.slice(1).every(u => u.startsWith(FROM)), page.asked.join());
+    await picture(page, "back-home");
+    // And Beowulf once more, right from there.
+    await page.click("#home .save");
+    await page.click("#connect [data-do=connect]");
+    await page.waitForSelector("#check input");
+    await answer(page, "5RHNRF");
+    await page.waitForSelector("#firmware .save");
+    check(`${name}: with a way back there's nothing to tick`, !(await page.locator("#firmware label.tick").count()) && /at any time/.test(await text(page, "#firmware .what")));
+    check(`${name}: but a copy to save`, await page.isDisabled("#firmware [data-do=replace]"));
+  },
+  async "back, but a file was changed"(name) {
+    const page = await wayBack(name), was = await onIt(page);
+    // Somebody changes one bit on the way.
+    await page.route(FROM + "**", async route => { const r = await route.fetch(), b = await r.body(); b[b.length >> 1] ^= 1; await route.fulfill({response: r, body: b}); });
+    await page.click("#files [data-do=get]");
+    await page.waitForSelector("#files [role=alert]");
+    check(`${name}: it isn't used`, /isn't the file/.test(await text(page, "#files [role=alert]")) && (await onIt(page)).all === was.all && !(await page.locator("#plug-in button").count()));
+    await page.unroute(FROM + "**");
+    await page.evaluate(() => { window.plain = fetch; window.fetch = async () => { throw new TypeError("Failed to fetch"); }; });
+    await page.click("#files [data-do=get]");
+    await page.waitForFunction(() => /on the internet/.test(document.querySelector("#files [role=alert]")?.textContent));
+    await picture(page, "back-offline");
+    await page.evaluate(() => { window.fetch = plain; });
+    await page.click("#files [data-do=get]");
+    await page.waitForSelector("#plug-in [data-do=connect]");
+    check(`${name}: and then it comes after all`, true);
+  },
+  async "back on the board with a B"(name) {
+    const page = await wayBack(name);
+    await page.evaluate(() => { real.inside = 0x4829; });
+    const was = await onIt(page);
+    await page.click("#files [data-do=get]");
+    await page.click("#plug-in [data-do=connect]");
+    await page.waitForSelector("#plug-in [role=alert]");
+    check(`${name}: no`, /5RHNRFB/.test(await text(page, "#plug-in [role=alert]")) && (await onIt(page)).all === was.all && (await onIt(page)).runs === "beowulf");
+    await picture(page, "back-other-board");
+  },
+  async "back, and it stays"(name) {
+    const page = await wayBack(name);
+    await page.click("#files [data-do=get]");
+    await page.click("#plug-in [data-do=connect]");
+    await page.click("#letters [data-do=keep]");
+    await page.waitForSelector("#letters [role=alert]");
+    check(`${name}: nothing was changed`, await page.evaluate(() => real.runs === "beowulf" && !real.wrote.size));
+    // And a radio that never had anything else.
+    await page.evaluate(() => { real.program = null; real.turnOn(); });
+    await page.click("#letters [data-do=fresh]");
+    await page.click("#plug-in [data-do=connect]");
+    await page.waitForSelector("#plug-in [role=alert]");
+    check(`${name}: the factory firmware is on it already`, /already/.test(await text(page, "#plug-in [role=alert]")));
+  },
+  async "back, and the cable comes out"(name) {
+    const page = await wayBack(name);
+    await page.click("#files [data-do=get]");
+    await page.click("#plug-in [data-do=connect]");
+    await page.evaluate(() => { const hear = real.asBeowulf; let n = 0; real.asBeowulf = function () { hear.call(this); if (real.wrote.size > 20 && !n++) real.unplug(); }; });
+    await page.click("#letters [data-do=replace]");
+    await page.waitForSelector("#letters [role=alert]");
+    check(`${name}: in the letters: Beowulf is still there`, /goes on from there/.test(await text(page, "#letters [role=alert]")) && (await onIt(page)).lists !== "BEOL");
+    // Once more, and this time it comes out while the firmware is being replaced.
+    await page.evaluate(() => { real.plugIn(); real.turnOn(); const hear = real.asBootloader; let n = 0; real.asBootloader = function () { hear.call(this); if (this.half?.next === 30 && !n++) real.unplug(); }; });
+    await page.click("#letters [data-do=again]");
+    await page.click("#letters [data-do=replace]");
+    await page.waitForSelector("#stock [role=alert]");
+    check(`${name}: in the firmware: it says what helps`, /both small buttons/.test(await text(page, "#stock [role=alert]")));
+    await page.evaluate(() => { real.plugIn(); real.turnOn(true); });
+    await page.click("#stock [data-do=again]");
+    await page.click("#stock [data-do=replace]");
+    await page.waitForSelector("#home .save");
+    check(`${name}: and in the end everything is as it came from the shop`, await asFromTheShop(page));
+  },
   async "a real radio from the shop"(name) {
     const page = await open(name, READY), before = await onIt(page);
     await page.click("[data-do=connect]");
@@ -245,14 +359,39 @@ async function lookAt(name, options) {
   check(`${name}: nothing was asked of anybody else`, page.asked.length === 1);
 }
 
+/** The way back with the pretend radio, once through, and whether everything can be read and fits. */
+async function lookBack(name, options) {
+  const page = await open(name, STOCK + "#back", options), sizes = [];
+  const looks = async step => {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), hard = await pale(page);
+    if (wide > 0) sizes.push(`${step} is ${wide} too wide`);
+    sizes.push(...hard.map(h => `${step}: ${h}`));
+    await picture(page, `${name}-${step}`);
+  };
+  await looks("back-1-files");
+  await page.click("#files [data-do=pretend]");
+  await page.waitForSelector("#letters [data-do=replace]");
+  await looks("back-3-sure");
+  await page.click("#letters [data-do=replace]");
+  await page.waitForSelector("#letters [role=progressbar]");
+  await looks("back-3-letters");
+  await page.waitForSelector("#stock [role=progressbar]", {timeout: 40_000});
+  await looks("back-4-stock");
+  await page.waitForSelector("#home .save", {timeout: 40_000});
+  await looks("back-5-home");
+  check(`${name}, back: everything fits and can be read`, !sizes.length, sizes.join("\n      "));
+  check(`${name}, back: a pretend radio takes nobody's files`, page.asked.length === 1);
+}
+
 const only = process.env.ONLY;
 await Promise.all([
   ...Object.entries(tests).map(([name, test]) => (!only || name.includes(only)) && test(name).catch(e => check(name, false, e.message.split("\n").slice(0, 3).join(" ")))),
   ...Object.entries({"desktop light": {colorScheme: "light"}, "desktop dark": {colorScheme: "dark"}, "phone light": {...pw.devices["Pixel 7"], colorScheme: "light"}, "phone dark": {...pw.devices["iPhone SE"], colorScheme: "dark"},
     "small window": {viewport: {width: 800, height: 700}}})
-    .map(([name, options]) => (!only || name.includes(only)) && lookAt(name.replace(" ", "-"), options).catch(e => check(name, false, e.message.split("\n").slice(0, 3).join(" ")))),
+    .flatMap(([name, options]) => (!only || name.includes(only)) ? [lookAt, lookBack].map(f => f(name.replace(" ", "-"), options).catch(e => check(name, false, e.message.split("\n").slice(0, 3).join(" ")))) : []),
 ]);
 await browser.close();
+server.close();
 fs.rmSync(temp, {recursive: true});
 console.log(bad ? `${bad} FAIL` : "all fine");
 process.exit(bad ? 1 : 0);

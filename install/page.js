@@ -1,7 +1,7 @@
 // The page: shows what radio.js is doing, and asks the owner what it wants to know.
 //
 // This file is part of Beowulf, GPL-3.0.
-import {Loader, Trouble, fits} from "./radio.js";
+import {Loader, Trouble, checked, fits} from "./radio.js";
 import {Cable, Copies, zip} from "./computer.js";
 import {Pretend} from "./pretend.js";
 
@@ -52,11 +52,15 @@ function screen(what) {
 
 // --- the steps ---
 
-const STEPS = ["connect", "copy", "check", "firmware", "lists", "ready"];
+// Two ways through the page, each with its steps: to Beowulf, and back to Baofeng's firmware.
+const WAYS = {there: ["connect", "copy", "check", "firmware", "lists", "ready"], back: ["files", "plug-in", "letters", "stock", "home"]};
+let way = "there", STEPS = WAYS.there;
+const back = () => way === "back";
+const TITLE = () => back() ? "Back to the factory firmware" : "Put Beowulf on your radio";
 const TICK = '<svg fill="none" stroke="var(--good)" stroke-width="6" aria-label="Done"><path d="M3 14l8 8L25 5"/></svg>';
 const can = {able: "serial" in navigator, unable: !("serial" in navigator), finished: about.ready, early: !about.ready};
 // `radio` is the pretend one, `port` the cable to a real one. `state`: before, flashing (it has no whole firmware now), lists (Beowulf runs), done.
-let now = null, radio = null, port = null, copies = null, said = null, files = null, began = 0, work = "", state = "before", onlyCopy = false;
+let now = null, radio = null, port = null, copies = null, said = null, files = null, stock = null, began = 0, work = "", state = "before", onlyCopy = false;
 
 /** Begins a step, with one of the templates in it. The ones before it are done. */
 function go(step, template) {
@@ -79,7 +83,7 @@ function go(step, template) {
 
 /** Moves the page so that the whole step can be seen, or at least its beginning. */
 function show() {
-  if (now === "connect") return;
+  if (now === STEPS[0]) return;
   const li = $("#" + now), {scrollMarginTop, scrollMarginBottom} = getComputedStyle(li), fits = li.offsetHeight + parseFloat(scrollMarginTop) + parseFloat(scrollMarginBottom) <= innerHeight;
   li.scrollIntoView({block: fits ? "nearest" : "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
 }
@@ -127,7 +131,7 @@ function progress(what, share) {
   const passed = (performance.now() - began) / 1000;
   $("[data-part=left]", box).textContent = share > 0.04 && passed > 1 ? minutes(passed * (1 - share) / share) : "";
   document.title = `${percent} % · Beowulf`;
-  if (["chip", "lists", "words"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
+  if (["chip", "lists", "words", "letters"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
 }
 
 /** Waits for the owner's answer. */
@@ -152,12 +156,27 @@ const owner = {
       go("lists", "lists");
     } else if (what === "kept") {
       if (now === "copy") result("copy", d.name.startsWith("memory-chip") ? "The whole memory chip is copied." : "Channels, settings and calibration are copied.");
+    } else if (what === "back found") {
+      result("plug-in", d.who === "beowulf" ? `It has Beowulf ${d.version}, and Baofeng's V0.22 fits it.` : FOUND.flash);
+      if (d.who === "beowulf") screen("percent 0");
+    } else if (what === "starts") {
+      go("stock", "starts");
+      screen("off");
+    } else if (what === "stocked") {
+      result("stock", "Baofeng's V0.22 is on it.");
+      $("#label").textContent = "UV-5RM";
+      go("home", "home");
+      document.title = "Done · Beowulf";
+      state = "done";
+      look("screen");
+      screen("factory");
     } else if (what === "hold") {
-      go("firmware", "hold");
+      go(back() ? "stock" : "firmware", "hold");
       look("sides");
       screen("off");
     } else if (what === "flashing") {
-      go("firmware", "flash");
+      if (back() && $("#letters").dataset.result === undefined) result("letters", "They were back already.", true);
+      go(back() ? "stock" : "firmware", "flash");
       look("whole");
       screen("off");
       state = "flashing";
@@ -193,7 +212,20 @@ const owner = {
       screen("factory");
       return line;
     }
+    if (what === "back" || what === "halfway") {
+      go(what === "back" ? "letters" : "stock", what === "back" ? "sure" : "halfway");
+      if (what === "halfway") result("letters", "Not possible in flash mode.", true);
+      look("whole");
+      if (await answered() !== "replace") return false;
+      if (what === "back") {
+        // From here on Beowulf has no lists any more.
+        state = "letters";
+        go("letters", "letters");
+      }
+      return true;
+    }
     can.plain = d.plain;
+    can.oneway = !d.plain;
     go("firmware", what === "no copy" ? "uncopied" : "replace");
     look("whole");
     return await answered() === "replace";
@@ -202,6 +234,9 @@ const owner = {
     if (what === "lists" && work === "chip") { go("lists", "lists"); }
     // The languages and the large letters are a few small blocks after the lists: no bar of their own.
     if (what === "words") return;
+    // At the end of the way back it's only read, to compare.
+    if (back() && what === "copy") return;
+    if (what === "letters") result("letters", "Baofeng's letters are where they were.");
     if (what === "lists") result("lists", "Repeaters, airports, weather and FM stations are on it.");
     progress(what, share);
   },
@@ -209,25 +244,27 @@ const owner = {
 
 const TITLES = {gone: "The cable is out.", plug: "The plug isn't all the way in.", nobody: "Nobody answers.", silent: "The radio fell silent.", board: "Beowulf doesn't fit this radio.",
   battery: "The battery is too low.", "no way back": "All right, your radio stays as it is.", port: "The cable can't be opened.", calibration: "Something's wrong with the calibration.",
-  flash: "The radio is in flash mode."};
+  flash: "The radio is in flash mode.", back: "All right, nothing was changed.", "stock already": "It has the factory firmware already.", "no stock": "For this radio there's no way back.",
+  files: "The files can't be fetched.", damaged: "The file isn't what it should be.", starting: "It doesn't answer yet."};
 // What it means if the talk breaks off, and what helps.
 const BROKEN = {
   before: "Nothing was changed. Is the plug all the way in, and the radio on? Then start again.",
   flashing: "The radio has no whole firmware now, so its screen stays dark. That's no harm. Hold both small buttons on its left side, orange and black, while you turn it on, and start again.",
   lists: "Beowulf is on the radio already, only its lists aren't complete. Start again, and they are.",
+  letters: "Beowulf is still on the radio, only its lists are gone. Start again, and it goes on from there.",
 };
 
 function trouble(e) {
   const box = $(`#${now} .what`), broken = ["gone", "silent", "flashing"].includes(e.kind);
   box.replaceChildren(fill("trouble"));
-  if (e.kind === "no way back") $(".note", box).classList.add("calm");
+  if (["no way back", "back", "stock already"].includes(e.kind)) $(".note", box).classList.add("calm");
   $("[data-part=title]", box).textContent = TITLES[e.kind] ?? "That didn't work.";
   $("[data-part=text]", box).textContent = broken ? BROKEN[state] : e.kind === "nobody" ? "Is the radio on, with its normal screen? Is the plug all the way in, without a gap? It takes some force." : e.message;
-  $("[data-do]", box).dataset.do = ["board", "no way back"].includes(e.kind) ? "fresh" : "again";
+  $("[data-do]", box).dataset.do = now === "files" ? "get" : ["board", "no way back", "back", "stock already", "no stock"].includes(e.kind) ? "fresh" : "again";
   unplugged = e.kind === "gone";
   show();
   look(broken && state === "flashing" ? "sides" : broken || ["plug", "nobody"].includes(e.kind) ? "plug" : "whole");
-  document.title = "Put Beowulf on your radio";
+  document.title = TITLE();
 }
 
 // --- the work ---
@@ -237,33 +274,76 @@ const unpack = async id => {
   return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
 };
 
+/** Baofeng's two files, from GitHub, and only if they're exactly the ones this page knows. */
+async function fetched() {
+  const {from, files: list} = about.stock, all = Object.values(list).reduce((n, f) => n + f.size, 0), out = {};
+  let have = 0;
+  for (const [what, {name, size, sum}] of Object.entries(list)) {
+    let answer, b = new Uint8Array(size), at = 0;
+    try {
+      answer = await fetch(from + name, {credentials: "omit", referrerPolicy: "no-referrer"});
+      if (!answer.ok) throw new Error(answer.status);
+      for (const reader = answer.body.getReader(); ;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        if (at + value.length > size) throw new Error("too long");
+        b.set(value, at);
+        at += value.length;
+        progress("files", (have += value.length) / all);
+      }
+    } catch {
+      throw new Trouble("files", "Is this computer on the internet? Nothing was changed on your radio.");
+    }
+    const is = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", b)), x => x.toString(16).padStart(2, "0")).join("");
+    if (at !== size || is !== sum) throw new Trouble("damaged", "What arrived isn't the file this page knows, so it isn't used. Nothing was changed on your radio.");
+    out[what] = b;
+  }
+  return out;
+}
+
+const unpacked = async () => ({program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words")});
+
 function forget() {
   now = null;
   state = "before";
   unplugged = false;
   for (const s of STEPS) for (const k of ["result", "skipped"]) delete $("#" + s).dataset[k];
+  if (back() && stock) result("files", "Baofeng's V0.22 and its letters are here, and nothing in them was changed.");
+}
+
+/** Which way: the address says so, so that a link can lead to either. */
+function turn() {
+  way = location.hash === "#back" ? "back" : "there";
+  STEPS = WAYS[way];
+  all("[data-way]").forEach(e => { e.hidden = e.dataset.way !== way; });
+  $("#steps").hidden = back();
+  $("#steps-back").hidden = !back();
+  all("#ways a").forEach(a => a.toggleAttribute("aria-current", a.hash === "#" + way));
 }
 
 function fresh() {
+  turn();
+  if (radio) stock = null;  // those were pretend ones
   forget();
   radio = port = null;
   $("#tag").hidden = true;
   $("#label").textContent = "UV-5RM";
-  document.title = "Put Beowulf on your radio";
-  go("connect", "connect");
+  document.title = TITLE();
+  if (back() && !stock) go("files", "files");
+  else go(back() ? "plug-in" : "connect", back() ? "plug-in" : "connect");
   look("first");
-  screen("factory");
+  screen(back() ? "hello" : "factory");
 }
 
 async function start() {
   forget();
   // Until a real radio has had Beowulf, real ones are only copied.
   onlyCopy = !about.ready && !radio;
-  go("connect", "asking");
+  go(back() ? "plug-in" : "connect", "asking");
   look("whole");
   let cable = null, awake = null, why = null;
   try {
-    files ??= {program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words")};
+    files ??= await unpacked();
     try {
       cable = await Cable.open(radio ?? port);
     } catch {
@@ -271,7 +351,9 @@ async function start() {
     }
     awake = await navigator.wakeLock?.request("screen").catch(() => null);
     const loader = new Loader(cable, owner, files, copies);
-    if (onlyCopy) {
+    if (back()) {
+      await loader.stock(stock);
+    } else if (onlyCopy) {
       await loader.backup();
       go("copy", "copied");
     } else {
@@ -294,9 +376,9 @@ async function choose(filters) {
   try {
     port = await navigator.serial.requestPort({filters});
   } catch (e) {
-    go("connect", "nothing");
+    go(back() ? "plug-in" : "connect", "nothing");
     if (e.name === "SecurityError") {
-      $("#connect .note").innerHTML = self === top ? "<b>The browser didn't let this page use a cable.</b>It asks you for that. If you said no, choose again." :
+      $(".now .note").innerHTML = self === top ? "<b>The browser didn't let this page use a cable.</b>It asks you for that. If you said no, choose again." :
         "<b>This page may not use the cable here.</b>Open it in a window of its own, on a computer.";
     }
     return;
@@ -313,8 +395,30 @@ const DO = {
   fresh,
   connect: () => choose(CHIPS),
   every: () => choose([]),
-  pretend() {
-    window.pretend = radio = new Pretend({which: Math.floor(Math.random() * 200)});
+  async get() {
+    go("files", "asking");
+    $("#files p").textContent = "Getting them.";
+    $("#files .bar").remove();
+    try {
+      stock = await fetched();
+    } catch (e) {
+      return trouble(e);
+    }
+    forget();
+    document.title = TITLE();
+    go("plug-in", "plug-in");
+    look("first");
+  },
+  async pretend() {
+    const which = Math.floor(Math.random() * 200);
+    if (back()) {
+      files ??= await unpacked();
+      radio = new Pretend({which, ...checked(files)});
+      stock = radio.baofengs();
+    } else {
+      radio = new Pretend({which});
+    }
+    window.pretend = radio;
     copies = new Copies();
     $("#tag").hidden = false;
     start();
@@ -352,7 +456,7 @@ const DO = {
 
 function ready() {
   const b = $("#firmware [data-do=replace]");
-  if (b?.classList.contains("go")) b.disabled = !($("#firmware .save")?.dataset.saved && $("#firmware [data-do=know]").checked);
+  if (b?.classList.contains("go")) b.disabled = !($("#firmware .save")?.dataset.saved && ($("#firmware [data-do=know]")?.checked ?? true));
 }
 
 document.addEventListener("click", e => {
@@ -371,7 +475,10 @@ document.addEventListener("input", e => {
   const other = e.target.name === "line" && $("[data-part=other]", e.target.form);
   if (other) { other.hidden = true; $(".go", e.target.form).textContent = "That's what it says"; }
 });
-addEventListener("beforeunload", e => { if ((state === "flashing" || state === "lists") && !$(".now [role=alert]")) e.preventDefault(); });
+const busy = () => ["flashing", "lists", "letters"].includes(state) && !$(".now [role=alert]");
+addEventListener("beforeunload", e => { if (busy()) e.preventDefault(); });
+// The other way, but never while something is being written.
+addEventListener("hashchange", () => { if (busy() || $(".now .bar.waits")) history.replaceState(null, "", "#" + way); else { fresh(); scrollTo({top: 0}); } });
 
 $("#early").hidden = about.ready;
 $("#footer").textContent = `Beowulf ${about.version}, free software under the GPL 3. Lists of ${about.date}: repeaters from HearHam and from the clubs that run them, airports from the FAA, FM stations from the FCC, weather stations from the National Weather Service.`;

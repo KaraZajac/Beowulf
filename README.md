@@ -42,7 +42,10 @@ opening it: turn it off, hold **8**, turn it on, read the screen, turn it off ag
 
 Beowulf asks the chip which one it is. One that it doesn't know never gets to transmit.
 
-## Flashing can't be undone
+## The way back
+
+**A radio that says `5RHNRF` can have its factory firmware back at any time:** `python3 loader/beowulf.py stock`, or the same in the browser ([how](loader/README.md#back-to-the-factory-firmware)). For
+the board with a B it's a one-way street.
 
 For boards that say `5RHNRF` two old factory versions are public, V0.13 and V0.14. The way back to V0.14 works in the simulation ([how](docs/STOCK-DUMP.md)). On a real radio the same way has worked with a complete V0.22, which isn't public.
 For the FD6818B version there's nothing at all. Whether it can be copied off
