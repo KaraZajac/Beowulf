@@ -78,6 +78,7 @@ def main():
                              ("the national calling frequency's neighbor step", "146.8812 | - | 88.5 | W5XYZ | Tulsa, OK", "can't be the frequency"), ("another band", "927.700 | - | | W5XYZ | Tulsa, OK", "not in a ham band")):
         expect(f"refused: {what}", word in refused(line))
     expect("the call sign only on a second page: says so", "another page" in refused(good, page))
+    expect("no call sign, if they don't say", refused(good.replace("W5XYZ", ""), page) == "")
     expect("a tone said once for all", refused("146.620 | - | 146.2 | W5XYZ | Ft. Davis, TX", site + "/one-tone") == "")
     expect("a tone without its decimals, on the page and in the entry", refused("443.850 | + | 107.2 | W5XYZ | Sand Springs, OK", site + "/whole") == "" and collect.entry("444.100 | + | 100 | W5XYZ | Tulsa, OK", site + "/whole", known)["tone"] == "100.0")
     expect("a digital code", refused("443.850 | + | D023 | W5XYZ | Sand Springs, OK") == "" and "no tone D025" in refused("443.850 | + | D025 | W5XYZ | Sand Springs, OK"))

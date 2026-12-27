@@ -64,14 +64,12 @@ export class Cable {
   wait(seconds) { return new Promise(done => setTimeout(done, seconds * 1000)); }
   clock() { return performance.now() / 1000; }
 
+  /** Each part by itself: if one fails because the cable is gone, the others still have to happen, or the port can't be opened again. */
   async close() {
     this.over = true;
-    try {
-      await this.reader?.cancel();
-      await this.listening;
-      this.writer.releaseLock();
-      await this.port.close();
-    } catch { /* it's gone already */ }
+    for (const part of [() => this.reader?.cancel(), () => this.listening, () => this.writer.releaseLock(), () => this.port.close()]) {
+      try { await part(); } catch { /* gone already */ }
+    }
   }
 }
 

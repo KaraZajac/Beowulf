@@ -33,10 +33,15 @@ export class Pretend {
 
   async open() {
     if (this.lost) throw new DOMException("Failed to open serial port.", "NetworkError");
+    if (this.readable) throw new DOMException("The port is already open.", "InvalidStateError");
     this.readable = new ReadableStream({start: c => { this.out = c; }});
     this.writable = new WritableStream({write: b => this.hear(b)});
   }
-  async close() { this.readable = this.writable = this.out = null; }
+  async close() {
+    if (!this.readable) throw new DOMException("The port is already closed.", "InvalidStateError");
+    if (this.readable.locked || this.writable.locked) throw new TypeError("Cannot cancel a locked stream");
+    this.readable = this.writable = this.out = null;
+  }
   getInfo() { return {usbVendorId: 0x1A86, usbProductId: 0x7523}; }
 
   unplug() {

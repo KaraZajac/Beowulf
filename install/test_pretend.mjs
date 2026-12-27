@@ -94,6 +94,16 @@ async () => {
   expect("noise on the line while the radio is turned off and on: " + (me.trouble?.message ?? "fine"), !me.trouble && radio.program);
 },
 ].map(test => test()));
+{
+  // A disturbance on the line in the very moment of closing.
+  const radio = new Pretend({pace: 0}), cable = await Cable.open(radio), {out} = radio;
+  radio.readable = new ReadableStream({start: c => { radio.out = c; }});
+  out.error(new DOMException("Break received", "BreakError"));
+  await cable.close();
+  let again = false;
+  try { await Cable.open(radio); again = true; } catch (e) { again = e.message; }
+  expect("a port that's closed can be opened again: " + again, again === true);
+}
 expect("which radio fits", ["5RHNRF B", "5rhnrfb", " 5RHNRFB-YP07", "5RH NRF B YP07"].every(fits) && !["5RHNRF", "5RHBK", "UV-5RM", "", "RHNRFB"].some(fits));
 console.log(bad ? `${bad} FAIL` : "all fine");
 process.exit(bad ? 1 : 0);

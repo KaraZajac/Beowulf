@@ -9,7 +9,7 @@
       443.850 | + | D023 | W5XYZ | Sand Springs, OK
       147.390 | + | 88.5 | W5XYZ | Bixby, OK | Leonard Mountain @35.913,-95.805 | off since a storm
 
-      output | shift: - or + for the usual one, or a number | tone, nothing if there's none | call sign | town, state | site | status and notes
+      output | shift: - or + for the usual one, or a number | tone, nothing if there's none | call sign, nothing if they don't say | town, state | site | status and notes
 
       A second address on the first line is for a call sign that's only written there: https://www.example.org/repeaters https://www.example.org/about
       A position after the site if the page gives one. The status begins with "on" or "off". Without one it's "on".
@@ -19,7 +19,7 @@
   python3 collect.py check           checks every entry in the list against its pages, as they were when they were fetched
   python3 collect.py check again     the same, with the pages as they are now
 
-An entry is only taken if its frequency and its call sign are on the page and its tone is near the frequency. Without a position it's that of the town.
+An entry is only taken if its frequency and its call sign are on the page (or the site is named after it) and its tone is near the frequency. Without a position it's that of the town.
 Pages are kept in cache/pages. It asks a site no faster than every three seconds, and leaves alone what robots.txt forbids.
 """
 import collections
@@ -169,6 +169,15 @@ def fetch(url, again=False):
     return lines, links
 
 
+CALL = re.compile(r"(?<![A-Z0-9])(?:[KNW][A-Z]?|A[A-L])\d[A-Z]{1,3}(?![A-Z0-9])")
+
+
+def calls(lines, url):
+    """The call signs in a page's text and in its site's name, the most frequent first."""
+    text = " ".join([*lines, urllib.parse.urlsplit(url).netloc]).upper().replace("Ø", "0")
+    return [c for c, _ in collections.Counter(CALL.findall(text)).most_common(15)]
+
+
 def show(url):
     """What of the page looks like repeaters, as text."""
     try:
@@ -187,6 +196,8 @@ def show(url):
         before = i
     if len(want) > MOST:
         out.append(f"   ... and {len(want) - MOST} more lines")
+    if want:
+        out.append("  call signs on it: " + (", ".join(calls(lines, url)) or "none"))
     here = {url.rstrip("/")}
     more = [(a, b) for a, b in links if re.search(r"repeater|frequenc|machines|\brptr", a + " " + b, re.I) and not (a.split("#")[0].rstrip("/") in here or here.add(a.split("#")[0].rstrip("/")))]
     if more and len(want) < 12:
@@ -239,7 +250,9 @@ def on_page(source, output, tone, call, again=False):
         found = re.search(rf"(?<!\d){int(number):03}(?!\d)", near) if tone[0] == "D" else any(x in (tone, tone.split(".")[0]) for x in re.findall(r"(?<![\d.])\d{2,3}(?:\.\d)?(?![\d.]*\d)", near))
         if not found:
             bad.append(f"no tone {tone} near {output:.4f}")
-    if not re.search(rf"(?<![A-Z0-9]){call}(?![A-Z0-9])", " ".join(x for p in pages for x in p).upper().replace("Ø", "0")):
+    # The site's own name counts, too: k5xyz.org.
+    text = " ".join([*(x for p in pages for x in p), *(urllib.parse.urlsplit(u).netloc for u in urls)]).upper().replace("Ø", "0")
+    if call and not re.search(rf"(?<![A-Z0-9]){call}(?![A-Z0-9])", text):
         bad.append(f"{call} isn't on the page" + (". Is it on another page of that site? Then write that address behind the first" if len(urls) == 1 else ", nor on the second one"))
     return bad
 
@@ -284,7 +297,7 @@ def entry(line, url, known):
         tone = f"{float(tone):.1f}"
     elif tone and not (re.fullmatch(r"D\d{3}", tone) and tone[1:] in build.TONES):
         raise ValueError(f"{tone} isn't a tone that radios have")
-    if not re.fullmatch(r"[A-Z]{1,2}\d[A-Z]{1,3}", call):
+    if call and not re.fullmatch(r"[A-Z]{1,2}\d[A-Z]{1,3}", call):
         raise ValueError(f"{call} isn't a call sign")
     place, comma, state = where.rpartition(",")
     place, state = place.strip(), state.strip()
