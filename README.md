@@ -1,6 +1,6 @@
 # Beowulf
 
-Custom firmware for the **Baofeng UV-5RM** handheld radio.
+**Beowulf gives your $40 radio the brains of a $500 one.** Free firmware for the **Baofeng UV-5RM** handheld radio.
 
 **Status, 2026-12-26:** the firmware exists and runs in an emulator. Type a ZIP code and it knows the ham repeaters,
 airports and weather stations around you, for the whole US and without a computer. Family radio has its codes, and it finds out
@@ -13,7 +13,7 @@ The program that puts it on a radio works against a simulated one. **It hasn't b
 - **The page that installs it:** [install/](install/README.md), the same right from the browser, with a pretend radio to try it on
 - **A page to press it on:** [page/](page/README.md), the real screens and keys in a browser
 - **What it will be, step by step:** [docs/PLAN.md](docs/PLAN.md)
-- **Beside handhelds for $500 and more:** [docs/COMPARISON.md](docs/COMPARISON.md), with the line for a website
+- **Beside the factory firmware and other handhelds, up to $750:** [docs/COMPARISON.md](docs/COMPARISON.md), the sources of the chart on that page
 - **The lists of the whole US in less than half a megabyte:** [docs/LISTS.md](docs/LISTS.md)
 - **The first real radio:** the list for that day, [docs/FIRST-RADIO.md](docs/FIRST-RADIO.md)
 - **Copying the factory firmware off the radio:** [docs/STOCK-DUMP.md](docs/STOCK-DUMP.md)

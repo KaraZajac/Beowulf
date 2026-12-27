@@ -1,60 +1,76 @@
-# Beowulf and the expensive handhelds
-
-Kara's question, 2026-12-26: how does Beowulf compare with more expensive handhelds, and is there a line such as "turns your $40 radio into a $500 one"? Prices and
-features were looked up that evening. **Nothing of this goes public before Beowulf has run on a real radio.**
-
-## The short answer
-
-At finding and setting up what's around you, Beowulf plays in the league of $450 to $750 radios, and in part ahead of them. As a radio it stays a $40 one: receiver,
-filters, one channel at a time. No firmware changes that.
-
-| | Beowulf on a UV-5RM | Icom ID-52A PLUS | Kenwood TH-D75A | Yaesu FT5DR |
-|---|---|---|---|---|
-| Price | $33 to $41 for the radio, Beowulf is free | about $600 | $750, $550 in a sale | $360 to $510 |
-| **Finding what's there** | | | | |
-| The nearest repeaters | from 10,266 built in, by ZIP code | from up to 2,500, by GPS | from up to 1,500, by GPS | not found in its specifications |
-| The nearest airports and weather stations | 5,078 and 1,031 built in | receives them, no list found | same | same |
-| Who's talking right now | every channel of a group as a bar | picture of the band | only on a computer, over USB | picture of the band, up to 79 channels |
-| Finds a friend's channel and code by itself | yes, in seconds | the tone, on a known channel | the tone, on a known channel | the tone, on a known channel |
-| Collects what's on the air, with frequency and tone | yes | no | no | no |
-| Family radio and GMRS channels with their codes | built in | no | no | no |
-| Setting up without a computer | three questions and a ZIP code | lists preloaded, the rest by hand | same | same |
-| **Being a radio** | | | | |
-| Two channels at the same time | no | yes | yes | yes |
-| GPS, position over the air | no | yes | yes, APRS | yes, APRS |
-| Digital voice | no | D-STAR | D-STAR | C4FM |
-| Bluetooth, a case that can get wet | no | yes, IPX7 | yes, IP54/55 | yes, IPX7 |
-| Records what was said | no | yes | not found | yes |
-| Receiver and filters | one cheap chip | better | better | better |
-| Two channels in turn | yes | not needed | not needed | not needed |
-| Battery saver | yes | yes | yes | yes |
-| Hands-free (VOX) | yes | not looked up | yes | not looked up |
-
-Until 2026-12-26 the battery saver, VOX and watching two channels were missing, which even the factory firmware has. Kara had them built the same evening.
-
-It fits only one of the boards sold as "UV-5RM". The UV-5RM Plus, which Baofeng itself sells now, has another chip inside ([README](../README.md#first-which-radio-is-it)).
+# Beowulf beside other radios
 
 ## The line
 
-Proposed, Kara decides:
+**Beowulf gives your $40 radio the brains of a $500 one.** Chosen by Kara on 2026-12-26. It says what a firmware is, the brains, and promises nothing about the rest.
 
-1. **Beowulf gives your $40 radio the brains of a $500 one.** Says what a firmware is, the brains, and promises nothing about the rest.
-2. **The $40 radio that knows more repeaters than a $750 one.** 10,266 against 1,500 and 2,500. True, and anybody can check it.
-3. **Type your ZIP code. Start listening.** No price at all, for people who don't know what a Kenwood costs.
+An honest second line makes it stronger: *GPS, digital voice, a better receiver: that's hardware, and no firmware can add it.* Not "a $500 radio with similar features": the
+first ham who reads that asks about GPS, digital voice and the receiver, and is right.
 
-Not "turns it into a $500 radio with similar features": the first ham who reads it asks about GPS, digital voice and the receiver, and is right.
+## The chart
 
-An honest second line makes the first one stronger: *It won't add GPS, digital voice or a better receiver. No software can.*
+It's on [the page to press it on](../page/README.md), under the radio: price against built-in repeaters, and 19 features side by side with the factory firmware and five
+other handhelds. The boxes are `RADIOS` and `FEATURES` in `page/page.html`; Beowulf's numbers come from the lists when the page is built. This file says where the
+others come from.
 
-## Sources, 2026-12-26
+- **Nothing of this goes public before Beowulf has run on a real radio.** Its column is what it does in the emulator.
+- Look everything up again before that, prices first. The date is on the page.
+- An empty ring means: it isn't there, or we didn't find it. Somebody who owns one may know better.
+- What Beowulf lacks is in the chart, too: music stations and a storm alert, which this radio's hardware could do, and everything that takes other hardware.
 
-- **UV-5RM:** [$38.99 at Amazon](https://budgetbuzz.deals/product/B0H2TPK2MK/baofeng-radio-uv-5rm-10w-ham-radio-handhelduv5r-long-range-walkie-talkie-b0h2tpk2mk/), $32.99 in November; [UV-5RM Plus $40.99 at Baofeng](https://www.baofengradio.com/products/uv-5rm-plus)
-- **ID-52A PLUS:** [2,500 repeaters](https://www.icomamerica.com/lineup/products/ID-52APLUS), [nearest 20 of each kind within 100 miles, FM too](https://www.manualslib.com/manual/2493468/Icom-Id-52a.html?page=47),
-  [tone scan](https://www.manualslib.com/manual/2493468/Icom-Id-52a.html), [recorder, waterfall](https://static.dxengineering.com/global/images/instructions/ico-id-52aplus_tl.pdf), [price](https://hamdeals.com/black-friday-2026/)
-- **TH-D75A:** [1,500 repeaters, preloaded](https://www.manualowl.com/m/Kenwood/TH-D75/Manual/726626?page=93), [nearby repeaters](https://www.kenwood.com/usa/com/amateur/th-d75a/), [tone search, battery saver](https://rigpix.com/kenwood/thd75ae_manual.pdf),
-  [band picture only through a computer](https://www.kenwood.com/i/products/info/amateur/pdf/TH-D75AE_IDM.pdf), [price](https://hamdeals.com/black-friday-2026/)
-- **FT5DR:** [79 channels in its band picture, GPS, APRS, IPX7](https://www.gigaparts.com/yaesu-ft5dr-c4fm-fm-dual-band-transceiver.html),
-  [tone search](https://www.manualslib.com/manual/2235812/Yaesu-Ft5dr.html?page=10), [price](https://www.ke6mgb.com/guides/best-handheld-ham-radios.html)
-- Between them: BTECH UV-PRO, $160 to $198, [set up from a phone over Bluetooth](https://baofengtech.com/?p=236514); its nearby repeaters are in the phone, not in the radio.
+It fits only one of the boards sold as "UV-5RM". The UV-5RM Plus, which Baofeng itself sells now, has another chip inside ([README](../README.md#first-which-radio-is-it)).
 
-What "not found" and "no" mean: not in the maker's list of features or the manual's pages we read. Somebody who owns one may know better.
+## Where the boxes come from, 2026-12-26
+
+### Factory firmware of the UV-5RM, $39
+
+- The menu in Baofeng's own file for this family of boards, `5RH_NRF_V0.13_231121.BF` from [amoxu's collection](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE), unpacked with `loader/stock.py`:
+  `SAVE`, `VOX`, `VOX DELAY`, `TDR`, `Scan CTCSS`, `Scan DCS`, `LANGUAGE`. Nothing about repeaters, places or several channels at once. Our radios have a version nobody has published.
+- CHIRP's driver for this radio: air band, FM radio, VOX in nine steps, battery saver in three, dual watch.
+- [KI4TQN's quick start](https://ki4tqn.com/blog/baofeng-5rm-quick-start/): the lime key held "near another transmitting radio to clone its frequency and tone data", `0` held for the weather band,
+  999 channels, five steps to save one.
+- The memory chip holds settings, fonts and voices, and no lists ([HARDWARE.md](HARDWARE.md)).
+- $38.99 at Amazon, $32.99 in November.
+
+### Quansheng UV-K5 with F4HWN's firmware, $40
+
+The best-known free firmware for a radio at this price, Apache 2.0. [README](https://github.com/armel/uv-k5-firmware-custom), [menu](https://github.com/armel/uv-k5-firmware-custom/wiki/Menu),
+[operation](https://github.com/armel/uv-k5-firmware-custom/wiki/Radio-operation).
+
+- It comes in several versions, because not everything fits at once: Bandscope, Broadcast, Basic, RescueOps, Game. The spectrum is in some, music stations in some, NOAA weather only in RescueOps, VOX in all
+  but Basic.
+- Battery saver, two channels in turn, copying frequency and tone from a radio close by. No list of repeaters.
+- $40 at Radioddity ([73QRZ](https://73qrz.com/prices)).
+
+### BTECH UV-PRO, $198
+
+[BTECH's page](https://baofengtech.com/product/uv-pro/), [manual](https://www.manualslib.com/manual/3583790/Btech-Uv-Pro.html), [Miklor's review](https://miklor.com/COM/Review_UV-PRO.php).
+
+- "Rapid Scan" shows "the frequency and tones of a nearby transmitter". Dual watch, battery saving, VOX, NOAA alert, FM radio, GPS, APRS, Bluetooth, IP67.
+- Set up from a phone. No repeaters in the radio, and the app doesn't fetch them either ("I wish the app could pull the repeater info for your area", a review in the App Store).
+
+### Yaesu FT5DR, $475
+
+[GigaParts](https://www.gigaparts.com/yaesu-ft5dr-c4fm-fm-dual-band-transceiver.html) ($374.95 after a rebate), [advance manual](https://www.manualslib.com/manual/2235812/Yaesu-Ft5dr.html),
+[operating manual](https://www.manualslib.com/manual/2172577/Yaesu-Ft5dr.html).
+
+- Two receivers, band scope with up to 79 channels, search for an unknown tone or code, `SAVE RX`, VOX with its own microphone, weather alert, FM radio, GPS, APRS, C4FM, Bluetooth, recorder, IPX7.
+- No list of repeaters in either manual.
+
+### Kenwood TH-D75A, $650
+
+[Manual](https://rigpix.com/kenwood/thd75ae_manual.pdf), [in-depth manual](https://www.kenwood.com/i/products/info/amateur/pdf/TH-D75AE_IDM.pdf),
+[GigaParts](https://www.gigaparts.com/kenwood-th-d75a-144-220-430mhz-tri-band-handheld-transceiver-with-d-star-and-aprs.html) ($549.95 after a rebate).
+
+- "The repeater list is pre-installed at the time of purchase. Up to 1,500 repeaters": **D-STAR repeaters only**, chosen by country and state (page 16-15 and the in-depth manual's list of
+  files). Until 2026-12-26 this file said they were found by GPS. That was wrong.
+- The band picture needs a program on a computer. VOX needs a headset ("VOX is ON and headset is not connected" is among its troubles). Finds the tone of a known frequency.
+- Two receivers, battery saver, weather alert, FM radio, GPS, APRS, Bluetooth, recorder, IP54/55.
+
+### Icom ID-52A PLUS, $750
+
+[Icom's page](https://www.icomamerica.com/lineup/products/ID-52APLUS), basic manual of the PLUS, [advanced manual](https://www.manualslib.com/manual/2493468/Icom-Id-52a.html) of the ID-52A,
+[DX Engineering](https://www.dxengineering.com/parts/ico-id-52aplus) ($724.95 after a rebate).
+
+- "A repeater list is preloaded", up to 2,500, digital and FM; how many come with it isn't said. By GPS it shows "up to 20 nearby DV and FM repeaters" within 100 miles (page 47).
+- Waterfall, tone scan (page 166), two receivers, power save, weather alert, FM radio, recorder, GPS with D-PRS, D-STAR, Bluetooth, IPX7. VOX shows up "when you connect the HS-94, HS-95, or HS-97 headset".

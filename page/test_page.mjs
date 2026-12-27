@@ -107,6 +107,34 @@ const PARTS = [
     check(`${on}: Spanish`, await p.evaluate(() => { const s = atob(localStorage.getItem('beowulf.settings')); let last = 0; for (let i = 0; s.charCodeAt(i) === 0xB7; i += 128) last = s.charCodeAt(i + 8); return last }) === 1);
   },
 ];
+// The line at the top leads down to the chart; beside Beowulf there's room for all the others, for the factory's and one more, or for one.
+const beside = async (on, options, room) => {
+  const p = await open(on, options);
+  await p.getByRole('link', { name: /beside other radios/i }).click();
+  await p.waitForTimeout(1200);
+  check(`${on}: the line leads to the chart`, await p.evaluate(() => Math.abs(document.querySelector('#beside').getBoundingClientRect().top) < 90));
+  const shown = () => p.evaluate(() => [...document.querySelectorAll('.beside thead th b')].filter(e => e.checkVisibility()).map(e => e.innerText.replace(/\s+/g, ' ')));
+  let all = await shown();
+  check(`${on}: ${room} beside Beowulf`, all[0] === 'Beowulf' && all[1] === 'Factory firmware' && all.length === room + 1, all);
+  if (room < 6) {
+    await p.locator('#pick label', { hasText: 'ID-52A PLUS' }).click();
+    all = await shown();
+    check(`${on}: another one can be chosen`, all.at(-1) === 'Icom ID-52A PLUS' && all.length === room + 1, all);
+  }
+  // Every number in the chart is the length of its bar, in the same scale, and the numbers of Beowulf are those of the lists.
+  const bars = await p.evaluate(() => [...document.querySelectorAll('.bars [tabindex]')].map(r => [...r.querySelectorAll('.bar')].map(b => [parseInt(b.innerText.replace(/\D/g, '') || '0'), b.querySelector('i').getBoundingClientRect().width])));
+  const scale = k => bars.filter(r => r[k][0]).map(r => r[k][1] / r[k][0]);
+  check(`${on}: the bars are as long as their numbers`, bars.length === 7 && [0, 1].every(k => Math.max(...scale(k)) / Math.min(...scale(k)) < 1.02 && bars.every(r => r[k][0] || !r[k][1])), JSON.stringify(bars));
+  check(`${on}: Beowulf's numbers`, bars[0][1][0] > 10_000 && !(await p.content()).includes('REPEATERS'), bars[0]);
+  const row = p.locator('.bars [tabindex]').nth(6);
+  await row.focus();
+  check(`${on}: more about a radio`, /Icom ID-52A PLUS: up to 2,500 repeaters.*nearest 20/s.test(await p.locator('#tip').innerText()));
+  await shot(p, on);
+  await p.keyboard.press('Escape');
+  check(`${on}: and away with it`, !await p.locator('#tip').isVisible());
+  const [wide, room2] = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  check(`${on}: nothing sticks out`, wide <= room2, `${wide} of ${room2}`);
+};
 const examples = async (on, options, server, then = async () => {}) => Promise.all(PARTS.map(async (part, i) => {
   const p = await open(on, options, server);
   await p.waitForTimeout(2500);
@@ -116,6 +144,10 @@ const examples = async (on, options, server, then = async () => {}) => Promise.a
 }));
 
 await Promise.all([
+  beside('chart on a desktop', { viewport: { width: 1280, height: 900 }, colorScheme: 'light' }, 6),
+  beside('chart on a tablet', { viewport: { width: 768, height: 1000 }, colorScheme: 'dark' }, 2),
+  beside('chart on a phone', { ...pw.devices['Pixel 7'], colorScheme: 'light' }, 1),
+  beside('chart on a small phone', { viewport: { width: 360, height: 740 }, colorScheme: 'dark' }, 1),
   examples('desktop', { viewport: { width: 1280, height: 900 }, colorScheme: 'light' }, any, async p => {
     // The radio remembers: the page again, and the same channel and language are there.
     await p.reload();

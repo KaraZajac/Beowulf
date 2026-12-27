@@ -19,12 +19,18 @@ B="${BINARYEN:-node_modules/.bin}"
 "$B/wasm2js" build/aligned.wasm --all-features -Oz -o build/raw.js
 python3 -I plain.py build/raw.js build/plain.js
 python3 -I - <<'PY'
-import base64, pathlib
+import base64, pathlib, sys
+sys.path.insert(0, "../install")
+from build import count
 b = pathlib.Path("build")
 pack = lambda name, f: f'window.{name} = "{base64.b64encode(pathlib.Path(f).read_bytes()).decode()}";\n'
 (b / "radio.js").write_text("// Beowulf's core, built from firmware/core and page/src. GPL-3.0.\n" + pack("BEOWULF", b / "small.wasm"))
 (b / "lists.js").write_text("// The lists of ZIP codes, repeaters, airports and weather stations (docs/LISTS.md), and the Spanish words.\n" + pack("LISTS", "../lists/us.pack") + pack("SPANISH", "../firmware/build/es.lang"))
-(b / "index.html").write_text(pathlib.Path("page.html").read_text())
+page, n = pathlib.Path("page.html").read_text(), count(pathlib.Path("../lists/us.pack").read_bytes())
+for old, new in (("/*REPEATERS*/0", str(n["repeaters"])), ("/*REPEATERS,*/", f"{n['repeaters']:,}"), ("/*AIRPORTS,*/", f"{n['airports']:,}")):
+    assert page.count(old) == 1, old
+    page = page.replace(old, new)
+(b / "index.html").write_text(page)
 for f in ("index.html", "radio.js", "plain.js", "lists.js"):
     print(f, (b / f).stat().st_size, "bytes")
 PY

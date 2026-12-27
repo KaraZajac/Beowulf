@@ -13,7 +13,8 @@ PLAYWRIGHT=.../ node test_page.mjs [FOLDER]             # every example in a rea
 ```
 
 - `src/lib.rs` does what `firmware/src/main.rs` and `radio.rs` do with real chips, in the same rounds. **When the main loop there changes, this has to follow.**
-- `page.html` is the page: the radio, the fingers, the examples.
+- `page.html` is the page: the radio, the fingers, the examples, and under them the chart that puts Beowulf beside the factory firmware and other handhelds. Where the
+  chart's boxes come from is in [docs/COMPARISON.md](../docs/COMPARISON.md); Beowulf's numbers come from the lists while building.
 - `plain.js` is the same program as plain JavaScript, for browsers that don't run WebAssembly. `plain.py` works around a fault of the converter.
 
 It already found a bug that no film showed: "Channel 20" had lost its number in the busy view.
