@@ -20,7 +20,7 @@ const fromPage = {
   },
 };
 
-// A static site. The server builds it from main; see ../docs/deploy.md.
+// A static site. The server builds it from main.
 export default defineConfig({
   site: process.env.PAGES_SITE || "https://beowulf.karazajac.io",
   trailingSlash: "ignore",

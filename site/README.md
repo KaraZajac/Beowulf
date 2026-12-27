@@ -1,6 +1,6 @@
 # beowulf.karazajac.io
 
-The website: a static Astro site, and the radio in it is the firmware's own core. How it gets onto the server is in [../docs/deploy.md](../docs/deploy.md).
+The website: a static Astro site, and the radio in it is the firmware's own core.
 
 ```sh
 npm ci
