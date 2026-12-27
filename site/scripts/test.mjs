@@ -196,6 +196,14 @@ const tests = [
     await p.waitForTimeout(800);
     check("and shows the same", await p.evaluate(() => { const c = document.querySelector(".mini canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] > 100; return n > 200; }));
   },
+  async function chart() {
+    const p = await open("the chart on a phone", "/compare/", { viewport: SCREENS.phone, hasTouch: true, isMobile: true });
+    await p.waitForTimeout(400);
+    check("a button of the chart is one button", (await p.locator(".pick label").count()) === 6 && !(await p.locator(".pick span *").count()));
+    await p.locator(".pick label", { hasText: "UV-PRO" }).click();
+    check("and shows its radio", /UV-PRO/.test((await p.locator(".beside thead .on").innerText()).replace(/\s+/g, " ")), await p.locator(".beside thead .on").innerText());
+    check("names of radios don't break in two", (await p.locator(".sources .nb").count()) > 0 || (await p.locator("main .nb").count()) > 0);
+  },
   async function theme() {
     const p = await open("light and dark", "/about/", { colorScheme: "light" }), ground = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const light = await ground();

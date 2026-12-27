@@ -26,9 +26,9 @@ addEventListener("keydown", (e) => {
   button.focus();
 }, true);
 
-// The names of radios stay in one piece: a line may end at their hyphen otherwise.
+// The names of radios stay in one piece: a line may end at their hyphen otherwise. Not in the buttons of the chart, where every span is a button.
 const NAME = /\b(?:UV-5RM?|UV-K5|UV-PRO|TH-D75A|ID-52A|D-STAR|5RHNRFB?-YP07)\b/g;
-const texts = document.createTreeWalker(document.getElementById("main"), NodeFilter.SHOW_TEXT, (n) => (n.data.match(NAME) && !n.parentElement.closest("script,.nb") ? 1 : 3));
+const texts = document.createTreeWalker(document.getElementById("main"), NodeFilter.SHOW_TEXT, (n) => (n.data.match(NAME) && !n.parentElement.closest("script,.nb,.pick") ? 1 : 3));
 const found = [];
 while (texts.nextNode()) found.push(texts.currentNode);
 for (const n of found) {
