@@ -33,16 +33,19 @@ Radios sold as "UV-5RM" have one of at least four different radio chips inside. 
 wrong firmware the radio starts, but it neither receives nor transmits. To check without
 opening it: turn it off, hold **8**, turn it on, read the screen, turn it off again.
 
-| Screen | Radio chip | Firmware |
-|---|---|---|
-| `5RHNRFB-YP07`, or `5RHNRF B` with `V0.07` | FD6818B (reports `0x4829`, works like a BK4829) | **Kestrel and Radio-Mod are made for this one** |
-| `5RHBK` | BK4819 | Neither as released, despite [one report](https://github.com/jakegarrett13-afk/UV-5RM-Radio-Mod/issues/13). Radio-Mod has an unmerged [build for it](https://github.com/jakegarrett13-afk/UV-5RM-Radio-Mod/pull/9) |
-| `5RHNRF` without the B | FD6818 (reports `0x4819`), in the UV-5RM Plus | Neither. It has [its own version of Radio-Mod](https://github.com/jakegarrett13-afk/UV-5RM-PLUS-Radio-Mod) |
-| Anything else | For example AT1846S, the "L" models | Neither |
+| Screen | Radio chip | Beowulf | Others |
+|---|---|---|---|
+| `5RHNRF`, no B. **Kara's says this, with `V0.22`** (photo, 2026-12-27) | FD6818 (calls itself `0x4819`, works like a BK4819) | **fits.** Set like Baofeng's own firmware for this board | [N8-K5Plus](https://github.com/dhartmann1979/N8-Baofeng-K5Plus) has a file for it, [tried on one with V0.22](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues/2). [Radio-Mod for the PLUS](https://github.com/jakegarrett13-afk/UV-5RM-PLUS-Radio-Mod). Not Kestrel |
+| `5RHNRFB-YP07`, or `5RHNRF B` with `V0.07` | FD6818B (`0x4829`, like a BK4829) | **fits.** Set like Kestrel | Kestrel, Radio-Mod |
+| `5RHBK` | BK4819 | not yet. Baofeng's firmware sets it like the first one, so it could | Radio-Mod has an unmerged [build for it](https://github.com/jakegarrett13-afk/UV-5RM-Radio-Mod/pull/9) |
+| Anything else | For example AT1846S, the "L" models | no | |
+
+Beowulf asks the chip which one it is. One that it doesn't know never gets to transmit.
 
 ## Flashing can't be undone
 
-No copy of the factory firmware for the FD6818B version is known. Whether it can be copied off
+For boards that say `5RHNRF` two old factory versions are public, V0.13 and V0.14. The way back to V0.14 works in the simulation ([how](docs/STOCK-DUMP.md)); on a real radio nobody has said yet that it does.
+For the FD6818B version there's nothing at all. Whether it can be copied off
 the radio first is what [docs/STOCK-DUMP.md](docs/STOCK-DUMP.md) is about; try that before
 flashing anything. According to both projects, an interrupted flash can be repeated, because
 the part that does the flashing is never overwritten.
@@ -57,7 +60,7 @@ Two things the guides don't spell out, found by reading the code:
 
 ### Flashing Kestrel, step by step
 
-Beowulf has [its own loader](loader/README.md), which does all of this by itself. These are the steps for Kestrel.
+**Only for a radio that says `5RHNRFB`. Not for Kara's.** Beowulf has [its own loader](loader/README.md), which does all of this by itself. These are the steps for Kestrel.
 Use the command line for the first one: the web flasher installs an app before the memory
 chip can be copied. It needs Python with `pyserial`, a Baofeng programming cable and a full
 battery. Run everything from this folder, one step at a time; `/dev/ttyUSB0` is the cable.
@@ -159,7 +162,8 @@ The firmware is GPL-3.0, because Kestrel is. The repeater list is separate and w
 
 ## Open
 
-- [ ] What the radio's ID screen says
+- [x] What the first radio's ID screen says: `5RHNRF`, `V0.22`, `Factory` (2026-12-27)
+- [ ] The same for the second one
 - [ ] A copy of the factory firmware ([docs/STOCK-DUMP.md](docs/STOCK-DUMP.md))
 - [ ] All ideas: [docs/IDEAS.md](docs/IDEAS.md). **Not decided (Kara, 2026-12-26):** a radio
       the computer controls completely, voice and data included, like

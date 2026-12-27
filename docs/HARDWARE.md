@@ -1,6 +1,7 @@
 # Hardware and formats
 
-For the **FD6818B version** (ID screen `5RHNRFB-YP07`, or `5RHNRF B` with `V0.07`). Collected
+Two boards, the same but for the radio chip: `5RHNRF`, like Kara's, has an [FD6818](#the-other-radio-chip-fd6818), and `5RHNRFB-YP07`, or `5RHNRF B` with `V0.07`, an FD6818B. Everything
+else here holds for both. Collected
 on 2026-12-25 from Kestrel's source at `010f67d`, the
 [teardown of this version](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE/issues/18) and
 [amoxu's notes](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE). Nothing here has been
@@ -11,7 +12,7 @@ measured on our own radio yet.
 | Part | Chip | Notes |
 |---|---|---|
 | Processor | Artery AT32F421C8T7, marked `SYN2A-000` | Cortex-M4 at 120 MHz, no floating point unit, 64 KB flash, 16 KB RAM. Said to be read-protected; [not certain](STOCK-DUMP.md#3-debug-pins) |
-| Radio | FD6818B | Chip ID `0x4829`; BK4829 drivers work, FD6818 and BK4819 firmware doesn't |
+| Radio | FD6818B, or FD6818 | FD6818B: chip ID `0x4829`; BK4829 drivers work, FD6818 and BK4819 firmware doesn't. FD6818: [below](#the-other-radio-chip-fd6818) |
 | FM broadcast | RDA5807 | Shares its data line with the radio chip |
 | Memory chip | XMC 25QH16C | 2 MB SPI flash: channels, settings, calibration, apps |
 | Display | ST7735-compatible | 160 × 128, RGB565 |
@@ -33,7 +34,7 @@ confirmed that on this board.
 | PA11 | Voice prompts (stock firmware) |
 | PA13, PA14 | Red TX and green RX light. **Also the SWD debug pins** |
 | PB3 to PB6, PB8 to PB11 | Keypad inputs, keypad outputs |
-| PA15 | Side key 2 (flashlight). Side key 1 is on the keypad, PB6 with no output driven |
+| PA15 | Side key 2, small and black, below the talk button (flashlight). Side key 1, orange, above it, is on the keypad: PB6 with no output driven |
 | PB7 | Speaker amplifier |
 | PB0, PF6, PF7 | Power switch, power latch, flashlight |
 | PA12 | Unused |
@@ -41,6 +42,19 @@ confirmed that on this board.
 
 The radio chip switches the antenna path with its own GPIOs (register `0x33`): GPIO3 and
 GPIO4 to transmit below and above 300 MHz, GPIO5 and GPIO6 to receive.
+
+## The other radio chip, FD6818
+
+On boards that say `5RHNRF`. It calls itself `0x4819` and has the registers of a BK4819. **Where the numbers come from:** Baofeng's own firmware for this board, V0.14, runs on a simulated radio
+(`firmware/emu/factory.py`) and says them itself. V0.13 sets the chip exactly the same way, and so does the firmware for the `5RHBK` board, except for the detector of dialing tones.
+
+- **The same as on the FD6818B:** pins, the antenna switches, frequency, squelch and power tables in the calibration, tones, the display's start.
+- **Different:** the values at the start; the supplies (`0x37`: `1D0F`, `1F0F` while it listens); the output stage (`0x36`), whose lower byte goes by the power, `FF` for high and medium,
+  `D7` for low, `C3` for low between 155 and 175 MHz; the microphone (`0x7D`), `E940` and the first byte of the calibration at `0xF210`; aircraft voices leave it another way (`0x47`: `6740`, with
+  volume `B3AA`).
+- **Its own bits stay:** the upper four of `0x40`, or the voice wouldn't go out, and in `0x33` all but the four antenna switches.
+- With the squelch at 0 it never says that somebody is there ([seen on a real one](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues/4)). Beowulf opens the speaker itself then.
+- Below 174 MHz it reads signals 20 to 25 dB too strong, as [UV-K5 firmware](https://github.com/egzumer/uv-k5-firmware-custom) corrects it. Not measured on this board yet.
 
 ## Power and charging
 
@@ -94,7 +108,7 @@ to `0xA2BF` and `0xD000` to `0xD03F`, and nothing else. The factory firmware ans
 
 ## Flash mode
 
-Hold both small side buttons while turning the radio on; the screen stays black. Serial at
+Hold both small side buttons, the orange one and the black one, while turning the radio on; the screen stays black. Serial at
 115200 baud. It can't read the radio, only write.
 
 Frame: `AA`, command, argument, length (2 bytes), data, CRC-16/XMODEM (2 bytes), `EF`.

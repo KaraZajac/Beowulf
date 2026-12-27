@@ -290,8 +290,9 @@ export function checked({program, lists, words}) {
 
 // --- the work ---
 
-/** Is it the radio that Beowulf is for? `said`: the first line of its own test screen, the way somebody types it. */
-export const fits = said => said.toUpperCase().replace(/[\s_.–—]/g, "").startsWith("5RHNRFB");
+const bare = said => said.toUpperCase().replace(/[\s_.–—]/g, "");
+/** Is it a radio that Beowulf is for? `said`: the first line of its own test screen, the way somebody types it. */
+export const fits = said => /^5RHNRF(B|V|$)/.test(bare(said));
 
 export class Loader {
   constructor(port, person, files, store, today = () => new Date().toLocaleDateString("sv")) {
@@ -412,8 +413,9 @@ export class Loader {
     const said = await this.person.ask("board");
     if (!fits(said)) {
       throw new Stopped("board", `${said.trim() || "That"} is another radio inside. Beowulf would start on it, but neither hear nor talk, and there's no way back. Nothing was changed. ` +
-        "It has to be 5RHNRFB, sometimes with a space before the B or with -YP07 after it.");
+        "It has to be 5RHNRF, or 5RHNRFB, sometimes with a space before the B or with -YP07 after it.");
     }
+    return !bare(said).startsWith("5RHNRFB");
   }
 
   async flashMode(fromBeowulf) {
@@ -498,8 +500,8 @@ export class Loader {
       } else {
         before = who === "kestrel" ? await this.copyKestrel() : await this.copyFactory();
         if (who === "factory") {
-          await this.askBoard();
-          if (!await person.ask("no way back")) throw new Stopped("no way back", "Nothing was changed.");
+          const plain = await this.askBoard();
+          if (!await person.ask("no way back", {plain})) throw new Stopped("no way back", "Nothing was changed.");
         }
       }
       if (who !== "flash") await this.flashMode(who === "beowulf");

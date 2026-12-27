@@ -10,8 +10,8 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
-from factory import CHANNELS, FILE
-from radio import PLAIN, Radio, Voice, calibrated, write_channel
+from factory import CHANNELS, FILE, calibration
+from radio import PLAIN, Radio, Voice, write_channel
 from test_firmware import HAM, remember
 
 ALWAYS, AIR = ("listening", "talking", "listening again", "hearing"), "aircraft"
@@ -30,7 +30,7 @@ ON_PURPOSE = [
 
 def registers(channel):
     name, hears, talks, tones, power, flags = channel
-    m = calibrated()
+    m = calibration(channel)
     write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
     r = Radio(nor=bytes(remember(m, HAM, group=8)), chip=PLAIN)
     r.run_ms(2_600)

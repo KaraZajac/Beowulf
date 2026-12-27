@@ -76,9 +76,9 @@ class Loader:
     def on_tell(self, what, data):
         self.person.say(TELL[what](data))
 
-    def on_ask(self, what):
+    def on_ask(self, what, d=None):
         question, meaning = ASK[what]
-        return meaning(self.person.ask(question))
+        return meaning(self.person.ask(Python.OLDER * bool((d or {}).get("plain")) + question))
 
     def on_progress(self, what, done):
         self.person.progress(WORK[what], done)

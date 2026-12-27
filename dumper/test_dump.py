@@ -161,7 +161,7 @@ def whole_way(version, screen):
 
 
 def test_the_whole_way_nrf_v013():
-    whole_way(V13, "5RHNRF B V0.13")
+    whole_way(V13, "5RHNRF VER:V0.22")
 
 
 def test_the_whole_way_nrf_v014():
@@ -186,11 +186,30 @@ def test_back_to_stock_after_beowulf():
     a.run(1_500)
     beowulf.Loader(t, Person(t), Few(), t.shelf).install()
     a.run(3_000)
-    assert a.everything()[2][0x1_0000:0x1_0005] == b"BEOL\x01" and b"BEOWULF" in a.everything()[0], "Beowulf isn't on it"
+    assert a.everything()[2][0x1_0000:0x1_0004] == b"BEOL" and b"BEOWULF" in a.everything()[0], "Beowulf isn't on it"
     same(t.start("stock", t.shelf / "factory.BF"), None, "trouble")
     a.run(3_000)
     flash, info, nor = a.everything()
     same((flash == a.new[0], info == a.new[1], nor[:0x14_C000] == a.new[2][:0x14_C000], isinstance(a.state, Factory)), (True,) * 4, "firmware, data block, memory chip, and it runs")
+
+
+def test_back_with_the_public_firmware():
+    """No dump at all: the radio gets Beowulf, and later the older version that's public for its board, with its own copy of the memory chip."""
+    from test_loader import Few
+    a = Handset(1, V13, "5RHNRF VER:V0.22")
+    t = Table(a)
+    before = a.everything()[2]
+    beowulf.Loader(t, Person(t, **{"What does the first line say": lambda: "5RHNRF", "NO WAY BACK": lambda: "yes"}), Few(), t.shelf).install()
+    a.run(3_000)
+    assert b"BEOWULF" in a.everything()[0], "Beowulf isn't on it"
+    # From here on the stand-in for the factory firmware runs when exactly this one is on it, both parts.
+    a.factory, data = factory_program(V14)
+    block, at = bytearray(a.chip.info), emu.EXT - emu.INFO
+    block[at:at + 0x1000] = data.ljust(0x1000, b"\xff")
+    a.block = bytes(block)
+    same(t.start("stock", dump.HERE.parent / f"reference/Baofeng-UV-5RM-5RH-RE/factory_firmware/{V14}.BF"), None, "trouble")
+    a.run(3_000)
+    same((isinstance(a.state, Factory), a.everything()[2][:0x14_C000] == before[:0x14_C000]), (True, True), "it runs, and the memory chip is as before")
 
 
 # --- the wrong radio ---
@@ -280,7 +299,7 @@ def test_the_second_radio_already_open_to_flashing():
 
 
 def test_another_kind_of_radio():
-    for screen, what in (("5RHBK V0.14", "another kind of radio"), ("5RHNRF V0.21", "another kind of radio"), ("5RHNRFB-YP07", "version is missing"), ("", "another kind of radio")):
+    for screen, what in (("5RHBK V0.14", "another kind of radio"), ("5RHNRF V0.14", "public already"), ("5RHNRF VER:V0.13", "public already"), ("5RHNRF", "version is missing"), ("5RHNRFC V0.2", "another kind of radio"), ("5RHNRFB-YP07", "version is missing"), ("", "another kind of radio")):
         a = Handset(1, says=screen)
         said(Table(a).start(), what)
         same(a.stock, True, screen)

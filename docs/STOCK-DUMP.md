@@ -15,11 +15,19 @@ two of these radios, which makes an exact copy possible. Try these in order; the
 | 3 | Debug pins, one radio | All of it, if read protection is off | Nothing written, but that radio has to be opened |
 | 4 | **Two radios, two dumpers** | **All of it, exact** | The first radio has no factory firmware until the complete file puts it back. The second one gets back what it gave, right away |
 
+**2026-12-27: the first radio says `5RHNRF`, `V0.22`, `Factory`.** For this board two older versions are public, V0.13 and V0.14, in
+`reference/Baofeng-UV-5RM-5RH-RE/factory_firmware/NRF_FD6818`. **So a dump isn't needed for a way back:**
+
+```sh
+python3 dumper/dump.py stock reference/Baofeng-UV-5RM-5RH-RE/factory_firmware/NRF_FD6818/5RH_NRF_Fangti_V0.14_231124.BF
+```
+
+puts V0.14 on a radio that has Beowulf, and the memory chip back as it was before. That works in the simulation, with the bootloader's real code; on a real radio nobody has said yet that it does.
+V0.22 itself isn't public. Way 4 would get it, if the second radio says the same, and that's the only reason for a dump now.
+
 ## 1. ID screen
 
-Radio off, hold **8**, turn it on. If it says `5RHBK`, or `5RHNRF` without the B, stop here:
-factory files for those are published, though only old versions, in
-`reference/Baofeng-UV-5RM-5RH-RE/factory_firmware`.
+Radio off, hold **8**, turn it on. If it says `5RHBK`, or `5RHNRF` without the B, factory files are published, though only old versions, and a dump is a matter of taste.
 
 Way 4 needs the **same text and the same version** on both radios.
 

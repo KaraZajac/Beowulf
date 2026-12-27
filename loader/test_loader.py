@@ -20,7 +20,7 @@ from simulated import PROJECT, Beowulf, Body, Boot, Dead, Factory, Owner, emulat
 CALIBRATION = slice(0xF000, 0x1_0000)
 OURS = 0x14_C000  # from here on Beowulf keeps what the owner set
 SMALL = PROJECT / "firmware/core/tests/seattle.pack"
-YES = [("What does the first line say", "5RHNRF B"), ("NO WAY BACK", "yes")]
+YES = [("What does the first line say", "5RHNRF"), ("NO WAY BACK", "yes")]
 
 
 class Few(beowulf.Files):
@@ -193,6 +193,18 @@ def nothing_changed(t):
     assert isinstance(t.body.state, Factory), "the factory firmware doesn't run"
 
 
+def test_what_is_on_it():
+    """A few lines about the radio, and it goes on as before."""
+    t = Table("beowulf")
+    t.loader.check()
+    chip = {0x4819: "FD6818", 0x4829: "FD6818B"}[emulated.KIND]
+    for line in (f"radio chip {chip} ({emulated.KIND:#06x})", "lists      none", "languages  English", "Mine       22 channels"):
+        assert line in t.owner.text, f"{line}: {t.owner.text}"
+    t.body.run(3_000)
+    same(bytes(t.body.nor[:OURS]) == t.before[:OURS], True, "the factory's part of the memory chip")
+    assert isinstance(t.body.state, Beowulf), "Beowulf doesn't run"
+
+
 def test_no():
     t = Table(says=[YES[0], ("NO WAY BACK", "no")])
     assert "Nothing was changed" in t.trouble(t.loader.install)
@@ -200,8 +212,16 @@ def test_no():
     same(len(t.copies("factory-*.bin")), 1, "the copy is there anyway")
 
 
+def test_the_boards_it_fits():
+    for said, plain in (("5RHNRF", True), ("5rhnrf ver:v0.22", True), ("5RHNRF V0.13", True), ("5RHNRF B", False), ("5RHNRFB-YP07", False), ("5RH NRF B V0.07", False)):
+        t = Table(says=[("What does the first line say", said), ("NO WAY BACK", "no")])
+        assert "Nothing was changed" in t.trouble(t.loader.install), said
+        same("older firmware from Baofeng" in t.owner.text, plain, said)
+        nothing_changed(t)
+
+
 def test_another_radio_inside():
-    for said in ("5RHBK", "5RHNRF", "5RHNRF V0.13", "UV-5R", ""):
+    for said in ("5RHBK", "5RHNRFC", "5RHN", "UV-5R", ""):
         t = Table(says=[("What does the first line say", said), ("NO WAY BACK", "yes")])
         assert "Nothing was changed" in t.trouble(t.loader.install), said
         nothing_changed(t)
@@ -436,7 +456,7 @@ def test_a_picture_of_the_screen():
         same(dots == b.state.r.lcd.fb, True, f"the picture after {keys}")
     assert not b.state.r.sent
     registers, battery = radio.gauges()
-    same((registers[0], registers[0x38] | registers[0x39] << 16, battery), (0x4829, round(b.state.r.mhz * 1e5), 2600), "chip, frequency and battery")
+    same((registers[0], registers[0x38] | registers[0x39] << 16, battery), (emulated.KIND, round(b.state.r.mhz * 1e5), 2600), "chip, frequency and battery")
     # Seen through the program.
     t.again().screen(t.backups / "screen.png")
     same((t.backups / "screen.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n", "a picture file")

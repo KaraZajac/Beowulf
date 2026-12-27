@@ -146,8 +146,9 @@ header,.steps,.more{grid-column:1}
 <rect x="132" y="-60" width="44" height="200" rx="15" fill="url(#a)"/><path d="M147-60h14" stroke="#66666f" stroke-width="3"/>
 <rect x="226" y="104" width="48" height="24" rx="7" fill="#2a2a30"/><path d="M233 106h34" stroke="#5a5a64" stroke-width="3"/>
 <rect id="knob" x="304" y="76" width="56" height="54" rx="9" fill="url(#ridges)"/><path d="M308 80h48" stroke="#6a6a74" stroke-width="4"/>
-<rect id="ptt" x="86" y="216" width="24" height="104" rx="8" fill="url(#a)"/>
-<rect id="s1" x="87" y="336" width="24" height="38" rx="7" fill="url(#a)"/><rect id="s2" x="87" y="388" width="24" height="38" rx="7" fill="url(#a)"/>
+<rect id="s1" x="87" y="247" width="24" height="36" rx="7" fill="#e2651a"/>
+<rect id="ptt" x="86" y="299" width="24" height="104" rx="8" fill="url(#a)"/>
+<rect id="s2" x="87" y="419" width="24" height="36" rx="7" fill="url(#a)"/>
 <rect x="98" y="122" width="300" height="596" rx="38" fill="url(#b)"/><path d="M136 123h224" stroke="#5c5c66" stroke-width="2"/>
 <path d="M398 232h-9v60h9z" fill="#0a0a0c"/>
 <rect x="233" y="131" width="30" height="5" rx="2.5" fill="#0a0a0d"/>
@@ -166,7 +167,7 @@ header,.steps,.more{grid-column:1}
 <g id="pad"></g>
 <g class="say" id="say-eight"><path d="M206 701h18l-9-14z"/><rect x="167" y="699" width="96" height="38" rx="10"/><text x="215" y="726">hold 8</text></g>
 <g class="say" id="say-on"><path d="M364 96l14-8v16z"/><rect x="376" y="76" width="96" height="38" rx="10"/><text x="424" y="103">turn on</text></g>
-<g class="say" id="say-both"><path d="M82 381l-14-8v16z"/><rect x="-32" y="362" width="102" height="38" rx="10"/><text x="19" y="389">hold both</text></g>
+<g class="say" id="say-both"><path d="M82 265l-14-8v5h-20v178h20v5l14-8-14-8v5h-14v-166h14v5z"/><rect x="-58" y="332" width="108" height="38" rx="10"/><text x="-4" y="359">hold both</text></g>
 </g>
 </svg>
 <span class="tag" id="tag" hidden>Pretend radio</span>
@@ -191,10 +192,10 @@ header,.steps,.more{grid-column:1}
 <p>It has to be on, with its normal screen, and the plug all the way in, without a gap. That takes some force.</p>
 <p>If the radio starts sending, with a red light, as soon as the cable is in: unplug it. That cable is made for another radio.</p></div></details>
 <details><summary>Can I go back?</summary><div>
-<p>Not to the factory firmware. Nobody has a copy of it, and the radio doesn't give one away.</p>
-<p>To another Beowulf, or to Kestrel: always. The part of the radio that takes in a new firmware is never touched.</p></div></details>
+<p>Not to the firmware that was on it. Nobody has a copy of it, and the radio doesn't give one away. For boards that say <code>5RHNRF</code>, without a B, an older one from Baofeng is public, V0.14. Nobody has tried yet whether that goes on after another firmware.</p>
+<p>To another Beowulf: always. The part of the radio that takes in a new firmware is never touched.</p></div></details>
 <details><summary>What if something interrupts it?</summary><div>
-<p>Nothing is lost. Start again here. If the screen stays dark, hold both small buttons on the left side while you turn the radio on, and connect then.</p></div></details>
+<p>Nothing is lost. Start again here. If the screen stays dark, hold both small buttons on the left side, the orange one and the black one, while you turn the radio on, and connect then.</p></div></details>
 <details><summary>Does anything leave this computer?</summary><div>
 <p>No. Everything it needs came with this page, and the page's own rules don't let it connect to anything. Save it, and it works without the internet.</p></div></details>
 <footer id="footer"></footer>
@@ -220,14 +221,15 @@ header,.steps,.more{grid-column:1}
 <div class="row"><button class="save" data-do="save"><svg width="20" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 0v13M4 8l6 6 6-6M1 20h18"/></svg><span>Save the copy of this radio</span></button><button class="plain" data-do="fresh">Another radio</button></div>
 </template>
 <template id="t-check">
-<p>Several radios are sold under this name, and Beowulf fits only one of them.</p>
+<p>Several radios are sold under this name, and Beowulf fits two of them. They say <b>5RHNRF</b>, with or without a B at the end.</p>
 <ol><li>Turn the radio off.</li><li>Hold the <b>8</b> key and turn it on. A few lines of text come up.</li></ol>
 <form data-do="board"><label class="board">What does the first line say?<input name="line" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" enterkeyhint="go"></label>
 <div class="note" data-part="other" hidden><b>Then Beowulf doesn't fit this radio.</b>It would start, but neither hear nor talk. Is that really what the first line says?</div>
 <div class="row"><button class="go">That's what it says</button></div></form>
 </template>
 <template id="t-replace">
-<p><b>There's no way back to the factory firmware.</b> Nobody has a copy of it, and the radio doesn't give one away. You can always put on another Beowulf, or Kestrel.</p>
+<p><b>There's no way back to the factory firmware.</b> Nobody has a copy of it, and the radio doesn't give one away. You can always put on another Beowulf.</p>
+<p data-if="plain">For your board an older firmware from Baofeng is public, V0.14. Nobody has tried yet whether that goes on after another one.</p>
 <div class="row"><button class="save" data-do="save"><svg width="20" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 0v13M4 8l6 6 6-6M1 20h18"/></svg><span>Save the copy of this radio</span></button></div>
 <label class="tick"><input type="checkbox" data-do="know"><i><svg width="18" height="16" fill="none" stroke="var(--bg)" stroke-width="4" aria-hidden="true"><path d="M1 8l5 5L16 2"/></svg></i><span>I know that the factory firmware can't come back.</span></label>
 <div class="row"><button class="go" data-do="replace" disabled>Replace it</button><button class="plain" data-do="keep">Leave my radio as it is</button></div>
@@ -238,7 +240,7 @@ header,.steps,.more{grid-column:1}
 <div class="row"><button class="go" data-do="keep">Start again</button><button class="plain" data-do="replace">That's not possible, go on without a copy</button></div>
 </template>
 <template id="t-hold">
-<ol><li>Turn the radio off.</li><li>Hold <b>both small buttons</b> on its left side, below the big talk button, and turn it on.</li><li>The screen stays dark. That's right. Now let go.</li></ol>
+<ol><li>Turn the radio off.</li><li>Hold <b>both small buttons</b> on its left side, the orange one above the big talk button and the black one below it, and turn it on.</li><li>The screen stays dark. That's right. Now let go.</li></ol>
 <div class="bar waits"><i></i></div><p class="count"><span>Waiting for the radio</span></p>
 <div class="row" data-if="pretending"><button class="go" data-do="hands">Do it with the pretend radio</button></div>
 </template>

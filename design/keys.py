@@ -67,9 +67,9 @@ d.text((60, 40), "What the keys do", font=HEAD, fill=rgb("text"))
 d.text((62, 116), "Tap for the bold line. Hold a number for what's printed on it in blue.", font=SUB, fill=rgb("subtext0"))
 h, y = 176, 196
 three = (W - 120 - 2 * GAP) // 3
-key(60, y, three, h, "Big side button", "Talk", "", "#3a3a43")
-key(60 + three + GAP, y, three, h, "Side key 1", "Busy view", "hear everything", "#3a3a43")
-key(60 + 2 * (three + GAP), y, three, h, "Side key 2", "Flashlight", "emergency", "#3a3a43", how="Five quick taps: ")
+key(60, y, three, h, "Side, orange", "Busy view", "hear everything", "#d9600f")
+key(60 + three + GAP, y, three, h, "Side, big", "Talk", "", "#3a3a43")
+key(60 + 2 * (three + GAP), y, three, h, "Side, small", "Flashlight", "emergency", "#3a3a43", how="Five quick taps: ")
 y += h + GAP + 6
 key(60, y, three, h, "VFO/MR", "Frequency mode", "hear directly", "#d9600f")
 key(60 + three + GAP, y, three, h, "A/B", "Last channel", "watch two", "#1c6fe0")

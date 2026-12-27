@@ -104,6 +104,6 @@ async () => {
   try { await Cable.open(radio); again = true; } catch (e) { again = e.message; }
   expect("a port that's closed can be opened again: " + again, again === true);
 }
-expect("which radio fits", ["5RHNRF B", "5rhnrfb", " 5RHNRFB-YP07", "5RH NRF B YP07"].every(fits) && !["5RHNRF", "5RHBK", "UV-5RM", "", "RHNRFB"].some(fits));
+expect("which radio fits", ["5RHNRF", "5rhnrf ver:v0.22", "5RHNRF B", "5rhnrfb", " 5RHNRFB-YP07", "5RH NRF B YP07"].every(fits) && !["5RHNRFC", "5RHBK", "UV-5RM", "", "RHNRFB"].some(fits));
 console.log(bad ? `${bad} FAIL` : "all fine");
 process.exit(bad ? 1 : 0);

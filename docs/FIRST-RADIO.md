@@ -5,8 +5,8 @@ Beowulf. **The second one stays as it is.**
 
 ## Before that day
 
-1. **Both radios: what's inside?** Turn it off, hold the key **8**, and turn it on. The first line has to say `5RHNRFB` or `5RHNRF B`. Anything else:
-   stop, Beowulf fits no other board.
+1. **Both radios: what's inside?** Turn it off, hold the key **8**, and turn it on. The first line has to say `5RHNRF`, with or without a B at the end. Anything else:
+   stop, Beowulf fits no other board. **The first one says `5RHNRF`, `V0.22`** (2026-12-27): that's the FD6818, and Beowulf fits it since that day. The second one: not known yet.
 2. The programming cable, both batteries full, antennas on.
 3. Is there a ham or a GMRS license? Without one, step 7 waits.
 
@@ -15,14 +15,15 @@ Beowulf. **The second one stays as it is.**
 | | What happens | What Kara does | The radio afterwards |
 |---|---|---|---|
 | 1 | Both radios are copied: channels, settings, calibration | plugs the cable in | unchanged |
-| 2 | The first radio hands out its factory firmware, all but 1 KB of it, and its bootloader | puts tape on it, and holds both small side buttons while turning it on | **no factory firmware any more**; it only wakes up in flash mode |
+| 2 | The first radio hands out its factory firmware, all but 1 KB of it, and its bootloader | puts tape on it, and holds both small side buttons, orange and black, while turning it on | **no factory firmware any more**; it only wakes up in flash mode |
 | 3 | Rehearsals in the simulation with what it has given: step 4, and the second radio's part for later | nothing | the same |
 | 4 | Beowulf goes on it | the two buttons once more | runs Beowulf |
 | 5 | The same keys on the radio and in the emulator: 60 screens compared dot by dot, the radio chip's settings, and what was written down | nothing, three minutes | is set up for Seattle |
 | 6 | Hands, eyes and ears | the list below | ready to use |
 | 7 | Talking | the list below | |
 
-**Up to step 1 nothing has changed.** Step 2 can't be taken back. It's worth doing because the missing 1 KB is in the second radio: with it the factory
+**Up to step 1 nothing has changed.** Step 2 can't be taken back, and **it isn't needed any more**: an older factory firmware for this board is public. It would only get exactly V0.22, and only if both
+radios say the same. It would be worth doing because the missing 1 KB is in the second radio: with it the factory
 firmware can be completed on any later day, and the second radio gets back what it gave ([how](STOCK-DUMP.md#4-two-radios-two-dumpers)). If Beowulf went on
 straight away, that chance would be gone. **Step 4 only if step 2 says that the first radio has given everything it has.** Beowulf wipes what's left.
 
@@ -35,10 +36,11 @@ First turn it on with the **red key held**: all settings are new again.
 2. Tick all three answers and type your ZIP code. Is what it finds near you right?
 3. Lime: groups. Green: options. Red: back. Orange: frequency. Blue: last channel. Arrows: next channel. `*`: weather. `#`: the list.
 4. `1` and `5`, quickly: channel 15. Hold `0`: squelch.
-5. The two small side keys: busy view and flashlight. Then tap the lower one five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody
+5. The orange side key: busy view. The small black one: flashlight. Then tap the black one five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody
    touches the talk button now,** those channels are for real emergencies. Turned off and on, it has to be over: no orange "Emergency" at the top.
 6. `*`: is the weather station clear, and does the knob change how loud it is?
-7. Hold the first side key: noise. Again: quiet.
+7. Hold the orange side key: noise. Again: quiet. With nothing but noise the bars have to stay near the left end, on 2 m as well as on 70 cm. If noise alone lights half of them, this chip
+   reads signals differently from what UV-K5 firmware says, and I change a number.
 8. Fifteen seconds without a key: the light goes out. Any key: it's back.
 9. Off and on: the same channel.
 10. `BAND 0`, the group "Heard", for five minutes: what does it find? And `BAND 7` near a railroad, an arrow held.
@@ -68,10 +70,11 @@ Antenna on, low power, a free frequency, for a ham 446.000 for example, and the 
 
 | What you see | What we do |
 |---|---|
+| You want the factory firmware back | For a radio that says `5RHNRF`: Baofeng's public V0.14 with `dumper/dump.py stock` ([how](STOCK-DUMP.md)). It works in the simulation; yours would be the first real one |
 | Step 1 finds nobody | Push the plug in, it takes some force. Is the radio on its normal screen? Otherwise k5njm's program, which has read a real one ([how](STOCK-DUMP.md#2-programming-cable)) |
 | Step 2 breaks off, or nothing arrives | The same command again, with the same radio. Never with the other one; the program refuses it, too |
 | Step 2 says `STOP HERE` | We stop. No Beowulf on this radio, and the other one stays as it is, until I know why |
-| Dark screen after step 4 | Hold both side buttons, turn it on, install again. If it stays dark, [Kestrel](https://github.com/polystirenman/UV-5RM-Kestrel) goes on it: that's known to run on this board. The bootloader is never touched, so this always works |
+| Dark screen after step 4 | Hold both side buttons, turn it on, install again. If it stays dark: [N8-K5Plus](https://github.com/dhartmann1979/N8-Baofeng-K5Plus), its file for `NRF`, is known to run on a board with V0.22. (Kestrel is only for boards with a B.) The bootloader is never touched, so this always works |
 | A mirrored picture, wrong colours, a key that does something else | We fix the program and install again, a minute |
 | Nothing heard, or noise all the time | `beside.py` shows which setting of the radio chip is different |
 | It restarts by itself | Remember what you did last, and tell me |

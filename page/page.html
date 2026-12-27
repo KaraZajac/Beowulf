@@ -45,8 +45,8 @@ button:focus-visible{outline:3px solid #f9e2af;outline-offset:2px}
 .radio .band{background:linear-gradient(#a6e23c,#7dbb1c)}
 .radio .edge{position:absolute;left:-14px;width:50px;background:none;box-shadow:none;filter:none;transform:none}
 .edge i{position:absolute;left:16px;top:0;bottom:0;width:16px;border-radius:9px 0 0 9px;background:linear-gradient(90deg,#4a4a53,#232328);box-shadow:inset 0 2px 0 #6a6a74}
-.radio .edge.hit{transform:none;box-shadow:none;filter:none}.edge.hit i{left:21px;background:#8f8f9b}.ptt.hit i{background:#f38ba8}
-.radio .ptt{top:176px;height:122px}.radio .s1{top:310px;height:46px;min-height:0}.radio .s2{top:366px;height:46px;min-height:0}
+.radio .edge.hit{transform:none;box-shadow:none;filter:none}.edge.hit i{left:21px;background:#8f8f9b}.ptt.hit i{background:#f38ba8}.s1.hit i{background:#ffb27d}
+.radio .s1{top:146px;height:46px;min-height:0}.radio .ptt{top:214px;height:136px}.radio .s2{top:372px;height:46px;min-height:0}.s1 i{background:linear-gradient(90deg,#ff8f45,#d65a0e);box-shadow:inset 0 2px 0 #ffb07a}
 .radio .knob{position:absolute;right:12%;width:18%;top:16px;height:64px;border-radius:12px 12px 4px 4px;background:repeating-linear-gradient(90deg,#35353b 0 9px,#1a1a1e 9px 12px);box-shadow:inset 0 9px 0 #44444c}
 .radio .knob.hit{transform:none;filter:brightness(1.4)}
 .more button{font:600 16px/1.2 "Red Hat Text",system-ui,sans-serif;min-height:52px;padding:8px 14px;text-align:start;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -137,9 +137,9 @@ tbody th{font-weight:600;white-space:nowrap}
 <button class="band" data-k="band" aria-label="Lime key: groups"><svg width="30" height="24" viewBox="0 0 30 24" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true"><path d="M3 9V3h8M19 3h8v6M3 12h24M3 15v6h8M19 21h8v-6"/></svg></button></div>
 <div class="pad" id="pad"></div>
 </div>
+<button class="edge s1" data-k="side" aria-label="Orange side key: all channels at once"><i></i></button>
 <button class="edge ptt" data-k="ptt" aria-label="Talk button: hold it down"><i></i></button>
-<button class="edge s1" data-k="side" aria-label="Upper side key: all channels at once"><i></i></button>
-<button class="edge s2" data-k="torch" aria-label="Lower side key: flashlight. Five quick taps: emergency"><i></i></button>
+<button class="edge s2" data-k="torch" aria-label="Small black side key: flashlight. Five quick taps: emergency"><i></i></button>
 </div>
 </div>
 <div class="more">
@@ -170,9 +170,9 @@ tbody th{font-weight:600;white-space:nowrap}
 <tr><th>#</th><td>what's near</td><td>scan</td></tr>
 <tr><th>Lime, 3 to 8</th><td>weather, aircraft, FM radio, boats, trains, emergency</td><td></td></tr>
 <tr><th>Lime, 0</th><td>look for anybody on the air</td><td></td></tr>
-<tr><th>Left, big</th><td></td><td>talk</td></tr>
-<tr><th>Left, upper</th><td>all channels at once</td><td>hears everything, noise too</td></tr>
-<tr><th>Left, lower</th><td colspan="2">flashlight; five quick taps in an emergency: a loud alarm, and you can talk on any channel</td></tr>
+<tr><th>Side, orange</th><td>all channels at once</td><td>hears everything, noise too</td></tr>
+<tr><th>Side, big</th><td></td><td>talk</td></tr>
+<tr><th>Side, small</th><td colspan="2">flashlight; five quick taps in an emergency: a loud alarm, and you can talk on any channel</td></tr>
 <tr><th>Talk and 0 to 9</th><td>touch tones, for repeaters</td><td>longer ones</td></tr>
 </tbody>
 </table>

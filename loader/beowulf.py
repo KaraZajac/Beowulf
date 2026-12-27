@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import struct
 import sys
 import time
@@ -784,26 +785,32 @@ class Loader:
 
     # The firmware.
 
-    BOARD = ("Beowulf fits only one of the radios sold under this name. To see which one you have:\n"
+    BOARD = ("Beowulf fits two of the radios sold under this name. To see which one you have:\n"
              "  1. Turn the radio off.\n"
              "  2. Hold the key 8 and turn it on. A few lines of text come up.\n"
              "What does the first line say?")
 
     def ask_board(self):
+        """Beowulf knows two boards: 5RHNRFB, and 5RHNRF without a B. True: that one."""
         said = self.person.ask(self.BOARD).upper().replace(" ", "")
-        if not said.startswith("5RHNRFB"):
+        if not re.match("5RHNRF(B|V|$)", said):
             raise Stopped(f"{said or 'That'} is another radio inside. Beowulf would start on it, but neither hear nor talk,\n"
                           "and there's no way back. Nothing was changed.\n"
-                          "It has to be 5RHNRFB, sometimes with a space before the B or with -YP07 after it.")
+                          "It has to be 5RHNRF, or 5RHNRFB, sometimes with a space before the B or with -YP07 after it.")
+        return not said.startswith("5RHNRFB")
 
     WARNING = ("Now the factory firmware is replaced.\n"
                "  THERE'S NO WAY BACK to it: nobody has a copy, and the radio doesn't give one away.\n"
-               "  You can always put on another Beowulf, or Kestrel.\n"
+               "  You can always put on another Beowulf.\n"
                "  If it's interrupted, nothing is lost: just start this program again.\n"
                "Type yes to go on:")
 
-    HOLD = ("Turn the radio off. Then hold both small buttons on its side, the two below the big\n"
-            "talk button, and turn it on. The screen stays dark: that's right. Now let go.\n"
+    OLDER = ("  (For your board an older firmware from Baofeng is public, V0.14. Nobody has tried yet\n"
+             "  whether that goes on after another one.)\n")
+
+    HOLD = ("Turn the radio off. Then hold both small buttons on its left side, the orange one above\n"
+            "the big talk button and the black one below it, and turn the radio on.\n"
+            "The screen stays dark: that's right. Now let go.\n"
             "I'm waiting for it...")
 
     def flash_mode(self, from_beowulf):
@@ -901,9 +908,9 @@ class Loader:
                 before = self.copy_kestrel() if who == "kestrel" else self.copy_factory()
                 if who == "factory":
                     say()
-                    self.ask_board()
+                    plain = self.ask_board()
                     say()
-                    if self.person.ask(self.WARNING).lower() != "yes":
+                    if self.person.ask(self.OLDER * plain + self.WARNING).lower() != "yes":
                         raise Stopped("Nothing was changed.")
             if who != "flash":
                 self.flash_mode(who == "beowulf")
@@ -935,12 +942,15 @@ class Loader:
                              "flash": "A radio in flash mode, waiting for a firmware."}[who])
             return
         h = self.hello
+        # Before anything else: once a computer reads the memory chip, the radio chip is off.
+        inside = int.from_bytes(self.radio.ask(b"G", 0), "big")
         head = self.radio.read(LISTS, 64)
         date = int.from_bytes(head[24:28], "little")
         names = [b[8:24].decode("utf-8", "replace").strip() for b in (self.radio.read(WORDS + i * SECTOR, 64) for i in range(SLOTS)) if b[:4] == b"BEOW"]
         channels = sum(to_row(0, b) is not None for b in self.channels())
         self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {date // 10000}-{date // 100 % 100:02}-{date % 100:02}"
-                        if head[:5] == b"BEOL\x03" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels\n  processor  {h.number}")
+                        if head[:5] == b"BEOL\x03" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels"
+                        f"\n  radio chip {({0x4819: 'FD6818', 0x4829: 'FD6818B'}.get(inside, 'unknown'))} ({inside:#06x})\n  processor  {h.number}")
         self.radio.restart()
 
     def channels(self):

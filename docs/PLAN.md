@@ -44,7 +44,7 @@ radio to work. You type a ZIP code and the radio sets itself up.
 - [ ] License for the open repeater list; CC0 proposed.
 - [ ] Optional, the open list doesn't need them: the emails to [RepeaterBook](REPEATERBOOK-REQUEST.md) and
   [Feedline Labs](feedline-email.txt). Kara sends them, or not.
-- [ ] What both radios' ID screens say. Needed before the first flash, not before.
+- [ ] What the second radio's ID screen says. The first one's: `5RHNRF`, `V0.22`, `Factory`.
 
 ## How it works
 
@@ -120,8 +120,8 @@ Tap and hold for every key are in the [picture](../design/keys.png). The idea: f
 | 1 to 9, 0 | channel number; in frequency mode, type | what's printed on the key in blue: step, power, battery saver, hands-free, width, backlight, watch two, beep, talk limit, squelch |
 | `*` | weather; in a scan, leave this channel out | key lock |
 | `#` | near me: the channels of this group as a list, nearest first; each is heard while you choose | scan |
-| Side key 1 | Busy view | open the squelch |
-| Side key 2 | flashlight; five quick taps: [emergency](#in-an-emergency), a loud alarm and leave to talk everywhere | |
+| Side key 1: orange, above the talk button | Busy view | open the squelch |
+| Side key 2: small and black, below it | flashlight; five quick taps: [emergency](#in-an-emergency), a loud alarm and leave to talk everywhere | |
 | With the talk button down | touch tones: `0` to `9`, `*`, `#`, and green, up, down, red for A, B, C, D | the tone lasts as long as the key is down |
 
 **Touch tones** (DTMF) are how hams talk to a repeater's controller: switching it on, or linking it to another one far away. The tone goes out instead of the voice, at least a
@@ -260,8 +260,8 @@ until the radio is turned off, and it's never remembered.
 rebuild it byte for byte. Writing that part again would take long and couldn't be tested without a radio. Its licence is GPL-3.0, so
 Beowulf's will be too. The lists and the loader are separate and can have another licence.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf with everything up to the emergency mode **59,904**. That works because the large letters went into the memory
-chip on 2026-12-27, which gave 2.4 KB back. The 1.5 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf with everything up to the emergency mode **60,596**. That works because the large letters went into the memory
+chip on 2026-12-27, which gave 2.4 KB back. The 0.8 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
 them for the words of another language, 11 for a moment at the start, and 13 while a computer works on it.
 
 So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more
@@ -308,7 +308,7 @@ Tests that must always pass (all of them run now, by `firmware/check.sh` and `lo
 3. Random keys for hours: no crash, and holding red always leads home.
 4. 1,000 random ZIP codes: the radio finds the same nearest stations as a plain calculation on the computer. All 100,000 numbers a ZIP code can be give the right place, or the nearest one.
 5. A power cut at any point leaves a radio that starts. So does anything else in the memory chip: noise, or lists that are half gone.
-6. The radio chip gets the same settings as from Kestrel for the same channel.
+6. The radio chip gets the same settings as from Kestrel, or, on the other board, as from Baofeng's own firmware, for the same channel.
 
 ## Steps
 
@@ -327,6 +327,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6b ✓ | **FM radio and storm alert** (Kara, 2026-12-26) | done 2026-12-26; the stations of 1,000 random places fit a plain calculation, a call interrupts the music, and only a real alarm is one |
 | 6c ✓ | **Touch tones, and hearing others without the repeater** (Kara, 2026-12-27) | done 2026-12-27; a repeater's decoder in the emulator understands all sixteen tones, also from quick fingers |
 | 6d ✓ | **Weather, aircraft, FM radio, boats, trains as groups of their own** (Kara, 2026-12-27) | done 2026-12-27; boats and trains fit the FCC's and the railroads' tables |
+| 6f ✓ | **The other radio chip.** Kara's radio says `5RHNRF`, not `5RHNRFB`: another chip inside. Beowulf asks which one it is and fits both ([hardware](HARDWARE.md#the-other-radio-chip-fd6818)) | done 2026-12-27; on ten channels every register is as Baofeng's own firmware for that board sets it, and what's different is on purpose |
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 | **First radio.** ID screens, copies, then the first flash, only when Kara says go. [The list for that day](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 8 | **Computer companion and AIOC** | see below |
@@ -342,7 +343,7 @@ Open question there: someone reported a 5RM that didn't answer through an AIOC
 
 | Risk | What we do |
 |---|---|
-| Kara's radios are another version | read the ID screens before step 7; the screens and lists would move to another base, the radio part wouldn't |
+| Kara's radios are another version | that's what happened, 2026-12-27: `5RHNRF`, V0.22. The radio part fits both now. The second radio's ID screen is still to be read |
 | Something works in the emulator and not in the radio | the radio part stays Kestrel's; `loader/beside.py` presses the same keys on both and compares every dot; step 7 goes one function at a time |
 | RepeaterBook and Feedline say no | the free list, the loader and radio sense stay |
 | It doesn't fit | rarely used screens are loaded from the memory chip, as Kestrel does with apps |

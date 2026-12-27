@@ -1,6 +1,6 @@
 # The firmware
 
-Beowulf for the Baofeng UV-5RM with the FD6818B radio chip. What it is and where it's going: [the plan](../docs/PLAN.md).
+Beowulf for the Baofeng UV-5RM with the radio chip FD6818 or FD6818B (the screen says `5RHNRF` or `5RHNRFB` when it's turned on with 8 held). What it is and where it's going: [the plan](../docs/PLAN.md).
 **It has only run in the emulator so far, never on a radio.**
 
 ## Build and test
@@ -54,11 +54,15 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
   the lists of the whole country; scanning, the busy view, frequency mode; finding out what another radio is set to; stations that are in no list; a drive
   to another city; random keys; noise, zeros and
   text on the cable; a memory chip full of garbage.
-- **Against Kestrel:** both firmwares get the same channel, and every register of the radio chip must be the same, listening, talking, and asleep.
+- **Against Kestrel:** both firmwares get the same channel, and every register of the FD6818B must be the same, listening, talking, and asleep.
+- **Against Baofeng:** the same for the FD6818, with what their own firmware for that board says to it (`emu/factory-5rhnrf.json`, written by `emu/factory.py`). What Beowulf does differently is
+  in a list, each with its reason.
+
+The emulated radio has the FD6818, as Kara's has. The tests that look at the chip closely run a second time on the FD6818B, and `CHIP=4829 emu/test_firmware.py` runs all of them there.
 
 The emulated radio takes the time a real one takes: for the display's wire, the memory chip and waiting, and with `works=True` for the processor's own work, too.
 It sleeps as the manual says, and stops the test when a wake-up call could get lost. Its radio chip isn't too kind either: it needs its time for a level, a carrier
-and a tone, hears nothing while it sleeps, and complains when somebody transmits before its supplies are steady. The chip for FM stations takes its time to tune, and doesn't answer when it's off.
+and a tone, hears nothing while it sleeps, and complains when somebody transmits before its supplies are steady, or, for the FD6818, writes to a register that Baofeng's firmware never touches. The chip for FM stations takes its time to tune, and doesn't answer when it's off.
 
 What an emulator can't show: sound, range, heat, and how the keys feel. For the rest, [`loader/beside.py`](../loader/README.md) compares a real radio with it.
 

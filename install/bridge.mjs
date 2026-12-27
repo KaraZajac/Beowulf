@@ -28,7 +28,7 @@ const port = {
 };
 const person = {
   tell: (what, data = {}) => { const {bytes, ...rest} = data; return call("tell", what, {...rest, size: bytes?.length}); },
-  ask: what => call("ask", what),
+  ask: (what, data = {}) => call("ask", what, data),
   progress: (what, done) => call("progress", what, done),
 };
 const store = {

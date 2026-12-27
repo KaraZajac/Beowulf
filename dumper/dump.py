@@ -13,6 +13,7 @@ Everything goes to ~/beowulf-backup, a folder for each radio. Keep it private: t
 import argparse
 import json
 import pathlib
+import re
 import struct
 import subprocess
 import sys
@@ -27,12 +28,13 @@ BLOCK = 1024
 
 
 def regions(path):
-    """The two parts of a .BF file, as they go over the wire: for the beginning of the firmware, and for the data block."""
+    """The two parts of a .BF file, as they go over the wire: for the beginning of the firmware, and for the data block. Baofeng's own files don't end with a whole
+    block, but the bootloader wants one: it's filled up with what blank memory holds."""
     raw = pathlib.Path(path).read_bytes()
     n, a, b = struct.unpack_from(">BLL", raw)
-    if len(raw) != 16 + a + b or n not in (1, 2) or a > 0xF000 or b > 0x1000 or a % BLOCK or b % BLOCK:
+    if len(raw) != 16 + a + b or n not in (1, 2) or a > 0xF000 or b > 0x1000:
         raise Trouble(f"{path} isn't a file for this radio's bootloader.")
-    return raw[16:16 + a], raw[16 + a:]
+    return tuple(part.ljust(-(-len(part) // BLOCK) * BLOCK, b"\xff") for part in (raw[16:16 + a], raw[16 + a:]))
 
 
 class Dump:
@@ -88,7 +90,9 @@ class Dump:
 
     def screen(self, radio):
         said = " ".join(self.person.ask(self.SCREEN).upper().split())
-        if not said.replace(" ", "").startswith("5RHNRFB"):
+        if re.match(r"5RHNRF(VER:)?V0\.1[34]", said.replace(" ", "")):
+            raise Stopped(f"{said} is public already: Baofeng's file for it is in reference/Baofeng-UV-5RM-5RH-RE/factory_firmware/NRF_FD6818. There's nothing to get. Nothing was changed.")
+        if not re.match("5RHNRF(B|V|$)", said.replace(" ", "")):
             raise Stopped(f"{said or 'That'} is another kind of radio. There are published factory files for some of those: see docs/STOCK-DUMP.md. Nothing was changed.")
         if not any(c.isdigit() for c in said.replace("5RHNRF", "").replace("YP07", "")):
             raise Stopped("The version is missing, something like V0.13. Nothing was changed.")
@@ -199,7 +203,7 @@ class Dump:
     def stock(self, path):
         """The complete file goes on whichever radio this is."""
         main, data = regions(path)
-        if len(main) < 56 * BLOCK or not data:
+        if len(main) < 56 * BLOCK or not data:  # the smallest of the seven public ones has 57.7
             raise Trouble(f"{path} isn't a complete factory file.")
         who, radio = self.loader.who(), None
         if who == "factory":

@@ -26,7 +26,7 @@ const VIEWS = {
   first: {box: [52, -20, 440, 770], plug: "enters"},
   plug: {box: [232, 120, 250, 290], plug: "loose"},
   eight: {box: [78, 40, 406, 710], lit: ["#key-13", "#knob"], say: ["#say-eight", "#say-on"]},
-  sides: {box: [-44, 40, 528, 450], lit: ["#s1", "#s2", "#knob"], say: ["#say-both", "#say-on"]},
+  sides: {box: [-66, 40, 550, 450], lit: ["#s1", "#s2", "#knob"], say: ["#say-both", "#say-on"]},
   screen: {box: [96, 84, 304, 292]},
 };
 let view = "whole";
@@ -180,12 +180,12 @@ const owner = {
       setTimeout(() => { if (now === "ready") screen("question"); }, 2500);
     }
   },
-  async ask(what) {
+  async ask(what, d = {}) {
     if (what === "board") {
       go("check", "check");
       look("eight");
       screen("board");
-      $("#first").textContent = radio ? "5RHNRF B" : "?";
+      $("#first").textContent = radio ? "5RHNRF" : "?";
       if (matchMedia("(hover: hover)").matches) $("#check input").focus({preventScroll: true});
       const line = await answered();
       result("check", `It says ${line.trim().toUpperCase()}. That's the right one.`);
@@ -193,6 +193,7 @@ const owner = {
       screen("factory");
       return line;
     }
+    can.plain = d.plain;
     go("firmware", what === "no copy" ? "uncopied" : "replace");
     look("whole");
     return await answered() === "replace";
@@ -212,7 +213,7 @@ const TITLES = {gone: "The cable is out.", plug: "The plug isn't all the way in.
 // What it means if the talk breaks off, and what helps.
 const BROKEN = {
   before: "Nothing was changed. Is the plug all the way in, and the radio on? Then start again.",
-  flashing: "The radio has no whole firmware now, so its screen stays dark. That's no harm. Hold both small buttons on its left side while you turn it on, and start again.",
+  flashing: "The radio has no whole firmware now, so its screen stays dark. That's no harm. Hold both small buttons on its left side, orange and black, while you turn it on, and start again.",
   lists: "Beowulf is on the radio already, only its lists aren't complete. Start again, and they are.",
 };
 

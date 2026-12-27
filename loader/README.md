@@ -21,9 +21,9 @@ the two-pin plug (K1); the USB-C port on the battery only charges.
 
 1. **Copies what the factory firmware gives away:** channels, settings and the calibration, which the factory measured on this very radio. If the
    calibration doesn't look right in the copy, it stops.
-2. **Asks what the radio's own screen says** (hold 8 while turning it on). Beowulf fits only `5RHNRFB`; on any other board it would neither hear nor
+2. **Asks what the radio's own screen says** (hold 8 while turning it on). Beowulf fits `5RHNRF` and `5RHNRFB`; on any other board it would neither hear nor
    talk.
-3. **Asks for a yes.** The factory firmware can't be put back: nobody has a copy. With two radios you can make one
+3. **Asks for a yes.** The factory firmware can't be put back: nobody has a copy. (For `5RHNRF` an older one is public; that way back is untried.) With two radios you can make one
    first ([STOCK-DUMP.md](../docs/STOCK-DUMP.md)).
 4. **Installs the firmware** and checks it on the radio.
 5. **Copies the whole memory chip,** checks the copy, and compares the calibration with the one from before.
@@ -36,7 +36,7 @@ Copies go to `beowulf-backup` in the home folder, in a folder for each radio, na
 ## If something goes wrong
 
 Start it again. The part of the radio that takes in a firmware is never touched, so an interrupted installation can always be finished: hold both small
-buttons on the side while turning the radio on. If only the lists were interrupted, the radio works without them.
+buttons on the side, orange and black, while turning the radio on. If only the lists were interrupted, the radio works without them.
 
 | It says | Usually |
 |---|---|

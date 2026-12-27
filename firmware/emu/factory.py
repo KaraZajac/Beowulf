@@ -33,6 +33,13 @@ CHANNELS = [
 ]
 
 
+def calibration(channel):
+    """A calibration for each channel: the same one, but every radio's crystal is off by something else. The last ones are nonsense, as in a chip nobody has measured."""
+    m = calibrated()
+    m[0xF216] = 3 + 2 * CHANNELS.index(channel)
+    return m
+
+
 class Chip(stock.parts.Rf):
     """The radio chip, which says it's the plain one and wakes up with its own bits in two registers."""
 
@@ -47,7 +54,7 @@ class Chip(stock.parts.Rf):
 
 def recorded(channel):
     name, hears, talks, tones, power, flags = channel
-    m = calibrated()
+    m = calibration(channel)
     write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
     stock.parts.Rf = Chip
     r = stock.Stock(VERSION, bytes(m))
