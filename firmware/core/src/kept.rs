@@ -2,7 +2,7 @@
 
 use core::mem::offset_of;
 
-use crate::channels::{Group, Place, MINE};
+use crate::channels::{Group, Place, CALLING, MINE, ROAD};
 use crate::codes::{NUMBERED, SORTED};
 use crate::family::WITH_REPEATERS;
 use crate::memory::ROOM;
@@ -21,7 +21,7 @@ pub struct Kept {
     /// Frequency mode.
     pub vfo: Vfo,
     /// The channel of each group, by its number. What radio sense found is gone when the radio is turned on again.
-    pub at: [u16; 7],
+    pub at: [u16; 11],
     /// Where the blue key goes.
     pub last: Place,
     pub group: Group,
@@ -105,22 +105,18 @@ pub struct Uses {
 impl Uses {
     pub const ALL: Uses = Uses { family: true, ham: true, listen: true };
 
-    /// Is this group of any use to the owner? Their own channels always are.
+    /// Is this group of any use to the owner? Listening is for everybody.
     pub fn has(&self, g: Group) -> bool {
-        let none = !(self.family || self.ham || self.listen);
-        none || match g {
-            Group::Family => self.family,
+        match g {
+            Group::Family => self.family || !(self.ham || self.listen),
             Group::Ham => self.ham,
-            Group::Listen => self.listen,
-            // Radio sense is for curious ears.
-            Group::Caught => self.ham || self.listen,
-            Group::Mine | Group::Vfo | Group::Music => true,
+            _ => true,
         }
     }
 }
 
 /// Goes up when a field moves or changes its meaning.
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 pub const SQUELCH: u8 = 9;
 
 /// `count` numbers of `size` bytes, from `at` on in `Kept`, and what they may be. In the record they stand one after the other, in this order.
@@ -141,13 +137,13 @@ const FIELDS: [Field; 21] = [
     // Switches, eleven of them: what the owner may, what they use the radio for, and the five after it.
     field(offset_of!(Kept, owner), 1, 11, 0, 1),
     field(offset_of!(Kept, lang), 1, 1, 0, SLOTS as u32),
-    field(offset_of!(Kept, group), 1, 1, 0, Group::Music as u32),
-    field(offset_of!(Kept, left), 1, 1, 0, Group::Music as u32),
+    field(offset_of!(Kept, group), 1, 1, 0, Group::Vfo as u32),
+    field(offset_of!(Kept, left), 1, 1, 0, Group::Vfo as u32),
     field(offset_of!(Kept, at), 2, 1, 1, WITH_REPEATERS as u32),
-    // The other groups' channels, and `last.n`.
-    field(offset_of!(Kept, at) + 2, 2, 5, 1, MINE as u32),
+    // The other groups' channels up to the owner's own, and `last.n`.
+    field(offset_of!(Kept, at) + 2, 2, 8, 1, MINE as u32),
     field(offset_of!(Kept, last.n), 2, 1, 1, MINE as u32),
-    field(offset_of!(Kept, last.group), 1, 1, 0, Group::Music as u32),
+    field(offset_of!(Kept, last.group), 1, 1, 0, Group::Vfo as u32),
     field(offset_of!(Kept, power), 1, 2, 0, Power::High as u32),
     field(offset_of!(Kept, codes), 1, WITH_REPEATERS, 0, NUMBERED as u32),
     // Three bytes are enough.
@@ -172,7 +168,8 @@ impl Kept {
         owner: Owner::NEW,
         lang: 0,
         group: Group::Family,
-        at: [1; 7],
+        // Boats begin where everybody calls, trains with their lowest number.
+        at: [1, 1, 1, 1, 1, CALLING, ROAD.0, 1, 1, 1, 1],
         last: Place::FIRST,
         codes: [0; WITH_REPEATERS as usize],
         power: [Power::Low, Power::High],
@@ -257,8 +254,8 @@ mod tests {
             owner: Owner { gmrs: true, ham: false, family_talk: true },
             lang: 1,
             group: Group::Mine,
-            at: [30, 3, 25, 1_000, 1, 12, 1],
-            last: Place { group: Group::Listen, n: 25 },
+            at: [30, 3, 7, 25, 12, 88, 97, 5, 1_000, 1, 1],
+            last: Place { group: Group::Aircraft, n: 25 },
             codes: [121; 30],
             power: [Power::Mid, Power::Low],
             squelch: 0,
@@ -267,7 +264,7 @@ mod tests {
             zips: [60601, 0, 501, 99950, 0],
             place: 3,
             vfo: Vfo { hz: 446_006_250, shift: Shift::Up, tone: 260, wide: false, power: Power::Mid, step: 7 },
-            left: Group::Listen,
+            left: Group::Trains,
             light: 4,
             beep: true,
             limit: 5,
@@ -297,9 +294,9 @@ mod tests {
         sorted.sort();
         sorted.dedup();
         assert_eq!(sorted.len(), whole.len(), "two fields share a byte");
-        // The rest: the highest byte of the ZIP codes, what radio sense stood on, and the gaps of `vfo`, `last` and the end.
+        // The rest: the highest byte of the ZIP codes, what frequency mode (always 1) and radio sense stood on, and the gaps of `vfo`, `last` and the end.
         let rest = core::mem::size_of::<Kept>() - whole.len();
-        assert_eq!(rest, 5 + 2 + 2 + 1 + (4 - (whole.len() + 10) % 4) % 4, "a new setting has no line in FIELDS");
+        assert_eq!(rest, 5 + 4 + 2 + 1 + (4 - (whole.len() + 12) % 4) % 4, "a new setting has no line in FIELDS");
         for b in [Kept::NEW.write(), Kept { hands_free: 3, limit: 5, ..Kept::NEW }.write()] {
             assert!(b[used..].iter().all(|&x| x == 0xFF));
         }

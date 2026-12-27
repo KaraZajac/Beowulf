@@ -33,11 +33,13 @@ def family(n):
     return (462_562_500 + (n - 1) * 25_000 if n <= 7 else 467_562_500 + (n - 8) * 25_000 if n <= 14 else 462_550_000 + (n - 15 - 8 * (n > 22)) * 25_000)
 
 
-def remember(memory, owner=0, lang=0, group=0, at=(1, 1, 1, 1), codes=None, power=(0, 2), squelch=3, uses=7, set_up=1, zips=(), place=0, beep=0, saver=1,
+def remember(memory, owner=0, lang=0, group=0, at=(), codes=None, power=(0, 2), squelch=3, uses=7, set_up=1, zips=(), place=0, beep=0, saver=1,
              both=0, storm=0, hands_free=0):
-    """A record as the radio writes it, worked out here a second time."""
-    d = bytes([2, *(owner >> i & 1 for i in range(3)), *(uses >> i & 1 for i in range(3)), set_up, beep, saver, both, storm, lang, group, 0])
-    d += struct.pack("<7H", *at, 1, 1, 1) + bytes([0, *power]) + bytes((codes or {}).get(n, 0) for n in range(1, 31))
+    """A record as the radio writes it, worked out here a second time. `at` are the channels of the groups: family, ham, weather, aircraft, music, boats,
+    trains, MURS, and the owner's own."""
+    at = (*at, *(1, 1, 1, 1, 1, 16, 7, 1, 1)[len(at):])
+    d = bytes([3, *(owner >> i & 1 for i in range(3)), *(uses >> i & 1 for i in range(3)), set_up, beep, saver, both, storm, lang, group, 0])
+    d += struct.pack("<10H", *at, 1) + bytes([0, *power]) + bytes((codes or {}).get(n, 0) for n in range(1, 31))
     d += b"".join((zips[i] if i < len(zips) else 0).to_bytes(3, "little") for i in range(5)) + b"\xff" * 20
     d += struct.pack("<IH", 146_520_000, 0) + bytes([0, 2, 1, 1, squelch, place, 1, 2, hands_free])
     d = d.ljust(120, b"\xff")
@@ -259,14 +261,14 @@ def test_groups():
     r.tap("BAND", "2")
     at(r, 146_520_000, "the first ham channel")
     r.tap("BAND", "3")
-    at(r, 162_550_000, "the first channel to listen to")
+    at(r, 162_550_000, "the weather")
     r.run_ms(300)
     assert r.speaker, "no weather"
-    r.tap("8")
+    r.tap("BAND", "4", "1")
     at(r, 121_500_000, "aircraft")
     r.run_ms(300)
     assert r.speaker and r.rf.regs[0x31] & 1, "aircraft talk in AM"
-    r.tap("BAND", "4")
+    r.tap("BAND", "9")
     at(r, 146_910_000, "the owner's first channel")
     assert not r.rf.regs[0x31] & 1, "still AM"
     r.tap("UP")
@@ -275,6 +277,13 @@ def test_groups():
     at(r, 121_500_000, "the blue key goes back to where it was typed")
     r.tap("BAND", "1")
     at(r, family(1), "family radio, where it was")
+    # Boats and trains are called by their usual numbers.
+    r.tap("BAND", "6")
+    at(r, 156_800_000, "boats, where everybody calls")
+    r.tap("6", "8")
+    at(r, 156_425_000, "boats 68")
+    r.tap("BAND", "7", "9", "7")
+    at(r, 161_565_000, "trains 97")
 
 
 # --- talking ---
@@ -343,7 +352,7 @@ def test_switching_talking_on():
 
 def sends(owner, channels, power, shape):
     """Channel by channel: exactly on its frequency, no wider and no stronger than the rules allow. `shape`: wide, first number of its power table."""
-    r = owned(owner, power=(power, 2), at=(channels[0], 1, 1, 1), codes={n: n for n in range(1, 31)})
+    r = owned(owner, power=(power, 2), at=(channels[0],), codes={n: n for n in range(1, 31)})
     for n in channels:
         at(r, family(n), "listening")
         r.talk(120, after_ms=420)
@@ -392,7 +401,7 @@ def test_sends_on_ham_channels():
     write_channel(m, 7, "odd one", 121_500_000, 146_550_000)
     r = owned(HAM, memory=m, group=1)
     r.talk(100)
-    r.tap("BAND", "4")
+    r.tap("BAND", "9")
     for _ in range(7):
         r.talk(100)
         r.tap("EXIT", "UP")
@@ -558,13 +567,13 @@ def test_first_start_in_los_angeles():
 
 
 def test_first_start_for_a_family():
-    """Two questions, and the radio is ready."""
+    """Three questions, one of them skipped, and the radio is ready."""
     r = Radio(nor=bytes(load_lists(calibrated())))
     r.run_ms(330)
     r.tap("EXIT")
     asks = r.snap()
     at(r, family(1), "it listens while it asks")
-    r.tap("BAND", "BAND", "5")
+    r.tap("BAND", "MENU", "BAND", "5")
     at(r, family(5), "family channel 5")
     assert r.snap() != asks
     memory = r.turn_off()
@@ -576,7 +585,7 @@ def test_first_start_for_a_family():
 
 def test_starting_far_down_the_list():
     """The slowest start: on a repeater, so everything near has to be looked up before the radio can listen."""
-    r = Radio(nor=bytes(remember(load_lists(calibrated()), HAM, group=1, at=(1, 20, 1, 1), zips=(90012,))))
+    r = Radio(nor=bytes(remember(load_lists(calibrated()), HAM, group=1, at=(1, 20), zips=(90012,))))
     r.run_ms(330)
     assert r.first_rx, "not listening yet"
     before = r.nor_ms
@@ -735,7 +744,7 @@ def test_keeping_a_channel():
     r.run_ms(100)
     write_channel(m, 2, "Calling 2 m", 146_520_000, 146_520_000)
     same(bytes(r.nor.mem)[FACTORY] == bytes(m)[FACTORY], True, "the factory's part, with the new channel in it")
-    r.tap("EXIT", "BAND", "4", "UP")
+    r.tap("EXIT", "BAND", "9", "UP")
     at(r, 146_520_000, "it's among the owner's own")
 
 
@@ -939,7 +948,7 @@ def test_hands_free():
     return f"on after {late:.0f} ms, off {900 + after:.0f} ms after the last word"
 
 
-MUSIC = 6  # the group's number in the list, for somebody who uses all of them
+MUSIC = 5  # the group's number in the list, for somebody who uses all of them
 
 
 def music(r):
@@ -950,7 +959,7 @@ def music(r):
 def test_touch_tones():
     """The talk button is down, and fingers press other keys: a repeater understands every one of them, and whoever dials hears it. Between them there's the
     voice, and the wave is on the air all the time."""
-    r = owned(uses=7, group=1, at=(1, 1, 1, 1))
+    r = owned(uses=7, group=1)
     r.run_ms(500)
     keys = ["1", "4", "6", "*", "0", "#", "9", "MENU", "UP", "DOWN", "EXIT"]
     r.dial(*keys)
@@ -985,7 +994,7 @@ def test_hear_directly():
     """The nearest repeater, and somebody who talks through it from close by: the orange key, held, hears them without it. Talking goes through the repeater, and
     after that it listens there again."""
     out, into = 444_550_000, 449_550_000
-    r = owned(memory=load_lists(calibrated()), zips=[98101], group=1, at=(1, 4, 1, 1), on_air=[Voice(into, -95, tone=1035)])
+    r = owned(memory=load_lists(calibrated()), zips=[98101], group=1, at=(1, 4), on_air=[Voice(into, -95, tone=1035)])
     r.run_ms(2_500)
     at(r, out, "the repeater")
     assert not r.speaker
@@ -1181,7 +1190,7 @@ def test_noise_alone_never_transmits():
     """The loudest noise there is, all over the radio, by somebody who may talk everywhere. Hands-free is off, as in every new radio."""
     r = owned(uses=7)
     r.mic = 0xFFF
-    for keys in ("7", "UP", "MENU", "EXIT", "BAND", "2", "EXIT", "VM", "146520", "SIDE1", "EXIT", "#", "DOWN", "EXIT", "*", "AB", "BAND", "5", "EXIT"):
+    for keys in ("7", "UP", "MENU", "EXIT", "BAND", "2", "EXIT", "VM", "146520", "SIDE1", "EXIT", "#", "DOWN", "EXIT", "*", "AB", "BAND", "0", "EXIT"):
         r.tap(*([keys] if len(keys) < 6 else keys))
         r.run_ms(400)
     r.hold("AB")
@@ -1200,7 +1209,7 @@ def test_radio_sense():
     """Stations that are in no list: it stops there, says what it found, and goes on. What it found is a group of its own."""
     air = [Voice(146_595_000, -88, tone=1230), Voice(462_637_500, -80, tone="023"), Voice(464_325_000, -97), Voice(447_962_500, -90, tone=1000)]
     r = owned(on_air=air)
-    r.tap("BAND", "5")
+    r.tap("BAND", "0")
     began, stops = r.t_us, []
     while r.t_us < began + 60e6 and len(stops) < len(air):
         r.run_ms(100)
@@ -1212,7 +1221,7 @@ def test_radio_sense():
     same(sorted(f for f, _ in stops), sorted(v.hz for v in air), "what it stopped on")
     r.tap("EXIT")
     at(r, family(1), "back where it was")
-    r.tap("BAND", "5")
+    r.tap("BAND", "0")
     r.tap("1")
     r.run_ms(500)
     at(r, stops[0][0], "the first find is a channel now")
@@ -1231,7 +1240,7 @@ def test_radio_sense():
 def test_radio_sense_repeater():
     """A repeater it has found by itself: it talks back with the band's shift and the tone it heard."""
     r = owned(on_air=[Voice(442_962_500, -92, tone=1148)])
-    r.tap("BAND", "5")
+    r.tap("BAND", "0")
     began = r.t_us
     while not r.speaker and r.t_us < began + 90e6:
         r.run_ms(100)
@@ -1377,7 +1386,7 @@ def test_a_computer_presses_keys():
 
 def test_turned_on_with_the_red_key():
     """All settings are new, whatever they were. The questions come."""
-    r = owned(at=(9, 1, 1, 1), holding="EXIT")
+    r = owned(at=(9,), holding="EXIT")
     r.run_ms(1_500)
     r.key = None
     r.run_ms(200)
@@ -1404,7 +1413,7 @@ def garbage(seed):
                 a = 0x1_0040 + rnd.randrange(0x6_0000)
                 m[a:a + 500] = rnd.randbytes(500)
         if rnd.random() < 0.5:
-            remember(m, 7, group=rnd.randrange(5), at=(1, 9, 30, 5), zips=(60601, 98101, 10001), place=rnd.randrange(3))
+            remember(m, 7, group=rnd.randrange(10), at=(1, 9, 3, 30, 5, 88, 97, 5, 4), zips=(60601, 98101, 10001), place=rnd.randrange(3))
         r = Radio(nor=bytes(m))
         r.run_ms(2_600)
         assert r.first_rx < 400, f"it listens after {r.first_rx:.0f} ms"

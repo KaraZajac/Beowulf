@@ -31,7 +31,8 @@ const open = async (name, options, server = any, own = false) => {
   page.on('pageerror', e => check(`${name}: no errors`, false, e.message));
   if (own) { quick.add(page); await page.clock.install({ time: 0 }); }
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  if (own) await page.clock.pauseAt(1000);
+  // Far ahead: loading may take a while on a busy computer, and there is no way back.
+  if (own) await page.clock.pauseAt(60_000);
   return page;
 };
 const wait = (p, ms) => quick.has(p) ? p.clock.runFor(ms) : p.waitForTimeout(ms);
@@ -50,7 +51,7 @@ const PARTS = [
     await example(p, 'The weather');
     check(`${on}: the weather`, await says(p, /Weather radio/));
     await shot(p, on + '-weather');
-    for (const k of ['b', '6']) { await p.keyboard.press(k); await wait(p, 200); }
+    for (const k of ['b', '5']) { await p.keyboard.press(k); await wait(p, 200); }
     check(`${on}: music right after it`, await says(p, /An FM station/, 5));
     await example(p, 'Scan for voices');
     check(`${on}: a scan finds a family`, await says(p, /family/i, 40));
@@ -89,6 +90,11 @@ const PARTS = [
     await example(p, 'Type a frequency');
     await wait(p, 8000);
     await shot(p, on + '-frequency');
+    await example(p, 'Wait for a train');
+    await wait(p, 4300);
+    await shot(p, on + '-groups');
+    check(`${on}: a train is found`, await says(p, /A train/, 60));
+    await shot(p, on + '-train');
     await example(p, "What's on the air?");
     check(`${on}: radio sense finds somebody`, await says(p, /“/, 60));
     await shot(p, on + '-sense');

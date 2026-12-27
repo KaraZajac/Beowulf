@@ -174,7 +174,6 @@ words! {
     // the groups, in the top bar and in their list
     Family       HEAD  70  "Family"              "Familia";
     Ham          HEAD  70  "Ham"                 "Ham";
-    Listen       HEAD  70  "Listen"              "Escuchar";
     Mine         HEAD  70  "Mine"                "Míos";
     Caught       HEAD  70  "Heard"               "Oídos";
     Music        HEAD  70  "FM radio"            "Radio FM";
@@ -193,6 +192,8 @@ words! {
     CoastGuard     HEAD 144  "Coast Guard"       "Guardacostas";
     SpaceStation   HEAD 144  "Space station"     "Estación espacial";
     Murs           HEAD 144  "MURS #"            "MURS #";
+    AllMurs        HEAD  70  "MURS"              "MURS";
+    Train          HEAD 144  "Trains #"          "Trenes #";
     // who else is on the air
     Aircraft       HEAD 144  "Aircraft"          "Aviones";
     SomeBoats      HEAD 144  "Boats"             "Barcos";

@@ -16,23 +16,35 @@ use crate::words::Word;
 #[repr(u8)]
 pub enum Group {
     Family,
+    /// From here to `Music` they depend on where the radio is.
     Ham,
-    Listen,
+    Weather,
+    Aircraft,
+    /// FM stations that reach this place. The radio's other chip plays them.
+    Music,
+    Boats,
+    Trains,
+    Murs,
     Mine,
     /// Frequency mode: one channel, dialed by hand. Not in the list of groups; it has a key of its own.
     Vfo,
-    /// FM stations that reach this place. The radio's other chip plays them.
-    Music,
-    /// What radio sense has found on the air since the radio was turned on.
+    /// What radio sense has found on the air since the radio was turned on. The last one, because it's gone when the radio is turned off.
     Caught,
 }
 
 impl Group {
     /// Those in the list of groups.
-    pub const ALL: [Group; 6] = [Group::Family, Group::Ham, Group::Listen, Group::Mine, Group::Caught, Group::Music];
+    pub const ALL: [Group; 10] =
+        [Group::Family, Group::Ham, Group::Weather, Group::Aircraft, Group::Music, Group::Boats, Group::Trains, Group::Murs, Group::Mine, Group::Caught];
 
     pub fn word(self) -> Word {
-        [Word::Family, Word::Ham, Word::Listen, Word::Mine, Word::Frequency, Word::Music, Word::Caught][self as usize]
+        [Word::Family, Word::Ham, Word::Forecast, Word::Aircraft, Word::Music, Word::SomeBoats, Word::Trains, Word::AllMurs, Word::Mine, Word::Frequency, Word::Caught]
+            [self as usize]
+    }
+
+    /// Its channels are other ones at every place.
+    pub fn is_local(self) -> bool {
+        within(self as u8, Group::Ham as u8, Group::Music as u8)
     }
 }
 
@@ -141,9 +153,6 @@ pub fn is_am(hz: u32) -> bool {
     (108_000_000..137_000_000).contains(&hz)
 }
 
-/// The name, a number that belongs to it, and the frequency in steps of 5 kHz.
-struct Fixed(Word, u8, u16);
-
 const fn steps(hz: u32) -> u16 {
     assert!(hz % 5_000 == 0 && hz / 5_000 < 65_536);
     (hz / 5_000) as u16
@@ -152,40 +161,41 @@ const fn steps(hz: u32) -> u16 {
 /// The calling channels: where hams listen for anybody. National simplex calling frequencies of the ARRL band plans.
 const HAM: [(Word, u32); 3] = [(Word::CallingTwo, 146_520_000), (Word::CallingSeventy, 446_000_000), (Word::CallingOne, 223_500_000)];
 
-/// The first seven give way to the stations nearby when the radio knows where it is.
-const WEATHER: usize = 7;
-const LISTEN: [Fixed; 25] = [
-    // Weather radio, in the usual order of the numbers.
-    Fixed(Word::Weather, 1, steps(162_550_000)),
-    Fixed(Word::Weather, 2, steps(162_400_000)),
-    Fixed(Word::Weather, 3, steps(162_475_000)),
-    Fixed(Word::Weather, 4, steps(162_425_000)),
-    Fixed(Word::Weather, 5, steps(162_450_000)),
-    Fixed(Word::Weather, 6, steps(162_500_000)),
-    Fixed(Word::Weather, 7, steps(162_525_000)),
-    Fixed(Word::AirEmergency, 0, steps(121_500_000)),
-    Fixed(Word::AirToAir, 0, steps(122_750_000)),
-    Fixed(Word::Helicopters, 0, steps(123_025_000)),
-    Fixed(Word::SmallAirfields, 0, steps(122_800_000)),
-    Fixed(Word::Boats, 16, steps(156_800_000)),
-    Fixed(Word::Boats, 9, steps(156_450_000)),
-    Fixed(Word::Boats, 13, steps(156_650_000)),
-    Fixed(Word::CoastGuard, 0, steps(157_100_000)),
-    Fixed(Word::Boats, 68, steps(156_425_000)),
-    Fixed(Word::Boats, 69, steps(156_475_000)),
-    Fixed(Word::Boats, 71, steps(156_575_000)),
-    Fixed(Word::Boats, 72, steps(156_625_000)),
-    Fixed(Word::SpaceStation, 0, steps(145_800_000)),
-    Fixed(Word::Murs, 1, steps(MURS[0])),
-    Fixed(Word::Murs, 2, steps(MURS[1])),
-    Fixed(Word::Murs, 3, steps(MURS[2])),
-    Fixed(Word::Murs, 4, steps(MURS[3])),
-    Fixed(Word::Murs, 5, steps(MURS[4])),
+/// The weather channels, in the usual order of their numbers, in steps of 5 kHz. They give way to the stations nearby when the radio knows where it is.
+const WEATHER: [u16; 7] =
+    [steps(162_550_000), steps(162_400_000), steps(162_475_000), steps(162_425_000), steps(162_450_000), steps(162_500_000), steps(162_525_000)];
+
+/// What flies, after the airports nearby.
+const FLIES: [(Word, u16); 5] = [
+    (Word::AirEmergency, steps(121_500_000)),
+    (Word::AirToAir, steps(122_750_000)),
+    (Word::Helicopters, steps(123_025_000)),
+    (Word::SmallAirfields, steps(122_800_000)),
+    (Word::SpaceStation, steps(145_800_000)),
 ];
 
 /// The frequencies of the seven weather channels.
 pub fn weather(i: u8) -> u32 {
-    LISTEN[i as usize % WEATHER].2 as u32 * 5_000
+    WEATHER[i as usize % WEATHER.len()] as u32 * 5_000
+}
+
+/// Boats: the numbers on every marine radio, 1 to 28 and 60 to 88. Where ships and shore have a frequency each, it's the ships' (47 CFR 80.371, 80.373).
+/// 16 is for calling and for emergencies.
+const SEA: u16 = 88;
+pub const CALLING: u16 = 16;
+/// The Coast Guard talks to boats on 22, and 70 is for computers, so a scan leaves that out.
+const COAST_GUARD: u16 = 22;
+const SEA_DATA: u16 = 70;
+
+fn sea(n: u16) -> u32 {
+    156_000_000 + if n < 60 { n as u32 * 50_000 } else { n as u32 * 50_000 - 2_975_000 }
+}
+
+/// Trains: the railroads' own numbers (AAR), 7 to 97, narrow, 15 kHz apart.
+pub const ROAD: (u16, u16) = (7, 97);
+
+fn road(n: u16) -> u32 {
+    160_110_000 + n as u32 * 15_000
 }
 
 /// The owner's channels, as the factory firmware keeps them: 32 bytes each from the start of the memory chip.
@@ -295,14 +305,6 @@ fn family_channel(c: &mut Channel, n: u8, kept: &Kept) {
     c.tune(family::hears(n), family::wide(n));
     let tone = codes::numbered(kept.codes[(n as usize - 1) % kept.codes.len()]);
     (c.talks, c.wants, c.sends, c.power) = (family::talks(n), tone, tone, kept.power[0]);
-}
-
-fn fixed(c: &mut Channel, f: &Fixed) {
-    let &Fixed(word, number, steps) = f;
-    let hears = steps as u32 * 5_000;
-    // MURS 1 to 3 are narrow.
-    c.tune(hears, !(151_000_000..152_000_000).contains(&hears));
-    c.name = Name::Word(word, number);
 }
 
 /// How far to look for each kind, in miles, and how much of it to keep.
@@ -452,7 +454,7 @@ impl Book {
         (n, near, name)
     }
 
-    /// Where a group opens when the radio has come to a new place: at the nearest repeater, after the calling channels.
+    /// Where a group opens the first time, and when the radio has come to a new place: at the nearest repeater, after the calling channels.
     pub fn opens(&self, g: Group) -> u16 {
         if g == Group::Ham && self.hams > 0 {
             HAM.len() as u16 + 1
@@ -466,7 +468,7 @@ impl Book {
         if self.stations > 0 {
             self.stations as u16
         } else {
-            WEATHER as u16
+            WEATHER.len() as u16
         }
     }
 
@@ -476,21 +478,26 @@ impl Book {
             Group::Family if gmrs => family::WITH_REPEATERS as u16,
             Group::Family => family::CHANNELS as u16,
             Group::Ham => HAM.len() as u16 + self.hams as u16,
-            Group::Listen if self.stations > 0 => (LISTEN.len() - WEATHER) as u16 + self.stations as u16 + self.airs as u16,
-            Group::Listen => LISTEN.len() as u16 + self.airs as u16,
-            Group::Mine => MINE,
-            Group::Vfo => 1,
+            Group::Weather => self.weather(),
+            Group::Aircraft => self.airs as u16 + FLIES.len() as u16,
             Group::Music => self.musics as u16,
+            Group::Boats => SEA,
+            Group::Trains => ROAD.1,
+            Group::Murs => MURS.len() as u16,
+            Group::Mine => MINE,
             Group::Caught => self.finds as u16,
+            Group::Vfo => 1,
         }
     }
 
     /// Is there a channel with this number?
     pub fn exists(&self, p: Place, gmrs: bool) -> bool {
-        if p.group == Group::Mine {
-            self.mine.has(p.n)
-        } else {
-            within(p.n, 1, self.last(p.group, gmrs))
+        match p.group {
+            Group::Mine => self.mine.has(p.n),
+            // There are no such numbers.
+            Group::Boats if within(p.n, 29, 59) => false,
+            Group::Trains if p.n < ROAD.0 => false,
+            g => within(p.n, 1, self.last(g, gmrs)),
         }
     }
 
@@ -499,17 +506,23 @@ impl Book {
         if g == Group::Mine {
             self.mine.count
         } else {
-            self.last(g, gmrs)
+            self.below(Place { group: g, n: self.last(g, gmrs) + 1 }, gmrs)
         }
+    }
+
+    /// How many there are with a smaller number.
+    fn below(&self, p: Place, gmrs: bool) -> u16 {
+        (1..p.n).filter(|&n| self.exists(Place { n, ..p }, gmrs)).count() as u16
     }
 
     /// The next channel up or down, round and round. A group without channels stays where it is.
     pub fn step(&self, p: Place, up: bool, gmrs: bool) -> Place {
-        let end = self.last(p.group, gmrs).max(1);
-        let mut n = p.n.clamp(1, end);
+        let end = self.last(p.group, gmrs);
+        let mut next = p;
         for _ in 0..end {
-            n = if up { n % end + 1 } else { (n + end - 2) % end + 1 };
-            let next = Place { n, ..p };
+            let n = if up { next.n + 1 } else { next.n.wrapping_sub(1) };
+            // Beyond one end it goes on at the other one.
+            next.n = if within(n, 1, end) { n } else if up { 1 } else { end };
             if self.exists(next, gmrs) {
                 return next;
             }
@@ -518,18 +531,23 @@ impl Book {
     }
 
     /// The k-th channel of a group, counted from 0.
-    pub fn nth(&self, g: Group, k: u16, gmrs: bool) -> Option<Place> {
-        let n = if g == Group::Mine { (1..=MINE).filter(|&n| self.mine.has(n)).nth(k as usize)? } else { k + 1 };
-        Some(Place { group: g, n }).filter(|&p| self.exists(p, gmrs))
+    pub fn nth(&self, g: Group, mut k: u16, gmrs: bool) -> Option<Place> {
+        let (mut p, last) = (Place { group: g, n: 0 }, self.last(g, gmrs));
+        while p.n < last {
+            p.n += 1;
+            if self.exists(p, gmrs) {
+                if k == 0 {
+                    return Some(p);
+                }
+                k -= 1;
+            }
+        }
+        None
     }
 
     /// And back.
     pub fn rank(&self, p: Place) -> u16 {
-        if p.group == Group::Mine {
-            (1..p.n).filter(|&n| self.mine.has(n)).count() as u16
-        } else {
-            p.n - 1
-        }
+        self.below(p, true)
     }
 
     /// The channel at a place. Family codes come from the owner's table, power for Family and Ham from the group's setting.
@@ -540,7 +558,12 @@ impl Book {
 
     /// Fills in what there is at a place. One channel is filled from the first to the last line: copies of it are what takes room.
     fn fill<M: Memory>(&self, m: &mut M, p: Place, kept: &Kept, c: &mut Channel) -> Option<()> {
-        let mut i = p.n.checked_sub(1)? as usize;
+        // The owner's channels are counted only after the start, and one of them may be on at once.
+        if p.group != Group::Mine && !self.exists(p, true) {
+            return None;
+        }
+        let n = p.n;
+        let i = n.checked_sub(1)? as usize;
         match p.group {
             Group::Family if i < kept.codes.len() => family_channel(c, p.n as u8, kept),
             Group::Ham => {
@@ -556,30 +579,37 @@ impl Book {
                     (c.talks, c.sends, c.call, c.near) = (r.talks, r.tone, r.call, Some(near));
                 }
             }
-            // Weather nearby, then aircraft nearby, then what's the same everywhere.
-            Group::Listen => {
-                let known = if self.stations > 0 { self.stations as usize } else { WEATHER };
-                if let Some(&near) = self.station[..self.stations as usize].get(i) {
-                    let s = self.lists?.station(m, near.at);
-                    c.tune(weather(s.channel - 1), true);
-                    (c.name, c.what, c.near) = (Name::Own(s.town), Some(Word::Forecast), Some(near));
-                    return Some(());
-                }
-                if i >= known {
-                    i -= known;
-                    if let Some(&(port, n)) = self.air[..self.airs as usize].get(i) {
-                        let near = self.port[port as usize % PORTS];
-                        let l = self.lists?;
-                        let (hears, what) = l.airport_channel(m, near.at, n);
-                        c.tune(hears, true);
-                        c.name = Name::Own(l.airport(m, near.at).0);
-                        c.what = Some([Word::Tower, Word::Traffic, Word::Approach, Word::AirWeather, Word::Ground][what as usize]);
-                        c.near = Some(near);
-                        return Some(());
+            Group::Weather if self.stations > 0 => {
+                let near = self.station[i % STATIONS];
+                let s = self.lists?.station(m, near.at);
+                c.tune(weather(s.channel - 1), true);
+                (c.name, c.what, c.near) = (Name::Own(s.town), Some(Word::Forecast), Some(near));
+            }
+            Group::Aircraft if i < self.airs as usize => {
+                let (port, n) = self.air[i % AIRS];
+                let near = self.port[port as usize % PORTS];
+                let l = self.lists?;
+                let (hears, what) = l.airport_channel(m, near.at, n);
+                c.tune(hears, true);
+                c.name = Name::Own(l.airport(m, near.at).0);
+                c.what = Some([Word::Tower, Word::Traffic, Word::Approach, Word::AirWeather, Word::Ground][what as usize]);
+                c.near = Some(near);
+            }
+            // What's the same everywhere. MURS 1 to 3 are narrow, and so are trains.
+            Group::Weather | Group::Aircraft | Group::Boats | Group::Trains | Group::Murs => {
+                let (hz, wide, word) = match p.group {
+                    Group::Weather => (weather(i as u8), true, Word::Weather),
+                    Group::Aircraft => {
+                        let (word, steps) = FLIES[(i - self.airs as usize) % FLIES.len()];
+                        (steps as u32 * 5_000, true, word)
                     }
-                    i = i + WEATHER - self.airs as usize;
-                }
-                fixed(c, LISTEN.get(i)?);
+                    Group::Boats => (sea(n), true, if n == COAST_GUARD { Word::CoastGuard } else { Word::Boats }),
+                    Group::Trains => (road(n), false, Word::Train),
+                    _ => (MURS[i % MURS.len()], n > 3, Word::Murs),
+                };
+                c.tune(hz, wide);
+                c.name = Name::Word(word, n as u8);
+                c.scan = (p.group, n) != (Group::Boats, SEA_DATA);
             }
             Group::Mine if p.n <= MINE => return mine(m, p.n, c),
             Group::Music => {
@@ -697,31 +727,53 @@ mod tests {
     fn the_fixed_lists_are_what_they_say() {
         let mut m = Chip::blank();
         let b = Book::open(&mut m);
-        assert_eq!((b.last(Group::Ham, false), b.last(Group::Listen, false)), (3, 25));
-        for g in [Group::Ham, Group::Listen] {
-            for n in 1..=b.last(g, false) {
-                let c = get(&b, &mut m, g, n).unwrap();
-                let Name::Word(w, _) = c.name else { panic!() };
-                let expected = match w {
-                    Word::CallingTwo | Word::CallingSeventy | Word::CallingOne | Word::SpaceStation => Use::Ham,
-                    Word::Weather => Use::Weather,
-                    Word::AirEmergency | Word::AirToAir | Word::Helicopters | Word::SmallAirfields => Use::Aircraft,
-                    Word::Boats | Word::CoastGuard => Use::Boats,
-                    Word::Murs => Use::Murs,
-                    _ => panic!("{w:?}"),
-                };
+        for (g, count, usual) in [
+            (Group::Ham, 3, Use::Ham),
+            (Group::Weather, 7, Use::Weather),
+            (Group::Aircraft, 5, Use::Aircraft),
+            (Group::Boats, 57, Use::Boats),
+            (Group::Trains, 91, Use::Trains),
+            (Group::Murs, 5, Use::Murs),
+        ] {
+            assert_eq!(b.count(g, false), count);
+            for k in 0..count {
+                let p = b.nth(g, k, false).unwrap();
+                assert_eq!(b.rank(p), k);
+                let c = b.at(&mut m, p, &Kept::NEW).unwrap();
+                let Name::Word(w, n) = c.name else { panic!() };
+                let expected = if w == Word::SpaceStation { Use::Ham } else { usual };
                 assert_eq!(used_for(c.hears), expected, "{w:?}");
                 assert_eq!(c.am, expected == Use::Aircraft);
                 assert_eq!(c.talks, if g == Group::Ham { c.hears } else { 0 });
+                assert!(matches!(g, Group::Ham | Group::Aircraft) || n as u16 == p.n, "the number it's called by");
             }
+            assert_eq!((b.nth(g, count, false), get(&b, &mut m, g, 0), get(&b, &mut m, g, b.last(g, false) + 1)), (None, None, None));
         }
-        // Marine channels: 156.050 MHz is channel 1, 50 kHz apart, and 60 to 88 sit between them.
-        for Fixed(w, n, steps) in LISTEN {
-            if w == Word::Boats {
-                let (n, hz) = (n as u32, steps as u32 * 5_000);
-                assert_eq!(hz, if n < 60 { 156_000_000 + n * 50_000 } else { 156_025_000 + (n - 60) * 50_000 }, "boats {n}");
-            }
+    }
+
+    /// Boats and trains are worked out. Here's what others have written down: the FCC (47 CFR 80.371 and 80.373), and the railroads' own list.
+    #[test]
+    fn boats_and_trains_have_their_usual_numbers() {
+        let mut m = Chip::blank();
+        let b = Book::open(&mut m);
+        let mut hz = |g, n| get(&b, &mut m, g, n).map(|c| c.hears / 1_000);
+        for (n, khz) in [(6, 156_300), (9, 156_450), (13, 156_650), (16, 156_800), (22, 157_100), (28, 157_400), (67, 156_375), (68, 156_425), (72, 156_625), (77, 156_875), (88, 157_425)] {
+            assert_eq!(hz(Group::Boats, n), Some(khz), "boats {n}");
         }
+        for (n, khz) in [(7, 160_215), (20, 160_410), (21, 160_425), (40, 160_710), (60, 161_010), (80, 161_310), (97, 161_565)] {
+            assert_eq!(hz(Group::Trains, n), Some(khz), "trains {n}");
+        }
+        for (g, n) in [(Group::Boats, 29), (Group::Boats, 59), (Group::Boats, 89), (Group::Trains, 6), (Group::Trains, 98)] {
+            assert_eq!(hz(g, n), None);
+        }
+        // Up and down over the gap, and round and round.
+        let step = |g, n, up| b.step(Place { group: g, n }, up, false).n;
+        assert_eq!((step(Group::Boats, 28, true), step(Group::Boats, 60, false), step(Group::Boats, 88, true), step(Group::Boats, 1, false)), (60, 28, 1, 88));
+        assert_eq!((step(Group::Trains, 97, true), step(Group::Trains, 7, false)), (7, 97));
+        // The Coast Guard has a name, and what isn't a voice is no stop for a scan.
+        assert_eq!(get(&b, &mut m, Group::Boats, 22).unwrap().name, Name::Word(Word::CoastGuard, 22));
+        assert!(!get(&b, &mut m, Group::Boats, 70).unwrap().scan && get(&b, &mut m, Group::Boats, 16).unwrap().scan);
+        assert!(!get(&b, &mut m, Group::Trains, 7).unwrap().wide && get(&b, &mut m, Group::Boats, 16).unwrap().wide);
     }
 
     #[test]
@@ -805,7 +857,7 @@ mod tests {
             for code in [98101, 98040, 98399] {
                 if let Some(z) = b.zip(&mut m, code) {
                     b.go_to(&mut m, z.spot);
-                    for g in [Group::Ham, Group::Listen, Group::Music] {
+                    for g in [Group::Ham, Group::Weather, Group::Aircraft, Group::Music] {
                         for n in 1..=b.last(g, false) {
                             get(&b, &mut m, g, n).unwrap();
                         }
@@ -834,15 +886,15 @@ mod tests {
             seen.push(c.near.map_or(0, |x| x.far));
         }
         assert!(seen.len() == 43 && seen.is_sorted() && b.opens(Group::Ham) == 4, "{seen:?}");
-        // Weather, then aircraft with every frequency once, then the rest.
-        let all: Vec<Channel> = (1..=b.last(Group::Listen, false)).map(|n| get(&b, &mut m, Group::Listen, n).unwrap()).collect();
-        assert!(all[..b.weather() as usize].iter().all(|c| used_for(c.hears) == Use::Weather && c.near.is_some()));
-        let air: Vec<&Channel> = all.iter().filter(|c| c.am && c.near.is_some()).collect();
-        assert!(air.len() > 20 && air.len() <= AIRS);
+        // The weather stations nearby, and aircraft with every frequency once, then what's the same everywhere.
+        let mut all = |g| (1..=b.last(g, false)).map(|n| get(&b, &mut m, g, n).unwrap()).collect::<Vec<Channel>>();
+        let (weather, flies) = (all(Group::Weather), all(Group::Aircraft));
+        assert!(weather.len() == b.weather() as usize && weather.iter().all(|c| used_for(c.hears) == Use::Weather && c.near.is_some()));
+        let air: Vec<&Channel> = flies.iter().filter(|c| c.am && c.near.is_some()).collect();
+        assert!(air.len() > 20 && air.len() <= AIRS && flies.len() == air.len() + 5);
         assert!(air.iter().enumerate().all(|(i, c)| air[..i].iter().all(|d| d.hears != c.hears)));
-        assert_eq!(all.last().unwrap().name, Name::Word(Word::Murs, 5));
-        assert_eq!(all.len(), b.weather() as usize + air.len() + 18);
-        assert!(all.iter().all(|c| c.talks == 0));
+        assert!(matches!(flies.last().unwrap().name, Name::Word(Word::SpaceStation, _)));
+        assert!(weather.iter().chain(&flies).all(|c| c.talks == 0));
         let ((hams, _, _), (ports, near, name), (stations, _, _)) = (b.found(&mut m, 0), b.found(&mut m, 1), b.found(&mut m, 2));
         assert_eq!((hams, stations as u16, near.miles() < 10, ports > 5), (40, b.weather(), true, true), "{}", String::from_utf8_lossy(&name));
     }

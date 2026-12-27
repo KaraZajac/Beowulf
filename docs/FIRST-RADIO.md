@@ -18,7 +18,7 @@ Beowulf. **The second one stays as it is.**
 | 2 | The first radio hands out its factory firmware, all but 1 KB of it, and its bootloader | puts tape on it, and holds both small side buttons while turning it on | **no factory firmware any more**; it only wakes up in flash mode |
 | 3 | Rehearsals in the simulation with what it has given: step 4, and the second radio's part for later | nothing | the same |
 | 4 | Beowulf goes on it | the two buttons once more | runs Beowulf |
-| 5 | The same keys on the radio and in the emulator: 56 screens compared dot by dot, the radio chip's settings, and what was written down | nothing, three minutes | is set up for Seattle |
+| 5 | The same keys on the radio and in the emulator: 60 screens compared dot by dot, the radio chip's settings, and what was written down | nothing, three minutes | is set up for Seattle |
 | 6 | Hands, eyes and ears | the list below | ready to use |
 | 7 | Talking | the list below | |
 
@@ -39,11 +39,11 @@ First turn it on with the **red key held**: all settings are new again.
 7. Hold the first side key: noise. Again: quiet.
 8. Fifteen seconds without a key: the light goes out. Any key: it's back.
 9. Off and on: the same channel.
-10. The group "Heard", for five minutes: what does it find?
+10. `BAND 0`, the group "Heard", for five minutes: what does it find? And `BAND 7` near a railroad, an arrow held.
 11. Leave it alone for ten seconds, then talk to it from another radio: how much of the first word is missing? Hold `3`: the battery saver off, and once more.
 12. Two channels: `BAND 1 5`, `1 2`, hold the blue key. The bottom line says "Channel 5". Talk on 5 from another radio: it shows it, within a second.
 13. With ordinary walkie-talkies, if there are any: green key, "Match a radio", and hold down talk on one of them right beside it.
-14. FM radio: `BAND 6`. Are the stations right, and does a strong one sound clear, without a hum or a whistle? Is it as loud as a channel, and quiet between two stations? Then
+14. FM radio: `BAND 5`. Are the stations right, and does a strong one sound clear, without a hum or a whistle? Is it as loud as a channel, and quiet between two stations? Then
     a call from another radio on the channel beside the blue key: the music has to stop for it, and come back.
 15. The storm alert: hold the green key, "Storm alert" on. The channel must stay quiet, without a click every four seconds. On a Wednesday between 11 and noon the weather
     station tests its alarm: does the radio go there? Until it has done that once, nobody should rely on it.

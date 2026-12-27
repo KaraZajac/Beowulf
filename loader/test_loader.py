@@ -401,7 +401,7 @@ def test_channels_of_a_file():
     t.body.run(1_500)
     r = t.body.state.r
     ready(r)
-    r.tap("BAND", "2", "2", "3")
+    r.tap("BAND", "8", "2", "3")
     r.run_ms(1_500)
     same(round(r.mhz, 3), 146.76, "Mine 23 is the first of them")
     # Again: they're there already. And back into a file.
@@ -510,7 +510,7 @@ class Worn(Body):
 def beside_its_twin(body, steps):
     import beside
     body.run(1_500)
-    beside.FIRST, beside.WALK = steps, [("family 1", "EXIT! BAND 1 1", 1.8, "chip"), ("own channels", "EXIT! BAND UP MENU", 0.7)]
+    beside.FIRST, beside.WALK = steps, [("family 1", "EXIT! BAND 1 1", 1.8, "chip"), ("own channels", "EXIT! BAND 8", 0.7)]
     return beside.beside(body, testrun.folder(), person=Owner(body))
 
 
@@ -606,7 +606,7 @@ def test_chirp():
     same(changed, {3, 200}, "channels that changed, and nothing else on the chip")
     s = t.body.state.r
     ready(s)
-    s.tap("BAND", "2", "2", "0", "0")
+    s.tap("BAND", "8", "2", "0", "0")
     s.run_ms(1_500)
     same(round(s.mhz, 3), 146.91, "the new channel")
 

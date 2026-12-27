@@ -35,6 +35,7 @@ radio to work. You type a ZIP code and the radio sets itself up.
 | Packs to download for a region, perhaps languages too | 2026-12-26 |
 | Built on Kestrel, so Beowulf is GPL-3.0 (see [inside the radio](#inside-the-radio)) | 2026-12-26, "start building" |
 | The name: Beowulf | 2026-12-26 |
+| Weather, aircraft, boats, trains and so on are lines of their own in the list of groups | 2026-12-27 |
 
 **Open**
 
@@ -50,26 +51,34 @@ on: [the page](../page/README.md).
 
 ### The first start
 
-1. **What's it for?** Family and friends, ham radio, just listening. Any of them. What isn't ticked stays hidden and can be switched on
-   later.
-2. **Where are you?** Five digits. Red key deletes, green key accepts. Asked only for ham radio or listening: family channels are the same
-   everywhere.
+1. **What's it for?** Family and friends, ham radio, just listening. Any of them. Family or ham channels that aren't ticked stay hidden and can be
+   switched on later. What there is to listen to is for everybody.
+2. **Where are you?** Five digits. Red key deletes, green key accepts, or skips it.
 3. **Found near you:** how many of each and the nearest one, to see that it's the right place.
 4. **Which licenses do you have?** GMRS, ham, both or none.
 
-So a family has two questions, and a ham four. Every step can be skipped, and holding the red key skips all of them: family channels and
+Every step can be skipped, and holding the red key skips all of them: family channels and
 no talking. The radio listens all the while, and the talk button works.
 
-### The six groups
+### The groups
 
-| Group | What's in it | Loaded by |
-|---|---|---|
-| **Family** | FRS and GMRS 1 to 22, and the 8 GMRS repeater pairs | always there |
-| **Ham** | repeaters nearest first, the calling channels 146.520 and 446.000 | place |
-| **Listen** | weather, aircraft, trains, boats, MURS, nearest first | place |
-| **Mine** | whatever the owner keeps, and all channels written by CHIRP | the owner |
-| **Heard** | who's on the air, on whatever frequency, in a list or not. Only for people who ticked ham radio or listening | radio sense |
-| **FM radio** | the FM stations that reach the place, by call sign, in the order of the dial. Only with a ZIP code | place |
+The lime key shows them, five on each of two pages. The arrows go through all ten, and so do the numbers `1` to `9` and `0`.
+
+| | Group | What's in it | Loaded by |
+|---|---|---|---|
+| 1 | **Family** | FRS and GMRS 1 to 22, and the 8 GMRS repeater pairs. Hidden if it isn't ticked | always there |
+| 2 | **Ham** | repeaters nearest first, the calling channels 146.520 and 446.000. Hidden if it isn't ticked | place |
+| 3 | **Weather** | the nearest weather stations, or the seven channels | place |
+| 4 | **Aircraft** | the airports nearby, and what's the same everywhere: emergencies, plane to plane, helicopters, small airfields, the space station | place |
+| 5 | **FM radio** | the FM stations that reach the place, by call sign, in the order of the dial. Without a ZIP code it asks for one | place |
+| 6 | **Boats** | all marine channels by their usual numbers, 1 to 28 and 60 to 88. It opens on 16, where everybody calls | worked out |
+| 7 | **Trains** | the railroads' channels by their usual numbers, 7 to 97. Which one is in use nearby, a scan finds out: hold an arrow | worked out |
+| 8 | **MURS** | the five channels of small radios without a license | always there |
+| 9 | **Mine** | whatever the owner keeps, and all channels written by CHIRP | the owner |
+| 0 | **Heard** | who's on the air, on whatever frequency, in a list or not | radio sense |
+
+The numbers of the boats are those of the [FCC's rules](https://www.ecfr.gov/current/title-47/part-80/section-80.373) (47 CFR 80.371 and 80.373), where ships and shore have a
+frequency each, the ships' one. The trains' are the [railroads' own](https://www.qsl.net/n4jri/aar_ch.htm) (AAR). A scan leaves out boats 70, which is for computers.
 
 **FM radio** comes from the radio's other chip, and that's a receiver of its own. So while it plays, the radio waits for calls on the last channel, whose name
 stands beside the blue key. A call goes first: the music stops at once, on every screen. When it's more than a crackle and no finger is at the keys, that channel is on
@@ -228,7 +237,7 @@ rebuild it byte for byte. Writing that part again would take long and couldn't b
 Beowulf's will be too. The lists and the loader are separate and can have another licence.
 
 **Room for the program: 61,440 bytes.** Kestrel uses 61,288. Beowulf with the battery saver, hands-free, watching two, FM radio and the
-storm alert, with touch tones: **60,776**. The 0.6 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
+storm alert, with touch tones: **61,028**. The 0.4 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
 them for the words of another language, 11 for a moment at the start, and 13 while a computer works on it.
 
 So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more
@@ -292,6 +301,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6a ✓ | **What every radio has.** Battery saver, hands-free (VOX), watching two channels in turn (Kara, 2026-12-26) | done 2026-12-26; asleep it's set like Kestrel, register by register, and noise alone never transmits |
 | 6b ✓ | **FM radio and storm alert** (Kara, 2026-12-26) | done 2026-12-26; the stations of 1,000 random places fit a plain calculation, a call interrupts the music, and only a real alarm is one |
 | 6c ✓ | **Touch tones, and hearing others without the repeater** (Kara, 2026-12-27) | done 2026-12-27; a repeater's decoder in the emulator understands all sixteen tones, also from quick fingers |
+| 6d ✓ | **Weather, aircraft, FM radio, boats, trains, MURS as groups of their own** (Kara, 2026-12-27) | done 2026-12-27; boats and trains fit the FCC's and the railroads' tables |
 | 7 | **First radio.** ID screens, copies, then the first flash, only when Kara says go. [The list for that day](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 8 | **Computer companion and AIOC** | see below |
 

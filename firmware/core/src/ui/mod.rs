@@ -480,7 +480,7 @@ impl Ui {
             shown: draw::Shown::NOTHING,
         };
         let mut p = kept.here();
-        if matches!(p.group, Group::Ham | Group::Listen | Group::Music) {
+        if p.group.is_local() {
             ui.look_around(m);
             if !ui.book.exists(p, kept.owner.gmrs) {
                 p.n = ui.book.opens(p.group);
@@ -650,7 +650,7 @@ impl Ui {
     /// Looks at the weather station every few seconds, and says when it sends its alarm. True while the receiver is there and not on its channel.
     fn looks_out<M: Memory>(&mut self, st: &Status, m: &mut M) -> bool {
         let t = self.now.wrapping_sub(self.looked_out);
-        let station = Place { group: Group::Listen, n: 1 };
+        let station = Place { group: Group::Weather, n: 1 };
         if self.outlook != 0 {
             if st.audio && t >= ALARM {
                 self.meant();
@@ -912,8 +912,8 @@ impl Ui {
         match self.screen {
             Screen::Start if here >= start::RUN + start::STAY || st.somebody() => self.begin(),
             Screen::Talking if here >= self.limit() => self.tell(Notice::TimesUp),
-            // Music plays on where it finds some.
-            Screen::Scan if self.music() != 0 && st.music => self.take(m),
+            // Music plays on where it finds some, and so does the weather.
+            Screen::Scan if self.here.never_quiet() && self.heard_here(st).audio => self.take(m),
             Screen::Scan => self.scan_on(&self.heard_here(st), m),
             Screen::Channel if self.news.is_some() && (self.light() == 0 || self.now.wrapping_sub(self.touched) < self.light() as u32 * 1_000) => self.break_news(),
             // Nothing else is going on: a look at where it is.
@@ -1038,8 +1038,9 @@ impl Ui {
         let row = self.row;
         match (self.screen, go) {
             (Screen::Groups, Go::Lime) => self.row = (row + 1) % lines,
-            (Screen::Groups, Go::Ok) => self.enter(self.groups().0[row as usize % 6], m),
-            (Screen::Groups, Go::Digit(d)) if within(d, 1, lines) => self.enter(self.groups().0[d as usize - 1], m),
+            (Screen::Groups, Go::Ok) => self.enter(self.groups().0[row as usize % 10], m),
+            // 0 is the tenth.
+            (Screen::Groups, Go::Digit(d)) if (d + 9) % 10 < lines => self.enter(self.groups().0[(d as usize + 9) % 10], m),
 
             (Screen::Options | Screen::Settings, Go::Ok | Go::Digit(_)) => {
                 let what = self.rows().0[row as usize % ROWS];
@@ -1160,7 +1161,7 @@ impl Ui {
             }
             (Screen::Busy, Go::Ok) => {
                 if let Some(c) = self.bar(self.rank, m) {
-                    self.pick = self.book.nth(self.kept.group, self.rank, self.kept.owner.gmrs).unwrap_or(Place::FIRST);
+                    self.pick = self.behind(self.rank).unwrap_or(Place::FIRST);
                     if self.kept.group == Group::Vfo {
                         self.go(Screen::Channel);
                         self.dial(c.hears, m);
@@ -1249,7 +1250,7 @@ impl Ui {
             // Orange: frequency mode and back.
             (Key::Vfo, Press::Tap) => {
                 let to = if dial {
-                    Place { group: self.kept.left, n: self.kept.at[self.kept.left as usize % 7] }
+                    Place { group: self.kept.left, n: self.kept.at[self.kept.left as usize % 11] }
                 } else {
                     self.kept.left = here.group;
                     Place { group: Group::Vfo, n: 1 }
@@ -1262,7 +1263,7 @@ impl Ui {
             (Key::Side1, Press::Tap) => {
                 self.levels = [-128; BARS];
                 (self.next, self.follow) = (0, true);
-                self.rank = if dial { LEFT as u16 } else { self.book.rank(here).min(self.bars() - 1) };
+                self.rank = if dial { LEFT as u16 } else { (self.book.rank(here) - self.before()).min(self.bars() - 1) };
                 self.go(Screen::Busy);
             }
             (Key::Side1, Press::Hold) => (self.open, self.guest) = (!self.open, false),
@@ -1288,8 +1289,8 @@ impl Ui {
             }
             // The weather; again for the next station.
             (Key::Star, Press::Tap) => {
-                let n = if here.group == Group::Listen && here.n < self.book.weather() { here.n + 1 } else { 1 };
-                self.tune(Place { group: Group::Listen, n }, m);
+                let n = if here.group == Group::Weather && here.n < self.book.weather() { here.n + 1 } else { 1 };
+                self.tune(Place { group: Group::Weather, n }, m);
                 self.meant();
             }
             (Key::Ab, Press::Tap) => {
@@ -1408,7 +1409,7 @@ impl Ui {
                 // Repeater channels sound the same as 15 to 22.
                 let twice = self.pick.group == Group::Family && n > family::CHANNELS as usize;
                 let out = self.left_out.get(n / 8).is_some_and(|b| b >> (n % 8) & 1 != 0);
-                if !twice && !out && self.book.at(m, self.pick, &self.kept).is_some_and(|c| c.scan && (c.is_music() || !c.never_quiet())) {
+                if !twice && !out && self.book.at(m, self.pick, &self.kept).is_some_and(|c| c.scan && (!c.never_quiet() || matches!(self.pick.group, Group::Weather | Group::Music))) {
                     break;
                 }
             }
@@ -1461,13 +1462,24 @@ impl Ui {
 
     // --- the busy view ---
 
-    /// How many bars: the channels of the group, or the frequencies around the one dialed.
+    /// How many bars: the channels of the group, or the frequencies around the one dialed. A long group has several screens full of them.
     fn bars(&self) -> u16 {
         match self.kept.group {
             Group::Vfo => 2 * LEFT as u16 + 1,
             Group::Family => family::CHANNELS as u16,
-            g => self.book.count(g, self.kept.owner.gmrs).min(BARS as u16),
+            g => (self.book.count(g, self.kept.owner.gmrs) - self.before()).min(BARS as u16),
         }
+    }
+
+    /// How many channels of the group come before the first bar.
+    fn before(&self) -> u16 {
+        let rank = self.book.rank(self.kept.here());
+        rank - rank % BARS as u16
+    }
+
+    /// The place that belongs to a bar.
+    fn behind(&self, i: u16) -> Option<Place> {
+        self.book.nth(self.kept.group, i + self.before(), self.kept.owner.gmrs)
     }
 
     /// The channel of a bar.
@@ -1477,8 +1489,7 @@ impl Ui {
             let step = STEPS[v.step as usize % STEPS.len()];
             return Some(Channel::plain((v.hz + i as u32 * step).checked_sub(LEFT * step)?, v.wide));
         }
-        let p = self.book.nth(self.kept.group, i, self.kept.owner.gmrs)?;
-        self.book.at(m, p, &self.kept)
+        self.book.at(m, self.behind(i)?, &self.kept)
     }
 
     /// The other radio's channel and code become this one's.
@@ -1524,12 +1535,11 @@ impl Ui {
     }
 
     /// The groups the owner wants to see.
-    fn groups(&self) -> ([Group; 6], usize) {
+    fn groups(&self) -> ([Group; 10], usize) {
         let mut out = Group::ALL;
         let mut n = 0;
         for g in Group::ALL {
-            // Without lists there's no music by name, only in frequency mode.
-            if self.kept.uses.has(g) && (g != Group::Music || self.book.last(g, false) > 0) {
+            if self.kept.uses.has(g) {
                 out[n] = g;
                 n += 1;
             }
@@ -1541,6 +1551,10 @@ impl Ui {
     fn enter<M: Memory>(&mut self, group: Group, m: &mut M) {
         if group == Group::Mine && self.book.mine() == 0 {
             return self.tell(Notice::Empty);
+        }
+        if group == Group::Music && self.book.last(group, false) == 0 {
+            // They come with a ZIP code.
+            return self.channel_key(Key::Band, Press::Hold, m);
         }
         if group == Group::Caught && self.book.count(group, false) == 0 {
             // Nothing yet: it goes and looks.
@@ -1573,7 +1587,7 @@ impl Ui {
 
     /// The settings, or the options that make sense on this channel, from the top.
     fn rows(&self) -> ([Row; ROWS], u8) {
-        // Which groups a line belongs to, a bit for each in their order; the last bit is the settings.
+        // Which groups a line belongs to, a bit for each kind of them. `L` are all those where there's only listening. The last bit is the settings.
         const F: u8 = 1;
         const H: u8 = 2;
         const L: u8 = 4;
@@ -1582,6 +1596,7 @@ impl Ui {
         const P: u8 = 32;
         const C: u8 = 64;
         const S: u8 = 128;
+        const KINDS: [u8; 11] = [F, H, L, L, P, L, L, L, M, V, C];
         const ALL: [(Row, u8); 23] = [
             (Row::Code, F),
             (Row::Shift, V),
@@ -1607,7 +1622,8 @@ impl Ui {
             (Row::Questions, S),
             (Row::About, S),
         ];
-        let place = if self.screen == Screen::Settings { S } else { 1 << self.kept.group as u8 };
+        let group = self.kept.group;
+        let place = if self.screen == Screen::Settings { S } else { KINDS[group as usize % KINDS.len()] };
         let mut rows = [Row::Squelch; ROWS];
         let mut n = 0;
         for (row, places) in ALL {
@@ -1617,6 +1633,7 @@ impl Ui {
                 Row::Power => rules::most(self.here.talks, &self.kept.owner).is_some_and(|p| p > Power::Low),
                 Row::Language => self.languages != 0,
                 Row::Direct => self.direct || self.relayed(),
+                Row::Storm => place == S || group == Group::Weather,
                 _ => true,
             };
             if places & place != 0 && choice && n < ROWS {
@@ -1771,7 +1788,7 @@ impl Ui {
     /// What it's for, where you are, what's there, which licenses. Only what matters for what it's for.
     fn ask_after<M: Memory>(&mut self, done: Screen, m: &mut M) {
         let u = self.kept.uses;
-        if done == Screen::Uses && (u.ham || u.listen) && self.book.has_lists() {
+        if done == Screen::Uses && self.book.has_lists() {
             return self.ask_zip(self.kept.place, m);
         }
         if done == Screen::Zip && self.kept.zip().is_some() {
@@ -1783,9 +1800,8 @@ impl Ui {
         }
         self.asking = false;
         self.kept.set_up = true;
-        let group = [Group::Family, Group::Ham, Group::Listen].into_iter().find(|&g| u.has(g)).unwrap_or(Group::Family);
         self.go(Screen::Channel);
-        self.enter(group, m);
+        self.enter(self.groups().0[0], m);
         self.meant();
     }
 
@@ -1805,7 +1821,7 @@ impl Ui {
         // The owner has said where it is, or wants to look at another place from here. Either way: no questions, unless it fits first and then doesn't.
         (self.strange, self.check) = (STRANGE, self.now.wrapping_add(SOON));
         self.look_around(m);
-        for g in [Group::Ham, Group::Listen] {
+        for g in Group::ALL.into_iter().filter(|g| g.is_local()) {
             self.kept.at[g as usize] = self.book.opens(g);
             if self.kept.last.group == g {
                 self.kept.last = Place::FIRST;

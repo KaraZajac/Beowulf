@@ -29,7 +29,7 @@ header,.more,.bubble{width:100%;max-width:440px}
 .led{position:absolute;top:8px;left:50%;width:30px;height:5px;margin-left:-15px;border-radius:3px;background:#0b0b0e}
 .led.green{background:#5dff6f;box-shadow:0 0 12px 2px #45e65a}.led.red{background:#ff5a5a;box-shadow:0 0 12px 2px #ff3d3d}
 .lens{background:#0a0a0d;border-radius:20px;padding:14px;box-shadow:inset 0 0 0 2px #38383f,0 2px 0 #46464e}
-canvas{display:block;width:100%;aspect-ratio:160/128;image-rendering:pixelated;border-radius:3px;background:#000;transition:filter .5s}
+canvas{display:block;width:100%;aspect-ratio:160/128;border-radius:3px;background:#000;transition:filter .5s}
 canvas.dim{filter:brightness(.22)}
 .deck{display:grid;grid-template-columns:78px 1fr;gap:16px;align-items:center;margin:16px 0 12px}
 .deck svg{width:100%;height:58px;display:block}
@@ -168,8 +168,8 @@ tbody th{font-weight:600;white-space:nowrap}
 <tr><th>0 to 9</th><td>go to a channel</td><td>what's on the key in blue</td></tr>
 <tr><th>✱</th><td>weather</td><td>lock the keys</td></tr>
 <tr><th>#</th><td>what's near</td><td>scan</td></tr>
-<tr><th>Lime, 5</th><td>look for anybody on the air</td><td></td></tr>
-<tr><th>Lime, 6</th><td>FM radio: the stations here</td><td></td></tr>
+<tr><th>Lime, 3 to 8</th><td>weather, aircraft, FM radio, boats, trains, MURS</td><td></td></tr>
+<tr><th>Lime, 0</th><td>look for anybody on the air</td><td></td></tr>
 <tr><th>Left side</th><td>all channels at once; flashlight</td><td>big one: talk</td></tr>
 <tr><th>Talk and 0 to 9</th><td>touch tones, for repeaters</td><td>longer ones</td></tr>
 </tbody>
@@ -197,7 +197,7 @@ tbody th{font-weight:600;white-space:nowrap}
 <script src="lists.js"></script>
 <script>
 {
-const $=q=>document.querySelector(q),cv=$('#screen'),cx=cv.getContext('2d'),picture=cx.createImageData(160,128),still=matchMedia('(prefers-reduced-motion: reduce)');
+const $=q=>document.querySelector(q),cv=$('#screen'),cx=cv.getContext('2d'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
 const mark=(p,c)=>`<svg width="34" height="21" viewBox="0 0 26 16" fill="${c}" aria-hidden="true"><path d="${p}"/></svg>`;
 const PAD=[['menu',mark('M2 0h4v11h18v5H2zM9 0h15v5H9z','#3ddc5b'),'','Green key: options, or yes'],['up','▲','','Up'],['down','▼','','Down'],['exit',mark('M20 0h4v16H2v-5h18zM2 0h15v5H2z','#ff4343'),'','Red key: back'],
  ['1','1','STEP'],['2','2','TXP'],['3','3','SAVE'],['star','✱','','Star: weather'],['4','4','VOX'],['5','5','WN'],['6','6','ABR'],['0','0','SQL'],['7','7','TDR'],['8','8','BEEP'],['9','9','TOT'],['hash','#','','Hash: what is near']];
@@ -254,7 +254,14 @@ const look=()=>{
  else tell('The speaker is quiet','Nobody is talking on this channel right now.');
  if(i[14]!==saved){saved=i[14];save()}
 };
-const paint=()=>{picture.data.set(new Uint8ClampedArray(r.memory.buffer,r.screen(),81920));cx.putImageData(picture,0,0)};
+// Every dot is enlarged to a whole number of pixels here, a few more than there's room for, and the browser shrinks that smoothly. Left to itself it can
+// aim right between two rows of dots, and then there are specks.
+dots.width=160;dots.height=128;
+const dx=dots.getContext('2d'),picture=dx.createImageData(160,128);
+const enlarge=()=>{cx.imageSmoothingEnabled=false;cx.drawImage(dots,0,0,cv.width,cv.height)};
+const fit=()=>{const k=Math.max(1,Math.ceil(cv.clientWidth*devicePixelRatio/160));if(cv.width!==160*k){cv.width=160*k;cv.height=128*k;enlarge()}};
+new ResizeObserver(fit).observe(cv);
+const paint=()=>{picture.data.set(new Uint8ClampedArray(r.memory.buffer,r.screen(),81920));dx.putImageData(picture,0,0);enlarge()};
 let was=0,rest=0;
 const frame=now=>{requestAnimationFrame(frame);const ms=Math.min(250,now-was)+rest;was=now;rest=ms%1;if(r.run(ms|0))paint();look()};
 
@@ -300,12 +307,14 @@ const TRIES=[
  ['The weather',()=>[['exit',HOLD,250],['star']]],
  ['Type a frequency',()=>[...home,['vfo'],...String(Math.round(info()[9]/1000)).slice(0,6).split('').map(d=>[d,90,260])]],
  ['Talk for the first time',()=>[...home,['5'],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
- ["What's on the air?",()=>[...home,['band'],['5']]],
+ ["What's on the air?",()=>[...home,['band'],['0']]],
+ // The seventh line of the groups, over the end of the first page, and then through all of its channels.
+ ['Wait for a train',()=>[...home,['band',90,900],...Array(6).fill(['down',90,330]),['menu',90,900],['up',HOLD]]],
  // Three and nine: two families.
  ['Listen to two channels',()=>[...home,['3'],['9'],['ab',HOLD]]],
  ['Talk with your hands full',()=>[...home,['5'],...info()[10]&1?[]:[['ptt',90,1600],['menu',90,2600],['menu',90,900]],['4',HOLD],['menu'],['menu',90,900],['exit',90,1200],[say,0,3200]]],
  // A family talks on 3 now and then.
- ['Music, until a call comes',()=>[...home,['3',90,3300],['band'],['6'],['up'],['up']]],
+ ['Music, until a call comes',()=>[...home,['3',90,3300],['band'],['5'],['up'],['up']]],
  ['A storm warning',()=>[...home,['3'],...info()[10]&2?[]:[['menu',HOLD],['down'],['down'],['down'],['down'],['down'],['menu',90,900],['exit']],[()=>r.storm(),0,100]]],
  // First it has to know what home is like.
  ['A long drive',()=>[['exit',HOLD,3200],[drives,0,300]]],

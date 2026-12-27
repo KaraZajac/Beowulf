@@ -68,7 +68,7 @@ def registers(image, channel, ours):
     m = calibrated()
     write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
     if ours:
-        remember(m, HAM, group=3)
+        remember(m, HAM, group=8)
     else:
         kestrels_settings(m)
     r = Radio(nor=bytes(m), image=image)
@@ -91,7 +91,7 @@ def sleeping(image, channel, ours):
     m = calibrated()
     write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
     if ours:
-        remember(m, HAM, group=3)
+        remember(m, HAM, group=8)
     else:
         kestrels_settings(m, saver=3)
     r = Radio(nor=bytes(m), image=image)

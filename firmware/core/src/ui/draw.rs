@@ -596,22 +596,29 @@ impl Ui {
 
     fn draw_groups<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
         if fresh {
-            bar(c, self.text(Word::Groups), "");
             self.keys(c, Cap::Menu, Word::KeyOpen, Cap::UpDown, Word::KeyChoose);
         }
         let (groups, count) = self.groups();
-        let high = [24, 24, 24, 24, 24, 19, 16][count];
-        for (i, &g) in groups[..count].iter().enumerate() {
-            let chosen = self.row == i as u8;
-            if !self.shown.new(i, chosen as u32) {
+        let page = self.row as usize / 5;
+        if self.shown.new(TITLE, page as u32) {
+            bar(c, self.text(Word::Groups), pages(page as u32, count.div_ceil(5) as u32).as_str());
+        }
+        for i in 0..5 {
+            let (k, y) = (page * 5 + i, 16 + i as i16 * 19);
+            let chosen = self.row as usize == k;
+            if !self.shown.new(1 + i, (k * 2 + chosen as usize) as u32) {
                 continue;
             }
+            let Some(&g) = groups[..count].get(k) else {
+                fill(c, 0, y, W, 18, PAPER);
+                continue;
+            };
             let mut n = Line::new();
             match self.book.count(g, self.kept.owner.gmrs) {
                 0 => n.add(self.text(Word::Nothing)),
                 k => n.number(k as u32, 1),
             };
-            line(c, 16 + i as i16 * high, high - 1, chosen, 1, self.text(g.word()), n.as_str());
+            line(c, y, 18, chosen, 1, self.text(g.word()), n.as_str());
         }
     }
 
@@ -622,11 +629,9 @@ impl Ui {
         }
         let (group, gmrs) = (self.pick.group, self.kept.owner.gmrs);
         // Which page of how many, in place of the battery.
-        let (page, pages) = (self.rank / 4, (self.book.count(group, gmrs) + 3) / 4);
-        if self.shown.new(TITLE, (page as u32) << 16 | (pages as u32) << 2 | group as u32) {
-            let mut t = Line::new();
-            t.number(page as u32 + 1, 1).add("/").number(pages as u32, 1);
-            bar(c, self.text(group.word()), t.as_str());
+        let (page, of) = (self.rank / 4, self.book.count(group, gmrs).div_ceil(4));
+        if self.shown.new(TITLE, (page as u32) << 16 | of as u32) {
+            bar(c, self.text(group.word()), pages(page as u32, of as u32).as_str());
         }
         for i in 0..4 {
             let y = 15 + i * 24;
@@ -800,7 +805,7 @@ impl Ui {
                 let y = 16 + i as i16 * 19;
                 line(c, y, 18, chosen, 0, "", t.as_str());
                 let (paper, ink) = if chosen { (MARK, PAPER) } else { (PAPER, INK) };
-                self.say(c, w, at(24, y + 13).ink(ink).on(paper));
+                self.say(c, w, at(24, y + 14).ink(ink).on(paper));
                 if here {
                     check(c, 9, y + 4, if chosen { PAPER } else { GREEN });
                 }
@@ -811,10 +816,7 @@ impl Ui {
     /// The options of a channel, or the settings, five lines a page.
     /// What the options or settings are of, and which page of how many.
     fn title_of_options(&self, n: u8) -> (Line, Line) {
-        let (mut t, mut right) = (Line::new(), Line::new());
-        if n > 5 {
-            right.number(self.row as u32 / 5 + 1, 1).add("/").number((n as u32).div_ceil(5), 1);
-        }
+        let (mut t, right) = (Line::new(), pages(self.row as u32 / 5, (n as u32).div_ceil(5)));
         if self.screen == Screen::Settings {
             t.add(self.text(Word::Settings));
         } else {
@@ -960,7 +962,7 @@ impl Ui {
                 // The name has a line for itself. In frequency mode that's the frequency.
                 let (mut t, mut hz) = (Line::new(), Line::new());
                 hz.frequency(h.hears);
-                match self.book.nth(self.kept.group, self.rank, self.kept.owner.gmrs).filter(|_| self.kept.group != Group::Vfo) {
+                match self.behind(self.rank).filter(|_| self.kept.group != Group::Vfo) {
                     Some(p) => self.name_of(&mut t, p, &h),
                     None => core::mem::swap(&mut t, &mut hz),
                 }
@@ -1180,12 +1182,20 @@ fn bar<C: Canvas>(c: &mut C, title: &str, right: &str) {
     put(c, right, at(155, 10).right().ink(DIM).on(BAR));
 }
 
+/// Which page of how many, for the right end of the top bar. Nothing if there's only one.
+fn pages(page: u32, of: u32) -> Line {
+    let mut t = Line::new();
+    if of > 1 {
+        t.number(page + 1, 1).add("/").number(of, 1);
+    }
+    t
+}
+
 /// One line of a list; the chosen one is on the marking colour.
 fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, what: &str, value: &str) {
     let (paper, ink, soft) = if chosen { (MARK, PAPER, SOFT_ON_MARK) } else { (PAPER, INK, SOFT) };
     fill(c, 0, y, W, h, paper);
-    // Six groups are a tight fit.
-    let base = y + (h + FONTS[f as usize & 3].ascent as i16 - 1) / 2 + (h > 15) as i16;
+    let base = y + h - 4;
     put(c, what, at(8, base).font(f).ink(ink).on(paper));
     put(c, value, at(152, base).right().ink(soft).on(paper));
 }
@@ -1247,9 +1257,8 @@ mod tests {
         let mut ui = Ui::start(kept, &mut m);
         for lang in [Lang::ENGLISH, Lang::SPANISH] {
             ui.speak(lang);
-            for g in [Group::Family, Group::Ham, Group::Listen] {
-                for n in 1..=ui.book.last(g, true) {
-                    let p = Place { group: g, n };
+            for g in Group::ALL {
+                for p in (1..=ui.book.last(g, true).min(100)).map(|n| Place { group: g, n }).filter(|&p| ui.book.exists(p, true)).collect::<Vec<_>>() {
                     let c = ui.book.at(&mut m, p, &kept).unwrap();
                     let mut t = Line::new();
                     ui.name_of(&mut t, p, &c);

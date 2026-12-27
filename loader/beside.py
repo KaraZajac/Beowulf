@@ -25,7 +25,7 @@ W, H = 160, 128
 FACTORY = 0x14_C000   # up to here it's the factory's, the owner's channels and the lists
 RECORDS = range(FACTORY, 0x15_0000, 128)
 # In a record (firmware/core/src/kept.rs): whether the first questions are answered, and what the weather channels are like here, which differs in the air.
-SET_UP, AREAS = 7, range(77, 97)
+SET_UP, AREAS = 7, range(83, 103)
 PINK = 0xF81F
 
 # A name, the keys (! holds one), the seconds until the screen stands still, and "chip" where the radio chip's registers are compared, too.
@@ -68,11 +68,15 @@ WALK = [
     ("hear them directly", "VFO!", 0.7, "chip"),
     ("its list", "#", 0.6),
     ("its options", "EXIT MENU", 0.5),
-    ("listen", "EXIT! BAND 3", 0.7),
-    ("its last channel", "DOWN", 0.7),
-    ("FM radio", "EXIT! BAND 6", 0.8),
+    ("aircraft", "EXIT! BAND 4", 0.7),
+    ("FM radio", "BAND 5", 0.8),
     ("next FM station", "UP", 0.7),
-    ("own channels", "BAND 4", 0.7),
+    ("boats", "BAND 6", 0.7, "chip"),
+    ("trains", "BAND 7", 0.7, "chip"),
+    ("trains 46", "4 6", 0.7),
+    ("MURS", "BAND 8", 0.7),
+    ("more groups", "BAND", 0.4),
+    ("own channels", "9", 0.7),
     ("frequency mode", "EXIT! VFO", 0.6),
     ("a ham frequency", "1 4 6 5 2 0", 0.6, "chip"),
     ("an aircraft one", "1 2 1 5 0 0", 0.6, "chip"),

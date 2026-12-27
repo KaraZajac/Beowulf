@@ -251,6 +251,9 @@ impl Page {
             (464_325_000, -78, Tone::Dcs(0o023), Kind::Work),
             (151_625_000, -92, Tone::None, Kind::Work),
             (160_230_000, -84, Tone::None, Kind::Trains),
+            (160_800_000, -79, Tone::None, Kind::Trains),
+            (161_550_000, -90, Tone::None, Kind::Trains),
+            (154_600_000, -83, Tone::None, Kind::Work),
             (461_037_500, -95, Tone::Ctcss(1567), Kind::Work),
         ] {
             self.air.push(Station::new(hz, dbm, tone, kind));
