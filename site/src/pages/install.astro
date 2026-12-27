@@ -16,7 +16,7 @@ const STEPS = [
   ["Ready to use", "The radio starts and asks what it's for, where you are, and which licenses you have. You can unplug the cable."],
 ];
 const TROUBLE = [
-  ["The power fails, or the cable comes out", "Nothing is lost. The part of the radio that takes in a firmware is never touched, so you just start again."],
+  ["The power fails, or the cable comes out", "Start again. The part of the radio that takes in a firmware is never touched, so an interrupted installation can be finished. So far that has only happened on simulated radios."],
   ["The screen stays dark", "Hold both small buttons on the left side, the orange one and the black one, while you turn the radio on, and start again."],
   ["The radio doesn't answer", "It has to be on, with its normal screen, and the plug all the way in."],
   [
@@ -71,9 +71,9 @@ const TROUBLE = [
           <h3>It fits</h3>
           <p>No B at the end. The chip is an FD6818, and Beowulf sets it the way Baofeng's own firmware does. It runs on two radios that say exactly this. A UV-5RM Plus can say it, too, but nobody has tried Beowulf on one yet.</p>
         </li>
-        <li class="yes">
+        <li class="should">
           <div class="id" translate="no"><b>5RHNRFB-YP07</b></div>
-          <h3>It fits</h3>
+          <h3>It should fit</h3>
           <p>
             A B at the end, with or without something after it, or with a space before it. That's an FD6818B, and Beowulf notices the difference by itself. It hasn't been on a real one of these yet, and for them there's no way back to the factory firmware.
           </p>

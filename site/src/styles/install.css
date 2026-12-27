@@ -12,6 +12,7 @@
 .id b{font-weight:400;font-size:clamp(27px,2.5vw,33px);white-space:nowrap;background:#ffe08a;color:#1b1426;padding:7px 9px 8px;border-radius:5px;margin-bottom:5px;align-self:start;max-width:100%}
 .boards h3{font-size:24px;margin:20px 8px 0;display:flex;align-items:center;gap:10px}
 .boards h3::before{content:"";width:15px;height:15px;border-radius:4px;background:var(--done)}
+.should h3::before{background:linear-gradient(90deg,var(--done) 50%,var(--orange) 50%)}
 .later h3::before{background:var(--orange)}
 .no h3::before{background:#e03131}
 .boards+.small{max-width:none}
