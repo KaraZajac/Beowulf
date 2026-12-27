@@ -1,6 +1,7 @@
 // Photographs the radio's screen for the pages: the firmware's own core, run here as fast as the computer can. Its 160 by 128 dots, each one four times as large, so that
 // the browser can shrink them without losing any.
 //   node scripts/screens.mjs [NAME ...]        after scripts/take.mjs
+// Twice: in English, and in Spanish for the Spanish pages (screens/es).
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -104,12 +105,18 @@ const SCREENS = {
     for (const k of ["1", "4", "6"]) { x.core.key(CODE[k] ?? +k); x.run(220); x.core.key(255); x.run(200); } return x; },
 };
 
-fs.mkdirSync(to, { recursive: true });
+// Out of the questions, into the settings, "Language", and then "Set up again": as in src/scripts/radio.js.
+const SPANISH = [["exit", HOLD, 200], ["menu", HOLD], ...again(6, ["down"]), ["menu"], ["exit", 90, 2600], ["menu", HOLD], ...again(7, ["down"]), ["menu", 90, 900]];
+
 const only = process.argv.slice(2);
-for (const [name, act] of Object.entries(SCREENS)) {
-  if (only.length && !only.includes(name)) continue;
-  const x = radio();
-  act(x);
-  fs.writeFileSync(path.join(to, name + ".png"), x.kept ?? png(x.core));
+for (const folder of [to, path.join(to, "es")]) {
+  fs.mkdirSync(folder, { recursive: true });
+  for (const [name, act] of Object.entries(SCREENS)) {
+    if (only.length && !only.includes(name)) continue;
+    const x = radio();
+    if (folder !== to) x.run(2200).steps(...SPANISH);
+    act(x);
+    fs.writeFileSync(path.join(folder, name + ".png"), x.kept ?? png(x.core));
+  }
 }
-console.log(Object.keys(SCREENS).length, "screens in", path.relative(process.cwd(), to));
+console.log(Object.keys(SCREENS).length, "screens in English and in Spanish in", path.relative(process.cwd(), to));

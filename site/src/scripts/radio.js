@@ -34,6 +34,18 @@ async function core() {
   }
 }
 
+// The radio speaks English and Spanish. On the Spanish pages it asks its first question in Spanish, and it's a radio of its own, so that nobody finds a Spanish one on the
+// other pages. The way there is anybody's: out of the questions, into the settings, "Language", and then "Set up again".
+const spanishPage = document.documentElement.lang === "es", shelf = spanishPage ? "beowulf.es." : "beowulf.";
+const HOLD = 1150, SPANISH = [["exit", HOLD, 200], ["menu", HOLD], ...Array(6).fill(["down"]), ["menu"], ["exit", 90, 2600], ["menu", HOLD], ...Array(7).fill(["down"]), ["menu", 90, 900]];
+const isNew = () => {
+  try {
+    return localStorage.getItem(shelf + "settings") === null;
+  } catch {
+    return true;
+  }
+};
+
 export const still = matchMedia("(prefers-reduced-motion: reduce)");
 /** When somebody last pressed a key of the radio themselves. */
 export let touched = -Infinity;
@@ -50,12 +62,14 @@ export async function start({ heard = () => {} } = {}) {
     }
     heard(who, what);
   };
+  const first = isNew();
   let radio;
   try {
     radio = await mountRadio(stage.querySelector(".radio"), {
       core,
       lists: await lists,
       words: await words,
+      keeps: shelf,
       says: tell,
       touched: () => (touched = performance.now()),
       fingers: (key, down) => caps.forEach((c) => (c.dataset.cap === key || (c.dataset.cap === "arrows" && (key === "up" || key === "down"))) && c.classList.toggle("hit", down)),
@@ -68,8 +82,7 @@ export async function start({ heard = () => {} } = {}) {
     tell(say("This browser can't run the radio"), say("Please try another one, or a newer one."));
     throw error;
   }
-  // On the Spanish pages the radio speaks Spanish, as long as nobody has set it up yet.
-  if (document.documentElement.lang === "es" && !radio.info()[8]) hurry(radio, [["exit", 1150, 200], ["menu", 1150], ...Array(6).fill(["down"]), ["menu"], ["exit"]]);
+  if (spanishPage && first) hurry(radio, SPANISH);
   document.querySelectorAll("canvas[data-screen]").forEach((c) => radio.showOn(c));
   stage.radio = radio; // for scripts/test.mjs, and for whoever is curious
   return radio;
@@ -87,6 +100,7 @@ function hurry(radio, steps) {
     radio.up(key);
     pass(wait);
   }
+  radio.paint();
 }
 
 /** Sets the radio up at a ZIP code, by its keys. True if nothing came in between. */
@@ -98,8 +112,9 @@ export async function goTo(radio, zip) {
   }
   const digits = [...String(zip).padStart(5, "0")].map((d) => [d, 90, 150]);
   // From the shop: the first questions. Later: the places, behind the lime key held down.
-  if (radio.info()[8]) return radio.steps([["exit", 1150, 250], ["band", 1150, 450], ["menu", 90, 450], ["exit", 90, 450], ...digits, [() => {}, 0, 250], ["menu", 90, 500]]);
+  if (radio.info()[8]) return radio.steps([["exit", HOLD, 250], ["band", HOLD, 450], ["menu", 90, 450], ["exit", 90, 450], ...digits, [() => {}, 0, 250], ["menu", 90, 500]]);
   radio.fresh();
-  await sleep(1900);
+  if (spanishPage) hurry(radio, SPANISH);
+  else await sleep(1900);
   return radio.steps([["band", 90, 450], ...digits, [() => {}, 0, 250], ["menu", 90, 500]]);
 }

@@ -17,34 +17,34 @@ const TRIED = [
   "Every frequency from 18 to 1,300 MHz, with every kind of license: it only transmits where it may.",
   "All 100,000 numbers a ZIP code can be, and what's near a thousand of them, against a plain calculation.",
   "Every screen, in both languages: no word is cut off.",
-  "Six people who press anything at any time, 48,000 steps: it never gets stuck, and holding the red key always leads home.",
-  "The power goes at every single moment while it saves: it starts again, and at most the last change is lost.",
-  "The same channel, set by Beowulf and by Baofeng's own firmware: the radio chip is told the same, except where it's different on purpose.",
+  "Six simulated users who press anything at any time, 48,000 times: it never gets stuck, and holding the red key always leads home.",
+  "The power fails at every possible moment while it's saving: it starts again, and at most the last change is lost.",
+  "The same channel, set by Beowulf and by Baofeng's own firmware: the radio chip gets the same settings, except where Beowulf differs on purpose.",
   "A memory chip full of garbage, noise on the cable, an empty battery, a button that's stuck.",
 ];
 // These two lists are BEOWULF's to say: ../../../docs/FIRST-RADIO.md. When one of the open ones is tried, its word leaves UNTRIED in ../lib/stage.js, too.
 const SHOWN = [
   "Beowulf went on both at the first try, and updates go on without holding a key.",
-  "A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot. The other three led to two faults, and those are repaired.",
+  "A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot. The other three showed two faults, which are fixed.",
   "Weather and FM stations come in, and a scan stops at a real station.",
-  "Noise is no longer taken for a voice when all channels are shown at once.",
+  "When all channels are shown at once, noise isn't mistaken for a voice.",
   "Talking works.",
 ];
 const OPEN = [
   "The storm alert and the alarm for emergencies. Until they have worked on a real radio, nobody should rely on them.",
   "What the radio sends: its frequency, its width and its sound haven't been measured.",
   "Aircraft: none have been heard so far.",
-  "The battery saver, two channels in turn, hands-free talking, touch tones, and the steps of the squelch.",
+  "The battery saver, two channels in turn, hands-free talking, touch tones, and the squelch levels.",
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
-  "Radios whose first line ends with a B.",
+  "Radios with a B at the end of their first line.",
   "The installer in the browser. These two got Beowulf from a program on a computer.",
 ];
 const VERSIONS = [
-  ["0.2.0", "2026-12-27", "What two real radios taught in their first hours. The squelch opens at once, so a scan stops at everybody. Noise isn't taken for a voice any more. FM stations play as soon as they're strong enough. The nine steps of the squelch say how clean a voice has to be."],
-  ["0.1.0", "2026-12-27", "The first one on a real radio."],
+  ["0.2.0", "2026-12-27", "What two real radios taught us in their first hours: the squelch opens at once, so a scan doesn't skip anybody. Noise isn't mistaken for a voice. FM stations play as soon as they're strong enough. And the nine squelch levels say how clean a signal has to be."],
+  ["0.1.0", "2026-12-27", "The first version on a real radio."],
 ];
 const LISTS = [
-  ["Ham repeaters", lists.repeaters, "HearHam, Indiana Ham Radio, and a list of our own from the pages of clubs that run them", "Free to use, each by its own words"],
+  ["Ham repeaters", lists.repeaters, "HearHam, Indiana Ham Radio, and a list of our own from the pages of clubs that run them", "Free to use; every source says so itself"],
   ["Airports", lists.airports, "Federal Aviation Administration, new every 28 days", "Public domain"],
   ["Weather stations", lists.weather, "National Weather Service", "Public domain"],
   ["FM transmitters", lists.fm, "Federal Communications Commission, its license database", "Public domain"],
@@ -98,7 +98,7 @@ const LISTS = [
           <ul>{SHOWN.map((t) => <li>{t}</li>)}</ul>
         </div>
         <div class="panel open">
-          <h3>What's still open there</h3>
+          <h3>What hasn't been tried there yet</h3>
           <ul>{OPEN.map((t) => <li>{t}</li>)}</ul>
         </div>
       </div>
@@ -133,7 +133,7 @@ const LISTS = [
     <section id="lists">
       <h2>Where the lists come from</h2>
       <table class="table stack">
-        <thead><tr><th scope="col">What</th><th scope="col" class="n">How many</th><th scope="col">From</th><th scope="col">May it be in a radio?</th></tr></thead>
+        <thead><tr><th scope="col">What</th><th scope="col" class="n">How many</th><th scope="col">From</th><th scope="col">License</th></tr></thead>
         <tbody>
           {
             LISTS.map(([what, n, from, may]) => (
@@ -148,7 +148,7 @@ const LISTS = [
         </tbody>
       </table>
       <p class="after">
-        The lists are of {day(lists.date)}. The repeaters are uneven: there are about {many(Math.round(lists.states.CA / 100) * 100)} in California and {lists.states.DE} in Delaware, because the most complete
+        The lists date from {day(lists.date)}. Repeaters are covered unevenly: there are about {many(Math.round(lists.states.CA / 100) * 100)} in California and {lists.states.DE} in Delaware, because the most complete
         collections may not be used without asking. So a repeater near you can be missing. You can always add your own, by hand or from a computer.
       </p>
     </section>
@@ -165,7 +165,7 @@ const LISTS = [
         <p>
           Kestrel is free software under the GPL 3, and so is Beowulf: everybody may use it, read it, change it and pass it on.
           {PUBLIC ? <Fragment>The <a href={SOURCE}>source is on GitHub</a>.</Fragment> : <Fragment>The source code will be public, too.</Fragment>}
-          The letters are Departure Mono, Jersey, Silkscreen, Red Hat Text and Red Hat Display, all under the Open Font License.
+          The typefaces are Departure Mono, Jersey, Silkscreen, Red Hat Text and Red Hat Display, all under the Open Font License.
         </p>
       </div>
     </section>
@@ -173,7 +173,7 @@ const LISTS = [
     <section id="site">
       <h2>This website</h2>
       <p>
-        There are no cookies, no ads, and nobody counts you. The ZIP code you type stays in your browser, and so does everything you do with the radio here. That radio is the firmware's own
+        There are no cookies, no ads and no trackers. The ZIP code you type stays in your browser, and so does everything you do with the radio here. That radio is the firmware's own
         program, version {made.version}, made from <span translate="no">{made.commit.slice(0, 7)}</span> of {day(made.date)}.
       </p>
     </section>

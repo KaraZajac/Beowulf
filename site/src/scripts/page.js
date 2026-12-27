@@ -9,6 +9,9 @@ document.getElementById("theme").addEventListener("click", () => {
   } catch {}
 });
 
+// The radio's own screens, in the language of the page as far as the radio speaks it.
+if (root.lang === "es") for (const i of document.querySelectorAll("img[data-es]")) i.src = i.dataset.es;
+
 const menu = document.getElementById("menu"), button = document.getElementById("menu-button");
 const open = (on) => {
   menu.classList.toggle("open", on);

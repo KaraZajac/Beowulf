@@ -6,43 +6,19 @@ import Base from "../layouts/Base.astro";
 import { day, lists, made, many, megabytes } from "../lib/facts.js";
 import { GROUPS } from "../lib/groups.js";
 import "../styles/features.css";
-import aircraft from "../radio/screens/aircraft.png";
-import alarm from "../radio/screens/alarm.png";
-import ask from "../radio/screens/ask.png";
-import boats from "../radio/screens/boats.png";
-import code from "../radio/screens/code.png";
-import emergency from "../radio/screens/emergency.png";
-import everyone from "../radio/screens/everyone.png";
-import family from "../radio/screens/family.png";
-import first from "../radio/screens/first.png";
-import ham from "../radio/screens/ham.png";
-import help from "../radio/screens/help.png";
-import match from "../radio/screens/match.png";
-import mine from "../radio/screens/mine.png";
-import music from "../radio/screens/music.png";
-import near from "../radio/screens/near.png";
-import places from "../radio/screens/places.png";
-import rules from "../radio/screens/rules.png";
-import sense from "../radio/screens/sense.png";
-import storm from "../radio/screens/storm.png";
-import tones from "../radio/screens/tones.png";
-import trains from "../radio/screens/trains.png";
-import two from "../radio/screens/two.png";
-import weather from "../radio/screens/weather.png";
-import where from "../radio/screens/where.png";
 
 // What each group looks like when one gets there, and that in words.
-const LOOKS: Record<string, [{ src: string }, string]> = {
-  "1": [family, "Channel 15, no code, 462.550"],
-  "2": [ham, "A list: three calling channels, then the repeater Magnolia, less than a mile to the southeast"],
-  "3": [weather, "Seattle, 162.550, hearing, 11 miles to the southeast"],
-  "4": [aircraft, "A list: Kenmore Air, one mile north, then Boeing with its tower and approach"],
-  "5": [music, "KNHC, 89.5, hearing"],
-  "6": [boats, "Boats 16, 156.800"],
-  "7": [trains, "Trains 7, 160.215"],
-  "8": [emergency, "A list: hams calling, rescue teams, boats 16, Coast Guard"],
-  "9": [mine, "Magnolia, 444.550, a repeater that was kept"],
-  "0": [sense, "Ham, 144.890 with the tone 103.5, hearing"],
+const LOOKS: Record<string, [string, string]> = {
+  "1": ["family", "Channel 15, no code, 462.550"],
+  "2": ["ham", "A list: three calling channels, then the repeater Magnolia, less than a mile to the southeast"],
+  "3": ["weather", "Seattle, 162.550, hearing, 11 miles to the southeast"],
+  "4": ["aircraft", "A list: Kenmore Air, one mile north, then Boeing with its tower and approach"],
+  "5": ["music", "KNHC, 89.5, hearing"],
+  "6": ["boats", "Boats 16, 156.800"],
+  "7": ["trains", "Trains 7, 160.215"],
+  "8": ["emergency", "A list: hams calling, rescue teams, boats 16, Coast Guard"],
+  "9": ["mine", "Magnolia, 444.550, a repeater that was kept"],
+  "0": ["sense", "Ham, 144.890 with the tone 103.5, hearing"],
 };
 const PARTS = [
   ["setup", "Setting up"],
@@ -74,7 +50,7 @@ const NUMBERS = [
     <header class="opening lilac">
       <h1>Everything it can do</h1>
       <p class="lead">
-        With the key for each. The pictures are the radio's own, and Seattle is the example. An orange square stands beside what only a simulated radio has tried so far.
+        Every function, with the key for it. The pictures are the radio's own screens, set up for Seattle. An orange square marks what has only been tried on a simulated radio so far.
       </p>
       <nav class="index" aria-label="On this page">{PARTS.map(([id, name]) => <a href={`#${id}`}>{name}</a>)}</nav>
     </header>
@@ -83,10 +59,10 @@ const NUMBERS = [
       <h2>Set up by ZIP code</h2>
       <p>Radios like this one come empty: somebody has to look up every frequency and type it in. Beowulf brings the whole country along.</p>
       <div class="shots">
-        <Screen screen={first} alt="What's it for? Family and friends, ham radio, just listening." />
-        <Screen screen={where} alt="Where are you? 98101. Found it." />
-        <Screen screen={near} alt="Near 98101: 40 repeaters, 16 airports, 4 weather stations, each with the nearest one." />
-        <Screen screen={places} alt="Places: home, 98101. Work, weekend, vacation and on the way are still empty." />
+        <Screen name="first" alt="What's it for? Family and friends, ham radio, just listening." />
+        <Screen name="where" alt="Where are you? 98101. Found it." />
+        <Screen name="near" alt="Near 98101: 40 repeaters, 16 airports, 4 weather stations, each with the nearest one." />
+        <Screen name="places" alt="Places: home, 98101. Work, weekend, vacation and on the way are still empty." />
       </div>
       <ul class="can">
         <li>
@@ -131,7 +107,7 @@ const NUMBERS = [
         {
           GROUPS.map(([k, name, what]) => (
             <li>
-              <Screen screen={LOOKS[k][0]} alt={LOOKS[k][1]} />
+              <Screen name={LOOKS[k][0]} alt={LOOKS[k][1]} />
               <div>
                 <h3>
                   <b translate="no">{k}</b> {name}
@@ -147,12 +123,12 @@ const NUMBERS = [
 
     <section id="listening">
       <h2>Listening</h2>
-      <p>For that nobody needs a license.</p>
+      <p>Nobody needs a license for that.</p>
       <div class="shots">
-        <Screen screen={everyone} alt="All channels as bars, the tallest on channel 19. Talking now." />
-        <Screen screen={match} alt="Match a radio: channel 14, code 7, 85.4 hertz." />
-        <Screen screen={two} alt="Family, channel 9. The bottom line says that channel 3 is watched, too." />
-        <Screen screen={storm} alt="Storm alert. Listen to what the station says." />
+        <Screen name="everyone" alt="All channels as bars, the tallest on channel 19. Talking now." />
+        <Screen name="match" alt="Match a radio: channel 14, code 7, 85.4 hertz." />
+        <Screen name="two" alt="Family, channel 9. The bottom line says that channel 3 is watched, too." />
+        <Screen name="storm" alt="Storm alert. Listen to what the station says." />
       </div>
       <ul class="can">
         <li>
@@ -172,7 +148,7 @@ const NUMBERS = [
         <li>
           <h3>What's on the air?</h3>
           <div>
-            <p>It searches the bands where people talk, 3,210 frequencies in about 17 seconds, finds frequency and tone by itself, and plays what it hears. It takes no list for that.</p>
+            <p>It searches the bands where people talk, 3,210 frequencies in about 17 seconds, finds frequency and tone by itself, and plays what it hears. No list is needed for that.</p>
             <Untried what="sense" />
           </div>
           <p class="caps"><Cap k="band" /> <Cap k="0" /></p>
@@ -223,13 +199,13 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Any frequency</h3>
-          <div><p>Type it. If the lists know who's there, the name, the shift and the tone come along.</p></div>
+          <div><p>Type it in. If the lists know who's there, name, shift and tone are filled in for you.</p></div>
           <p class="caps"><Cap k="vfo" /></p>
         </li>
         <li>
           <h3>Squelch</h3>
           <div>
-            <p>Nine steps, and they say how clean a voice has to be. So noise stays out where there's a lot of it, too.</p>
+            <p>Nine levels that say how clean a signal has to be. So noise stays out, even where there's a lot of it.</p>
             <Untried what="squelch" />
           </div>
           <p class="caps">Hold <Cap k="0" /></p>
@@ -249,10 +225,10 @@ const NUMBERS = [
       <h2>Talking</h2>
       <p>At first it only listens. Talking is a switch of its own, and the radio knows the rules of the United States.</p>
       <div class="shots">
-        <Screen screen={rules} alt="Talking is off. Family channel. You can listen." />
-        <Screen screen={ask} alt="Talk on Family: the FCC allows only approved radios here. This one isn't. GMRS also needs a license." />
-        <Screen screen={code} alt="Code 7 for channel 15: 85.4 hertz, the same on most brands." />
-        <Screen screen={tones} alt="You're on: Magnolia, 449.550 with 103.5 hertz. The touch tones 1, 4 and 6 have been sent." />
+        <Screen name="rules" alt="Talking is off. Family channel. You can listen." />
+        <Screen name="ask" alt="Talk on Family: the FCC allows only approved radios here. This one isn't. GMRS also needs a license." />
+        <Screen name="code" alt="Code 7 for channel 15: 85.4 hertz, the same on most brands." />
+        <Screen name="tones" alt="You're on: Magnolia, 449.550 with 103.5 hertz. The touch tones 1, 4 and 6 have been sent." />
       </div>
       <ul class="can">
         <li>
@@ -276,7 +252,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Power</h3>
-          <div><p>Three steps, up to what the rules allow on this channel. Where high is more than that, it's your own choice, and the radio says so once.</p></div>
+          <div><p>Three levels. The radio picks what the rules allow on each channel, and warns you when you choose more.</p></div>
           <p class="caps">Hold <Cap k="2" /></p>
         </li>
         <li>
@@ -290,14 +266,14 @@ const NUMBERS = [
         <li>
           <h3>Hands-free</h3>
           <div>
-            <p>Your voice is the talk button, in three sensitivities. It never talks into somebody else's words.</p>
+            <p>Your voice is the talk button, in three sensitivities. It never starts while somebody else is talking.</p>
             <Untried what="vox" />
           </div>
           <p class="caps">Hold <Cap k="4" /></p>
         </li>
         <li>
           <h3>Talk limit</h3>
-          <div><p>One to five minutes, two from the start. So a button that's stuck doesn't block a channel for long.</p></div>
+          <div><p>One to five minutes, and two unless you change it. So a stuck button doesn't block a channel for long.</p></div>
           <p class="caps">Hold <Cap k="9" /></p>
         </li>
       </ul>
@@ -308,25 +284,24 @@ const NUMBERS = [
       <p>It's there to save a life, and for nothing else.</p>
       <Untried what="emergency">So far only tried on a simulated radio. Don't rely on it yet.</Untried>
       <div class="shots few">
-        <Screen screen={help} alt="Emergency. Loud alarm. Talk on any channel, only to save a life." />
-        <Screen screen={alarm} alt="Emergency, in orange at the top. Ham calling, 146.520." />
+        <Screen name="help" alt="Emergency. Loud alarm. Talk on any channel, only to save a life." />
+        <Screen name="alarm" alt="Emergency, in orange at the top. Ham calling, 146.520." />
       </div>
       <ul class="can">
         <li>
           <h3>Five taps</h3>
-          <div><p>On the small key at the side, on any screen, and with locked keys, too. The radio asks, and the green key starts it.</p></div>
+          <div><p>On the small key on the side, from any screen, even with the keys locked. The radio asks, and the green key starts it.</p></div>
           <p class="caps"><Cap k="torch" /></p>
         </li>
         <li>
           <h3>SOS</h3>
-          <div><p>The light on top and a loud tone say it in Morse code. In between the radio listens, and while somebody answers there's only them. Any key ends it.</p></div>
+          <div><p>The light on top and a loud tone say it in Morse code. In between the radio listens, and the alarm is quiet while somebody answers. Any key ends it.</p></div>
         </li>
         <li>
           <h3>Every channel it can talk on</h3>
           <div>
             <p>
-              With full power, until the radio is turned off: rescue teams, boats, the Coast Guard. Only aircraft can't be called. They understand AM and nothing else, and this radio can't send
-              that.
+              With full power, until the radio is turned off: rescue teams, boats, the Coast Guard. Aircraft can't be called: they use AM, and this radio can't send that.
             </p>
           </div>
         </li>
@@ -338,7 +313,7 @@ const NUMBERS = [
       <ul class="can">
         <li>
           <h3>One key back to normal</h3>
-          <div><p>No scan, no noise, and your last channel. Nothing is deleted by it.</p></div>
+          <div><p>It ends the scan and the noise, and goes back to your last channel. Nothing is deleted.</p></div>
           <p class="caps">Hold <Cap k="exit" /></p>
         </li>
         <li>
@@ -362,7 +337,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Nothing gets lost</h3>
-          <div><p>If the power goes in the middle of saving, at most the last change is gone.</p></div>
+          <div><p>If the power fails while it's saving, you lose the last change at most.</p></div>
         </li>
       </ul>
     </section>
@@ -377,14 +352,14 @@ const NUMBERS = [
         <li>
           <h3>CHIRP</h3>
           <div>
-            <p>In the free program for radio channels it's a Baofeng 5RM: download, edit, upload.</p>
+            <p>The free channel editor knows it as a Baofeng 5RM: download, edit, upload.</p>
             <Untried what="chirp" />
           </div>
         </li>
         <li>
           <h3>Files</h3>
           <div>
-            <p>Beowulf's own program for the computer takes channels from a CHIRP or RepeaterBook file, and writes yours into one.</p>
+            <p>Beowulf's own program for the computer reads channels from a CHIRP or RepeaterBook file, and saves yours to one.</p>
             <Untried what="chirp" />
           </div>
         </li>
@@ -411,11 +386,11 @@ const NUMBERS = [
       <h2>What it can't do</h2>
       <ul>
         <li>GPS, digital voice, Bluetooth, recording, a better receiver: that's hardware, and no firmware can add it.</li>
-        <li>The factory firmware reads its menu aloud. Beowulf doesn't. It doesn't turn itself off either when it's forgotten.</li>
+        <li>The factory firmware reads its menu aloud; Beowulf doesn't. And it doesn't turn itself off if you forget it.</li>
         <li>Its lists and its rules are those of the United States.</li>
         <li>The list of repeaters has gaps. <a href="/about/#lists">Where the lists come from</a></li>
       </ul>
-      <p class="next"><a class="button arrow" href="/compare/">Beside other radios</a> <a class="button quiet" href="/keys/">All keys, to press</a></p>
+      <p class="next"><a class="button arrow" href="/compare/">Compare it with other radios</a> <a class="button quiet" href="/keys/">Try every key</a></p>
     </section>
   </div>
 </Base>

@@ -116,7 +116,7 @@ const LAYERS = [
           The repeaters around you, the nearest first, with their shift and tone. Hold the orange key to hear the others without the repeater. Hold the talk button, and the keys are touch
           tones.
         </p>
-        <Untried what="tones">The touch tones are only tried on a simulated radio so far.</Untried>
+        <Untried what="tones">Touch tones have only been tried on a simulated radio so far.</Untried>
         <Fragment slot="keys"><Cap k="band" /> <Cap k="2" /> <Cap k="vfo" /> <Cap k="ptt" /></Fragment>
         <Fragment slot="acts">
           <button class="button quiet" type="button" data-example="direct">Without the repeater</button>
@@ -148,7 +148,7 @@ const LAYERS = [
 
       <section class="story more">
         <h2>Press on</h2>
-        <p>This is the firmware's own program, with its real screens and keys. Only the people on the air are made up, and nothing is ever sent.</p>
+        <p>This is the firmware's own program, with its real screens and keys. Only the people on the air are made up, and nothing is ever transmitted.</p>
         <div class="acts">
           <button class="button quiet" type="button" data-example="scan">Scan for voices</button>
           <button class="button quiet" type="button" data-example="heard">What's on the air?</button>
@@ -191,17 +191,17 @@ const LAYERS = [
         <p class="next"><a class="button arrow" href="/install/#fits">Look it up</a></p>
       </div>
       <div>
-        <h2>When can I have it?</h2>
+        <h2>Can I install it?</h2>
         {
           INSTALLS ? (
             <Fragment>
-              <p>Now. It goes on through the programming cable, right from the browser, and everything that's on your radio is copied first.</p>
-              <p class="next"><a class="button arrow" href="/install/">Install it</a></p>
+              <p>Yes. It goes on through the programming cable, right from your browser, and your radio is backed up first.</p>
+              <p class="next"><a class="button arrow" href="/install/">Install Beowulf</a></p>
             </Fragment>
           ) : (
             <Fragment>
               <p>
-                Not yet. It runs on two real radios, but part of what it does has only been tried on a simulated one so far. And the page that will install it hasn't met a real radio at all.
+                Not yet. Beowulf runs on two real radios, but part of what it does has only been tried on a simulated one so far. And the installer hasn't met a real radio at all.
               </p>
               <p class="next"><a class="button arrow" href="/install/">How installing works</a></p>
             </Fragment>

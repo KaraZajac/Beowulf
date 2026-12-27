@@ -14,14 +14,14 @@ const STEPS = [
   ["Ready to use", "The radio starts and asks what it's for, where you are, and which licenses you have. You can unplug the cable."],
 ];
 const TROUBLE = [
-  ["The power goes, or the cable comes out", "Nothing is lost. The part of the radio that takes in a firmware is never touched, so you just start again."],
+  ["The power fails, or the cable comes out", "Nothing is lost. The part of the radio that takes in a firmware is never touched, so you just start again."],
   ["The screen stays dark", "Hold both small buttons on the left side, the orange one and the black one, while you turn the radio on, and start again."],
   ["The radio doesn't answer", "It has to be on, with its normal screen, and the plug all the way in."],
   [
     "The browser finds no cable",
     "Windows may need the driver for the chip inside the cable: a CH340, PL2303, CP210x or FTDI. On Linux your account has to be in the group dialout, or uucp on Arch.",
   ],
-  ["The radio starts sending as soon as the cable is in", "Unplug it. That cable is made for another radio."],
+  ["The radio starts transmitting as soon as the cable is in", "Unplug it. That cable is made for another radio."],
 ];
 ---
 
@@ -29,7 +29,7 @@ const TROUBLE = [
   <div class="wide page install">
     <header class="opening lilac">
       <h1>Install Beowulf</h1>
-      <p class="lead">It goes on through the programming cable, right from the browser. Everything the radio gives away is copied first.</p>
+      <p class="lead">It goes on through the programming cable, right from your browser. Everything that can be read from your radio is backed up first.</p>
       <div class="go">
         {
           INSTALLS ? (
@@ -39,11 +39,11 @@ const TROUBLE = [
           ) : (
             <Fragment>
               <a class="button arrow" href="/installer/">
-                Practice with a pretend radio
+                Try it with a simulated radio
               </a>
               <p class="untried">
                 <i aria-hidden="true" />
-                <span>Not open for real radios yet. The installer copies one, but replaces nothing on it. First it has to prove itself on ours.</span>
+                <span>The installer isn't open for real radios yet: it backs them up, but doesn't replace anything. First it has to prove itself on ours.</span>
               </p>
             </Fragment>
           )
@@ -54,8 +54,7 @@ const TROUBLE = [
     <section id="fits">
       <h2>Does it fit your radio?</h2>
       <p>
-        Radios sold as "UV-5RM" have one of at least four different radio chips inside. With the wrong firmware a radio starts, but it neither hears nor talks. So look first: it takes ten
-        seconds, and nothing has to be opened.
+        Radios sold as "UV-5RM" have one of at least four different radio chips inside. With the wrong firmware a radio starts, but it neither receives nor transmits. So look first: it takes ten seconds, and nothing has to be opened.
       </p>
       <ol class="look">
         <li><span>Turn the radio off.</span></li>
@@ -87,7 +86,7 @@ const TROUBLE = [
           <p>There's another chip inside. That's so in the UV-5RM Plus, the one Baofeng itself sells now, and in the "L" models.</p>
         </li>
       </ul>
-      <p class="soft small">Beowulf asks the chip who it is, too. On one that it doesn't know, it never transmits.</p>
+      <p class="soft small">Beowulf also asks the chip itself. If it doesn't know it, it never transmits.</p>
     </section>
 
     <section id="need">
@@ -99,7 +98,7 @@ const TROUBLE = [
         </li>
         <li>
           <h3>A computer</h3>
-          <p>With Chrome, Edge or an up-to-date Firefox. There's nothing to install on it. A phone can't do it.</p>
+          <p>With Chrome, Edge or an up-to-date Firefox. Nothing has to be installed on it. A phone won't do.</p>
         </li>
         <li>
           <h3>A full battery</h3>
@@ -120,7 +119,7 @@ const TROUBLE = [
           ))
         }
       </ol>
-      <p class="after">Later you can put on a newer Beowulf the same way. Then nothing has to be held down, and your settings stay.</p>
+      <p class="after">Updates go on the same way later. You don't have to hold any button then, and your settings stay.</p>
     </section>
 
     <div class="two">
@@ -129,8 +128,8 @@ const TROUBLE = [
         <ul>
           <li>Your channels stay, and Beowulf never overwrites one. The factory's settings give way to its own.</li>
           <li>The calibration stays, too. That's what the factory measured on your radio, and nothing ever writes there.</li>
-          <li>The letters and lists of the factory firmware make room for the lists of the whole country. A copy of them is on your computer by then.</li>
-          <li>Nothing leaves your computer. The installer brings everything along, and its own rules forbid it to connect to anything.</li>
+          <li>The factory firmware's Chinese font makes room for the lists of the whole country. By then a copy of it is on your computer.</li>
+          <li>Nothing leaves your computer. The installer has everything it needs built in, and it isn't allowed to connect to anything.</li>
         </ul>
       </section>
       <section id="back">

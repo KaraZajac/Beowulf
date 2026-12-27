@@ -70,6 +70,7 @@ button,input{font:inherit;color:inherit}
 .night .button:hover{background:#ddc4fb}
 .button .play{width:0;height:0;border:7px solid transparent;border-left:11px solid currentColor;border-right:0}
 .arrow::after{content:" →"}
+[dir=rtl] .arrow::after{content:" ←"}
 /* Where to go from here. */
 .next{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:26px;max-width:none}
 .next .button+.button{margin-left:-10px}

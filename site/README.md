@@ -44,4 +44,6 @@ the end of every page are dark in both themes. The styles all pages share are in
 - `src/scripts/lists.js` reads the radio's lists in the browser and works out distances as the radio does, so the page and the screen say the same.
 - The map has no borders and asks nobody for anything: the ZIP codes draw the country. Its colors were checked for color blindness, all pairs, on the dark ground.
 - A story on the front page is acted out when one gets to it. Not for whoever wants less motion, and not within 20 seconds after somebody pressed a key.
+- The radio speaks English and Spanish. On the Spanish pages it asks its first question in Spanish, the pictures are the Spanish ones (`src/radio/screens/es/`), and it remembers its settings apart from
+  the other pages' radio.
 - What's typed stays in the browser. The site sets no cookies and asks no other computer for anything; the test checks that.

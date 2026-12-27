@@ -38,7 +38,7 @@ const VOICES=[null,
 const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
 const toText=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
 const toBytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const kept={get:k=>{try{return localStorage.getItem('beowulf.'+k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem('beowulf.'+k):localStorage.setItem('beowulf.'+k,v)}catch{}}};
+const shelf=name=>({get:k=>{try{return localStorage.getItem(name+k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(name+k):localStorage.setItem(name+k,v)}catch{}}});
 
 // A button that's held down, with a finger, the mouse or the keyboard.
 const press=(b,on,off)=>{
@@ -81,9 +81,10 @@ const EXAMPLES={
 
 // Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists` and `words` are the files for its memory chip. The page hears of what's on the
 // air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
-// `voices` whether the friend's radio or the owner's voice is on. `listens()` says whether the computer's own keys are for the radio right now.
-async function mountRadio(box,{core,lists,words,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
- const $=q=>box.querySelector(q),cv=$('canvas'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
+// `voices` whether the friend's radio or the owner's voice is on. `listens()` says whether the computer's own keys are for the radio right now. What the radio remembers lies in the
+// browser's storage under names that begin with `keeps`.
+async function mountRadio(box,{core,lists,words,keeps='beowulf.',says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
+ const kept=shelf(keeps),$=q=>box.querySelector(q),cv=$('canvas'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
  let r,saved=0,said='',plays=0,trip='',speaks=false;
  const chip=(at,n)=>new Uint8Array(r.memory.buffer,r.chip_at()+at,n);
  const put=(at,b)=>{r.chip_at();chip(at,b.length).set(b)};
@@ -141,7 +142,7 @@ async function mountRadio(box,{core,lists,words,says=()=>{},touched=()=>{},finge
   setTimeout(()=>{r.drive(to);r.turn_on();trip=to===53202?'Milwaukee':'Chicago';setTimeout(()=>trip='',9000)},1600)};
  const on=()=>!!(info()[0]&16),turnOn=()=>{r.turn_on();saved=0};
 
- const x={info,button,drives,down,up,stop,showOn,on,friend,speak,
+ const x={info,button,drives,down,up,stop,showOn,paint,on,friend,speak,
   // An example that's running ends where it is, and what it holds down stays down.
   interrupt(){plays++},
   // Steps like those of the examples, until something else begins. True if they got to the end.
