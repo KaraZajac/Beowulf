@@ -6,7 +6,7 @@
 .shots.few{grid-template-columns:repeat(2,minmax(0,296px))}
 #emergency>.untried{margin-top:14px}
 .can{list-style:none;padding:0;margin-top:22px}
-.can li{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr) minmax(0,220px);gap:6px 32px;margin:0;padding:19px 0 21px;border-top:1px solid var(--line)}
+.can li{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr) minmax(0,236px);gap:6px 28px;margin:0;padding:19px 0 21px;border-top:1px solid var(--line)}
 .shots+.can{margin-top:34px}
 .can h3{line-height:1.35}
 .can p{max-width:40em;font-size:17.5px;line-height:1.5}
