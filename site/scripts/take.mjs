@@ -26,8 +26,8 @@ if (!pack.equals(packed("lists.js", "LISTS"))) throw new Error("page/build is ol
 fs.mkdirSync(to, { recursive: true });
 for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(to, name), bytes);
 // The page that installs it is one file with everything in it, and stays as it is.
-fs.mkdirSync(path.join(import.meta.dirname, "../public/install"), { recursive: true });
-fs.copyFileSync(path.join(root, "install/build/index.html"), path.join(import.meta.dirname, "../public/install/index.html"));
+fs.mkdirSync(path.join(import.meta.dirname, "../public/installer"), { recursive: true });
+fs.copyFileSync(path.join(root, "install/build/index.html"), path.join(import.meta.dirname, "../public/installer/index.html"));
 
 const l = read(new Uint8Array(pack));
 // How many repeaters each state has: that of the nearest ZIP code, which is right but for a few at a border.

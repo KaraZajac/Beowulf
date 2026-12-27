@@ -1,0 +1,36 @@
+/* Everything it can do: one row for each function, with its name, what it does and its key. */
+.index{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.index a{display:flex;align-items:center;min-height:40px;padding:0 15px;border-radius:20px;background:var(--card);text-decoration:none;font-size:16px;font-weight:500}
+.index a:hover{background:var(--ink);color:var(--bg)}
+.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:30px}
+.shots.few{grid-template-columns:repeat(2,minmax(0,296px))}
+#emergency>.untried{margin-top:14px}
+.can{list-style:none;padding:0;margin-top:22px}
+.can li{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr) minmax(0,220px);gap:6px 32px;margin:0;padding:19px 0 21px;border-top:1px solid var(--line)}
+.shots+.can{margin-top:34px}
+.can h3{line-height:1.35}
+.can p{max-width:40em;font-size:17.5px;line-height:1.5}
+.can .untried{margin-top:9px;font-size:15.5px;line-height:1.4}
+.can div .cap{min-height:27px;padding-inline:9px;vertical-align:middle}
+.can .caps{justify-content:flex-end;align-content:flex-start;margin:0;font-size:16px;color:var(--soft)}
+.groups{list-style:none;padding:0;margin-top:30px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:18px}
+.groups li{margin:0;display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr);gap:22px;align-items:center;background:var(--card);border-radius:20px;padding:14px 22px 14px 14px}
+.groups h3{display:flex;align-items:baseline;gap:11px}
+.groups h3 b{font:400 38px/.8 var(--pixel);letter-spacing:0}
+.groups p{margin-top:9px;font-size:16.5px;line-height:1.45}
+.groups .untried{font-size:15px;line-height:1.4}
+.facts th{width:250px;padding-right:32px}
+.features .table{margin-top:24px}
+.features .panel ul{margin-top:18px;max-width:46em}
+@media(max-width:899px){
+ .shots{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .can li{grid-template-columns:1fr;gap:5px}
+ .can .caps{justify-content:flex-start;margin-top:9px}
+}
+@media(max-width:539px){
+ .groups li{grid-template-columns:minmax(0,148px) minmax(0,1fr);gap:14px;padding:11px;align-items:start}
+ .screen{padding:7px;border-radius:11px}
+ .facts th{width:auto}
+ .facts tr{display:block;padding-block:12px;border-top:1px solid var(--line)}
+ .facts :is(th,td){display:block;border:0;padding:0}
+}

@@ -1,6 +1,5 @@
 ---
 import Base from "../layouts/Base.astro";
-import { real } from "../lib/stage.js";
 import { besideBars, besidePick, besideTable } from "../../../page/beside.js";
 import "../../../page/beside.css";
 import "../styles/compare.css";
@@ -10,21 +9,15 @@ import "../styles/compare.css";
   title="Side by side: Beowulf and other radios"
   description="Beowulf on a $39 radio beside the firmware it comes with and five other handhelds, up to $750: price, built-in repeaters, and what each one can do."
 >
+  <div class="wide">
+    <header class="opening lilac">
+        <h1>Side by side</h1>
+        <p class="lead">With the firmware the radio comes with, and with five other handhelds, up to $750. What Beowulf can't do is in there, too.</p>
+        <a class="flag" href="/about/#stands"><i></i><span>Beowulf runs on two real radios. Part of its side here has only been tried on a simulated one so far. <u>Where it stands</u></span></a>
+    </header>
+  </div>
   <div class="night compare" data-own-keys>
     <div class="wide page">
-      <header>
-        <h1>Side by side</h1>
-        <p class="lead soft">With the firmware the radio comes with, and with five other handhelds, up to $750. What Beowulf can't do is in there, too.</p>
-        {
-          real ? null : (
-            <p class="flag">
-              <i />
-              <span>Beowulf's side of it is what it does in the emulator. It hasn't been on a real radio yet.</span>
-            </p>
-          )
-        }
-      </header>
-
       <section>
         <h2>More repeaters than a $750 radio</h2>
         <p class="soft">How many each one has built in, and what it costs.</p>

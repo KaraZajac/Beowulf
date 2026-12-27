@@ -37,7 +37,7 @@ const caption = (p) => p.evaluate(() => document.querySelector("#stage .caption"
 const on = (p) => until(() => p.evaluate(() => !!document.getElementById("stage").radio));
 const shot = (p, name, more = {}) => out && p.screenshot({ path: path.join(out, name + ".png"), ...more });
 
-const PAGES = ["/", "/keys/", "/compare/", "/your-radio/", "/status/", "/404.html"];
+const PAGES = ["/", "/features/", "/keys/", "/compare/", "/install/", "/about/", "/404.html"];
 const SCREENS = { wide: { width: 1600, height: 1000 }, laptop: { width: 1366, height: 660 }, tablet: { width: 1024, height: 768 }, between: { width: 800, height: 1000 }, phone: { width: 390, height: 844 }, small: { width: 340, height: 640 } };
 
 const looks = Object.entries(SCREENS).map(([screen, viewport], i) => async () => {
@@ -197,7 +197,7 @@ const tests = [
     check("and shows the same", await p.evaluate(() => { const c = document.querySelector(".mini canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] > 100; return n > 200; }));
   },
   async function theme() {
-    const p = await open("light and dark", "/status/", { colorScheme: "light" }), ground = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const p = await open("light and dark", "/about/", { colorScheme: "light" }), ground = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const light = await ground();
     await p.click("#theme");
     const dark = await ground();
@@ -218,6 +218,19 @@ const tests = [
     check("and no field that does nothing", !(await p.locator("#zip").isVisible()));
     await shot(p, "test-scriptless", { fullPage: true });
   },
+  async function features() {
+    const p = await open("the features", "/features/");
+    for (const part of await p.locator(".index a").evaluateAll((all) => all.map((a) => a.getAttribute("href")))) check(`the part ${part} is there`, (await p.locator(`section${part} h2`).count()) === 1);
+    const bare = await p.evaluate(async () => {
+      for (const i of document.images) i.loading = "eager";
+      await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+      return [...document.images].filter((i) => !i.naturalWidth || !i.alt).map((i) => i.src);
+    });
+    check("every picture is there, and in words, too", !bare.length, bare);
+    // The note beside whatever only a simulated radio has shown: the same functions as in src/lib/stage.js.
+    const { UNTRIED } = await import("../src/lib/stage.js");
+    check("every untried function has its note", (await p.locator(".untried").count()) >= UNTRIED.size, await p.locator(".untried").count());
+  },
   async function links() {
     const seen = new Set(), queue = ["/"];
     while (queue.length) {
@@ -228,12 +241,12 @@ const tests = [
       if (!check(`the link ${address} leads somewhere`, fs.existsSync(f))) continue;
       const html = fs.readFileSync(f, "utf8");
       if (part) check(`${address} is there`, html.includes(`id="${part}"`));
-      if (f.endsWith(".html") && !file.startsWith("/install")) for (const [, to] of html.matchAll(/(?:href|src)="([^"]+)"/g)) if (to.startsWith("/") && !to.startsWith("//")) queue.push(to);
+      if (f.endsWith(".html") && !file.startsWith("/installer")) for (const [, to] of html.matchAll(/(?:href|src)="([^"]+)"/g)) if (to.startsWith("/") && !to.startsWith("//")) queue.push(to);
     }
-    check("all pages are linked", PAGES.slice(0, 5).every((a) => seen.has(a)));
+    check("all pages are linked", PAGES.slice(0, -1).every((a) => seen.has(a)) && seen.has("/installer/"));
   },
   async function installer() {
-    const p = await open("the installer", "/install/");
+    const p = await open("the installer", "/installer/");
     check("the installer opens", /Put Beowulf/.test(await p.innerText("h1")));
     check("and says that it isn't ready", await p.locator("#early").isVisible());
   },

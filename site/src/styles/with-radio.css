@@ -1,7 +1,7 @@
 /* A page with the radio on it: text on the left, the radio beside it, and it stays there while one reads. With `low` the caption stands under it at any width. */
-.with-radio{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto 1fr;column-gap:clamp(36px,6vw,88px)}
+.with-radio{isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto 1fr;column-gap:clamp(36px,6vw,88px)}
 .with-radio>:first-child{grid-area:1/1}
-.stage{grid-area:1/2/3/3;align-self:start;position:sticky;top:78px;display:grid;justify-items:center}
+.stage{grid-area:1/2/3/3;align-self:start;position:sticky;top:78px;z-index:1;display:grid;justify-items:center;padding-top:14px}
 .rest{grid-area:2/1}
 #after-radio{position:absolute}
 .stage .radio{margin-bottom:calc(var(--u)*22)}

@@ -1,0 +1,39 @@
+/* How it gets onto a radio. */
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-top:28px}
+.go .untried{flex:1 1 320px;max-width:35em;font-size:16px}
+.look{list-style:none;padding:0;counter-reset:n;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 34px;font-size:18.5px;line-height:1.45;margin-top:30px}
+.look li{counter-increment:n;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:baseline}
+.look li::before{content:counter(n);font:400 42px/.7 var(--pixel);min-width:.45em}
+.look .cap{vertical-align:middle;min-height:28px;padding-inline:10px}
+.boards{list-style:none;padding:0;margin:30px 0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+.boards li{margin:0;background:var(--card);border-radius:20px;padding:14px 14px 24px}
+/* The factory firmware's own screen: light letters on dark blue. */
+.id{display:flex;flex-direction:column;gap:4px;min-height:142px;border-radius:12px;background:#10203a;color:#a9c4ee;padding:16px;font:400 24px/1 var(--pixel);box-shadow:inset 0 0 0 5px #0a0a0d}
+.id b{font-weight:400;font-size:clamp(27px,2.5vw,33px);white-space:nowrap;background:#ffe08a;color:#1b1426;padding:7px 9px 8px;border-radius:5px;margin-bottom:5px;align-self:start;max-width:100%}
+.boards h3{font-size:24px;margin:20px 8px 0;display:flex;align-items:center;gap:10px}
+.boards h3::before{content:"";width:15px;height:15px;border-radius:4px;background:var(--done)}
+.later h3::before{background:var(--orange)}
+.no h3::before{background:#e03131}
+.boards+.small{max-width:none}
+.boards p{margin:8px 8px 0;font-size:16.5px;line-height:1.5}
+.need{list-style:none;padding:0;margin-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px clamp(28px,4vw,56px)}
+.need li{margin:0;padding-top:18px;border-top:3px solid var(--ink)}
+.need p{margin-top:7px;font-size:17.5px;line-height:1.5}
+.how{list-style:none;padding:0;margin-top:28px;counter-reset:n;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.how li{counter-increment:n;margin:0;background:var(--card);border-radius:20px;padding:22px 22px 26px}
+.how li::before{content:counter(n);display:grid;place-items:center;width:46px;height:46px;border-radius:11px;background:var(--ink);color:var(--bg);font:400 34px/1 var(--pixel);margin-bottom:18px}
+.how p{margin-top:7px;font-size:17px;line-height:1.5}
+.after{margin-top:22px;max-width:46em}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(48px,6vw,60px) clamp(36px,6vw,88px);margin-top:clamp(60px,8vw,104px)}
+.two ul,.two h2+p{margin-top:18px}
+.two li+li{margin-top:.75em}
+.trouble{margin:24px 0 0}
+.trouble div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:4px 40px;padding:17px 0 19px;border-top:1px solid var(--line)}
+.trouble dt{font-weight:600}
+.trouble dd{margin:0}
+#rules p{max-width:46em}
+#rules h2+p{margin-top:16px}
+@media(max-width:1019px){.id b{font-size:33px}}
+@media(max-width:899px){.how{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:859px){.look,.two,.need{grid-template-columns:1fr}.need{gap:26px}.trouble div{grid-template-columns:1fr}}
+@media(max-width:559px){.how{grid-template-columns:1fr;gap:12px}.how li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 16px;padding:18px 18px 20px}.how li::before{grid-row:1/3}}

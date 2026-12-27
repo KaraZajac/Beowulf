@@ -1,0 +1,11 @@
+---
+// A picture of the radio's screen in its frame: painted by the firmware's own core (scripts/screens.mjs).
+interface Props {
+  screen: { src: string };
+  /** What's on it, for whoever can't see it. */
+  alt: string;
+}
+const { screen, alt } = Astro.props;
+---
+
+<span class="screen"><img src={screen.src} width="640" height="512" alt={alt} loading="lazy" decoding="async" /></span>

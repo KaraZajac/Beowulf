@@ -1,0 +1,181 @@
+---
+import Base from "../layouts/Base.astro";
+import { day, lists, made, many, SOURCE } from "../lib/facts.js";
+import { FIRST_RADIO, PUBLIC } from "../lib/stage.js";
+import "../styles/about.css";
+
+// What it's built by: "Rules we build by" in ../../../docs/PLAN.md.
+const RULES = [
+  ["One channel at a time", "The second one is there for whoever looks for it."],
+  ["Names first", "Names and channel numbers come before frequencies and tones."],
+  ["The same everywhere", "A key does the same thing on every screen, and the red one always leads back."],
+  ["Yours stays yours", "No list ever overwrites what you entered."],
+  ["It says why", "When something doesn't work, the screen gives the reason."],
+  ["Radio first", "It receives from the first second. No menu and no animation stands in its way."],
+];
+const TRIED = [
+  "Every frequency from 18 to 1,300 MHz, with every kind of license: it only transmits where it may.",
+  "All 100,000 numbers a ZIP code can be, and what's near a thousand of them, against a plain calculation.",
+  "Every screen, in both languages: no word is cut off.",
+  "Six people who press anything at any time, 48,000 steps: it never gets stuck, and holding the red key always leads home.",
+  "The power goes at every single moment while it saves: it starts again, and at most the last change is lost.",
+  "The same channel, set by Beowulf and by Baofeng's own firmware: the radio chip is told the same, except where it's different on purpose.",
+  "A memory chip full of garbage, noise on the cable, an empty battery, a button that's stuck.",
+];
+// These two lists are BEOWULF's to say: ../../../docs/FIRST-RADIO.md. When one of the open ones is tried, its word leaves UNTRIED in ../lib/stage.js, too.
+const SHOWN = [
+  "Beowulf went on both at the first try, and updates go on without holding a key.",
+  "A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot. The other three led to two faults, and those are repaired.",
+  "Weather and FM stations come in, and a scan stops at a real station.",
+  "Noise is no longer taken for a voice when all channels are shown at once.",
+  "Talking works.",
+];
+const OPEN = [
+  "The storm alert and the alarm for emergencies. Until they have worked on a real radio, nobody should rely on them.",
+  "What the radio sends: its frequency, its width and its sound haven't been measured.",
+  "Aircraft: none have been heard so far.",
+  "The battery saver, two channels in turn, hands-free talking, touch tones, and the steps of the squelch.",
+  "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
+  "Radios whose first line ends with a B.",
+  "The installer in the browser. These two got Beowulf from a program on a computer.",
+];
+const VERSIONS = [
+  ["0.2.0", "2026-12-27", "What two real radios taught in their first hours. The squelch opens at once, so a scan stops at everybody. Noise isn't taken for a voice any more. FM stations play as soon as they're strong enough. The nine steps of the squelch say how clean a voice has to be."],
+  ["0.1.0", "2026-12-27", "The first one on a real radio."],
+];
+const LISTS = [
+  ["Ham repeaters", lists.repeaters, "HearHam, Indiana Ham Radio, and a list of our own from the pages of clubs that run them", "Free to use, each by its own words"],
+  ["Airports", lists.airports, "Federal Aviation Administration, new every 28 days", "Public domain"],
+  ["Weather stations", lists.weather, "National Weather Service", "Public domain"],
+  ["FM transmitters", lists.fm, "Federal Communications Commission, its license database", "Public domain"],
+  ["Emergency channels", lists.emergency, "CISA, its guide for teams that have to talk to each other", "Public domain"],
+  ["ZIP codes", lists.zips, "Census Bureau", "Public domain"],
+] as const;
+---
+
+<Base
+  title="About Beowulf"
+  description="What Beowulf is and who makes it, what has been tried on real radios and what hasn't, how it's tested, where its lists come from and whose work it is built on."
+>
+  <div class="wide page about">
+    <header class="opening lilac">
+      <h1>About Beowulf</h1>
+      <p class="lead">
+        Beowulf is free firmware for the Baofeng UV-5RM, a handheld radio for about $40. It's made by <a href="https://karazajac.io/">Kara Zajac</a>.
+      </p>
+    </header>
+
+    <section class="why">
+      <div>
+        <h2>Why it exists</h2>
+        <p>
+          A radio like this one can hear hams, weather stations, boats, trains and much more. But it comes empty, and everything has to be looked up and typed in. That's why radio is hard to
+          get into.
+        </p>
+        <p>Beowulf brings the whole country's lists along. You type your ZIP code, and it's ready: simple enough for somebody's first radio, and right for an old hand who just wants one that works.</p>
+      </div>
+      <dl class="by">
+        {
+          RULES.map(([rule, more]) => (
+            <div>
+              <dt>{rule}</dt>
+              <dd>{more}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section id="stands">
+      <h2>Where it stands</h2>
+      <p>
+        Beowulf has been running on two real radios since {day(FIRST_RADIO)}. Before that it only ran in an emulator, and most of its tests still happen there. So part of what it does hasn't been
+        tried on a real radio yet.
+      </p>
+      <div class="halves">
+        <div class="panel yes">
+          <h3>What real radios have shown</h3>
+          <ul>{SHOWN.map((t) => <li>{t}</li>)}</ul>
+        </div>
+        <div class="panel open">
+          <h3>What's still open there</h3>
+          <ul>{OPEN.map((t) => <li>{t}</li>)}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="tests" class="wider">
+      <div>
+        <h2>How it's tested</h2>
+        <p>The emulator is a whole radio in a computer: processor, memory, screen, keys and radio chip. The very file that goes onto a radio runs in it, and it has to pass this every time:</p>
+      </div>
+      <ul>{TRIED.map((t) => <li>{t}</li>)}</ul>
+    </section>
+
+    <section id="versions">
+      <h2>Versions</h2>
+      <table class="table versions">
+        <tbody>
+          {
+            VERSIONS.map(([v, on, what]) => (
+              <tr>
+                <th scope="row">
+                  {v} <small>{day(on)}</small>
+                </th>
+                <td>{what}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section id="lists">
+      <h2>Where the lists come from</h2>
+      <table class="table stack">
+        <thead><tr><th scope="col">What</th><th scope="col" class="n">How many</th><th scope="col">From</th><th scope="col">May it be in a radio?</th></tr></thead>
+        <tbody>
+          {
+            LISTS.map(([what, n, from, may]) => (
+              <tr>
+                <th scope="row">{what}</th>
+                <td class="n">{many(n)}</td>
+                <td>{from}</td>
+                <td>{may}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <p class="after">
+        The lists are of {day(lists.date)}. The repeaters are uneven: there are about {many(Math.round(lists.states.CA / 100) * 100)} in California and {lists.states.DE} in Delaware, because the most complete
+        collections may not be used without asking. So a repeater near you can be missing. You can always add your own, by hand or from a computer.
+      </p>
+    </section>
+
+    <section id="thanks">
+      <h2>Whose work it is</h2>
+      <div class="halves words">
+        <p>
+          Beowulf is by <a href="https://karazajac.io/">Kara Zajac</a>, and its radio part is built on others' work: <a href="https://github.com/polystirenman/UV-5RM-Kestrel">UV-5RM-Kestrel</a>,
+          which grew from <a href="https://github.com/jakegarrett13-afk/UV-5RM-Radio-Mod">UV-5RM-Radio-Mod</a> and
+          <a href="https://github.com/sophiel-meow/bf-5rh-firmware-open">bf-5rh-firmware-open</a>. <a href="https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE">amoxu</a> took the radio apart and wrote
+          down what's in it, and <a href="https://github.com/k5njm/uv-5rm-research">k5njm</a> tried things on a real one.
+        </p>
+        <p>
+          Kestrel is free software under the GPL 3, and so is Beowulf: everybody may use it, read it, change it and pass it on.
+          {PUBLIC ? <Fragment>The <a href={SOURCE}>source is on GitHub</a>.</Fragment> : <Fragment>The source code will be public, too.</Fragment>}
+          The letters are Departure Mono, Jersey, Silkscreen, Red Hat Text and Red Hat Display, all under the Open Font License.
+        </p>
+      </div>
+    </section>
+
+    <section id="site">
+      <h2>This website</h2>
+      <p>
+        There are no cookies, no ads, and nobody counts you. The ZIP code you type stays in your browser, and so does everything you do with the radio here. That radio is the firmware's own
+        program, version {made.version}, made from <span translate="no">{made.commit.slice(0, 7)}</span> of {day(made.date)}.
+      </p>
+    </section>
+  </div>
+</Base>

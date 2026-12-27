@@ -1,5 +1,6 @@
-// Photographs the radio's screen for the pages: the firmware's own core, run here as fast as the computer can. Real dots, 160 by 128.
-//   node scripts/screens.mjs        after scripts/take.mjs
+// Photographs the radio's screen for the pages: the firmware's own core, run here as fast as the computer can. Its 160 by 128 dots, each one four times as large, so that
+// the browser can shrink them without losing any.
+//   node scripts/screens.mjs [NAME ...]        after scripts/take.mjs
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -49,9 +50,13 @@ function radio() {
   return x;
 }
 
+const K = 4;
 function png(r) {
-  const w = 160, h = 128, s = new Uint8Array(r.memory.buffer, r.screen(), w * h * 4), raw = Buffer.alloc((w * 3 + 1) * h);
-  for (let y = 0, o = 0, a = 0; y < h; y++) for (let x = (o++, 0); x < w; x++, a += 4) { raw[o++] = s[a]; raw[o++] = s[a + 1]; raw[o++] = s[a + 2]; }
+  const w = 160 * K, h = 128 * K, s = new Uint8Array(r.memory.buffer, r.screen(), 160 * 128 * 4), raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0, o = 0; y < h; y++) {
+    o++;
+    for (let x = 0; x < w; x++) { const a = (Math.floor(y / K) * 160 + Math.floor(x / K)) * 4; raw[o++] = s[a]; raw[o++] = s[a + 1]; raw[o++] = s[a + 2]; }
+  }
   const part = (name, data) => {
     const body = Buffer.concat([Buffer.from(name), data]), out = Buffer.alloc(body.length + 8);
     out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(zlib.crc32(body), body.length + 4);
@@ -79,10 +84,30 @@ const SCREENS = {
   groups: (x) => x.zip(98101).steps(["band", 90, 900]),
   frequency: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo"], ...digits("146520")),
   sense: (x) => x.zip(98101).steps(["band"], ["1"], ["band"], ["0"]).until((i) => i[1] > 0).run(250),
+  // The groups, as they look when one gets there. Nobody talks, so that they look alike.
+  family: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900]),
+  ham: (x) => x.zip(98101).steps(["band"], ["2"], ["hash", 90, 900]),
+  weather: (x) => x.zip(98101).steps(["star"]).until((i) => i[1] > 0).run(700),
+  aircraft: (x) => x.zip(98101).steps(["band"], ["4"], ["hash", 90, 900]),
+  boats: (x) => x.zip(98101).steps(["band"], ["6", 90, 900]),
+  trains: (x) => x.zip(98101).steps(["band"], ["7", 90, 900]),
+  emergency: (x) => x.zip(98101).steps(["band"], ["8"], ["hash", 90, 900]),
+  // A repeater, kept: "Keep in Mine" is the last of its options but one.
+  mine: (x) => x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500], ["menu"], ["up"], ["up"], ["menu", 90, 2600], ["exit", HOLD, 400], ["band"], ["9", 90, 1200]),
+  places: (x) => x.zip(98101).steps(["band", HOLD, 900]),
+  options: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900], ["menu", 90, 900]),
+  settings: (x) => x.zip(98101).steps(["menu", HOLD, 900]),
+  code: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900], ["menu"], ["menu"], ...again(7, ["up", 90, 120]), [() => {}, 0, 500]),
+  two: (x) => x.zip(98101).steps(["band"], ["1"], ["3", 90, 3600], ["9", 90, 1600], ["ab", HOLD, 900]),
+  talking: (x) => { x.zip(98101).steps(["band"], ["1"], ["5"], ["ptt", 900, 700], ["menu", 90, 900], ["menu", 90, 900]); x.core.talk(1); return x.run(1500); },
+  tones: (x) => { x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500], ["ptt", 90, 1800], ["menu", 90, 900], ["down"], ["menu", 90, 900], ["exit", 90, 900]); x.core.talk(1); x.run(500);
+    for (const k of ["1", "4", "6"]) { x.core.key(CODE[k] ?? +k); x.run(220); x.core.key(255); x.run(200); } return x; },
 };
 
 fs.mkdirSync(to, { recursive: true });
+const only = process.argv.slice(2);
 for (const [name, act] of Object.entries(SCREENS)) {
+  if (only.length && !only.includes(name)) continue;
   const x = radio();
   act(x);
   fs.writeFileSync(path.join(to, name + ".png"), x.kept ?? png(x.core));

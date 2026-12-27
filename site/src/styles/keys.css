@@ -8,8 +8,9 @@
 .keys .do{align-self:start}
 .keys p span{padding-block:10px 4px}
 .rest>section{margin-top:clamp(56px,7vw,84px)}
+.low>.opening{align-self:start}
 .rest>section h2+p{margin:16px 0 22px}
-.panel h2+p{margin-bottom:0}
+.rest>.panel h2+p{margin-bottom:0}
 .panel .cap{min-height:28px}
 .numbers th{width:1%;white-space:nowrap;vertical-align:middle}
 .numbers td{vertical-align:middle}

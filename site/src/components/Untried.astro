@@ -1,0 +1,10 @@
+---
+// The note beside a function that no real radio has shown yet. It goes away when its word leaves UNTRIED in src/lib/stage.js.
+import { UNTRIED } from "../lib/stage.js";
+interface Props {
+  what: string;
+}
+const { what } = Astro.props;
+---
+
+{UNTRIED.has(what) && <p class="untried"><i aria-hidden="true"></i><span><slot>So far only tried on a simulated radio.</slot></span></p>}

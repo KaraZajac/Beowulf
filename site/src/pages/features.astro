@@ -1,0 +1,421 @@
+---
+import Cap from "../components/Cap.astro";
+import Screen from "../components/Screen.astro";
+import Untried from "../components/Untried.astro";
+import Base from "../layouts/Base.astro";
+import { day, lists, made, many, megabytes } from "../lib/facts.js";
+import { GROUPS } from "../lib/groups.js";
+import "../styles/features.css";
+import aircraft from "../radio/screens/aircraft.png";
+import alarm from "../radio/screens/alarm.png";
+import ask from "../radio/screens/ask.png";
+import boats from "../radio/screens/boats.png";
+import code from "../radio/screens/code.png";
+import emergency from "../radio/screens/emergency.png";
+import everyone from "../radio/screens/everyone.png";
+import family from "../radio/screens/family.png";
+import first from "../radio/screens/first.png";
+import ham from "../radio/screens/ham.png";
+import help from "../radio/screens/help.png";
+import match from "../radio/screens/match.png";
+import mine from "../radio/screens/mine.png";
+import music from "../radio/screens/music.png";
+import near from "../radio/screens/near.png";
+import places from "../radio/screens/places.png";
+import rules from "../radio/screens/rules.png";
+import sense from "../radio/screens/sense.png";
+import storm from "../radio/screens/storm.png";
+import tones from "../radio/screens/tones.png";
+import trains from "../radio/screens/trains.png";
+import two from "../radio/screens/two.png";
+import weather from "../radio/screens/weather.png";
+import where from "../radio/screens/where.png";
+
+// What each group looks like when one gets there, and that in words.
+const LOOKS: Record<string, [{ src: string }, string]> = {
+  "1": [family, "Channel 15, no code, 462.550"],
+  "2": [ham, "A list: three calling channels, then the repeater Magnolia, less than a mile to the southeast"],
+  "3": [weather, "Seattle, 162.550, hearing, 11 miles to the southeast"],
+  "4": [aircraft, "A list: Kenmore Air, one mile north, then Boeing with its tower and approach"],
+  "5": [music, "KNHC, 89.5, hearing"],
+  "6": [boats, "Boats 16, 156.800"],
+  "7": [trains, "Trains 7, 160.215"],
+  "8": [emergency, "A list: hams calling, rescue teams, boats 16, Coast Guard"],
+  "9": [mine, "Magnolia, 444.550, a repeater that was kept"],
+  "0": [sense, "Ham, 144.890 with the tone 103.5, hearing"],
+};
+const PARTS = [
+  ["setup", "Setting up"],
+  ["groups", "Groups"],
+  ["listening", "Listening"],
+  ["talking", "Talking"],
+  ["emergency", "Emergency"],
+  ["everyday", "Every day"],
+  ["computer", "Computer"],
+  ["numbers", "In numbers"],
+  ["not", "What it can't do"],
+];
+const NUMBERS = [
+  ["Fits", "Baofeng UV-5RM with the radio chip FD6818 or FD6818B"],
+  ["Version", `${made.version}, ${day(made.date)}`],
+  ["Tunes", "18 to 620 MHz, in steps of 2.5 to 50 kHz. How well it hears away from its usual bands is up to the hardware"],
+  ["Hears", "FM, wide and narrow. AM for aircraft, 108 to 137 MHz. FM stations through a chip of their own, 87.5 to 108 MHz"],
+  ["Talks", "FM. Ham bands: 144 to 148, 222 to 225 and 420 to 450 MHz. Family radio: channels 1 to 22 and the 8 GMRS repeater channels"],
+  ["Codes", "121 privacy codes by number. For repeaters 50 tones and 105 digital codes"],
+  ["Your own channels", "Up to 1,000"],
+  ["In its lists", `${many(lists.zips)} ZIP codes, ${many(lists.repeaters)} ham repeaters, ${many(lists.airports)} airports, ${many(lists.weather)} weather stations, ${many(lists.fm)} FM transmitters and ${lists.emergency} emergency channels, as of ${day(lists.date)}`],
+  ["Languages", "English and Spanish"],
+  ["License", "GPL 3: free to use, to read, to change and to pass on"],
+];
+---
+
+<Base title="Everything Beowulf can do" description="All functions of Beowulf, the free firmware for the Baofeng UV-5RM: setting up by ZIP code, ten groups of channels, listening, talking, emergencies, and what it can't do.">
+  <div class="wide page features">
+    <header class="opening lilac">
+      <h1>Everything it can do</h1>
+      <p class="lead">
+        With the key for each. The pictures are the radio's own, and Seattle is the example. An orange square stands beside what only a simulated radio has tried so far.
+      </p>
+      <nav class="index" aria-label="On this page">{PARTS.map(([id, name]) => <a href={`#${id}`}>{name}</a>)}</nav>
+    </header>
+
+    <section id="setup">
+      <h2>Set up by ZIP code</h2>
+      <p>Radios like this one come empty: somebody has to look up every frequency and type it in. Beowulf brings the whole country along.</p>
+      <div class="shots">
+        <Screen screen={first} alt="What's it for? Family and friends, ham radio, just listening." />
+        <Screen screen={where} alt="Where are you? 98101. Found it." />
+        <Screen screen={near} alt="Near 98101: 40 repeaters, 16 airports, 4 weather stations, each with the nearest one." />
+        <Screen screen={places} alt="Places: home, 98101. Work, weekend, vacation and on the way are still empty." />
+      </div>
+      <ul class="can">
+        <li>
+          <h3>Three questions</h3>
+          <div><p>What it's for, where you are, and which licenses you have. Each one can be skipped, and the radio already listens while it asks.</p></div>
+        </li>
+        <li>
+          <h3>The whole country inside</h3>
+          <div>
+            <p>
+              {many(lists.repeaters)} ham repeaters, {many(lists.airports)} airports, {many(lists.weather)} weather stations and {many(lists.fm)} FM transmitters take {megabytes} megabytes in the
+              radio's own memory chip. It needs no computer, no phone and no internet for that.
+            </p>
+          </div>
+        </li>
+        <li>
+          <h3>The nearest first</h3>
+          <div>
+            <p>The nearest 40 repeaters, 16 airports and 4 weather stations, and up to 48 FM stations that reach you. The list says how far away each one is, and in which direction.</p>
+          </div>
+          <p class="caps"><Cap k="hash" /></p>
+        </li>
+        <li>
+          <h3>Five places</h3>
+          <div><p>Home, work, weekend, vacation, and one for on the way. Each has a ZIP code of its own.</p></div>
+          <p class="caps">Hold <Cap k="band" /></p>
+        </li>
+        <li>
+          <h3>It notices when you've moved</h3>
+          <div>
+            <p>There's no GPS in this radio, so it listens. When the weather stations are no longer the usual ones, it asks for a new ZIP code.</p>
+            <Untried what="moved" />
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section id="groups">
+      <h2>Ten groups of channels</h2>
+      <p>The lime key, and then a number. You don't have to know a single frequency.</p>
+      <ul class="groups">
+        {
+          GROUPS.map(([k, name, what]) => (
+            <li>
+              <Screen screen={LOOKS[k][0]} alt={LOOKS[k][1]} />
+              <div>
+                <h3>
+                  <b translate="no">{k}</b> {name}
+                </h3>
+                <p>{what}</p>
+                {k === "0" && <Untried what="sense" />}
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section id="listening">
+      <h2>Listening</h2>
+      <p>For that nobody needs a license.</p>
+      <div class="shots">
+        <Screen screen={everyone} alt="All channels as bars, the tallest on channel 19. Talking now." />
+        <Screen screen={match} alt="Match a radio: channel 14, code 7, 85.4 hertz." />
+        <Screen screen={two} alt="Family, channel 9. The bottom line says that channel 3 is watched, too." />
+        <Screen screen={storm} alt="Storm alert. Listen to what the station says." />
+      </div>
+      <ul class="can">
+        <li>
+          <h3>Scan</h3>
+          <div>
+            <p>
+              A tenth of a second for each channel. It stops when somebody talks, and goes on two seconds after the last word. <Cap k="star" /> leaves a channel out.
+            </p>
+          </div>
+          <p class="caps">Hold <Cap k="arrows" /></p>
+        </li>
+        <li>
+          <h3>All channels at once</h3>
+          <div><p>Every channel of the group is a bar. Whoever talks makes theirs jump, and the green key takes you there.</p></div>
+          <p class="caps"><Cap k="side" /></p>
+        </li>
+        <li>
+          <h3>What's on the air?</h3>
+          <div>
+            <p>It searches the bands where people talk, 3,210 frequencies in about 17 seconds, finds frequency and tone by itself, and plays what it hears. It takes no list for that.</p>
+            <Untried what="sense" />
+          </div>
+          <p class="caps"><Cap k="band" /> <Cap k="0" /></p>
+        </li>
+        <li>
+          <h3>A friend's channel</h3>
+          <div>
+            <p>Hold down talk on the other radio, close by. Beowulf reads its channel and its code in a second or two, whatever the brand.</p>
+            <Untried what="match" />
+          </div>
+          <p class="caps"><Cap k="menu" /></p>
+        </li>
+        <li>
+          <h3>Two channels</h3>
+          <div>
+            <p>This one and the last, in turn. Whoever talks gets the screen, and your answer goes to them.</p>
+            <Untried what="two" />
+          </div>
+          <p class="caps">Hold <Cap k="ab" /></p>
+        </li>
+        <li>
+          <h3>Weather</h3>
+          <div><p>The nearest weather station by its name, from any screen.</p></div>
+          <p class="caps"><Cap k="star" /></p>
+        </li>
+        <li>
+          <h3>Storm alert</h3>
+          <div>
+            <p>Every four seconds the radio looks in on the weather station, without a sound. When the station sends its alarm, the radio goes there and tells you.</p>
+            <Untried what="storm">So far only tried on a simulated radio. Until it has woken a real one once, don't rely on it.</Untried>
+          </div>
+          <p class="caps">Hold <Cap k="menu" /></p>
+        </li>
+        <li>
+          <h3>FM radio</h3>
+          <div>
+            <p>The stations that reach you, by their call signs. Meanwhile the radio keeps an ear on your last channel: a call stops the music, and six seconds after the last word it's back.</p>
+          </div>
+          <p class="caps"><Cap k="band" /> <Cap k="5" /></p>
+        </li>
+        <li>
+          <h3>Without the repeater</h3>
+          <div>
+            <p>On a repeater's channel it listens to the others directly. Whoever you hear that way is close enough to talk to without the repeater.</p>
+            <Untried what="direct" />
+          </div>
+          <p class="caps">Hold <Cap k="vfo" /></p>
+        </li>
+        <li>
+          <h3>Any frequency</h3>
+          <div><p>Type it. If the lists know who's there, the name, the shift and the tone come along.</p></div>
+          <p class="caps"><Cap k="vfo" /></p>
+        </li>
+        <li>
+          <h3>Squelch</h3>
+          <div>
+            <p>Nine steps, and they say how clean a voice has to be. So noise stays out where there's a lot of it, too.</p>
+            <Untried what="squelch" />
+          </div>
+          <p class="caps">Hold <Cap k="0" /></p>
+        </li>
+        <li>
+          <h3>Battery saver</h3>
+          <div>
+            <p>After ten quiet seconds the receiver sleeps more than two thirds of the time. The first syllable of a call may be missing then.</p>
+            <Untried what="saver" />
+          </div>
+          <p class="caps">Hold <Cap k="3" /></p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="talking">
+      <h2>Talking</h2>
+      <p>At first it only listens. Talking is a switch of its own, and the radio knows the rules of the United States.</p>
+      <div class="shots">
+        <Screen screen={rules} alt="Talking is off. Family channel. You can listen." />
+        <Screen screen={ask} alt="Talk on Family: the FCC allows only approved radios here. This one isn't. GMRS also needs a license." />
+        <Screen screen={code} alt="Code 7 for channel 15: 85.4 hertz, the same on most brands." />
+        <Screen screen={tones} alt="You're on: Magnolia, 449.550 with 103.5 hertz. The touch tones 1, 4 and 6 have been sent." />
+      </div>
+      <ul class="can">
+        <li>
+          <h3>It asks first</h3>
+          <div>
+            <p>
+              Press the talk button, and it says what this channel takes: a ham license, a GMRS license, or a radio the FCC has approved for it, which this one isn't. What you switch on is up to
+              you.
+            </p>
+          </div>
+          <p class="caps"><Cap k="ptt" /></p>
+        </li>
+        <li>
+          <h3>Only where it belongs</h3>
+          <div><p>On the channels of aircraft, weather stations, boats, trains, police and fire departments it only listens. The one exception is an emergency.</p></div>
+        </li>
+        <li>
+          <h3>Privacy codes</h3>
+          <div><p>The 121 codes of family radios by their numbers. 1 to 38 are the same with most brands. A repeater's tone comes from the list.</p></div>
+          <p class="caps"><Cap k="menu" /></p>
+        </li>
+        <li>
+          <h3>Power</h3>
+          <div><p>Three steps, up to what the rules allow on this channel. Where high is more than that, it's your own choice, and the radio says so once.</p></div>
+          <p class="caps">Hold <Cap k="2" /></p>
+        </li>
+        <li>
+          <h3>Touch tones</h3>
+          <div>
+            <p>All sixteen, to switch a repeater or to link it to another one. Hold the talk button and press the keys.</p>
+            <Untried what="tones" />
+          </div>
+          <p class="caps"><Cap k="ptt" /></p>
+        </li>
+        <li>
+          <h3>Hands-free</h3>
+          <div>
+            <p>Your voice is the talk button, in three sensitivities. It never talks into somebody else's words.</p>
+            <Untried what="vox" />
+          </div>
+          <p class="caps">Hold <Cap k="4" /></p>
+        </li>
+        <li>
+          <h3>Talk limit</h3>
+          <div><p>One to five minutes, two from the start. So a button that's stuck doesn't block a channel for long.</p></div>
+          <p class="caps">Hold <Cap k="9" /></p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="emergency">
+      <h2>In an emergency</h2>
+      <p>It's there to save a life, and for nothing else.</p>
+      <Untried what="emergency">So far only tried on a simulated radio. Don't rely on it yet.</Untried>
+      <div class="shots few">
+        <Screen screen={help} alt="Emergency. Loud alarm. Talk on any channel, only to save a life." />
+        <Screen screen={alarm} alt="Emergency, in orange at the top. Ham calling, 146.520." />
+      </div>
+      <ul class="can">
+        <li>
+          <h3>Five taps</h3>
+          <div><p>On the small key at the side, on any screen, and with locked keys, too. The radio asks, and the green key starts it.</p></div>
+          <p class="caps"><Cap k="torch" /></p>
+        </li>
+        <li>
+          <h3>SOS</h3>
+          <div><p>The light on top and a loud tone say it in Morse code. In between the radio listens, and while somebody answers there's only them. Any key ends it.</p></div>
+        </li>
+        <li>
+          <h3>Every channel it can talk on</h3>
+          <div>
+            <p>
+              With full power, until the radio is turned off: rescue teams, boats, the Coast Guard. Only aircraft can't be called. They understand AM and nothing else, and this radio can't send
+              that.
+            </p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section id="everyday">
+      <h2>Every day</h2>
+      <ul class="can">
+        <li>
+          <h3>One key back to normal</h3>
+          <div><p>No scan, no noise, and your last channel. Nothing is deleted by it.</p></div>
+          <p class="caps">Hold <Cap k="exit" /></p>
+        </li>
+        <li>
+          <h3>It says why</h3>
+          <div><p>When something doesn't work, the screen gives the reason in plain words.</p></div>
+        </li>
+        <li>
+          <h3>English and Spanish</h3>
+          <div><p>On every screen. The memory chip has room for more languages.</p></div>
+          <p class="caps">Hold <Cap k="menu" /></p>
+        </li>
+        <li>
+          <h3>Your own channels</h3>
+          <div><p>Up to 1,000, and no list ever overwrites one.</p></div>
+          <p class="caps"><Cap k="band" /> <Cap k="9" /></p>
+        </li>
+        <li>
+          <h3>Small things</h3>
+          <div><p>A flashlight, a lock for the keys, a beep for whoever wants one, and a light that goes out after 5 to 60 seconds, or never.</p></div>
+          <p class="caps"><Cap k="torch" /></p>
+        </li>
+        <li>
+          <h3>Nothing gets lost</h3>
+          <div><p>If the power goes in the middle of saving, at most the last change is gone.</p></div>
+        </li>
+      </ul>
+    </section>
+
+    <section id="computer">
+      <h2>With a computer</h2>
+      <ul class="can">
+        <li>
+          <h3>From the browser</h3>
+          <div><p>Installing takes the programming cable and a web page. A later update needs none of the radio's keys, and your settings stay. <a href="/install/">How it goes</a></p></div>
+        </li>
+        <li>
+          <h3>CHIRP</h3>
+          <div>
+            <p>In the free program for radio channels it's a Baofeng 5RM: download, edit, upload.</p>
+            <Untried what="chirp" />
+          </div>
+        </li>
+        <li>
+          <h3>Files</h3>
+          <div>
+            <p>Beowulf's own program for the computer takes channels from a CHIRP or RepeaterBook file, and writes yours into one.</p>
+            <Untried what="chirp" />
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section id="numbers">
+      <h2>In numbers</h2>
+      <table class="table facts">
+        <tbody>
+          {
+            NUMBERS.map(([what, n]) => (
+              <tr>
+                <th scope="row">{what}</th>
+                <td>{n}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section id="not" class="panel">
+      <h2>What it can't do</h2>
+      <ul>
+        <li>GPS, digital voice, Bluetooth, recording, a better receiver: that's hardware, and no firmware can add it.</li>
+        <li>The factory firmware reads its menu aloud. Beowulf doesn't. It doesn't turn itself off either when it's forgotten.</li>
+        <li>Its lists and its rules are those of the United States.</li>
+        <li>The list of repeaters has gaps. <a href="/about/#lists">Where the lists come from</a></li>
+      </ul>
+      <p class="next"><a class="button arrow" href="/compare/">Beside other radios</a> <a class="button quiet" href="/keys/">All keys, to press</a></p>
+    </section>
+  </div>
+</Base>

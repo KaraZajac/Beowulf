@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import { CSP, PREPAINT } from "../lib/head.js";
 import { SOURCE } from "../lib/facts.js";
-import { INSTALLS, PUBLIC } from "../lib/stage.js";
+import { PUBLIC } from "../lib/stage.js";
 
 interface Props {
   title: string;
@@ -14,11 +14,11 @@ const { title, description, front = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const picture = new URL("/og.png", Astro.site);
 const NAV = [
-  ["/keys/", "The keys"],
-  ["/compare/", "Side by side"],
-  ["/your-radio/", "Your radio"],
-  ["/status/", "Where it stands"],
-  ...(INSTALLS ? [["/install/", "Install it"]] : []),
+  ["/features/", "Features"],
+  ["/keys/", "Keys"],
+  ["/compare/", "Compare"],
+  ["/install/", "Install"],
+  ["/about/", "About"],
 ];
 const here = Astro.url.pathname.replace(/\/?$/, "/");
 ---
@@ -50,7 +50,7 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
   </head>
   <body>
     <a class="skip" href="#main">Skip to the text</a>
-    <header class="top">
+    <header class="top lilac">
       <div class="wide">
         <a class="word" href="/" translate="no" aria-current={front ? "page" : undefined}>BEOWULF</a>
         <nav id="menu" aria-label="Pages">
@@ -80,7 +80,7 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
         <div>
           <h3>Pages</h3>
           <ul>
-            <li><a href="/">What it does</a></li>
+            <li><a href="/">Start</a></li>
             {NAV.map(([href, text]) => <li><a href={href}>{text}</a></li>)}
           </ul>
         </div>
@@ -88,8 +88,9 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
           <h3>More</h3>
           <ul>
             {PUBLIC && <li><a href={SOURCE}>The source code</a></li>}
-            <li><a href="/status/#lists">Where the lists come from</a></li>
-            <li><a href="/status/#thanks">Whose work it is</a></li>
+            <li><a href="/about/#stands">Where it stands</a></li>
+            <li><a href="/about/#lists">Where the lists come from</a></li>
+            <li><a href="/about/#thanks">Whose work it is</a></li>
             <li><a href="https://karazajac.io/projects/">Other projects</a></li>
           </ul>
         </div>

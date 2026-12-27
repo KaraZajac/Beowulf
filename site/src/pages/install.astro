@@ -1,0 +1,173 @@
+---
+import Cap from "../components/Cap.astro";
+import Base from "../layouts/Base.astro";
+import { INSTALLS } from "../lib/stage.js";
+import "../styles/install.css";
+
+// The same six steps, in the same words, as in the installer itself (../../../install/page.html).
+const STEPS = [
+  ["Plug it in", "Turn the radio on, and push the cable's plug all the way into its side. That takes some force, and there must be no gap."],
+  ["Copy what's on it", "Your channels, your settings, and what the factory measured on this very radio. The copy stays on your computer."],
+  ["See which radio it is", "You type what its first line says. If Beowulf doesn't fit, it ends here, and nothing has changed."],
+  ["Replace the firmware", "Turn the radio off, hold both small buttons on its left side, and turn it on. The screen stays dark. That's right."],
+  ["Fill in the lists", "First a copy of the whole memory chip, then the repeaters, airports and stations of the whole country."],
+  ["Ready to use", "The radio starts and asks what it's for, where you are, and which licenses you have. You can unplug the cable."],
+];
+const TROUBLE = [
+  ["The power goes, or the cable comes out", "Nothing is lost. The part of the radio that takes in a firmware is never touched, so you just start again."],
+  ["The screen stays dark", "Hold both small buttons on the left side, the orange one and the black one, while you turn the radio on, and start again."],
+  ["The radio doesn't answer", "It has to be on, with its normal screen, and the plug all the way in."],
+  [
+    "The browser finds no cable",
+    "Windows may need the driver for the chip inside the cable: a CH340, PL2303, CP210x or FTDI. On Linux your account has to be in the group dialout, or uucp on Arch.",
+  ],
+  ["The radio starts sending as soon as the cable is in", "Unplug it. That cable is made for another radio."],
+];
+---
+
+<Base title="Install Beowulf on a Baofeng UV-5RM" description="How Beowulf gets onto a Baofeng UV-5RM, right from the browser: which radios it fits, what you need, the six steps, what can go wrong, and what there is of a way back.">
+  <div class="wide page install">
+    <header class="opening lilac">
+      <h1>Install Beowulf</h1>
+      <p class="lead">It goes on through the programming cable, right from the browser. Everything the radio gives away is copied first.</p>
+      <div class="go">
+        {
+          INSTALLS ? (
+            <a class="button arrow" href="/installer/">
+              Open the installer
+            </a>
+          ) : (
+            <Fragment>
+              <a class="button arrow" href="/installer/">
+                Practice with a pretend radio
+              </a>
+              <p class="untried">
+                <i aria-hidden="true" />
+                <span>Not open for real radios yet. The installer copies one, but replaces nothing on it. First it has to prove itself on ours.</span>
+              </p>
+            </Fragment>
+          )
+        }
+      </div>
+    </header>
+
+    <section id="fits">
+      <h2>Does it fit your radio?</h2>
+      <p>
+        Radios sold as "UV-5RM" have one of at least four different radio chips inside. With the wrong firmware a radio starts, but it neither hears nor talks. So look first: it takes ten
+        seconds, and nothing has to be opened.
+      </p>
+      <ol class="look">
+        <li><span>Turn the radio off.</span></li>
+        <li><span>Hold <Cap k="8" /> and turn it on. A few lines of text come up.</span></li>
+        <li><span>Read the first one. Then turn the radio off and on again.</span></li>
+      </ol>
+      <ul class="boards">
+        <li class="yes">
+          <div class="id" translate="no"><b>5RHNRF</b><span>V0.22</span><span>Factory</span></div>
+          <h3>It fits</h3>
+          <p>No B at the end. The chip is an FD6818, and Beowulf sets it the way Baofeng's own firmware does. It runs on two radios that say exactly this.</p>
+        </li>
+        <li class="yes">
+          <div class="id" translate="no"><b>5RHNRFB-YP07</b></div>
+          <h3>It fits</h3>
+          <p>
+            A B at the end, with or without something after it, or with a space before it. That's an FD6818B, and Beowulf notices the difference by itself. It hasn't been on a real one of these
+            yet.
+          </p>
+        </li>
+        <li class="later">
+          <div class="id" translate="no"><b>5RHBK</b></div>
+          <h3>Not yet</h3>
+          <p>A BK4819. Baofeng's firmware treats it much like the first one, so it could work one day.</p>
+        </li>
+        <li class="no">
+          <div class="id"><b>Something else</b></div>
+          <h3>No</h3>
+          <p>There's another chip inside. That's so in the UV-5RM Plus, the one Baofeng itself sells now, and in the "L" models.</p>
+        </li>
+      </ul>
+      <p class="soft small">Beowulf asks the chip who it is, too. On one that it doesn't know, it never transmits.</p>
+    </section>
+
+    <section id="need">
+      <h2>What you need</h2>
+      <ul class="need">
+        <li>
+          <h3>The programming cable</h3>
+          <p>The one for Baofeng radios, with the two-pin plug. The USB-C socket only charges.</p>
+        </li>
+        <li>
+          <h3>A computer</h3>
+          <p>With Chrome, Edge or an up-to-date Firefox. There's nothing to install on it. A phone can't do it.</p>
+        </li>
+        <li>
+          <h3>A full battery</h3>
+          <p>And about five minutes. Most of the time you only watch.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="how">
+      <h2>How it goes</h2>
+      <ol class="how">
+        {
+          STEPS.map(([name, what]) => (
+            <li>
+              <h3>{name}</h3>
+              <p>{what}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="after">Later you can put on a newer Beowulf the same way. Then nothing has to be held down, and your settings stay.</p>
+    </section>
+
+    <div class="two">
+      <section id="changes">
+        <h2>What changes</h2>
+        <ul>
+          <li>Your channels stay, and Beowulf never overwrites one. The factory's settings give way to its own.</li>
+          <li>The calibration stays, too. That's what the factory measured on your radio, and nothing ever writes there.</li>
+          <li>The letters and lists of the factory firmware make room for the lists of the whole country. A copy of them is on your computer by then.</li>
+          <li>Nothing leaves your computer. The installer brings everything along, and its own rules forbid it to connect to anything.</li>
+        </ul>
+      </section>
+      <section id="back">
+        <h2>The way back</h2>
+        <p>To another version of Beowulf: always.</p>
+        <p>
+          To exactly the firmware your radio came with: no, because Baofeng doesn't publish it. For radios that say 5RHNRF, without a B, an older one is public. Putting that back works in the
+          simulation, and hasn't been tried on a real radio. For those with a B there's nothing.
+        </p>
+      </section>
+    </div>
+
+    <section id="trouble">
+      <h2>If something goes wrong</h2>
+      <dl class="trouble">
+        {
+          TROUBLE.map(([what, then]) => (
+            <div>
+              <dt>{what}</dt>
+              <dd>{then}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section class="panel" id="rules">
+      <h2>May I talk with it?</h2>
+      <p>
+        Listening takes no license. For talking there are rules, and Beowulf knows them for the United States. On the ham bands it takes a ham license. On family radio, FRS and GMRS, the
+        FCC allows only radios it has approved for that. This one isn't, whichever firmware is on it, and GMRS also takes a license. Beowulf says so when you press the talk button, and doesn't
+        talk anywhere until you switch it on.
+      </p>
+      <p>
+        For an emergency there's a mode of its own: five taps, a yes, and every channel it can talk on is open until the radio is turned off. It's there to save a life and for nothing else.
+        The rules let hams use any means when lives are in danger and nothing else works. For everybody else they don't say, so the radio asks first.
+      </p>
+    </section>
+  </div>
+</Base>
