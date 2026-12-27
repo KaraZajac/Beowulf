@@ -84,7 +84,7 @@ tbody th{font-weight:600;white-space:nowrap}
 <div class="lens"><canvas id="screen" width="160" height="128" role="img" aria-label="The radio's screen"></canvas></div>
 <div class="deck"><button class="vfo" data-k="vfo" aria-label="Orange key: frequency mode">VFO/MR</button>
 <svg aria-hidden="true"><defs><pattern id="slots" width="40" height="24" patternUnits="userSpaceOnUse"><rect x="3" y="4" width="26" height="6" rx="3" fill="#060608"/><rect x="23" y="16" width="26" height="6" rx="3" fill="#060608"/><rect x="-17" y="16" width="26" height="6" rx="3" fill="#060608"/></pattern></defs><rect width="100%" height="48" y="5" fill="url(#slots)"/></svg></div>
-<div class="logo"><button class="ab" data-k="ab" aria-label="Blue key: the last channel">A/B</button><b>BEOWULF</b>
+<div class="logo"><button class="ab" data-k="ab" aria-label="Blue key: the last channel; hold it to watch both">A/B</button><b>BEOWULF</b>
 <button class="band" data-k="band" aria-label="Lime key: groups"><svg width="30" height="24" viewBox="0 0 30 24" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true"><path d="M3 9V3h8M19 3h8v6M3 12h24M3 15v6h8M19 21h8v-6"/></svg></button></div>
 <div class="pad" id="pad"></div>
 </div>
@@ -101,6 +101,11 @@ tbody th{font-weight:600;white-space:nowrap}
 <p>It lies next to yours. Nobody remembers its channel or its code. Beowulf finds both: green key, up, green key, then let your friend talk.</p>
 <button id="friend">Hold: your friend talks</button>
 </div>
+<div class="friend">
+<h2>Your voice</h2>
+<p>Hold 4, press the green key until it says medium, then the red key. On a channel where you may talk, your voice is the talk button now. Holding the red key ends it.</p>
+<button id="speak">Hold: you say something</button>
+</div>
 <h2>The keys</h2>
 <table>
 <thead><tr><th>Key</th><th>Tap</th><th>Hold</th></tr></thead>
@@ -109,7 +114,7 @@ tbody th{font-weight:600;white-space:nowrap}
 <tr><th><i class="key" style="background:#3ddc5b"></i>Green</th><td>options here</td><td>settings</td></tr>
 <tr><th><i class="key" style="background:#ff4343"></i>Red</th><td>back</td><td>all back to normal</td></tr>
 <tr><th><i class="key" style="background:#f0711f"></i>Orange</th><td>type a frequency</td><td></td></tr>
-<tr><th><i class="key" style="background:#1f79ee"></i>Blue</th><td>the last channel</td><td></td></tr>
+<tr><th><i class="key" style="background:#1f79ee"></i>Blue</th><td>the last channel</td><td>listens to both</td></tr>
 <tr><th>▲ ▼</th><td>next channel</td><td>scan</td></tr>
 <tr><th>0 to 9</th><td>go to a channel</td><td>what's on the key in blue</td></tr>
 <tr><th>✱</th><td>weather</td><td>lock the keys</td></tr>
@@ -153,7 +158,7 @@ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const text=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
 const store={get:k=>{try{return localStorage.getItem('beowulf.'+k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem('beowulf.'+k):localStorage.setItem('beowulf.'+k,v)}catch{}}};
 const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
-let r,saved=0,said='',plays=0,trip='';
+let r,saved=0,said='',plays=0,trip='',speaks=false;
 const chip=(at,n)=>new Uint8Array(r.memory.buffer,r.chip_at()+at,n);
 const put=(at,b)=>{r.chip_at();chip(at,b.length).set(b)};
 const info=()=>new Int32Array(r.memory.buffer,r.info(),16);
@@ -172,7 +177,9 @@ const look=()=>{
  $('#lamp').classList.toggle('on',!!(l&8));
  cv.classList.toggle('dim',!(l&4)&&!!(l&16));
  if(!(l&16))tell('Off','The knob on top turns it on again.');
- else if(i[5])tell("You're on the air",`${(i[5]/1e6).toFixed(4).replace(/0$/,'')} MHz, ${['low','medium','high'][i[6]]} power, ${tone(i[7])}. Nothing is really sent.`);
+ else if(i[5]){
+  const on=`${(i[5]/1e6).toFixed(4).replace(/0$/,'')} MHz, ${['low','medium','high'][i[6]]} power, ${tone(i[7])}. Nothing is really sent.`;
+  tell(speaks?"You're on the air, hands-free":"You're on the air",speaks?`“Both my hands are full, and I can still talk.” ${on}`:on)}
  else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,`“${all[Math.abs(i[2])%all.length]}”`)}
  else if(trip)tell('A long drive later',`You turn the radio on again in ${trip}. It takes some seconds to find out.`);
  else if(!(l&4))tell('The light is out','That saves the battery. Any key brings it back.');
@@ -188,7 +195,8 @@ const show=(k,on)=>document.querySelector(`.radio [data-k="${k}"]`)?.classList.t
 let held='';
 const down=k=>{if(k==='ptt')r.talk(1);else{if(held)up(held);held=k;r.key(CODE[k]??+k)}show(k,true)};
 const up=k=>{if(k==='ptt')r.talk(0);else if(held===k){held='';r.key(255)}show(k,false)};
-const stop=()=>{plays++;r.friend(0,0);$('#friend').classList.remove('hit')};
+const say=on=>{speaks=on;r.speak(on);$('#speak').classList.toggle('hit',on)};
+const stop=()=>{plays++;r.friend(0,0);$('#friend').classList.remove('hit');say(false)};
 const press=(b,k,on,off)=>{
  b.addEventListener('pointerdown',e=>{e.preventDefault();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);if(r)on(k)});
  for(const e of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(e,()=>r&&off(k));
@@ -200,6 +208,7 @@ document.querySelectorAll('.radio [data-k]').forEach(b=>press(b,b.dataset.k,k=>{
 const FRIENDS=[[5,12],[14,7],[8,38],[20,22],[3,61]],mate=FRIENDS[Math.random()*FRIENDS.length|0];
 const talks=on=>{r.friend(on?mate[0]:0,mate[1]);$('#friend').classList.toggle('hit',on)};
 press($('#friend'),'',()=>{plays++;talks(true)},()=>talks(false));
+press($('#speak'),'',()=>{plays++;say(true)},()=>say(false));
 $('#knob').addEventListener('click',()=>{if(!r)return;stop();if(info()[0]&16)r.turn_off();else{r.turn_on();saved=0}});
 const MAP={ArrowUp:'up',ArrowDown:'down',Escape:'exit',Backspace:'exit',Enter:'menu',b:'band',v:'vfo',a:'ab',s:'side',f:'torch','*':'star','#':'hash',' ':'ptt'};
 const keyOf=e=>/^[0-9]$/.test(e.key)?e.key:MAP[e.key.length===1?e.key.toLowerCase():e.key];
@@ -220,9 +229,12 @@ const TRIES=[
  ['Type a frequency',()=>[...home,['vfo'],...String(Math.round(info()[9]/1000)).slice(0,6).split('').map(d=>[d,90,260])]],
  ['Talk for the first time',()=>[...home,['5'],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
  ["What's on the air?",()=>[...home,['band'],['5']]],
+ // Three and nine: two families.
+ ['Listen to two channels',()=>[...home,['3'],['9'],['ab',HOLD]]],
+ ['Talk with your hands full',()=>[...home,['5'],...info()[10]&1?[]:[['ptt',90,1600],['menu',90,2600],['menu',90,900]],['4',HOLD],['menu'],['menu',90,900],['exit',90,1200],[say,0,3200]]],
  // First it has to know what home is like.
  ['A long drive',()=>[['exit',HOLD,3200],[drives,0,300]]],
- ['Another language',()=>[['exit',HOLD,250],['menu',HOLD],['down'],['down'],['down'],['menu'],['exit']]]];
+ ['Another language',()=>[['exit',HOLD,250],['menu',HOLD],['down'],['down'],['down'],['down'],['down'],['menu'],['exit']]]];
 $('#tries').innerHTML=TRIES.map(([l],i)=>`<button id="try${i}">${l}</button>`).join('');
 TRIES.forEach(([,steps],i)=>$('#try'+i).addEventListener('click',async()=>{
  if(!r)return;stop();const me=plays;

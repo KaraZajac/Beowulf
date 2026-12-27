@@ -42,6 +42,12 @@ pub struct Kept {
     pub limit: u8,
     /// What the weather channels are like at each place, see `sense`.
     pub areas: [Area; 5],
+    /// While nobody talks the receiver sleeps most of the time.
+    pub saver: bool,
+    /// A voice is as good as the talk button: 0 never, 1 only a loud one, 3 a quiet one, too.
+    pub hands_free: u8,
+    /// Listens to the channel the blue key goes to, too, in turn.
+    pub both: bool,
 }
 
 /// Seconds the light stays on after a key or a voice; 0 is always.
@@ -109,6 +115,8 @@ impl Uses {
 
 /// Goes up when a field moves or changes its meaning. New fields at the end don't need it: unwritten bytes are 0xFF.
 const VERSION: u8 = 1;
+/// Beside the setting that lets a voice switch the transmitter on, so that hardly any other byte passes for it.
+const VOICE: u8 = 0xA0;
 pub const SQUELCH: u8 = 9;
 
 impl Kept {
@@ -131,6 +139,9 @@ impl Kept {
         beep: false,
         limit: 2,
         areas: [UNKNOWN; 5],
+        saver: true,
+        hands_free: 0,
+        both: false,
     };
 
     /// The ZIP code of the place the radio is at.
@@ -173,6 +184,9 @@ impl Kept {
         for (i, a) in self.areas.iter().enumerate() {
             b[76 + i * 4..80 + i * 4].copy_from_slice(&a.to_le_bytes());
         }
+        b[96] = self.saver as u8;
+        b[97] = VOICE | self.hands_free;
+        b[98] = self.both as u8;
         b
     }
 
@@ -237,6 +251,9 @@ impl Kept {
             // Seven times four bits: the highest four are zero.
             *a = Some(u32::from_le_bytes([b[76 + i * 4], b[77 + i * 4], b[78 + i * 4], b[79 + i * 4]])).filter(|a| a >> 28 == 0).unwrap_or(UNKNOWN);
         }
+        k.saver = b[96] != 0;
+        k.hands_free = if b[97] & !3 == VOICE { b[97] & 3 } else { 0 };
+        k.both = b[98] == 1;
         k
     }
 }
@@ -268,6 +285,9 @@ mod tests {
             beep: true,
             limit: 5,
             areas: [0x0123_4567, 0x0FFF_FFFF, UNKNOWN, 0, 0x000F_0000],
+            saver: false,
+            hands_free: 3,
+            both: true,
         };
         for i in 0..30 {
             k.codes[i] = i as u8 * 4;

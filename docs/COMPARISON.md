@@ -12,7 +12,7 @@ filters, one channel at a time. No firmware changes that.
 |---|---|---|---|---|
 | Price | $33 to $41 for the radio, Beowulf is free | about $600 | $750, $550 in a sale | $360 to $510 |
 | **Finding what's there** | | | | |
-| The nearest repeaters | from 9,290 built in, by ZIP code | from up to 2,500, by GPS | from up to 1,500, by GPS | not found in its specifications |
+| The nearest repeaters | from 10,266 built in, by ZIP code | from up to 2,500, by GPS | from up to 1,500, by GPS | not found in its specifications |
 | The nearest airports and weather stations | 5,078 and 1,031 built in | receives them, no list found | same | same |
 | Who's talking right now | every channel of a group as a bar | picture of the band | only on a computer, over USB | picture of the band, up to 79 channels |
 | Finds a friend's channel and code by itself | yes, in seconds | the tone, on a known channel | the tone, on a known channel | the tone, on a known channel |
@@ -26,18 +26,20 @@ filters, one channel at a time. No firmware changes that.
 | Bluetooth, a case that can get wet | no | yes, IPX7 | yes, IP54/55 | yes, IPX7 |
 | Records what was said | no | yes | not found | yes |
 | Receiver and filters | one cheap chip | better | better | better |
-| Battery saver | **not yet** | yes | yes | yes |
+| Two channels in turn | yes | not needed | not needed | not needed |
+| Battery saver | yes | yes | yes | yes |
+| Hands-free (VOX) | yes | not looked up | yes | not looked up |
 
-The factory firmware has a battery saver, VOX and watching two channels in turn, too. **Those three have to come before anybody compares in public.**
+Until 2026-12-26 the battery saver, VOX and watching two channels were missing, which even the factory firmware has. Kara had them built the same evening.
 
-And it fits only one of the boards sold as "UV-5RM". The UV-5RM Plus, which Baofeng itself sells now, has another chip inside ([README](../README.md#first-which-radio-is-it)).
+It fits only one of the boards sold as "UV-5RM". The UV-5RM Plus, which Baofeng itself sells now, has another chip inside ([README](../README.md#first-which-radio-is-it)).
 
 ## The line
 
 Proposed, Kara decides:
 
 1. **Beowulf gives your $40 radio the brains of a $500 one.** Says what a firmware is, the brains, and promises nothing about the rest.
-2. **The $40 radio that knows more repeaters than a $750 one.** 9,290 against 1,500 and 2,500. True, and anybody can check it.
+2. **The $40 radio that knows more repeaters than a $750 one.** 10,266 against 1,500 and 2,500. True, and anybody can check it.
 3. **Type your ZIP code. Start listening.** No price at all, for people who don't know what a Kenwood costs.
 
 Not "turns it into a $500 radio with similar features": the first ham who reads it asks about GPS, digital voice and the receiver, and is right.

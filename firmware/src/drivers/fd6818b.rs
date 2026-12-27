@@ -357,6 +357,11 @@ const XTAL_ADJUST_ZERO_POINT: u8 = 8;
 /// BK4819's `0x1D0F`/`0x1F0F`.
 const POWER_UP_VALUE: u16 = 0x9D1F;
 const POWER_RX_VALUE: u16 = 0x9F1F;
+/// Asleep: the signal processor and all supplies off, the registers kept. Beken says 0.03 mA then, and 49 mA while it listens (Kestrel).
+const POWER_SLEEP_VALUE: u16 = 0x1D00;
+/// The supplies take a moment to go and to come back, in milliseconds. Without it there's a click in the speaker (Kestrel).
+const DOZE: u32 = 1;
+const WAKE: u32 = 2;
 const DEVIATION_VALUE: u16 = 0x3516;
 /// Low 7 bits at 127: the loudest and clearest of the levels compared by ear
 /// on a real radio. They don't act as a simple volume: 63 was quieter than 40.
@@ -368,66 +373,70 @@ fn is_uhf(hz: u32) -> bool {
     hz >= 300_000_000
 }
 
-/// What the chip is told at the start, in this order, from Kestrel. In between the scrambler is switched off.
-const START: [(u8, u16); 33] = [
-    (REG_SOFT_RESET, 0x8000), // start afresh
-    (REG_SOFT_RESET, 0x0000),
-    (REG_POWER, POWER_UP_VALUE),
-    (REG_PA, PA_OFF_VALUE), // the output stage stays off
-    (REG_RXAGC_1, 0x03DF),
-    (REG_RXAGC_2, 0x03DB),
-    (REG_RXAGC_3, 0x033A),
-    (REG_RXAGC_4, 0x0318),
-    (REG_RXAGC_5, RXAGC_5_FM),
-    (REG_RXAGC_6, RXAGC_6_FM),
-    (REG_RSSI_TABLE_LO, 0x73DC),
-    (REG_PA_BIAS, 0x1041), // about 1.4 V
-    (REG_2A, 0x6600),
-    (REG_DTMF_COEF, 0x006F),  // the filters that listen for dialing tones
-    (REG_DTMF_COEF, 0x106B),
-    (REG_DTMF_COEF, 0x2067),
-    (REG_DTMF_COEF, 0x3062),
-    (REG_DTMF_COEF, 0x4050),
-    (REG_DTMF_COEF, 0x5047),
-    (REG_DTMF_COEF, 0x603A),
-    (REG_DTMF_COEF, 0x702C),
-    (REG_DTMF_COEF, 0x8041),
-    (REG_DTMF_COEF, 0x9037),
-    (REG_DTMF_COEF, 0xA025),
-    (REG_DTMF_COEF, 0xB017),
-    (REG_DTMF_COEF, 0xC0E4),
-    (REG_DTMF_COEF, 0xD0CB),
-    (REG_DTMF_COEF, 0xE0B5),
-    (REG_DTMF_COEF, 0xF09F),
-    (REG_FSK_BAUD, FSK_BAUD_1200),
-    (REG_FSK_5C, FSK_5C_VALUE),
-    (REG_FSK_5D, FSK_5D_VALUE),
-    (REG_DEVIATION, DEVIATION_VALUE),
+/// What the chip is told at the start, in this order, from Kestrel. Before line `THEN` the scrambler is switched off.
+static START: [[u8; 3]; 55] = [
+    set(REG_SOFT_RESET, 0x8000), // start afresh
+    set(REG_SOFT_RESET, 0x0000),
+    set(REG_POWER, POWER_UP_VALUE),
+    set(REG_PA, PA_OFF_VALUE), // the output stage stays off
+    set(REG_RXAGC_1, 0x03DF),
+    set(REG_RXAGC_2, 0x03DB),
+    set(REG_RXAGC_3, 0x033A),
+    set(REG_RXAGC_4, 0x0318),
+    set(REG_RXAGC_5, RXAGC_5_FM),
+    set(REG_RXAGC_6, RXAGC_6_FM),
+    set(REG_RSSI_TABLE_LO, 0x73DC),
+    set(REG_PA_BIAS, 0x1041), // about 1.4 V
+    set(REG_2A, 0x6600),
+    set(REG_DTMF_COEF, 0x006F),  // the filters that listen for dialing tones
+    set(REG_DTMF_COEF, 0x106B),
+    set(REG_DTMF_COEF, 0x2067),
+    set(REG_DTMF_COEF, 0x3062),
+    set(REG_DTMF_COEF, 0x4050),
+    set(REG_DTMF_COEF, 0x5047),
+    set(REG_DTMF_COEF, 0x603A),
+    set(REG_DTMF_COEF, 0x702C),
+    set(REG_DTMF_COEF, 0x8041),
+    set(REG_DTMF_COEF, 0x9037),
+    set(REG_DTMF_COEF, 0xA025),
+    set(REG_DTMF_COEF, 0xB017),
+    set(REG_DTMF_COEF, 0xC0E4),
+    set(REG_DTMF_COEF, 0xD0CB),
+    set(REG_DTMF_COEF, 0xE0B5),
+    set(REG_DTMF_COEF, 0xF09F),
+    set(REG_FSK_BAUD, FSK_BAUD_1200),
+    set(REG_FSK_5C, FSK_5C_VALUE),
+    set(REG_FSK_5D, FSK_5D_VALUE),
+    set(REG_DEVIATION, DEVIATION_VALUE),
+    set(REG_MIC_SENS, MIC_SENS_VALUE),
+    set(REG_VOLUME, 0x33A8),
+    set(REG_PLL_VCO_BIAS, 0xC65A),
+    set(REG_FIXED_3E, 0x94C6),
+    set(REG_ANTI_SPUR, 0x88EF),
+    set(REG_OOB_NOISE, 0x2F2E), // not verified for this chip (Kestrel)
+    set(REG_DISTORTION, 0x13A0), // not verified for this chip (Kestrel)
+    set(REG_AFC_DISABLE, 0x4691),
+    set(0x1C, 0x07C0),
+    set(0x1D, 0xE555),
+    set(0x1E, 0x4C58),
+    set(0x28, 0x0B40),
+    set(0x29, 0xAA00),
+    set(0x2C, 0x1822),
+    set(0x2F, 0x9890),
+    set(0x53, 0x2028),
+    set(0x7E, 0x303E),
+    set(0x46, 0x600A),
+    set(0x4A, 0x5430),
+    set(REG_SUBAUDIO_FREQ, 0x61CE),
+    set(REG_GPIO, 0x9000),
+    set(REG_WORK_MODE, 0x0000),
 ];
-const THEN: [(u8, u16); 22] = [
-    (REG_MIC_SENS, MIC_SENS_VALUE),
-    (REG_VOLUME, 0x33A8),
-    (REG_PLL_VCO_BIAS, 0xC65A),
-    (REG_FIXED_3E, 0x94C6),
-    (REG_ANTI_SPUR, 0x88EF),
-    (REG_OOB_NOISE, 0x2F2E), // not verified for this chip (Kestrel)
-    (REG_DISTORTION, 0x13A0), // not verified for this chip (Kestrel)
-    (REG_AFC_DISABLE, 0x4691),
-    (0x1C, 0x07C0),
-    (0x1D, 0xE555),
-    (0x1E, 0x4C58),
-    (0x28, 0x0B40),
-    (0x29, 0xAA00),
-    (0x2C, 0x1822),
-    (0x2F, 0x9890),
-    (0x53, 0x2028),
-    (0x7E, 0x303E),
-    (0x46, 0x600A),
-    (0x4A, 0x5430),
-    (REG_SUBAUDIO_FREQ, 0x61CE),
-    (REG_GPIO, 0x9000),
-    (REG_WORK_MODE, 0x0000),
-];
+const THEN: usize = 33;
+
+/// A register and its value, in three bytes.
+const fn set(reg: u8, value: u16) -> [u8; 3] {
+    [reg, (value >> 8) as u8, value as u8]
+}
 
 pub struct Fd6818<'a> {
     gpioa: &'a pac::Gpioa,
@@ -445,6 +454,8 @@ pub struct Fd6818<'a> {
     fm_42_2a: (u16, u16),
     band_uhf: bool,
     squelch_cal: SquelchCal,
+    /// It hears nothing, and only `listen` wakes it.
+    pub asleep: bool,
 }
 
 impl<'a> Fd6818<'a> {
@@ -463,6 +474,7 @@ impl<'a> Fd6818<'a> {
             am: false,
             fm_42_2a: (0, 0),
             band_uhf: true,
+            asleep: false,
         }
     }
 
@@ -524,6 +536,9 @@ impl<'a> Fd6818<'a> {
         self.pa_off(syst);
         self.set_tx_band_off(syst);
         self.write_reg(syst, REG_POWER, POWER_RX_VALUE);
+        if core::mem::take(&mut self.asleep) {
+            delay::ms(syst, WAKE);
+        }
         self.scramble_off(syst);
         self.set_frequency_hz(syst, t.hears);
         self.set_wide_bandwidth(syst, t.wide);
@@ -536,6 +551,14 @@ impl<'a> Fd6818<'a> {
         self.sound(syst, Sound::Mute, t.wide);
         self.write_reg(syst, REG_DTMF_ENABLE, DTMF_ENABLE_BASE | (DTMF_THRESHOLD << 7));
         self.write_reg(syst, REG_WORK_MODE, WORK_MODE_DTMF);
+    }
+
+    /// Hears nothing, and takes next to no current.
+    pub fn sleep(&mut self, syst: &mut SYST) {
+        self.write_reg(syst, REG_STATE, 0x0000);
+        delay::ms(syst, DOZE);
+        self.write_reg(syst, REG_POWER, POWER_SLEEP_VALUE);
+        self.asleep = true;
     }
 
     /// Transmits what the microphone hears, on what the permit says. `drive` is how much the output stage may draw, from the factory's
@@ -1053,12 +1076,11 @@ impl<'a> Fd6818<'a> {
     }
 
     pub fn init(&mut self, syst: &mut SYST) {
-        for (reg, value) in START {
-            self.write_reg(syst, reg, value);
-        }
-        self.scramble_off(syst);
-        for (reg, value) in THEN {
-            self.write_reg(syst, reg, value);
+        for (i, &[reg, high, low]) in START.iter().enumerate() {
+            if i == THEN {
+                self.scramble_off(syst);
+            }
+            self.write_reg(syst, reg, (high as u16) << 8 | low as u16);
         }
     }
 }

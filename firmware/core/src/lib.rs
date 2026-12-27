@@ -14,6 +14,7 @@ pub mod kept;
 pub mod keycaps;
 pub mod lists;
 pub mod memory;
+mod pairs;
 pub mod paint;
 #[cfg(any(test, feature = "picture"))]
 pub mod picture;

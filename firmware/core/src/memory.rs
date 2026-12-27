@@ -35,13 +35,15 @@ pub struct Store {
     foreign: bool,
 }
 
-pub(crate) fn checksum(b: &[u8]) -> u16 {
+pub(crate) const fn checksum(b: &[u8]) -> u16 {
     let mut crc: u16 = 0xFFFF;
-    for &x in b {
-        crc ^= (x as u16) << 8;
-        for _ in 0..8 {
-            crc = if crc & 0x8000 != 0 { crc << 1 ^ 0x1021 } else { crc << 1 };
+    let mut i = 0;
+    while i < 8 * b.len() {
+        if i % 8 == 0 {
+            crc ^= (b[i / 8] as u16) << 8;
         }
+        crc = if crc & 0x8000 != 0 { crc << 1 ^ 0x1021 } else { crc << 1 };
+        i += 1;
     }
     crc
 }

@@ -5,7 +5,8 @@ Custom firmware for the **Baofeng UV-5RM** handheld radio.
 **Status, 2026-12-26:** the firmware exists and runs in an emulator. Type a ZIP code and it knows the ham repeaters,
 airports and weather stations around you, for the whole US and without a computer. Family radio has its codes, and it finds out
 by itself which channel and code a friend's radio is on. It wanders through the bands and finds who's on the air, and asks for a new ZIP code when it seems to be
-somewhere else. Talking is behind a switch and the licenses. The program that puts it on a radio works against a simulated one. **It hasn't been on a real radio.**
+somewhere else. It can watch two channels, talk hands-free, and lets the receiver sleep while nobody is on the air. Talking is behind a switch and the licenses.
+The program that puts it on a radio works against a simulated one. **It hasn't been on a real radio.**
 
 - **The firmware:** [firmware/](firmware/README.md), how to build and test it
 - **The loader:** [loader/](loader/README.md), puts it on the radio, copies everything first

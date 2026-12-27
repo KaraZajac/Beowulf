@@ -56,12 +56,17 @@ for name, file, size, chars, what in SETS:
             above = row
     bits += [False] * (-len(bits) % 8)
     data = bytes(sum(b << (7 - k) for k, b in enumerate(bits[i:i + 8])) for i in range(0, len(bits), 8))
+    # Two widths in a byte, as what they have more than the narrowest letter. None at all if they are all the same.
+    least = min(widths)
+    more = [w - least for w in widths] + [0]
+    assert max(more) < 16, name
+    widths = [more[i] | more[i + 1] << 4 for i in range(0, len(chars), 2)] if any(more) else []
     total += len(data) + len(widths)
     full = chars.startswith(ASCII)
     rows = lambda v, k: "".join("        " + ", ".join(map(str, v[i:i + k])) + ",\n" for i in range(0, len(v), k))
     out += [f"/// {what} {file.split('.')[0]}, {h} rows.", f"pub static {name}: Font = Font {{", f"    rows: {h},", f"    ascent: {-top},",
             f"    chars: {repr(chars[len(ASCII):] if full else chars).replace(chr(39), chr(34))},", f"    ascii: {str(full).lower()},",
-            "    widths: &[\n" + rows(widths, 32) + "    ],", "    bits: &[\n" + rows(list(data), 24) + "    ],", "};", ""]
+            f"    least: {least},", "    widths: &[\n" + rows(widths, 32) + "    ]," if widths else "    widths: &[],", "    bits: &[\n" + rows(list(data), 24) + "    ],", "};", ""]
     print(f"{name:5} {len(chars):3} letters, {h:2} rows, {len(data) + len(widths):5} bytes")
 OUT.write_text("\n".join(out))
 print("together", total, "bytes")

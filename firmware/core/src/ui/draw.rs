@@ -11,7 +11,7 @@ use crate::fonts::{BIG, BODY, HEAD, NAME};
 use crate::keycaps::{self, Cap};
 use crate::memory::Memory;
 use crate::paint::{self, Canvas, Color, H, W};
-use crate::kept::{LIGHT, STEPS};
+use crate::kept::STEPS;
 use crate::rules::{self, Power, Shift};
 use crate::start;
 use crate::words::{self, Line, Word};
@@ -21,21 +21,24 @@ const PARTS: usize = 60;
 const NAME_ROOM: i16 = 148;
 
 /// What is on the display now.
+///
+/// Nothing at all is all zeros, which takes no room in the program. That's why these numbers are a little odd.
 pub struct Shown {
-    screen: Option<Screen>,
-    /// What each part showed when it was painted, as one number.
+    /// The number of the screen and one.
+    screen: u8,
+    /// What each part showed when it was painted, as one number, all its bits turned over.
     parts: [u32; PARTS],
-    /// Lit steps of the meter; 255 is not drawn yet.
+    /// Lit steps of the meter and one; 0 is not drawn yet.
     meter: u8,
-    /// The last picture of the start animation, in milliseconds.
-    start: Option<u32>,
+    /// The last picture of the start animation, in milliseconds and one.
+    start: u32,
 }
 
 impl Shown {
-    pub const NOTHING: Shown = Shown { screen: None, parts: [u32::MAX; PARTS], meter: 255, start: None };
+    pub const NOTHING: Shown = Shown { screen: 0, parts: [0; PARTS], meter: 0, start: 0 };
 
     fn new(&mut self, part: usize, value: u32) -> bool {
-        core::mem::replace(&mut self.parts[part], value) != value
+        core::mem::replace(&mut self.parts[part], !value) != !value
     }
 }
 
@@ -49,6 +52,7 @@ const CODE: usize = 5;
 const DETAIL: usize = 6;
 const STATE: usize = 7;
 const HEARD: usize = 8;
+const KEYS: usize = 9;
 
 /// A colour, as its number in the palette. A number of four bits fits beside a text's place, a colour doesn't.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -190,21 +194,25 @@ fn fitting(s: &str, room: i16) -> u8 {
 impl Ui {
     /// Lists read their channels from the memory chip while they're drawn.
     pub fn draw<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M) {
-        let fresh = self.shown.screen != Some(self.screen);
+        // The meter would come and go with the receiver, or show the other channel's noise. So it waits until somebody is there.
+        let quiet = Status { signal: false, dbm: -125, ..*st };
+        let st = if self.other || !st.signal && (self.both() || self.saves()) { &quiet } else { st };
+        let fresh = self.shown.screen != self.screen as u8 + 1;
         if fresh {
             let paper = if self.screen == Screen::Talking { GLOW } else { PAPER };
             // The bars at the top and at the bottom are painted anew by every screen, so they needn't go dark. Only these two haven't got both.
             let (y, h) = if matches!(self.screen, Screen::Start | Screen::Cable) { (0, H) } else { (14, 99) };
             fill(c, 0, y, W, h, paper);
             *c.wiped() = Some(paper.color());
-            self.shown = Shown { screen: Some(self.screen), ..Shown::NOTHING };
+            self.shown = Shown::NOTHING;
+            self.shown.screen = self.screen as u8 + 1;
         }
         match self.screen {
             Screen::Start => {
                 let ms = self.now.wrapping_sub(self.since).min(start::RUN);
-                if self.shown.start != Some(ms) {
-                    start::draw(c, self.shown.start, ms);
-                    self.shown.start = Some(ms);
+                if self.shown.start != ms + 1 {
+                    start::draw(c, self.shown.start.checked_sub(1), ms);
+                    self.shown.start = ms + 1;
                 }
             }
             Screen::Channel | Screen::Scan => self.draw_channel(c, st, fresh),
@@ -274,7 +282,7 @@ impl Ui {
             bar(c, self.text(title), "");
             put(c, call.as_str(), at(132, 10).right().ink(SOFT).on(BAR));
             // Which has wiped it.
-            self.shown.parts[BATTERY] = u32::MAX;
+            self.shown.parts[BATTERY] = 0;
         }
         if self.shown.new(BATTERY, st.battery as u32) {
             battery(c, 139, 3, st.battery);
@@ -287,8 +295,20 @@ impl Ui {
         let scan = self.screen == Screen::Scan;
         if fresh {
             fill(c, 5, 72, 150, 1, LINE);
+        }
+        let both = self.both();
+        if self.shown.new(KEYS, if both { self.kept.last.key() as u32 } else { 0 }) {
             if scan {
                 self.keys(c, Cap::Menu, Word::KeyStay, Cap::Exit, Word::KeyStop);
+            } else if both {
+                // The other channel it watches. The blue key goes there.
+                let mut t = Line::new();
+                if self.kept.last.group == Group::Vfo {
+                    t.frequency(self.there.hears);
+                } else {
+                    self.name_of(&mut t, self.kept.last, &self.there);
+                }
+                keycaps::line(c, &[(Cap::Ab, t.as_str())]);
             } else {
                 self.keys(c, Cap::UpDown, Word::KeyChannel, Cap::Menu, Word::KeyOptions);
             }
@@ -446,7 +466,7 @@ impl Ui {
         if self.shown.new(LAYOUT, how) {
             fill(c, 4, 16, W - 4, 55, PAPER);
             for p in [NUMBER, CODE, DETAIL] {
-                self.shown.parts[p] = u32::MAX;
+                self.shown.parts[p] = 0;
             }
         }
     }
@@ -499,6 +519,7 @@ impl Ui {
             _ if self.open || self.kept.squelch == 0 && !st.signal => (Word::Open, ORANGE),
             (true, _) => (Word::Hearing, GREEN),
             (_, true) => (Word::Others, SOFT),
+            _ if self.invites() => (Word::Speak, INK),
             _ => (Word::Quiet, SOFT),
         };
         if self.shown.new(STATE, word as u32) {
@@ -509,14 +530,14 @@ impl Ui {
     /// Only the steps that changed are painted.
     fn draw_meter<C: Canvas>(&mut self, c: &mut C, y: i16, lit: u8, ink: Tint, dark: Tint) {
         let was = self.shown.meter;
-        if lit == was {
+        if lit + 1 == was {
             return;
         }
-        let (from, to) = if was == 255 { (0, 24) } else { (lit.min(was), lit.max(was)) };
+        let (from, to) = if was == 0 { (0, 24) } else { (lit.min(was - 1), lit.max(was - 1)) };
         for i in from..to {
             fill(c, 6 + i as i16 * 4, y, 3, 9, if i < lit { ink } else { dark });
         }
-        self.shown.meter = lit;
+        self.shown.meter = lit + 1;
     }
 
     // --- talking ---
@@ -538,8 +559,10 @@ impl Ui {
                 t.add("  ").tone(self.here.sends);
             }
             put(c, t.as_str(), at(9, 75).ink(SOFT).on(GLOW));
+        }
+        if self.shown.new(KEYS, self.by_voice as u32) {
             fill(c, 0, 113, W, 15, BAR);
-            self.say(c, Word::LetGo, at(W / 2, 124).mid().ink(RED).on(BAR));
+            self.say(c, if self.by_voice { Word::Pause } else { Word::LetGo }, at(W / 2, 124).mid().ink(RED).on(BAR));
         }
         let ms = self.now.wrapping_sub(self.since);
         let (s, left) = (ms / 1_000, (self.limit().saturating_sub(ms)).div_ceil(1_000));
@@ -769,6 +792,21 @@ impl Ui {
     }
 
     /// The options of a channel, or the settings, five lines a page.
+    /// What the options or settings are of, and which page of how many.
+    fn title_of_options(&self, n: u8) -> (Line, Line) {
+        let (mut t, mut right) = (Line::new(), Line::new());
+        if n > 5 {
+            right.number(self.row as u32 / 5 + 1, 1).add("/").number((n as u32).div_ceil(5), 1);
+        }
+        if self.screen == Screen::Settings {
+            t.add(self.text(Word::Settings));
+        } else {
+            self.name(&mut t);
+        }
+        t.fit(&BODY, 145 - BODY.width(right.as_str()));
+        (t, right)
+    }
+
     fn draw_options<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
         if fresh {
             self.keys(c, Cap::Menu, Word::KeyChange, Cap::Exit, Word::KeyBack);
@@ -776,17 +814,7 @@ impl Ui {
         let (rows, n) = self.rows();
         let page = self.row / 5;
         if self.shown.new(TITLE, page as u32 | (n as u32) << 8) {
-            let (mut t, mut right) = (Line::new(), Line::new());
-            if self.screen == Screen::Settings {
-                t.add(self.text(Word::Settings));
-            } else {
-                self.name(&mut t);
-                right.add(self.text(Word::Options));
-            }
-            if n > 5 {
-                right.add(" ").number(page as u32 + 1, 1).add("/").number((n as u32).div_ceil(5), 1);
-            }
-            t.fit(&BODY, 145 - BODY.width(right.as_str()));
+            let (t, right) = self.title_of_options(n);
             bar(c, t.as_str(), right.as_str());
         }
         for i in 0..5 {
@@ -802,56 +830,37 @@ impl Ui {
             let chosen = self.row == k;
             let (kept, vfo) = (&self.kept, &self.kept.vfo);
             let mut value = Line::new();
-            let word = |on| if on { Word::On } else { Word::Off };
-            let what = match rows[k as usize] {
+            let switch = |on| if on { Word::On } else { Word::Off };
+            // What the line is about, and its value if that's a word. Numbers go straight into `value`.
+            let (what, word) = match rows[k as usize] {
                 Row::Code => {
-                    match self.privacy_code() {
-                        0 => value.add(self.text(Word::Nothing)),
-                        n @ 1..=codes::CODES => value.number(n as u32, 1),
-                        n => value.short_tone(codes::numbered(n)),
-                    };
-                    Word::OptCode
+                    let n = self.privacy_code();
+                    if n > codes::CODES {
+                        value.short_tone(codes::numbered(n));
+                    } else if n > 0 {
+                        value.number(n as u32, 1);
+                    }
+                    (Word::OptCode, if n == 0 { Word::Nothing } else { Word::Blank })
                 }
                 Row::Power => {
                     let p = self.here.power.min(rules::most(self.here.talks, &kept.owner).unwrap_or(Power::Low));
-                    value.add(self.text([Word::Low, Word::Mid, Word::High][p as usize]));
-                    Word::OptPower
+                    (Word::OptPower, [Word::Low, Word::Mid, Word::High][p as usize])
                 }
-                Row::Talking => {
-                    value.add(self.text(word(kept.owner.family_talk)));
-                    Word::OptTalking
-                }
-                Row::License => {
-                    value.add(self.text(match (kept.owner.gmrs, kept.owner.ham) {
-                        (false, false) => Word::NoLicense,
-                        (true, false) => Word::Gmrs,
-                        (false, true) => Word::Ham,
-                        (true, true) => Word::Both,
-                    }));
-                    Word::OptLicense
-                }
+                Row::Talking => (Word::OptTalking, switch(kept.owner.family_talk)),
+                Row::License => (Word::OptLicense, [Word::NoLicense, Word::Gmrs, Word::Ham, Word::Both][kept.owner.gmrs as usize + 2 * kept.owner.ham as usize]),
                 Row::Squelch => {
                     value.number(kept.squelch as u32, 1);
-                    Word::OptSquelch
+                    (Word::OptSquelch, Word::Blank)
                 }
                 Row::Shift => {
-                    match vfo.shift {
-                        Shift::None => value.add(self.text(Word::Nothing)),
-                        _ => value.shift(vfo.hz, vfo.talks()),
-                    };
-                    Word::OptShift
+                    value.shift(vfo.hz, vfo.talks());
+                    (Word::OptShift, if vfo.shift == Shift::None { Word::Nothing } else { Word::Blank })
                 }
                 Row::Tone => {
-                    match codes::sorted(vfo.tone) {
-                        Tone::None => value.add(self.text(Word::Nothing)),
-                        t => value.tone(t),
-                    };
-                    Word::OptTone
+                    value.tone(codes::sorted(vfo.tone));
+                    (Word::OptTone, if vfo.tone == 0 { Word::Nothing } else { Word::Blank })
                 }
-                Row::Width => {
-                    value.add(self.text(if vfo.wide { Word::Wide } else { Word::Narrow }));
-                    Word::OptWidth
-                }
+                Row::Width => (Word::OptWidth, if vfo.wide { Word::Wide } else { Word::Narrow }),
                 Row::Step => {
                     let step = STEPS[vfo.step as usize % STEPS.len()];
                     value.number(step / 1_000, 1);
@@ -859,33 +868,34 @@ impl Ui {
                         value.add(".").number(step / 10 % 100, 2).trim(b'0');
                     }
                     value.add(" kHz");
-                    Word::OptStep
+                    (Word::OptStep, Word::Blank)
                 }
-                Row::Match => Word::OptMatch,
-                Row::Keep => Word::OptKeep,
-                Row::Edit => Word::OptEdit,
+                Row::Match => (Word::OptMatch, Word::Blank),
+                Row::Keep => (Word::OptKeep, Word::Blank),
+                Row::Edit => (Word::OptEdit, Word::Blank),
+                Row::Both => (Word::OptBoth, switch(kept.both)),
                 Row::Light => {
-                    match LIGHT[kept.light as usize % LIGHT.len()] {
-                        0 => value.add(self.text(Word::Always)),
-                        s => value.number(s as u32, 1).add(" s"),
-                    };
-                    Word::SetLight
+                    let s = self.light();
+                    if s > 0 {
+                        value.number(s as u32, 1).add(" s");
+                    }
+                    (Word::SetLight, if s == 0 { Word::Always } else { Word::Blank })
                 }
-                Row::Beep => {
-                    value.add(self.text(word(kept.beep)));
-                    Word::SetBeep
-                }
+                Row::Beep => (Word::SetBeep, switch(kept.beep)),
                 Row::Limit => {
                     value.number(kept.limit as u32, 1).add(" min");
-                    Word::SetLimit
+                    (Word::SetLimit, Word::Blank)
                 }
+                Row::Saver => (Word::SetSaver, switch(kept.saver)),
+                Row::Voice => (Word::SetVoice, [Word::Off, Word::Low, Word::Mid, Word::High][kept.hands_free as usize & 3]),
                 Row::Language => {
                     words::name_of(m, kept.lang, &mut value);
-                    Word::SetLanguage
+                    (Word::SetLanguage, Word::Blank)
                 }
-                Row::Questions => Word::SetQuestions,
-                Row::About => Word::SetAbout,
+                Row::Questions => (Word::SetQuestions, Word::Blank),
+                Row::About => (Word::SetAbout, Word::Blank),
             };
+            value.add(self.text(word));
             if self.shown.new(1 + i as usize, sum(value.as_str()) ^ (what as u32) << 8 ^ chosen as u32 ^ (k as u32) << 20) {
                 line(c, y, 18, chosen, 0, self.text(what), value.as_str());
             }
@@ -1224,6 +1234,13 @@ mod tests {
                     let mut t = Line::new();
                     ui.name_of(&mut t, p, &c);
                     assert!(HEAD.width(t.as_str()) <= NAME_ROOM, "{} is too wide", t.as_str());
+                    // In the title of its options, too.
+                    ui.tune(p, &mut m);
+                    ui.screen = Screen::Options;
+                    for rows in [5, ui.rows().1] {
+                        assert_eq!(ui.title_of_options(rows).0.as_str(), t.as_str());
+                    }
+                    ui.screen = Screen::Channel;
                 }
             }
         }

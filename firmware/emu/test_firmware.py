@@ -748,7 +748,7 @@ def test_choosing_spanish():
     r = started(nor=bytes(remember(load_language(calibrated(), 3, pathlib.Path(file).read_bytes()))))
     r.tap("5")
     r.hold("MENU")
-    r.tap("DOWN", "DOWN", "DOWN", "MENU")
+    r.tap("DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "MENU")
     try:
         r.tap("EXIT")
         r.run_ms(200)
@@ -780,12 +780,12 @@ def test_open_squelch_light_and_beep():
     r.hold("EXIT", after_ms=300)
     assert not r.speaker, "still open"
     # Squelch 0 is the same for good, but a scan needs one that closes.
-    r.tap("MENU", "UP", "UP", "MENU", "0", "MENU", "4")
+    r.tap("MENU", "UP", "UP", "UP", "MENU", "0", "MENU", "4")
     r.run_ms(200)
     assert r.speaker, "squelch 0, and nothing is heard"
     r.hold("UP", after_ms=1_000)
     assert not r.speaker and r.rf.tuned[-1] != family(5), "the scan hangs"
-    r.tap("EXIT", "MENU", "UP", "UP", "MENU", "3", "MENU")
+    r.tap("EXIT", "MENU", "UP", "UP", "UP", "MENU", "3", "MENU")
     r.run_ms(300)
     assert not r.speaker, "squelch 3, and it's open"
     # The light goes out after 15 seconds and comes back with a key.
@@ -804,6 +804,158 @@ def test_open_squelch_light_and_beep():
     (on, off), = r.sounds
     assert 15 < off - on < 45, f"{off - on:.0f} ms of sound"
     same(r.sent, [], "transmissions")
+
+
+# --- the battery saver, watching two channels, hands-free ---
+
+def asleep(r):
+    """For how long the receiver has slept so far, in milliseconds."""
+    return (r.rf.slept + (r.t_us - r.rf.dozed if r.rf.asleep else 0)) / 1_000
+
+
+def until(r, what, most_ms):
+    """Runs until that's so, and says how long it took."""
+    began = r.t_us
+    while not what():
+        r.run_ms(5)
+        assert r.t_us - began < most_ms * 1_000, f"it never came in {most_ms} ms"
+    return (r.t_us - began) / 1_000
+
+
+def test_the_battery_saver():
+    """Ten quiet seconds, and the receiver sleeps three quarters of the time. Voices, keys and the talk button wake it."""
+    r = owned(on_air=[Voice(family(1), -85, every=17.3, lasts=3)])
+    r.run_ms(12_800 - r.t_us / 1_000)
+    same(asleep(r), 0, "ms asleep before ten quiet seconds are over")
+    r.run_ms(600)
+    before, picture, painted = asleep(r), list(r.lcd.fb), r.t_us
+    r.run_ms(3_600)
+    share = (asleep(r) - before) / ((r.t_us - painted) / 1_000)
+    assert 0.70 < share < 0.77, f"asleep {share:.0%} of the time"
+    assert picture == list(r.lcd.fb), "the screen shows something of it"
+    until(r, lambda: r.t_us > 17_300_000, 1_000)
+    late = until(r, lambda: r.speaker, 500)
+    before = asleep(r)
+    r.run_ms(12_000)
+    same(asleep(r), before, "ms asleep while somebody talks, and ten seconds after")
+    # The talk button in the middle of its sleep: the emulated chip complains if it transmits before its supplies are steady.
+    until(r, lambda: r.rf.asleep, 3_000)
+    r.talk(500, after_ms=100)
+    same([(s.hz, s.path) for s in r.sent], [(family(1), "UHF")], "the transmission")
+    assert not r.rf.asleep
+    # A key: it goes where it's told, and its sound can be heard.
+    r.hold("8")
+    r.tap("MENU", "EXIT")
+    until(r, lambda: r.rf.asleep, 18_000)
+    r.sounds.clear()
+    r.tap("5")
+    assert not r.rf.asleep and len(r.sounds) == 1, f"{r.sounds}"
+    at(r, family(5), "the channel after the key")
+    # Hold 3, "SAVE": off.
+    r.hold("3")
+    r.tap("MENU", "EXIT")
+    before = asleep(r)
+    r.run_ms(12_000)
+    same(asleep(r), before, "ms asleep although it's switched off")
+    return f"asleep {share:.0%} of the time, hears a voice after {late:.0f} ms"
+
+
+def test_watching_two_channels():
+    """Hold the blue key: this channel and the last one in turn. Whoever talks gets the screen, and the talk button answers there."""
+    talks = [Voice(family(3), -85, every=20, lasts=2), Voice(family(12), -85, every=33, lasts=2)]
+    r = owned(on_air=talks)
+    r.run_ms(2_500)
+    r.tap("3")
+    r.run_ms(1_200)
+    r.tap("1", "2")
+    r.run_ms(200)
+    at(r, family(12), "the second channel")
+    r.hold("AB")
+    r.run_ms(2_200)
+    r.rf.tuned.clear()
+    r.run_ms(2_000)
+    turns = r.rf.tuned[:]
+    assert set(turns) == {family(3), family(12)} and 18 <= len(turns) <= 24 and all(a != b for a, b in zip(turns, turns[1:])), turns
+    # Channel 3 at 20 seconds, with the battery saver at work.
+    until(r, lambda: r.t_us > 20_000_000, 20_000)
+    assert asleep(r) > 1_000
+    late = until(r, lambda: r.speaker, 900)
+    at(r, family(3), "the channel with the voice")
+    r.run_ms(3_000)
+    r.talk(300, after_ms=100)
+    same([s.hz for s in r.sent], [family(3)], "the answer")
+    # Channel 12 at 33.
+    until(r, lambda: r.t_us > 33_000_000, 20_000)
+    late = max(late, until(r, lambda: r.speaker, 900))
+    r.talk(300, after_ms=100)
+    same([s.hz for s in r.sent], [family(3), family(12)], "the answers")
+    # Off again: it stays where it is.
+    r.hold("AB")
+    r.run_ms(500)
+    r.rf.tuned.clear()
+    r.run_ms(3_000)
+    assert family(3) not in r.rf.tuned, "it still looks at the other one"
+    return f"hears either one after {late:.0f} ms at most"
+
+
+def test_hands_free():
+    """Hold 4, "VOX": a voice switches the transmitter on, and a pause switches it off."""
+    quiet, voice = 0x180, 0x600
+    r = owned(on_air=[Voice(family(1), -85, every=15, lasts=2)])
+    r.mic = quiet
+    r.run_ms(2_500)
+    r.hold("4")
+    r.tap("MENU", "MENU", "EXIT")  # medium
+    r.run_ms(1_500)
+    same(r.sent, [], "transmissions while it's quiet")
+    r.mic = voice
+    late = until(r, lambda: r.sent, 200)
+    r.run_ms(1_000)
+    r.mic = quiet
+    r.run_ms(900)
+    assert r.rf.sending, "a short pause ends it"
+    after = until(r, lambda: not r.rf.sending, 1_000)
+    s, = r.sent
+    same((s.hz, s.path), (family(1), "UHF"), "the transmission")
+    # Somebody else talks: it waits for them. The microphone hears the speaker then.
+    until(r, lambda: r.speaker, 12_000)
+    r.mic = voice
+    until(r, lambda: not r.speaker, 3_000)
+    same(len(r.sent), 1, "transmissions while somebody else talks")
+    until(r, lambda: len(r.sent) == 2, 1_500)
+    r.mic = quiet
+    r.run_ms(3_000)
+    assert not r.rf.sending
+    # With an ear on the microphone the receiver doesn't sleep.
+    r.run_ms(8_000)
+    same(asleep(r), 0, "ms asleep")
+    # A noise that doesn't stop: the red key ends it for good, in the middle of the transmission.
+    r.mic = voice
+    until(r, lambda: r.rf.sending, 1_500)
+    r.hold("EXIT")
+    r.run_ms(100)
+    assert not r.rf.sending, "the red key doesn't end it"
+    before = len(r.sent)
+    r.run_ms(5_000)
+    same(len(r.sent), before, "transmissions after holding the red key")
+    return f"on after {late:.0f} ms, off {900 + after:.0f} ms after the last word"
+
+
+def test_noise_alone_never_transmits():
+    """The loudest noise there is, all over the radio, by somebody who may talk everywhere. Hands-free is off, as in every new radio."""
+    r = owned(uses=7)
+    r.mic = 0xFFF
+    for keys in ("7", "UP", "MENU", "EXIT", "BAND", "2", "EXIT", "VM", "146520", "SIDE1", "EXIT", "#", "DOWN", "EXIT", "*", "AB", "BAND", "5", "EXIT"):
+        r.tap(*([keys] if len(keys) < 6 else keys))
+        r.run_ms(400)
+    r.hold("AB")
+    r.run_ms(11_000)
+    r.hold("EXIT")
+    r.tap("BAND", "1", "1")
+    r.run_ms(1_200)
+    r.talk(300, after_ms=1_000)
+    same(len(r.sent), 1, "transmissions, one of them with the button")
+    assert r.sent[0].seconds < 0.8, r.sent
 
 
 # --- radio sense ---

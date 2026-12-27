@@ -18,7 +18,7 @@ Beowulf. **The second one stays as it is.**
 | 2 | The first radio hands out its factory firmware, all but 1 KB of it, and its bootloader | puts tape on it, and holds both small side buttons while turning it on | **no factory firmware any more**; it only wakes up in flash mode |
 | 3 | Rehearsals in the simulation with what it has given: step 4, and the second radio's part for later | nothing | the same |
 | 4 | Beowulf goes on it | the two buttons once more | runs Beowulf |
-| 5 | The same keys on the radio and in the emulator: 49 screens compared dot by dot, the radio chip's settings, and what was written down | nothing, three minutes | is set up for Seattle |
+| 5 | The same keys on the radio and in the emulator: 53 screens compared dot by dot, the radio chip's settings, and what was written down | nothing, three minutes | is set up for Seattle |
 | 6 | Hands, eyes and ears | the list below | ready to use |
 | 7 | Talking | the list below | |
 
@@ -40,8 +40,10 @@ First turn it on with the **red key held**: all settings are new again.
 8. Fifteen seconds without a key: the light goes out. Any key: it's back.
 9. Off and on: the same channel.
 10. The group "Heard", for five minutes: what does it find?
-11. With ordinary walkie-talkies, if there are any: green key, "Match a radio", and hold down talk on one of them right beside it.
-12. **The talk button: it has to say that talking is off, and the red light stays dark.**
+11. Leave it alone for ten seconds, then talk to it from another radio: how much of the first word is missing? Hold `3`: the battery saver off, and once more.
+12. Two channels: `BAND 1 5`, `1 2`, hold the blue key. The bottom line says "Channel 5". Talk on 5 from another radio: it shows it, within a second.
+13. With ordinary walkie-talkies, if there are any: green key, "Match a radio", and hold down talk on one of them right beside it.
+14. **The talk button: it has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
 
 ### 7. Talking, with a license
 
@@ -51,6 +53,7 @@ Antenna on, low power, a free frequency, for a ham 446.000 for example, and the 
 2. Let go: it stops at once, and the green light may come on again.
 3. The SDR on Kara's computer can listen along and measure the frequency, the width and the tone.
 4. A repeater nearby: does it answer?
+5. Hold `4`, hands-free, medium: does it hear a normal voice at arm's length, and does it keep quiet when nobody talks? The three steps are Kestrel's numbers, and this is where they show. Holding the red key ends it.
 
 ## If something's wrong
 

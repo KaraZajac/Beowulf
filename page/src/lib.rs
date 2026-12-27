@@ -147,6 +147,8 @@ struct Page {
     down: u32,
     held: bool,
     talk: bool,
+    /// Whoever holds this radio says something.
+    speaks: bool,
     flashlight: bool,
     // The receiver.
     tuning: Option<Tuning>,
@@ -172,9 +174,7 @@ impl Page {
         let (keeper, kept) = Keeper::open(&mut chip);
         let mut ui = Ui::start(kept.map_or(Kept::NEW, |b| Kept::read(&b)), &mut chip);
         // It's never given back: a few KB each time the radio is turned on.
-        if let Some(l) = Lang::load(&mut chip, ui.kept.lang, Box::leak(Box::new([0; words::ROOM]))) {
-            ui.speak(l);
-        }
+        ui.speak(Lang::read(&mut chip, ui.kept.lang, Box::leak(Box::new([0; words::ROOM]))));
         ui.settle(&mut chip);
         let lcd = Display { dots: vec![0xFF00_0000; W as usize * H as usize], x: 0, y: 0, left: 0, right: 0, changed: true, wiped: None };
         Page {
@@ -192,6 +192,7 @@ impl Page {
             down: 0,
             held: false,
             talk: false,
+            speaks: false,
             flashlight: false,
             tuning: None,
             count: 0,
@@ -339,6 +340,9 @@ impl Page {
         }
         self.look_around();
 
+        if self.ui.kept.hands_free > 0 && self.round % SQUELCH == 0 && !self.status.audio {
+            self.ui.voice(if self.speaks { 150 } else { 30 }, &self.status, &mut self.chip);
+        }
         let permit = self.ui.permit();
         let was = self.sending;
         self.sending = permit.is_some();
@@ -365,7 +369,10 @@ impl Page {
         } else {
             self.asked = None;
             let wanted = self.ui.tuning();
-            if !self.sending && self.tuning != Some(wanted) {
+            if self.ui.naps() {
+                // The battery saver: asleep it hears nothing.
+                self.tuning = None;
+            } else if !self.sending && self.tuning != Some(wanted) {
                 (self.tuning, elsewhere) = (Some(wanted), true);
             }
         }
@@ -528,6 +535,14 @@ pub extern "C" fn talk(down: bool) {
     }
 }
 
+/// Somebody speaks into this radio, or stops. Only hands-free listens to it.
+#[no_mangle]
+pub extern "C" fn speak(on: bool) {
+    if let Some(p) = page() {
+        p.speaks = on;
+    }
+}
+
 /// A long drive: from now on the radio is around this ZIP code, whatever it thinks.
 #[no_mangle]
 pub extern "C" fn drive(zip: u32) {
@@ -564,8 +579,8 @@ pub extern "C" fn screen() -> *const u32 {
 }
 
 /// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on); who is heard, which transmission of theirs, on how many hertz,
-/// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; 0; 0; 0; 0; how many times
-/// something was saved; whether a notice is on the screen that talking is off.
+/// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; whether talking on family radio is
+/// switched on; 0; 0; 0; how many times something was saved; whether a notice is on the screen that talking is off.
 #[no_mangle]
 pub extern "C" fn info() -> *const i32 {
     let Some(p) = page() else { return std::ptr::null() };
@@ -579,6 +594,7 @@ pub extern "C" fn info() -> *const i32 {
     }
     p.info[8] = p.ui.kept.zip().unwrap_or(0) as i32;
     p.info[9] = p.air.iter().find(|s| s.kind == Kind::Ham).map_or(0, |s| s.hz as i32);
+    p.info[10] = p.ui.kept.owner.family_talk as i32;
     p.info[15] = matches!(p.ui.notice(), Some(Notice::NoTalking(_))) as i32;
     p.info.as_ptr()
 }

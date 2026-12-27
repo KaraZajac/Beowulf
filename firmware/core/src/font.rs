@@ -9,6 +9,8 @@ pub struct Font {
     /// With `ascii`: space to tilde come first, then these. Without: only these.
     pub chars: &'static str,
     pub ascii: bool,
+    /// The narrowest letter's width, and how much wider each one is, two in a byte. An empty list: they're all the same.
+    pub least: u8,
     pub widths: &'static [u8],
     /// Row by row, letter after letter, without gaps: a 1 if the row is the same as the one above, or a 0 and its dots.
     pub bits: &'static [u8],
@@ -28,9 +30,13 @@ impl Font {
         self.index(ch).is_some()
     }
 
+    fn wide(&self, i: usize) -> usize {
+        (self.least + (self.widths.get(i / 2).map_or(0, |w| w >> (i % 2 * 4)) & 15)) as usize
+    }
+
     /// A letter the font doesn't have is as wide as a space.
     pub fn width(&self, s: &str) -> i16 {
-        s.chars().map(|c| self.widths[self.index(c).unwrap_or(0)] as i16).sum()
+        s.chars().map(|c| self.wide(self.index(c).unwrap_or(0)) as i16).sum()
     }
 
     fn bit(&self, at: usize) -> bool {
@@ -40,13 +46,13 @@ impl Font {
     /// Gets ready to read a letter's rows from the top.
     pub fn letter(&'static self, ch: char) -> Rows {
         let i = self.index(ch);
-        let mut r = Rows { font: self, at: usize::MAX / 2, width: self.widths[i.unwrap_or(0)] as i16, row: 0 };
+        let mut r = Rows { font: self, at: usize::MAX / 2, width: self.wide(i.unwrap_or(0)) as i16, row: 0 };
         if let Some(i) = i {
             // Past all the letters before it.
             r.at = 0;
-            for &w in &self.widths[..i] {
+            for w in (0..i).map(|i| self.wide(i)) {
                 for _ in 0..self.rows {
-                    r.at += if self.bit(r.at) { 1 } else { 1 + w as usize };
+                    r.at += if self.bit(r.at) { 1 } else { 1 + w };
                 }
             }
         }

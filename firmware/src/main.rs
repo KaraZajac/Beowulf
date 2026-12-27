@@ -43,7 +43,7 @@ const BATTERY: u32 = 50;
 /// Before anything is known about a channel. The signal is below the first step of the meter.
 const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 4, flat: false, voice: 0 };
 
-/// The words of the language the owner chose, unless it's English.
+/// The words of the language the owner chose.
 static mut WORDS: [u8; words::ROOM] = [0; words::ROOM];
 
 fn delay_ms(ms: u32) {
@@ -77,9 +77,7 @@ fn main() -> ! {
     // The radio listens from here on, before the first picture.
     radio.listen(syst, ui.tuning());
     // Read once, here, and never written again, so nobody holds words that change.
-    if let Some(l) = Lang::load(&mut nor, ui.kept.lang, unsafe { &mut *core::ptr::addr_of_mut!(WORDS) }) {
-        ui.speak(l);
-    }
+    ui.speak(Lang::read(&mut nor, ui.kept.lang, unsafe { &mut *core::ptr::addr_of_mut!(WORDS) }));
     ui.settle(&mut nor);
 
     let mut battery = battery::Battery::new(memory::battery(&mut nor), radio.battery());
@@ -185,6 +183,11 @@ fn main() -> ! {
             ui.talk(down, &status, &mut nor);
         }
 
+        // Hands-free. While somebody is in the speaker the microphone would hear them.
+        if ui.kept.hands_free > 0 && round % SQUELCH == 0 && !status.audio {
+            ui.voice(radio.microphone(), &status, &mut nor);
+        }
+
         // The transmitter follows the permit: on with it, off without it, in every round of this loop.
         let mut elsewhere = false;
         match (ui.permit(), radio.is_sending()) {
@@ -219,7 +222,9 @@ fn main() -> ! {
         } else {
             told = now;
             let wanted = ui.tuning();
-            if !radio.is_sending() && !radio.listens_to(&wanted) {
+            if ui.naps() {
+                radio.rest(syst);
+            } else if !radio.is_sending() && !radio.listens_to(&wanted) {
                 radio.listen(syst, wanted);
                 elsewhere = true;
             }
@@ -231,9 +236,10 @@ fn main() -> ! {
         if radio.is_sending() {
             dark = light(&ui);
             if round % 12 == 0 {
-                status.voice = radio.microphone();
+                // In 24 steps.
+                status.voice = (radio.microphone().saturating_sub(24) / 7).min(24);
             }
-        } else if asked.is_none() && round % SQUELCH == 0 {
+        } else if asked.is_none() && !radio.rests() && round % SQUELCH == 0 {
             radio.poll(syst);
             status.audio = radio.hears_voice();
             status.signal = radio.hears_signal();

@@ -1,7 +1,7 @@
 //! Every word on the screen, in every language, in one place. `#` stands for a number.
 //!
-//! English is part of the program. The other languages here are made into files (`cargo run --example language`), which the loader puts into
-//! the memory chip; the radio reads the chosen one into its working memory. So a language costs the program nothing.
+//! English is part of the program, packed to two thirds. The other languages here are made into files (`cargo run --example language`), which the loader puts
+//! into the memory chip. The radio puts the words of the chosen one into its working memory when it's turned on. So a language costs the program nothing.
 //!
 //! The third column is the room a word has, in dots. The test at the bottom measures all languages against it.
 
@@ -9,6 +9,7 @@ use crate::codes::Tone;
 use crate::font::Font;
 use crate::lists::Near;
 use crate::memory::{checksum, Memory};
+use crate::pairs::PAIRS;
 
 /// The words of one language, one after the other, each closed by a zero.
 #[derive(Clone, Copy)]
@@ -25,7 +26,8 @@ pub const HEAD_SIZE: usize = 28;
 pub const ROOM: usize = 3_584;
 
 impl Lang {
-    pub const ENGLISH: Lang = Lang(ENGLISH.as_bytes());
+    /// What a radio speaks before its words are there: nothing, so it mustn't. Tests and pictures begin with English.
+    pub const START: Lang = Lang(if cfg!(any(test, feature = "picture")) { ENGLISH.as_bytes() } else { &[] });
 
     pub fn text(self, w: Word) -> &'static str {
         let b = self.0;
@@ -42,25 +44,79 @@ impl Lang {
         unsafe { core::str::from_utf8_unchecked(&b[from..to]) }
     }
 
-    /// Reads the language in this slot, from 1, into `room`. None: there's none, or it was made for another version of the words.
-    pub fn load<M: Memory>(m: &mut M, slot: u8, room: &'static mut [u8; ROOM]) -> Option<Lang> {
-        let head = head(m, slot)?;
-        let at = LANGUAGES + ((slot - 1) % SLOTS) as u32 * SPACE;
-        let word = |i: usize| u16::from_le_bytes([head[i], head[i + 1]]);
-        let n = word(6) as usize;
-        if n > ROOM {
-            return None;
+    /// Puts the language in this slot, from 1, into `room`. English for 0, and if there's none, or if it was made for another version of the words.
+    pub fn read<M: Memory>(m: &mut M, slot: u8, room: &'static mut [u8; ROOM]) -> Lang {
+        let n = match load(m, slot, room) {
+            Some(n) => n,
+            None => PACKED.iter().fold(0, |n, &b| unpack(b, room, n)),
+        };
+        Lang(&room[..n])
+    }
+}
+
+/// A language from the memory chip: how many bytes it has.
+fn load<M: Memory>(m: &mut M, slot: u8, room: &mut [u8; ROOM]) -> Option<usize> {
+    let head = head(m, slot)?;
+    let at = LANGUAGES + ((slot - 1) % SLOTS) as u32 * SPACE;
+    let word = |i: usize| u16::from_le_bytes([head[i], head[i + 1]]);
+    let b = room.get_mut(..word(6) as usize)?;
+    m.read(at + HEAD_SIZE as u32, b);
+    (checksum(b) == word(24) && whole(b)).then_some(b.len())
+}
+
+/// The English words with every pair of `PAIRS` as one byte. The compiler packs them.
+#[allow(long_running_const_eval)]
+const PAIRED: ([u8; ENGLISH.len()], usize) = {
+    let mut b = [0; ENGLISH.len()];
+    let mut n = 0;
+    while n < b.len() {
+        b[n] = ENGLISH.as_bytes()[n];
+        n += 1;
+    }
+    let mut p = 0;
+    while p < PAIRS.len() {
+        let (mut from, mut to) = (0, 0);
+        while from < n {
+            let hit = from + 1 < n && b[from] == PAIRS[p][0] && b[from + 1] == PAIRS[p][1];
+            b[to] = if hit { 128 + p as u8 } else { b[from] };
+            from += 1 + hit as usize;
+            to += 1;
         }
-        let b = &mut room[..n];
-        m.read(at + HEAD_SIZE as u32, b);
-        (checksum(b) == word(24) && whole(b)).then_some(Lang(b))
+        n = to;
+        p += 1;
+    }
+    (b, n)
+};
+static PACKED: [u8; PAIRED.1] = {
+    let mut b = [0; PAIRED.1];
+    let mut n = 0;
+    while n < b.len() {
+        b[n] = PAIRED.0[n];
+        n += 1;
+    }
+    b
+};
+/// Which English words a language was made for.
+const VERSION: u16 = checksum(ENGLISH.as_bytes());
+
+/// One byte of the packed words: a letter, or a pair of what may be pairs again. The next free place in the room.
+fn unpack(b: u8, room: &mut [u8; ROOM], n: usize) -> usize {
+    match PAIRS.get((b as usize).wrapping_sub(128)) {
+        Some(&[one, two]) => {
+            let n = unpack(one, room, n);
+            unpack(two, room, n)
+        }
+        None => {
+            room[n] = b;
+            n + 1
+        }
     }
 }
 
 fn head<M: Memory>(m: &mut M, slot: u8) -> Option<[u8; HEAD_SIZE]> {
     let mut b = [0; HEAD_SIZE];
     m.read(LANGUAGES + (slot.checked_sub(1)? % SLOTS) as u32 * SPACE, &mut b);
-    (&b[..4] == b"BEOW" && u16::from_le_bytes([b[4], b[5]]) == checksum(ENGLISH.as_bytes())).then_some(b)
+    (&b[..4] == b"BEOW" && u16::from_le_bytes([b[4], b[5]]) == VERSION).then_some(b)
 }
 
 /// Which slots have a language this program can speak, a bit for each.
@@ -154,6 +210,8 @@ words! {
     NoCode       HEAD  78  "No code"             "Sin código";
     Quiet        BODY  49  "Quiet"               "Libre";
     Hearing      BODY  49  "Hearing"             "Oyendo";
+    /// Hands-free is waiting for a voice.
+    Speak        BODY  49  "Speak"               "Habla";
     /// Somebody is on the channel, but with another code.
     Others       BODY  49  "Others"              "Otros";
     NothingYet   BODY 148  "Nothing heard yet"   "Nada oído todavía";
@@ -169,6 +227,7 @@ words! {
     YoureOn      HEAD  90  "You're on"           "Estás al aire";
     ChannelNo    NAME 140  "Channel #"           "Canal #";
     LetGo        BODY 156  "Let go to listen"    "Suelta para oír";
+    Pause        BODY 156  "Pause to listen"     "Pausa para oír";
     SecondsLeft  BODY 148  "# s left"            "Quedan # s";
     // why not
     TalkOff      HEAD 150  "Talking is off"      "No puedes hablar";
@@ -186,8 +245,8 @@ words! {
     GmrsNeeds    BODY 156  "Repeaters take a"    "Los repetidores piden";
     GmrsLicense  BODY 156  "GMRS license."       "licencia GMRS.";
     TimesUp      HEAD 150  "Time's up"           "Se acabó el tiempo";
-    TimesUp1     BODY 156  "Let go, then press"  "Suelta y pulsa otra";
-    TimesUp2     BODY 156  "again to go on."     "vez para seguir.";
+    TimesUp1     BODY 156  "Stop for a moment,"  "Para un momento";
+    TimesUp2     BODY 156  "then go on."         "y luego sigue.";
     Flat         HEAD 150  "Battery too low"     "Batería muy baja";
     Flat1        BODY 156  "Charge it to talk."  "Cárgala para hablar.";
     NoTable      HEAD 150  "Can't talk"          "No se puede hablar";
@@ -235,13 +294,13 @@ words! {
     Vacation     BODY  90  "Vacation"            "Vacaciones";
     Trip         BODY  90  "On the way"          "De viaje";
     // the options of a channel
-    Options      BODY  60  "options"             "opciones";
     OptCode      BODY  80  "Code"                "Código";
     OptPower     BODY  80  "Power"               "Potencia";
     OptTalking   BODY  80  "Talking"             "Hablar";
     OptLicense   BODY  80  "License"             "Licencia";
     OptSquelch   BODY  80  "Squelch"             "Silenciador";
     OptMatch     BODY 100  "Match a radio"       "Igualar radio";
+    OptBoth      BODY  80  "Watch two"           "Vigilar dos";
     OptKeep      BODY 130  "Keep in Mine"        "Guardar en Míos";
     OptEdit      BODY 100  "Change it"           "Cambiarlo";
     OptShift     BODY  80  "Shift"               "Salto";
@@ -255,6 +314,8 @@ words! {
     SetLight     BODY  80  "Light"               "Luz";
     SetBeep      BODY  80  "Key beep"            "Pitido";
     SetLimit     BODY  80  "Talk limit"          "Límite";
+    SetSaver     BODY 100  "Battery saver"       "Ahorro";
+    SetVoice     BODY  90  "Hands-free"          "Manos libres";
     SetLanguage  BODY  80  "Language"            "Idioma";
     SetQuestions BODY 130  "Set up again"        "Empezar otra vez";
     SetAbout     BODY 100  "About"               "Acerca de";
@@ -289,6 +350,8 @@ words! {
     Elsewhere1   BODY 156  "The weather stations" "Las emisoras de aquí";
     Elsewhere2   BODY 156  "aren't the usual ones." "no son las de siempre.";
     BackAgain    HEAD 150  "Back again?"         "¿De vuelta?";
+    Both1        BODY 156  "First go to the other" "Primero ve al otro";
+    Both2        BODY 156  "channel and back."   "canal y vuelve.";
     Full         HEAD 150  "No room left"        "No queda sitio";
     Full1        BODY 156  "Mine is full."       "Míos está lleno.";
     Blank        BODY  21  ""                    "";
@@ -331,7 +394,7 @@ words! {
 #[cfg(any(test, feature = "picture"))]
 pub fn file(name: &str, words: &str) -> Vec<u8> {
     let mut head = b"BEOW".to_vec();
-    head.extend(checksum(ENGLISH.as_bytes()).to_le_bytes());
+    head.extend(VERSION.to_le_bytes());
     head.extend((words.len() as u16).to_le_bytes());
     head.extend(name.bytes().chain(std::iter::repeat(b' ')).take(16));
     head.extend(checksum(words.as_bytes()).to_le_bytes());
@@ -342,6 +405,7 @@ pub fn file(name: &str, words: &str) -> Vec<u8> {
 
 #[cfg(any(test, feature = "picture"))]
 impl Lang {
+    pub const ENGLISH: Lang = Lang(ENGLISH.as_bytes());
     pub const SPANISH: Lang = Lang(SPANISH.as_bytes());
 }
 
@@ -590,14 +654,16 @@ mod tests {
         let room = || Box::leak(Box::new([0; ROOM]));
         let f = file("Español", SPANISH);
         assert!(f.len() < SPACE as usize && SPANISH.len() <= ROOM && ENGLISH.len() <= ROOM, "{} bytes", SPANISH.len());
-        assert!(Lang::load(&mut m, 1, room()).is_none() && Lang::load(&mut m, 0, room()).is_none());
+        let english = |m: &mut crate::memory::Chip, slot| Lang::read(m, slot, room()).0 == ENGLISH.as_bytes();
+        assert!(english(&mut m, 1) && english(&mut m, 0));
+        assert!(PACKED.len() + 2 * PAIRS.len() < ENGLISH.len() * 3 / 4, "{} of {}: run tools/pairs.py", PACKED.len(), ENGLISH.len());
         let at = (LANGUAGES + SPACE) as usize;
         m.bytes[at..at + f.len()].copy_from_slice(&f);
-        let l = Lang::load(&mut m, 2, room()).unwrap();
+        let l = Lang::read(&mut m, 2, room());
         assert_eq!((l.text(Word::Mine), l.text(Word::KeyGo)), ("Míos", "Ir aquí"));
         for i in (0..f.len()).filter(|i| !(8..24).contains(i) && !(26..28).contains(i)) {
             m.bytes[at + i] ^= 0x10;
-            assert!(Lang::load(&mut m, 2, room()).is_none(), "byte {i} is wrong and it was taken");
+            assert!(english(&mut m, 2), "byte {i} is wrong and it was taken");
             m.bytes[at + i] ^= 0x10;
         }
         assert!(!whole(b"a\0b") && !whole(&[0xC3; COUNT]) && whole(&[0; COUNT]) && !whole(&[0; COUNT + 1]));

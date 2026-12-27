@@ -23,12 +23,11 @@ const AGAIN: u32 = 1_000;
 const KEYS: [Key; 11] = [Key::Star, Key::Hash, Key::Menu, Key::Exit, Key::Up, Key::Down, Key::Vfo, Key::Ab, Key::Band, Key::Side1, Key::Side2];
 const UP: u8 = 14;
 const DOWN: u8 = 15;
-const AB: u8 = 17;
 const SIDE2: u8 = 20;
 const NONE: u8 = 255;
 
 /// How they're wired: a line of these for each of the four wires that can be pulled down, and before them one for the keys that need none.
-const WIRES: [[u8; 4]; 5] = [[AB, 16, 18, 19], [1, 2, 3, 10], [4, 5, 6, 0], [7, 8, 9, 11], [UP, DOWN, 12, 13]];
+const WIRES: [[u8; 4]; 5] = [[17, 16, 18, 19], [1, 2, 3, 10], [4, 5, 6, 0], [7, 8, 9, 11], [UP, DOWN, 12, 13]];
 
 struct Keys {
     looked: u16,
@@ -89,7 +88,7 @@ pub fn look() {
             }
             (k.down, k.held, k.spent) = (raw, 0, raw == NONE);
         }
-    } else if !k.spent && k.held >= HOLD && raw != AB {
+    } else if !k.spent && k.held >= HOLD {
         k.spent = true;
         k.add(raw, Press::Hold);
     } else if matches!(raw, UP | DOWN) && k.held >= REPEAT {

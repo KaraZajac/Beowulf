@@ -347,7 +347,7 @@ fn half_a_number_is_forgotten() {
 #[test]
 fn choosing_the_squelch() {
     let mut b = bench(USED);
-    b.keys("muum0");
+    b.keys("muuum0");
     assert_eq!((b.ui.tuning().squelch, b.ui.kept.squelch), (0, 3));
     b.keys("x");
     assert_eq!(b.ui.tuning().squelch, 3);
@@ -853,7 +853,7 @@ fn keeping_a_channel() {
     // An aircraft channel keeps its name and stays silent.
     b.keys("*uuu");
     let air = b.ui.here;
-    b.keys("mdm");
+    b.keys("mddm");
     let Some(Notice::Kept(n)) = b.ui.notice() else { panic!("{:?}", b.ui.screen) };
     b.keys("xb4");
     b.keys(&format!("{n:03}"));
@@ -1075,7 +1075,7 @@ fn radio_sense() {
     b.keys("1");
     assert_eq!(b.ui.tuning().hears, 146_595_000);
     b.check(&SILENCE);
-    b.keys("mdm");
+    b.keys("mddm");
     assert_eq!(b.ui.notice(), Some(Notice::Kept(2)));
     // One that no list knows: the shift is the band's, the tone is the one that was heard.
     b.keys("xb5");
@@ -1185,7 +1185,7 @@ fn settings() {
     assert_eq!((b.ui.light(), b.ui.kept.beep, b.ui.limit()), (30, true, 180_000));
     // No other language in this chip, so there's no line for it.
     let (rows, n) = b.ui.rows();
-    assert_eq!(rows[..n as usize], [Row::Light, Row::Beep, Row::Limit, Row::Questions, Row::About]);
+    assert_eq!(rows[..n as usize], [Row::Light, Row::Beep, Row::Limit, Row::Saver, Row::Voice, Row::Questions, Row::About]);
     b.keys("um");
     assert!(!b.ui.kept.beep);
     b.keys("uum");
@@ -1199,7 +1199,7 @@ fn settings() {
     b.hold(Key::Exit);
     b.ui.settle(&mut b.chip);
     b.hold(Key::Menu);
-    b.keys("ddd");
+    b.keys("ddddd");
     b.check(&SILENCE);
     assert!(!b.ui.wants_restart());
     b.keys("m");
@@ -1212,7 +1212,8 @@ fn settings() {
 #[test]
 fn the_blue_labels() {
     let mut b = bench(Kept { owner: EVERYTHING, ..USED });
-    for (d, screen, row) in [(2, Screen::Options, Row::Power), (6, Screen::Settings, Row::Light), (8, Screen::Settings, Row::Beep), (9, Screen::Settings, Row::Limit)] {
+    for (d, screen, row) in [(2, Screen::Options, Row::Power), (6, Screen::Settings, Row::Light), (8, Screen::Settings, Row::Beep), (9, Screen::Settings, Row::Limit),
+        (3, Screen::Settings, Row::Saver), (4, Screen::Settings, Row::Voice), (7, Screen::Options, Row::Both)] {
         b.hold(Key::Digit(d));
         assert_eq!((b.ui.screen, b.ui.rows().0[b.ui.row as usize]), (screen, row), "{d}");
         b.keys("x");
@@ -1227,6 +1228,229 @@ fn the_blue_labels() {
     b.keys("o");
     b.hold(Key::Digit(1));
     assert_eq!(b.ui.rows().0[b.ui.row as usize], Row::Step);
+}
+
+/// So many milliseconds of this, ten at a time as the radio does it, and in which of them the receiver slept.
+fn nap(b: &mut Bench, ms: u32, st: &Status) -> Vec<bool> {
+    (0..ms / 10)
+        .map(|_| {
+            b.wait(10, st);
+            b.ui.naps()
+        })
+        .collect()
+}
+
+#[test]
+fn the_battery_saver() {
+    let mut b = bench(USED);
+    b.keys("5");
+    assert!(!nap(&mut b, 9_900, &SILENCE).contains(&true), "not in the first ten seconds");
+    // Three tenths of a second asleep, one awake, again and again.
+    let n = nap(&mut b, 8_000, &SILENCE);
+    let asleep = n.iter().filter(|&&n| n).count();
+    assert!((590..=600).contains(&asleep), "{asleep} of 800");
+    let longest = n.split(|&n| !n).map(|s| s.len()).max();
+    assert_eq!((longest, n.split(|&n| n).skip(1).map(|s| s.len()).max()), (Some(30), Some(10)));
+    b.check(&SILENCE);
+    // Somebody is there: it stays awake, and for ten seconds after.
+    assert!(!nap(&mut b, 3_000, &Status { audio: false, ..SPEECH }).contains(&true));
+    assert!(!nap(&mut b, 9_900, &SILENCE).contains(&true) && nap(&mut b, 500, &SILENCE).contains(&true));
+    // So does a key, and the talk button.
+    b.keys("u");
+    assert!(!nap(&mut b, 9_900, &SILENCE).contains(&true) && nap(&mut b, 500, &SILENCE).contains(&true));
+    b.talk(true);
+    b.talk(false);
+    assert!(!nap(&mut b, 9_900, &SILENCE).contains(&true));
+    // Not while it scans or shows who's there.
+    for keys in ["s", "m"] {
+        b.keys(keys);
+        assert_eq!(nap(&mut b, 12_000, &SILENCE).contains(&true), keys == "m");
+        b.keys("x");
+    }
+    b.hold(Key::Up);
+    assert!(!nap(&mut b, 12_000, &SILENCE).contains(&true));
+    b.keys("x");
+    // Switched off, with the key that says SAVE.
+    b.hold(Key::Digit(3));
+    b.keys("m");
+    b.check(&SILENCE);
+    b.keys("x");
+    assert!(!b.ui.kept.saver && !nap(&mut b, 12_000, &SILENCE).contains(&true));
+}
+
+#[test]
+fn watching_two_channels() {
+    let mut b = bench(USED);
+    // Nothing to watch yet: it says what to do.
+    b.hold(Key::Ab);
+    assert_eq!((b.ui.notice(), b.ui.kept.both), (Some(Notice::OnlyOne), true));
+    b.check(&SILENCE);
+    b.keys("x7");
+    assert_eq!((b.at(), b.ui.kept.last.n), ((Group::Family, 7), 1));
+    b.check(&SILENCE);
+    let (one, seven) = (462_562_500, 462_712_500);
+    // Two seconds on this one, then both in turn, a tenth of a second each. The screen stays as it is.
+    let hears = |b: &mut Bench, ms: u32, st: &Status| -> Vec<u32> {
+        (0..ms / 10)
+            .map(|_| {
+                b.wait(10, st);
+                b.check(st);
+                b.ui.tuning().hears
+            })
+            .collect()
+    };
+    let first = hears(&mut b, 1_900, &SILENCE);
+    assert!(first.iter().all(|&hz| hz == seven), "{:?}", first.iter().position(|&hz| hz != seven));
+    let turns = hears(&mut b, 3_000, &SILENCE);
+    let on_one = turns.iter().filter(|&&hz| hz == one).count();
+    assert!((130..=150).contains(&on_one) && turns.iter().all(|&hz| hz == one || hz == seven), "{on_one} of 300");
+    assert_eq!(b.at().1, 7);
+    // Somebody talks on channel 1: it stays there, shows it, and the talk button answers there.
+    while b.ui.tuning().hears != one {
+        b.wait(10, &SILENCE);
+    }
+    assert!(hears(&mut b, 5_000, &SPEECH).iter().all(|&hz| hz == one));
+    assert_eq!((b.at().1, b.ui.kept.last.n), (1, 7));
+    b.ui.kept.owner.family_talk = true;
+    b.talk(true);
+    assert_eq!(b.ui.permit().map(|p| p.hz()), Some(one));
+    b.talk(false);
+    // Two seconds for an answer, and both in turn again.
+    assert!(hears(&mut b, 1_900, &SILENCE).iter().all(|&hz| hz == one));
+    assert!(hears(&mut b, 500, &SILENCE).contains(&seven));
+    // The button in the middle of a look at the other one: it talks where the screen says.
+    while b.ui.tuning().hears != seven {
+        b.wait(10, &SILENCE);
+    }
+    b.talk(true);
+    assert_eq!((b.ui.permit().map(|p| p.hz()), b.ui.tuning().hears), (Some(one), one));
+    b.talk(false);
+    // Somebody with another code on 7, all the time: it doesn't get stuck there.
+    let others = Status { audio: false, ..SPEECH };
+    let mut longest = 0;
+    let mut now = 0;
+    for _ in 0..1_000 {
+        let there = b.ui.tuning().hears == seven;
+        now = if there { now + 1 } else { 0 };
+        longest = longest.max(now);
+        b.wait(10, if there { &others } else { &SILENCE });
+    }
+    assert!((25..=32).contains(&longest) && b.at().1 == 1, "{longest}");
+    // With the battery saver both get their turn every time it wakes up.
+    let mut turns = Vec::new();
+    for _ in 0..1_500 {
+        b.wait(10, &SILENCE);
+        if b.ui.calm() > CALM && !b.ui.naps() {
+            turns.push(b.ui.tuning().hears);
+        }
+    }
+    let on_one = turns.iter().filter(|&&hz| hz == one).count() as i32;
+    assert!(turns.len() > 150 && (on_one * 2 - turns.len() as i32).abs() < turns.len() as i32 / 5, "{on_one} of {}", turns.len());
+    // The weather is never quiet, so there's nothing to watch beside it. Its key leads there and back as always.
+    b.keys("*");
+    b.wait(4_000, &SILENCE);
+    assert!(!b.ui.both() && b.ui.kept.last.n == 1);
+    b.check(&SPEECH);
+    b.keys("a");
+    b.wait(4_000, &SILENCE);
+    assert!(!b.ui.both(), "nor on the other side");
+    // Off with the same key.
+    b.hold(Key::Ab);
+    assert!(!b.ui.kept.both);
+    b.check(&SILENCE);
+}
+
+#[test]
+fn hands_free() {
+    let mut b = bench(Kept { hands_free: 2, ..USED });
+    // Ten milliseconds each, as the radio does it.
+    let say = |b: &mut Bench, ms: u32, loud: u8, st: &Status| {
+        for _ in 0..ms / 10 {
+            b.wait(10, st);
+            b.ui.voice(loud, st, &mut b.chip);
+        }
+        b.check(st);
+        b.ui.permit().is_some()
+    };
+    // Where talking is off, a voice does nothing, and there's no notice either.
+    assert!(!say(&mut b, 2_000, 200, &SILENCE));
+    assert_eq!((b.ui.screen, b.ui.invites()), (Screen::Channel, false));
+    b.ui.kept.owner.family_talk = true;
+    assert!(b.ui.invites() && !say(&mut b, 1_000, 60, &SILENCE), "too soft");
+    // A click is no voice.
+    assert!(!say(&mut b, 20, 200, &SILENCE) && !say(&mut b, 500, 5, &SILENCE));
+    assert!(say(&mut b, 30, 100, &SILENCE), "a voice is");
+    // It goes on through short pauses and over softer words, and ends after a long one.
+    assert!(say(&mut b, 1_000, 5, &SILENCE) && say(&mut b, 2_000, 78, &SILENCE) && say(&mut b, 1_100, 5, &SILENCE));
+    assert!(!say(&mut b, 200, 5, &SILENCE));
+    assert_eq!(b.ui.screen, Screen::Channel);
+    // Right after that, after a key and after somebody else it's deaf for a moment.
+    assert!(!say(&mut b, 300, 200, &SILENCE) && say(&mut b, 300, 200, &SILENCE));
+    say(&mut b, 2_000, 5, &SILENCE);
+    b.keys("u");
+    assert!(!say(&mut b, 400, 200, &SILENCE));
+    say(&mut b, 2_000, 5, &SILENCE);
+    assert!(!say(&mut b, 3_000, 200, &Status { audio: false, ..SPEECH }), "not into somebody's words");
+    assert!(!say(&mut b, 400, 200, &SILENCE) && say(&mut b, 300, 200, &SILENCE));
+    // A noise that never ends: after two minutes that's it, until it has been quiet once.
+    say(&mut b, 119_000, 200, &SILENCE);
+    assert!(b.ui.permit().is_some());
+    assert!(!say(&mut b, 60_000, 200, &SILENCE));
+    assert_eq!(b.ui.notice(), Some(Notice::TimesUp));
+    say(&mut b, 5_000, 5, &SILENCE);
+    assert_eq!(b.ui.screen, Screen::Channel);
+    // The button takes over, and then only the button ends it.
+    assert!(say(&mut b, 100, 200, &SILENCE));
+    b.talk(true);
+    assert!(say(&mut b, 5_000, 5, &SILENCE));
+    b.talk(false);
+    assert!(b.ui.permit().is_none());
+    // Not with an empty battery, not in a menu, not when it's off. Three steps, from loud to soft.
+    say(&mut b, 1_000, 5, &SILENCE);
+    assert!(!say(&mut b, 500, 200, &Status { flat: true, ..SILENCE }));
+    b.keys("m");
+    assert!(!say(&mut b, 1_000, 200, &SILENCE));
+    b.keys("x");
+    for (step, soft, loud) in [(1, 110, 120), (2, 80, 90), (3, 55, 65), (0, 255, 255)] {
+        b.ui.kept.hands_free = step;
+        say(&mut b, 2_000, 5, &SILENCE);
+        assert!(!say(&mut b, 500, soft, &SILENCE), "{step}");
+        assert_eq!(say(&mut b, 500, loud, &SILENCE), step > 0, "{step}");
+        say(&mut b, 3_000, 5, &SILENCE);
+    }
+    // An ear on the microphone, so no sleep for the receiver.
+    b.ui.kept.hands_free = 1;
+    assert!(!nap(&mut b, 12_000, &SILENCE).contains(&true));
+    // Nobody's finger is on the talk button, so any key ends the transmission, and does its job.
+    b.ui.kept.hands_free = 2;
+    say(&mut b, 2_000, 5, &SILENCE);
+    for (k, to) in [("m", Screen::Options), ("7", Screen::Channel), ("b", Screen::Groups)] {
+        assert!(say(&mut b, 300, 200, &SILENCE), "{k}");
+        b.keys(k);
+        assert_eq!((b.ui.permit(), b.ui.screen), (None, to), "{k}");
+        assert!(!say(&mut b, 400, 200, &SILENCE), "deaf for a moment");
+        b.keys(if to == Screen::Channel { "" } else { "x" });
+        say(&mut b, 2_000, 5, &SILENCE);
+    }
+    // But fingers land on keys while they hold the button, even if it began with a voice.
+    assert!(say(&mut b, 300, 200, &SILENCE));
+    b.talk(true);
+    b.keys("mb7");
+    b.hold(Key::Exit);
+    assert!(say(&mut b, 300, 5, &SILENCE));
+    b.talk(false);
+    say(&mut b, 2_000, 5, &SILENCE);
+    // The red key ends everything the radio does by itself: in the middle of talking, and from wherever it is.
+    assert!(say(&mut b, 300, 200, &SILENCE));
+    b.hold(Key::Exit);
+    assert_eq!((b.ui.permit(), b.ui.kept.hands_free), (None, 0));
+    assert!(!say(&mut b, 3_000, 255, &SILENCE));
+    b.ui.kept.hands_free = 1;
+    b.ui.kept.both = true;
+    b.keys("m");
+    b.hold(Key::Exit);
+    assert_eq!((b.ui.kept.both, b.ui.kept.hands_free), (false, 0));
+    assert!(!say(&mut b, 3_000, 255, &SILENCE));
 }
 
 #[test]
@@ -1294,6 +1518,8 @@ fn anything(seed: u32) -> Vec<Screen> {
     };
     let mut b = bench(Kept { zips: [98101, 0, 98040, 0, 0], set_up: seed % 2 == 0, owner: if seed > 2 { EVERYTHING } else { Owner::NEW }, ..USED });
     b.ui.speak(if seed % 2 == 0 { Lang::ENGLISH } else { Lang::SPANISH });
+    b.ui.kept.hands_free = seed as u8 % 4;
+    b.ui.kept.both = seed % 3 == 0;
     let keys = [Key::Up, Key::Down, Key::Menu, Key::Menu, Key::Menu, Key::Exit, Key::Band, Key::Band, Key::Ab, Key::Vfo, Key::Vfo, Key::Star, Key::Hash, Key::Hash, Key::Side1];
     let (mut seen, mut talks, mut caught) = (Vec::new(), 0, 0);
     for _ in 0..8_000 {
@@ -1307,6 +1533,16 @@ fn anything(seed: u32) -> Vec<Screen> {
             7 | 8 => b.ui.talk(random(2) == 0, &st, &mut b.chip),
             9 => b.wait([10, 300, 1_100, 7_000, 61_000][random(5) as usize], &st),
             _ => b.wait(33, &st),
+        }
+        if !st.audio {
+            // Whatever goes on, there may be a noise.
+            for _ in 0..random(5) {
+                let loud = random(256) as u8;
+                b.ui.voice(loud, &st, &mut b.chip);
+            }
+        }
+        if b.ui.naps() {
+            assert!(b.ui.permit().is_none() && !st.signal && b.ui.kept.saver && b.ui.kept.hands_free == 0 && b.ui.probe(&mut b.chip).is_none() && !b.ui.other);
         }
         if b.ui.wanders() && random(2) == 0 {
             let hz = b.ui.rover.hz + random(9) * 1_000_000 + 7_500;
@@ -1354,7 +1590,10 @@ fn anything(seed: u32) -> Vec<Screen> {
             b.hold(Key::Star);
         }
         if !b.ui.wanders() {
-            let hears = b.ui.book.at(&mut b.chip, b.ui.on(), &b.ui.kept).unwrap().hears;
+            // Watching two it's on the other one for a moment, as long as nobody talks.
+            let p = if b.ui.other { b.ui.kept.last } else { b.ui.on() };
+            assert!(!b.ui.other || b.ui.both());
+            let hears = b.ui.book.at(&mut b.chip, p, &b.ui.kept).unwrap().hears;
             assert_eq!(b.ui.tuning().hears, hears, "the radio is where the screen says");
         }
         // What radio sense has found is gone when the radio is turned off.

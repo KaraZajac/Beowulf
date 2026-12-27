@@ -27,7 +27,7 @@ base.NOR_SIZE = 0x20_0000              # 2 MB, as in the radio
 base.KEYS.update(PTT=None, POWER=None)
 
 # Registers of the radio chip.
-STATE, POWER_STAGE, ANTENNA, SUBTONE, SUBTONE_HZ, DCS, WIDTH, COUNTER = 0x30, 0x36, 0x33, 0x51, 0x07, 0x08, 0x43, 0x32
+STATE, POWER_STAGE, SUPPLIES, ANTENNA, SUBTONE, SUBTONE_HZ, DCS, WIDTH, COUNTER = 0x30, 0x36, 0x37, 0x33, 0x51, 0x07, 0x08, 0x43, 0x32
 ANY_TONE = 0x0033  # in SUBTONE: look for one, instead of checking for a certain one
 
 
@@ -78,7 +78,12 @@ class Registers(dict):
         self.chip = chip
 
     def __setitem__(self, reg, value):
+        was = self.get(reg, 0)
         super().__setitem__(reg, value)
+        if reg == SUPPLIES:
+            self.chip.power(value)
+        if reg == STATE and value & 1 and not was & 1:
+            self.chip.listens()
         if reg == SUBTONE_HZ and not value & 0xE000:
             self.chip.tone_word = value
         if reg == DCS:
@@ -95,14 +100,37 @@ class Registers(dict):
 
 
 class Chip(base.Rf):
-    """Kestrel's radio chip, with tones on the air and an eye on the transmitter."""
+    """Kestrel's radio chip, with tones on the air and an eye on the transmitter.
+
+    It takes its time: after it was set to a channel it knows only a moment later how strong the signal is, that somebody is there, and which tone is under the
+    voice. The times fit what Kestrel's author found on real radios: a scan stays 70 ms on a channel, of which 30 are for being sure. Asleep it's deaf, and
+    it stays deaf if it's told to listen before its supplies are steady again."""
+    LEVEL, SOMEBODY, TONE = {True: 3_000, False: 11_000}, 40_000, 180_000  # microseconds
+    STEADY = 1_800
 
     def __init__(self, radio, on_air):
         super().__init__()
         self.radio, self.voices, self.tone_word, self.dcs_word, self.sending = radio, list(on_air), 0, [0, 0], None
         self.counts_since = self.hunts_since = 0
+        self.since, self.woke, self.asleep, self.deaf, self.slept = 0, -1e9, False, False, 0
         self.tuned, self.tuned_at = [], []  # every frequency it has listened to, and when, in milliseconds
         self.regs = Registers(self)
+
+    def power(self, value):
+        asleep, now = not value & 0x8000, self.radio.t_us
+        if self.asleep and not asleep:
+            self.woke, self.slept = now, self.slept + now - self.dozed
+        elif asleep and not self.asleep:
+            self.dozed, self.deaf = now, True
+        self.asleep = asleep
+
+    def listens(self):
+        self.since = self.radio.t_us
+        self.deaf = self.asleep or self.since - self.woke < self.STEADY
+
+    def hears(self, after):
+        """Has it listened to this channel for so long?"""
+        return not self.deaf and bool(self.regs.get(STATE, 0) & 1) and self.radio.t_us - self.since >= after
 
     def subtone(self):
         """What the tone generator and detector are set to."""
@@ -151,11 +179,15 @@ class Chip(base.Rf):
             w, turn = digital(v.tone), v.hz // 100 % 23
             w = (w << turn | w >> (23 - turn)) & 0x7F_FFFF
             return w >> 12 if a == 0x69 else w & 0xFFF
+        if a == 0x67 and not self.hears(self.LEVEL[self.regs.get(WIDTH) == 0x3028]):
+            return 0
         if a != 0x0C:
             return super().read(a)
         v = self.loudest()
-        if not v or v.dbm <= -112 or not self.regs.get(STATE, 0) & 1:
+        if not v or v.dbm <= -112 or not self.hears(self.SOMEBODY):
             return 0
+        if not self.hears(self.TONE):
+            return 2
         want, match = self.subtone(), False
         if isinstance(want, int) and isinstance(v.tone, int):
             match = abs(want - v.tone) <= v.tone * 0.006
@@ -167,6 +199,7 @@ class Chip(base.Rf):
         """Transmitting: the state says so and the output stage is on. Either going off ends it."""
         on = bool(self.regs.get(STATE, 0) & 2) and bool(self.regs.get(POWER_STAGE, 0) & 0x80)
         now, r = self.radio.t_us / 1e6, self.regs
+        assert not on or not self.asleep and self.radio.t_us - self.woke >= self.STEADY, "it transmits before the chip's supplies are steady"
         if on and not self.sending:
             self.sending = Sent(now, self.freq_hz(), r.get(WIDTH) == 0x3028, r[POWER_STAGE] >> 8, self.subtone(), "")
             self.radio.sent.append(self.sending)

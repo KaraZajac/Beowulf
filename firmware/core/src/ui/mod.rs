@@ -180,6 +180,8 @@ pub enum Notice {
     /// The radio isn't where it thinks it is. Perhaps at another of the owner's places.
     Elsewhere,
     BackAgain(u8),
+    /// There's no second channel to watch yet.
+    OnlyOne,
 }
 
 /// The names of the five places.
@@ -203,11 +205,14 @@ enum Row {
     Light,
     Beep,
     Limit,
+    Saver,
+    Voice,
+    Both,
     Language,
     Questions,
     About,
 }
-const ROWS: usize = 8;
+const ROWS: usize = 9;
 
 /// From here on the screen counts down, in seconds.
 const LAST: u32 = 10;
@@ -233,6 +238,20 @@ const SOON: u32 = 3_000;
 const READ: u8 = 7;
 /// So many strange readings in a row, and it asks. Only once.
 const STRANGE: u8 = 3;
+/// The battery saver: when nobody has talked or touched a key for this long, the receiver sleeps, and wakes up for a moment to listen, again and again. The
+/// times are Kestrel's, from real radios.
+const CALM: u32 = 10_000;
+const NAP: u32 = 300;
+const AWAKE: u32 = 100;
+/// Watching two channels: how long to wait for the right code when somebody is there. Not longer, because the other one goes unheard in the meantime.
+const CODE_WAIT: u32 = 300;
+/// Hands-free, for a low, a medium and a high sensitivity: how loud it takes, of 255 (Kestrel, on real radios), and how much softer one may go on. So many
+/// loud moments in a row are a voice and not a click, a pause may be this long, and for a while after anything else it's deaf.
+const LOUD: [u8; 4] = [255, 117, 84, 62];
+const SOFTER: u8 = 8;
+const MOMENTS: u8 = 3;
+const PAUSE: u32 = 1_200;
+const DEAF: u32 = 500;
 /// The most bars of the busy view, and in frequency mode how many of them are left of the middle.
 const BARS: usize = 50;
 const LEFT: u32 = 24;
@@ -267,60 +286,84 @@ impl Heard {
     }
 }
 
+/// What is all zeros when the radio is turned on stands together at the end, the large ones first: then that's one instruction instead of forty.
+#[repr(C)]
 pub struct Ui {
     pub kept: Kept,
     /// The words on the screen.
     lang: Lang,
     book: Book,
-    /// The channel the radio is on: the one at `on()`.
+    /// The channel the radio is on: the one at `on()`. And the one the blue key goes to.
     here: Channel,
-    screen: Screen,
+    there: Channel,
     /// What the notice says, if that's the screen.
     notice: Notice,
     /// Where the red key leads.
     came: Screen,
+    /// The chosen channel of the list.
+    pick: Place,
+    /// What the lists say to the ZIP code that was typed.
+    zip: Option<Zip>,
+    /// Radio sense, and the search for another radio's channel.
+    rover: Rover,
+    copying: Copying,
+    /// Which way the scan goes.
+    up: bool,
+    /// Where it is: the weather channel it's reading, when to read them again, and what to tell the owner about it as soon as they look at the radio.
+    reading: u8,
+    check: u32,
+    news: Option<Notice>,
+    /// The busy view: how strong each channel is, in dBm, and whether the mark follows the strongest.
+    levels: [i16; BARS],
+    follow: bool,
+    typing: Typing,
+
+    /// Milliseconds since the radio was turned on, when this screen began, and when this channel did.
+    now: u32,
+    since: u32,
+    arrived: u32,
+    /// When a key was last pressed, and when somebody was last on the air.
+    touched: u32,
+    busy: u32,
+    /// Hands-free: when the last loud moment was.
+    spoke: u32,
+    /// The scan, and watching two: since when it has been quiet or on this channel. The frequency the scan began on.
+    hopped: u32,
+    from: u32,
+    /// A ZIP code or a frequency being typed.
+    code: u32,
+    shown: draw::Shown,
+    heard: Heard,
+    /// Which one of its group the chosen channel of the list is.
+    rank: u16,
+    /// The number being chosen.
+    value: u16,
+    /// Channels the scan leaves out until the radio is turned off, and which group's they are.
+    left_out: [u8; 16],
+    left_in: Group,
+    screen: Screen,
     /// The first questions are being asked.
     asking: bool,
     /// The chosen line of a list, and of the one the red key leads back to.
     row: u8,
     came_row: u8,
-    /// The chosen channel of the list, and which one of the group it is.
-    pick: Place,
-    rank: u16,
-    /// The number being chosen.
-    value: u16,
-    /// A ZIP code being typed, how many digits it has, what the lists say to it, and the place it's for.
-    code: u32,
+    /// How many digits of `code` there are, and the place a ZIP code is for.
     digits: u8,
-    zip: Option<Zip>,
     slot: u8,
     /// What's near has been looked up.
     looked: bool,
-    /// The scan: which way, whether it has stopped on somebody, and since when it has been quiet or on this channel. Channels to leave out
-    /// until the radio is turned off, and the frequency it began on.
-    up: bool,
+    /// The radio listens to the other channel right now, because it watches both.
+    other: bool,
+    /// The scan has stopped on somebody, or watching two stays with this one for a moment. Radio sense: the squelch agrees that there's somebody.
     stopped: bool,
-    hopped: u32,
-    left_out: [u8; 16],
-    /// Which group's channels those are.
-    left_in: Group,
-    from: u32,
-    /// Radio sense, and whether the squelch agrees that it has found somebody.
-    rover: Rover,
     sure: bool,
-    /// Where it is: the weather channel it's reading, when to read them again, how many readings were strange, and what to tell the owner about it as soon as
-    /// they look at the radio.
-    reading: u8,
-    check: u32,
+    /// How many readings of the weather channels were strange.
     strange: u8,
-    news: Option<Notice>,
-    /// When a key was last pressed.
-    touched: u32,
-    /// The busy view: how strong each channel is, in dBm, which one is next, and whether the mark follows the strongest.
-    levels: [i16; BARS],
+    /// Hands-free: a voice holds the talk button, and so many loud moments so far.
+    by_voice: bool,
+    loud: u8,
+    /// The next bar of the busy view.
     next: u8,
-    follow: bool,
-    copying: Copying,
     /// The keys do nothing.
     locked: bool,
     /// The squelch is held open.
@@ -328,15 +371,8 @@ pub struct Ui {
     /// Which languages are in the memory chip, a bit for each, and whether the radio has to start anew to speak another.
     languages: u8,
     restart: bool,
-    /// Milliseconds since the radio was turned on, when this screen began, and when this channel did.
-    now: u32,
-    since: u32,
-    arrived: u32,
-    typing: Typing,
     /// The talk button is down.
     held: bool,
-    heard: Heard,
-    shown: draw::Shown,
 }
 
 impl Ui {
@@ -344,9 +380,11 @@ impl Ui {
     pub fn start<M: Memory>(kept: Kept, m: &mut M) -> Ui {
         let mut ui = Ui {
             kept,
-            lang: Lang::ENGLISH,
+            lang: Lang::START,
             book: Book::open(m),
             here: Channel::first(&kept),
+            there: Channel::first(&kept),
+            other: false,
             screen: Screen::Start,
             notice: Notice::Empty,
             came: Screen::Channel,
@@ -374,6 +412,10 @@ impl Ui {
             strange: 0,
             news: None,
             touched: 0,
+            busy: 0,
+            by_voice: false,
+            loud: 0,
+            spoke: 0,
             levels: [-128; BARS],
             next: 0,
             follow: true,
@@ -417,6 +459,7 @@ impl Ui {
         if !self.looked {
             self.look_around(m);
         }
+        self.look_there(m);
     }
 
     fn look_around<M: Memory>(&mut self, m: &mut M) {
@@ -453,7 +496,7 @@ impl Ui {
     // --- what the radio should do ---
 
     pub fn tuning(&self) -> Tuning {
-        let c = &self.here;
+        let c = if self.other { &self.there } else { &self.here };
         let mut t = Tuning { hears: c.hears, wide: c.wide, am: c.am, tone: c.wants, squelch: self.kept.squelch };
         match self.screen {
             Screen::Code => t.tone = codes::numbered(self.value as u8),
@@ -511,6 +554,79 @@ impl Ui {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// For how long nobody has been on the air and no key was touched.
+    fn calm(&self) -> u32 {
+        self.now.wrapping_sub(self.busy).min(self.now.wrapping_sub(self.touched))
+    }
+
+    /// The battery saver is at work. Not while something else goes on, and not with an ear on the microphone.
+    fn saves(&self) -> bool {
+        let listens = !matches!(self.screen, Screen::Scan | Screen::Busy | Screen::Match | Screen::Talking | Screen::Cable);
+        self.kept.saver && self.kept.hands_free == 0 && listens && self.reading == READ && self.calm() >= CALM
+    }
+
+    /// The receiver should sleep right now.
+    pub fn naps(&self) -> bool {
+        let round = NAP + if self.both() { 2 * AWAKE } else { AWAKE };
+        self.saves() && (self.calm() - CALM) % round < NAP
+    }
+
+    /// Two channels in turn, unless one of them is never quiet.
+    fn both(&self) -> bool {
+        self.kept.both && self.screen == Screen::Channel && self.has_other() && !self.here.never_quiet() && !self.there.never_quiet()
+    }
+
+    /// Is there another channel the blue key goes to?
+    fn has_other(&self) -> bool {
+        self.kept.last != self.kept.here() && self.book.exists(self.kept.last, self.kept.owner.gmrs)
+    }
+
+    /// Whoever talks first on one of the two gets the screen, and the talk button answers there.
+    fn watch<M: Memory>(&mut self, st: &Status, m: &mut M) {
+        if self.naps() {
+            // Awake again, it begins with this one.
+            (self.other, self.stopped, self.hopped) = (false, false, self.now);
+        } else if st.audio {
+            if self.other {
+                self.meant();
+                self.tune(self.kept.last, m);
+                self.meant();
+            }
+            self.stay();
+        } else if self.now.wrapping_sub(self.hopped) >= if self.stopped { GRACE } else if st.signal { CODE_WAIT } else { HOP } {
+            (self.other, self.stopped, self.hopped) = (!self.other, false, self.now);
+        }
+    }
+
+    /// Watching two, it stays with this one for a moment: somebody may answer.
+    fn stay(&mut self) {
+        (self.other, self.stopped, self.hopped) = (false, true, self.now);
+    }
+
+    /// A voice would switch the transmitter on here.
+    fn invites(&self) -> bool {
+        self.kept.hands_free > 0 && self.screen == Screen::Channel && self.leave().is_ok()
+    }
+
+    /// Hands-free: how loud the microphone is, of 255, a hundred times a second while the speaker is off. A voice is as good as the talk button.
+    pub fn voice<M: Memory>(&mut self, loud: u8, st: &Status, m: &mut M) {
+        let least = LOUD[self.kept.hands_free as usize & 3];
+        if self.by_voice {
+            if loud >= least - SOFTER {
+                self.spoke = self.now;
+            } else if self.now.wrapping_sub(self.spoke) >= PAUSE {
+                self.talk(false, st, m);
+            }
+            return;
+        }
+        let voice = loud >= least && !st.flat && !st.signal && self.invites() && self.calm() >= DEAF;
+        self.loud = if voice { self.loud + 1 } else { 0 };
+        if self.loud >= MOMENTS {
+            self.talk(true, st, m);
+            (self.by_voice, self.loud, self.spoke) = (true, 0, self.now);
         }
     }
 
@@ -579,6 +695,7 @@ impl Ui {
     /// The talk button goes down or up. It works on every screen and always talks on the channel the radio is on.
     pub fn talk<M: Memory>(&mut self, pressed: bool, st: &Status, m: &mut M) {
         self.held = pressed;
+        self.by_voice = false;
         self.touched = self.now;
         if !pressed {
             if self.screen == Screen::Talking {
@@ -613,6 +730,14 @@ impl Ui {
     /// changed the channel, what was heard before it no longer counts.
     pub fn tick<M: Memory>(&mut self, ms: u32, st: &Status, m: &mut M) {
         self.now = self.now.wrapping_add(ms);
+        if st.signal || st.audio {
+            self.busy = self.now;
+        }
+        if self.both() {
+            self.watch(st, m);
+        } else {
+            self.other = false;
+        }
         if st.somebody() && self.screen != Screen::Talking {
             self.heard.mark(self.on().key(), self.minute());
         }
@@ -656,10 +781,19 @@ impl Ui {
 
     pub fn key<M: Memory>(&mut self, key: Key, press: Press, m: &mut M) {
         if self.screen == Screen::Talking {
-            // Fingers land on keys while talking.
-            return;
+            if !self.by_voice {
+                // Fingers land on keys while talking.
+                return;
+            }
+            // Nobody holds the talk button, so this finger means something. Silence, first of all.
+            (self.held, self.by_voice) = (false, false);
+            self.go(Screen::Channel);
         }
         self.touched = self.now;
+        if self.other {
+            // Whatever the key does, it does it to the channel on the screen.
+            self.stay();
+        }
         if self.news.is_some() && self.screen == Screen::Channel {
             // The owner is looking now.
             return self.break_news();
@@ -677,8 +811,7 @@ impl Ui {
         if key == Key::Exit && press == Press::Hold {
             // Everything back to normal, wherever you are. The first questions count as answered.
             self.kept.set_up |= self.asking;
-            self.asking = false;
-            self.open = false;
+            (self.asking, self.open, self.kept.both, self.kept.hands_free) = (false, false, false, 0);
             return self.home(m);
         }
         if self.screen == Screen::Start {
@@ -985,6 +1118,7 @@ impl Ui {
                     self.meant();
                 }
             }
+            (Key::Ab, Press::Hold) => self.change(Row::Both, m),
             (Key::Exit, _) => {
                 self.typing.stop();
                 self.digits = 0;
@@ -1034,8 +1168,11 @@ impl Ui {
             }
             1 => (Screen::Options, Row::Step),
             2 => (Screen::Options, Row::Power),
+            3 => (Screen::Settings, Row::Saver),
+            4 => (Screen::Settings, Row::Voice),
             5 => (Screen::Options, Row::Width),
             6 => (Screen::Settings, Row::Light),
+            7 => (Screen::Options, Row::Both),
             8 => (Screen::Settings, Row::Beep),
             9 => (Screen::Settings, Row::Limit),
             _ => return,
@@ -1261,7 +1398,7 @@ impl Ui {
         const V: u8 = 16;
         const C: u8 = 32;
         const S: u8 = 64;
-        const ALL: [(Row, u8); 18] = [
+        const ALL: [(Row, u8); 21] = [
             (Row::Code, F),
             (Row::Shift, V),
             (Row::Tone, V),
@@ -1271,12 +1408,15 @@ impl Ui {
             (Row::Talking, F),
             (Row::License, F | H),
             (Row::Squelch, F | H | L | M | V | C),
+            (Row::Both, F | H | L | M | V | C),
             (Row::Match, F | V),
             (Row::Keep, H | L | V | C),
             (Row::Edit, H | L | M | C),
             (Row::Light, S),
             (Row::Beep, S),
             (Row::Limit, S),
+            (Row::Saver, S),
+            (Row::Voice, S),
             (Row::Language, S),
             (Row::Questions, S),
             (Row::About, S),
@@ -1366,6 +1506,14 @@ impl Ui {
             Row::Light => k.light = (k.light + 1) % LIGHT.len() as u8,
             Row::Beep => k.beep = !k.beep,
             Row::Limit => k.limit = k.limit % LIMITS + 1,
+            Row::Saver => k.saver = !k.saver,
+            Row::Voice => k.hands_free = (k.hands_free + 1) % 4,
+            Row::Both => {
+                k.both = !k.both;
+                if self.kept.both && !self.has_other() {
+                    self.tell(Notice::OnlyOne);
+                }
+            }
             Row::Language => {
                 // English, then whatever is in the memory chip.
                 let after = k.lang;
@@ -1474,6 +1622,7 @@ impl Ui {
         self.screen = s;
         self.since = self.now;
         self.reading = READ;
+        self.stay();
         // Half a number typed on one screen means nothing on the next.
         self.typing.stop();
         self.digits = 0;
@@ -1512,6 +1661,14 @@ impl Ui {
                 *at = p.n;
             }
         }
+        self.stay();
+        self.look_there(m);
+    }
+
+    fn look_there<M: Memory>(&mut self, m: &mut M) {
+        if let Some(c) = self.book.at(m, self.kept.last, &self.kept) {
+            self.there = c;
+        }
     }
 
     /// This channel is one to come back to.
@@ -1524,6 +1681,7 @@ impl Ui {
         if let Some(c) = self.book.at(m, self.on(), &self.kept) {
             self.here = c;
         }
+        self.look_there(m);
     }
 
     /// The code of the family channel the radio is on.
@@ -1581,6 +1739,7 @@ impl Notice {
             Notice::Full => [Word::Full, Word::Full1, Word::Blank],
             Notice::Elsewhere => [Word::Elsewhere, Word::Elsewhere1, Word::Elsewhere2],
             Notice::BackAgain(i) => [Word::BackAgain, PLACES[i as usize % 5], Word::Blank],
+            Notice::OnlyOne => [Word::OptBoth, Word::Both1, Word::Both2],
         }
     }
 }

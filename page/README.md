@@ -9,7 +9,7 @@ A private copy for Kara: https://claude.ai/artifact/N8XCjWNaK3GzGndxjnFwFK
 ```sh
 npm install binaryen playwright-core                    # anywhere; the first for the plain version, the second for the test
 BINARYEN=.../node_modules/.bin ./build.sh               # makes build/: index.html, radio.js, plain.js, lists.js
-PLAYWRIGHT=.../ node test_page.mjs [FOLDER]             # every example in a real browser, two minutes; pictures go to FOLDER
+PLAYWRIGHT=.../ node test_page.mjs [FOLDER]             # every example in a real browser, a minute; pictures go to FOLDER
 ```
 
 - `src/lib.rs` does what `firmware/src/main.rs` and `radio.rs` do with real chips, in the same rounds. **When the main loop there changes, this has to follow.**

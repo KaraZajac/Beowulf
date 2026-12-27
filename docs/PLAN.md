@@ -91,16 +91,26 @@ Tap and hold for every key are in the [picture](../design/keys.png). The idea: f
 | Green, `MENU` | what you can do here | settings |
 | Red, `EXIT` | back | everything back to normal |
 | Orange, `VFO/MR` | frequency mode and back | |
-| Blue, `A/B` | last channel | |
+| Blue, `A/B` | last channel | watch both, this one and the last |
 | Up, down | next channel | scan the group |
-| 1 to 9, 0 | channel number; in frequency mode, type | what's printed on the key in blue: step, power, width, backlight, beep, talk limit, squelch. Not yet: saver, VOX, watch two (3, 4, 7) |
+| 1 to 9, 0 | channel number; in frequency mode, type | what's printed on the key in blue: step, power, battery saver, hands-free, width, backlight, watch two, beep, talk limit, squelch |
 | `*` | weather; in a scan, leave this channel out | key lock |
 | `#` | near me: the channels of this group as a list, nearest first; each is heard while you choose | scan |
 | Side key 1 | Busy view | open the squelch |
 | Side key 2 | flashlight | |
 
-"Everything back to normal" stops scanning and frequency mode, turns the key lock and an open squelch off, and returns to the last channel
-of the last group. It doesn't delete anything.
+**Watch two:** the radio listens to both channels in turn, a tenth of a second each. The bottom line names the other one beside the blue key. Whoever talks gets the
+screen, so the talk button answers them, and it waits two seconds for more. Weather stations never stop talking, so they can't be one of the two.
+
+**Hands-free:** a voice switches the transmitter on, 1.5 seconds of silence switch it off. Off unless the owner chooses one of three sensitivities, and only where talking is
+allowed anyway. While it's ready, the screen says "Speak" instead of "Quiet". It never talks into somebody else's words. The talk limit ends an endless noise, and so does
+any key, because nobody's finger is on the talk button then.
+
+**Battery saver:** on by default. After ten quiet seconds the receiver sleeps three quarters of the time, 0.3 seconds at a stretch, so the first syllable of a call may be missing.
+Not together with hands-free.
+
+"Everything back to normal" stops scanning and frequency mode, turns an open squelch, watching two and hands-free off, and returns to the last
+channel of the last group. A radio that jumps between channels or starts to talk by itself is quiet again after this one key. It doesn't delete anything.
 
 ### The screens
 
@@ -196,8 +206,8 @@ Never, whatever is set: aircraft, weather, boats, trains, public safety, anythin
 rebuild it byte for byte. Writing that part again would take long and couldn't be tested without a radio. Its licence is GPL-3.0, so
 Beowulf's will be too. The lists and the loader are separate and can have another licence.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288. Beowulf after step 6: **60,508**, with everything the first version should have. The
-0.9 KB left are for what a real radio teaches us. Packing the English words would free some 650 more. Of the 16 KB of working memory it uses 10, 4 of
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288. Beowulf with the battery saver, hands-free and
+watching two: **60,672**. The 768 bytes left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 10, 4 of
 them for the words of another language, and 15 while a computer works on it.
 
 So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more
@@ -209,7 +219,7 @@ Kestrel's 24 apps can be rebuilt for Beowulf as extras later; Spectrum first.
 | From | Size | Use |
 |---|---|---|
 | `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", the loader or CHIRP |
-| `0x010000` | 672 KB | the lists, 426 KB of them; today the factory's Chinese font and empty space |
+| `0x010000` | 672 KB | the lists, 441 KB of them; today the factory's Chinese font and empty space |
 | `0x0B8000` | 32 KB | languages, up to 8 |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 720 KB | Beowulf's own. The first 16 KB hold what the owner set: record after record, the newest counts, so a power cut costs the last change at most. The rest is free |
@@ -258,6 +268,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 5 ✓ | **Loader.** A program that installs the firmware, copies the memory chip, writes the lists, and takes a CHIRP file with RepeaterBook's repeaters ([loader/](../loader/README.md)) | done 2026-12-26; test 5 passes |
 | 5a ✓ | **The page that installs it.** The same from the browser, for people who don't use Python, with a pretend radio to try it on ([install/](../install/README.md)) | done 2026-12-26; passes the loader's tests; real radios are only copied until step 7 is done |
 | 6 ✓ | **Radio sense.** Finds what's on the air, and shift and tone; notices being somewhere else and asks | done 2026-12-26; it finds scripted stations that are in no list, and a drive to another city |
+| 6a ✓ | **What every radio has.** Battery saver, hands-free (VOX), watching two channels in turn (Kara, 2026-12-26) | done 2026-12-26; asleep it's set like Kestrel, register by register, and noise alone never transmits |
 | 7 | **First radio.** ID screens, copies, then the first flash, only when Kara says go. [The list for that day](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 8 | **Computer companion and AIOC** | see below |
 

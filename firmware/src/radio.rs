@@ -71,12 +71,30 @@ impl<'a> Radio<'a> {
 
     /// Is it listening, and to this?
     pub fn listens_to(&self, t: &Tuning) -> bool {
-        self.asked.is_none() && self.tuning == *t
+        self.asked.is_none() && !self.chip.asleep && self.tuning == *t
+    }
+
+    /// The battery saver: the receiver sleeps until there's something to do. `listen` wakes it, too.
+    pub fn rest(&mut self, syst: &mut SYST) {
+        if !self.chip.asleep {
+            self.chip.sleep(syst);
+        }
+    }
+
+    pub fn rests(&self) -> bool {
+        self.chip.asleep
+    }
+
+    fn wake(&mut self, syst: &mut SYST) {
+        if self.chip.asleep {
+            self.listen(syst, self.tuning);
+        }
     }
 
     /// Answers a question of the busy view or of the search for another radio's channel. In the meantime it listens to nothing;
     /// `listen` ends it.
     pub fn answer(&mut self, syst: &mut SYST, p: Probe) -> Answer {
+        self.wake(syst);
         let new = self.asked != Some(p);
         if self.asked.is_none() {
             self.quiet(syst);
@@ -150,6 +168,7 @@ impl<'a> Radio<'a> {
 
     /// Transmits, on what the permit says. `drive` comes from the factory's power table.
     pub fn send(&mut self, syst: &mut SYST, go: &Permit, drive: u8) {
+        self.wake(syst);
         self.speaker(false);
         self.voice = false;
         self.signal = false;
@@ -178,6 +197,7 @@ impl<'a> Radio<'a> {
         if self.voice || self.sending || self.asked.is_some() {
             return;
         }
+        self.wake(syst);
         for (i, &(hz, ms)) in tones.iter().enumerate() {
             self.chip.beep(syst, hz as u32);
             if i == 0 {
@@ -234,10 +254,9 @@ impl<'a> Radio<'a> {
         self.chip.get_rssi(syst) as i16 + fix - 170
     }
 
-    /// How loud the microphone is, 0 to 24. Only while sending: the speaker would disturb it. Speech reads some 50 to 180 of 255 (from
-    /// Kestrel's voice switch).
+    /// How loud the microphone is, 0 to 255. Speech reads some 50 to 180 (from Kestrel's voice switch). Only while the speaker is off: it would hear that.
     pub fn microphone(&mut self) -> u8 {
-        ((self.adc.read_channel(MICROPHONE) >> 4).saturating_sub(24) / 7).min(24) as u8
+        (self.adc.read_channel(MICROPHONE) >> 4) as u8
     }
 
     pub fn register(&mut self, syst: &mut SYST, r: u8) -> u16 {

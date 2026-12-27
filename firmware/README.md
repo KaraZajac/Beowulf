@@ -22,7 +22,7 @@ Beowulf for the Baofeng UV-5RM with the FD6818B radio chip. What it is and where
 | `emu/` | The emulated radio that runs the real firmware file, the tests with it, and `film.py`, which makes GIFs of it |
 | `at32f421-pac/` | Names for the processor's registers |
 
-Three places everything goes through:
+Six places everything goes through:
 
 - **Talking:** `core/src/rules.rs` hands out a permit, and `transmit` in `src/drivers/fd6818b.rs` is the only code that switches the
   transmitter on. It doesn't work without a permit.
@@ -33,7 +33,10 @@ Three places everything goes through:
 - **The cable:** its receiving wire is the talk button's, too. `button` in `src/radio.rs` doesn't believe the button while bytes arrive; without
   that, data can switch the transmitter on, and the tests show it.
 - **Words:** all of them are in `core/src/words.rs`, English and Spanish side by side. English is built in, the others become files for the
-  memory chip.
+  memory chip. The built-in ones are packed while compiling: the pairs of letters that turn up most are one byte each. `python3 tools/pairs.py` chooses the
+  pairs again (`core/src/pairs.rs`), which is worth it after many new words.
+- **The transmitter without a finger:** `voice` in `core/src/ui/mod.rs` decides when a loud microphone counts as the talk button. It's off unless the owner
+  switches it on, it goes through the same permit, and holding the red key ends it.
 
 The lists of repeaters, airports and weather stations come from [lists/](../lists), their format is in [docs/LISTS.md](../docs/LISTS.md). The tests
 of the lists need `python3 lists/build.py --get` once; without it they are skipped.
@@ -44,14 +47,16 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
   compared with the same screen painted at once; six people who press anything at any time, 48,000 steps; a power cut at every moment of saving; every ZIP code, and what's near 1,000 of them,
   against a plain calculation.
 - **In the emulated radio:** it listens before it paints; twelve keys a second, and none is lost; every channel and all 121 codes; every transmission's frequency, width, power and
-  tone; the two-minute limit, a stuck button, an empty battery, a missing power table; the first start in four places, with
+  tone; the two-minute limit, a stuck button, an empty battery, a missing power table; the battery saver, two channels in turn, talking hands-free, and the
+  loudest noise there is without it; the first start in four places, with
   the lists of the whole country; scanning, the busy view, frequency mode; finding out what another radio is set to; stations that are in no list; a drive
   to another city; random keys; noise, zeros and
   text on the cable; a memory chip full of garbage.
-- **Against Kestrel:** both firmwares get the same channel, and every register of the radio chip must be the same, listening and talking.
+- **Against Kestrel:** both firmwares get the same channel, and every register of the radio chip must be the same, listening, talking, and asleep.
 
 The emulated radio takes the time a real one takes: for the display's wire, the memory chip and waiting, and with `works=True` for the processor's own work, too.
-It sleeps as the manual says, and stops the test when a wake-up call could get lost.
+It sleeps as the manual says, and stops the test when a wake-up call could get lost. Its radio chip isn't too kind either: it needs its time for a level, a carrier
+and a tone, hears nothing while it sleeps, and complains when somebody transmits before its supplies are steady.
 
 What an emulator can't show: sound, range, heat, and how the keys feel. For the rest, [`loader/beside.py`](../loader/README.md) compares a real radio with it.
 

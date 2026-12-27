@@ -3,7 +3,7 @@
     python firmware/emu/test_same_as_kestrel.py
 
 Both firmware files start in the emulated radio, with the same channel and the same calibration, and every register of the radio chip is
-compared: listening, talking, and listening again. Needs Kestrel's release in reference/UV-5RM-Kestrel; without it there's nothing to do.
+compared: listening, talking, listening again, and asleep and awake again with the battery saver. Needs Kestrel's release in reference/UV-5RM-Kestrel; without it there's nothing to do.
 """
 import os
 import pathlib
@@ -47,10 +47,11 @@ def unwrap(bf):
     return bytes(out)
 
 
-def kestrels_settings(m):
+def kestrels_settings(m, saver=0):
     """Its own defaults, but with transmitting allowed: it's delivered with that off. The format is in its flash_map.rs."""
     d = bytearray(168)
     d[:23] = bytes([3, 1, 0, 0, 0, 0, 0, 1, 8, 1, 0, 0, 2, 1, 0, 0, 2, 2, 0, 0, 5, 0xE9, 0x09])
+    d[15] = saver
     d[29] = 1  # the US amateur bands
     d[32:40] = b"\xff\xff\xff\x7f" * 2
     crc = 0
@@ -84,6 +85,26 @@ def registers(image, channel, ours):
     return out
 
 
+def sleeping(image, channel, ours):
+    """After ten quiet seconds: the registers while the receiver sleeps, and when it's awake again."""
+    name, hears, talks, tones, power, flags = channel
+    m = calibrated()
+    write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
+    if ours:
+        remember(m, HAM, group=3)
+    else:
+        kestrels_settings(m, saver=3)
+    r = Radio(nor=bytes(m), image=image)
+    out = []
+    for what, asleep in (("asleep", True), ("awake again", False)):
+        while r.rf.asleep != asleep:
+            r.run_ms(5)
+            assert r.t_us < 20_000_000, f"{'Beowulf' if ours else 'Kestrel'} is never {what}"
+        r.run_ms(50)
+        out.append((what, dict(r.rf.regs)))
+    return out
+
+
 def main():
     if not RELEASE.exists():
         print("skipped: Kestrel's release isn't in reference/")
@@ -93,7 +114,7 @@ def main():
         kestrel.write_bytes(unwrap(RELEASE.read_bytes()))
         from radio import IMAGE
         with ProcessPoolExecutor(max(2, (os.cpu_count() or 4) - 2)) as pool:
-            jobs = [(c, pool.submit(registers, kestrel, c, False), pool.submit(registers, IMAGE, c, True)) for c in CHANNELS]
+            jobs = [(c, pool.submit(what, kestrel, c, False), pool.submit(what, IMAGE, c, True)) for what, some in ((registers, CHANNELS), (sleeping, CHANNELS[1:4:2])) for c in some]
             bad = 0
             for c, k, b in jobs:
                 for (what, theirs), (_, mine) in zip(k.result(), b.result(), strict=True):
