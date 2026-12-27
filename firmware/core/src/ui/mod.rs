@@ -215,6 +215,7 @@ enum Row {
     Step,
     Keep,
     Edit,
+    Places,
     Light,
     Beep,
     Limit,
@@ -1079,7 +1080,10 @@ impl Ui {
                 (self.came, self.came_row, self.row) = (Screen::Channel, 0, 0);
                 return match self.notice {
                     Notice::NoTalking(Why::FamilyOff) => self.go(Screen::FamilyTalk),
-                    Notice::Elsewhere => self.ask_zip(4, m),
+                    Notice::Elsewhere => {
+                        self.came = Screen::Channel;
+                        self.ask_zip(4, m);
+                    }
                     Notice::BackAgain(i) => self.travel(i, m),
                     _ => self.go(Screen::Licenses),
                 };
@@ -1251,7 +1255,7 @@ impl Ui {
                     self.copied(m);
                 }
             }
-            (Screen::Licenses | Screen::Code | Screen::Squelch | Screen::Tone | Screen::FamilyTalk, Go::Back) => self.back(),
+            (Screen::Licenses | Screen::Places | Screen::Code | Screen::Squelch | Screen::Tone | Screen::FamilyTalk, Go::Back) => self.back(),
             (_, Go::Back) | (Screen::Found, Go::Ok) => self.home(m),
             // Some keys do here what they do on the channel: a number, the lime key.
             (Screen::List | Screen::Busy, _) | (Screen::Options | Screen::Settings, Go::Lime) if press == Press::Tap => {
@@ -1278,6 +1282,16 @@ impl Ui {
     fn back(&mut self) {
         self.go(self.came);
         self.row = self.came_row;
+    }
+
+    /// Home, work and the others, if there are lists that know what's there.
+    fn places(&mut self) {
+        self.row = self.kept.place;
+        if self.book.has_lists() {
+            self.go(Screen::Places);
+        } else {
+            self.tell(Notice::NoLists);
+        }
     }
 
     /// The channel that was only looked at becomes the one the radio is on.
@@ -1349,12 +1363,8 @@ impl Ui {
                 self.go(Screen::Groups);
             }
             (Key::Band, Press::Hold) => {
-                self.row = self.kept.place;
-                if self.book.has_lists() {
-                    self.go(Screen::Places);
-                } else {
-                    self.tell(Notice::NoLists);
-                }
+                self.came = Screen::Channel;
+                self.places();
             }
             // What's near, or all channels of the group.
             (Key::Hash, Press::Tap) if !dial => {
@@ -1672,7 +1682,7 @@ impl Ui {
         const C: u8 = 64;
         const S: u8 = 128;
         const KINDS: [u8; 11] = [F, H, L, L, P, L, L, L, M, V, C];
-        const ALL: [(Row, u8); 23] = [
+        const ALL: [(Row, u8); 24] = [
             (Row::Code, F),
             (Row::Shift, V),
             (Row::Tone, V),
@@ -1687,6 +1697,7 @@ impl Ui {
             (Row::Match, F | V),
             (Row::Keep, H | L | V | P | C),
             (Row::Edit, H | L | M | P | C),
+            (Row::Places, S),
             (Row::Light, S),
             (Row::Beep, S),
             (Row::Limit, S),
@@ -1813,6 +1824,7 @@ impl Ui {
                 self.go(Screen::Channel);
                 self.tune(Place { group: Group::Vfo, n: 1 }, m);
             }
+            Row::Places => self.places(),
             Row::Light => k.light = (k.light + 1) % LIGHT.len() as u8,
             Row::Beep => k.beep = !k.beep,
             Row::Limit => k.limit = k.limit % LIMITS + 1,

@@ -71,13 +71,13 @@ const EXAMPLES={
   [x.speak,0,3200]]],
  // A family talks on 3 now and then.
  music:[say("Music, until a call comes"),()=>[...HOME,['3',90,3300],['band'],['5'],['up'],['up']]],
- storm:[say("A storm warning"),x=>[...HOME,['3'],...x.info()[10]&2?[]:[['menu',HOLD],...again(5,['down']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
+ storm:[say("A storm warning"),x=>[...HOME,['3'],...x.info()[10]&2?[]:[['menu',HOLD],...again(4,['up']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
  // The second time the radio doesn't ask any more: every channel is open until it's turned off.
  help:[say("Call for help"),x=>[...OPENED,['band'],['8'],...again(4,['torch',90,180]),...x.info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['2',90,1700],
   [on=>on&&x.button(true),0,2600],[on=>on&&x.button(false),0,300],[()=>x.core.somebody_talks(),0,100]]],
  // First it has to know what home is like.
  drive:[say("A long drive"),x=>[['exit',HOLD,3200],[x.drives,0,300]]],
- language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(6,['down']),['menu'],['exit']]]};
+ language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(3,['up']),['menu'],['exit']]]};
 
 // Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists` and `words` are the files for its memory chip. The page hears of what's on the
 // air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and

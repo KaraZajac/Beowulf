@@ -822,7 +822,7 @@ def test_choosing_spanish():
     r = started(nor=bytes(remember(load_language(calibrated(), 3, pathlib.Path(file).read_bytes()))))
     r.tap("5")
     r.hold("MENU")
-    r.tap(*["DOWN"] * 6, "MENU")
+    r.tap(*["UP"] * 3, "MENU")
     try:
         r.tap("EXIT")
         r.run_ms(200)

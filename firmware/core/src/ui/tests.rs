@@ -1295,15 +1295,15 @@ fn settings() {
     b.hold(Key::Menu);
     assert_eq!(b.ui.screen, Screen::Settings);
     b.check(&SILENCE);
-    b.keys("mdmdm");
+    b.keys("dmdmdm");
     b.check(&SILENCE);
     assert_eq!((b.ui.light(), b.ui.kept.beep, b.ui.limit()), (30, true, 180_000));
     // No other language in this chip, so there's no line for it.
     let (rows, n) = b.ui.rows();
-    assert_eq!(rows[..n as usize], [Row::Light, Row::Beep, Row::Limit, Row::Saver, Row::Voice, Row::Storm, Row::Questions, Row::About]);
+    assert_eq!(rows[..n as usize], [Row::Places, Row::Light, Row::Beep, Row::Limit, Row::Saver, Row::Voice, Row::Storm, Row::Questions, Row::About]);
     b.keys("um");
     assert!(!b.ui.kept.beep);
-    b.keys("uum");
+    b.keys("uuum");
     b.check(&SILENCE);
     assert_eq!(b.ui.screen, Screen::About);
     b.keys("xum");
@@ -1314,7 +1314,7 @@ fn settings() {
     b.hold(Key::Exit);
     b.ui.settle(&mut b.chip);
     b.hold(Key::Menu);
-    b.keys("dddddd");
+    b.keys("ddddddd");
     b.check(&SILENCE);
     assert!(!b.ui.wants_restart());
     b.keys("m");
@@ -1322,6 +1322,48 @@ fn settings() {
     assert_eq!((b.ui.kept.lang, b.ui.wants_restart()), (1, true));
     b.keys("m");
     assert_eq!(b.ui.kept.lang, 0);
+}
+
+/// The first line of the settings, for whoever doesn't know that the lime key does it, too. Red leads back to wherever one came from.
+#[test]
+fn places_in_the_settings() {
+    let mut b = bench(USED);
+    b.hold(Key::Menu);
+    assert_eq!((b.ui.rows().0[0], b.ui.row), (Row::Places, 0));
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!(b.ui.screen, Screen::Places);
+    // Still without a place. The first digit of a ZIP code begins the question for it, and red leads back step by step.
+    b.keys("9");
+    assert_eq!((b.ui.screen, b.ui.digits), (Screen::Zip, 1));
+    b.keys("xx");
+    assert_eq!(b.ui.screen, Screen::Places);
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.ui.row), (Screen::Settings, 0));
+    b.keys("m98101m");
+    assert_eq!((b.ui.screen, b.ui.kept.zip()), (Screen::Found, Some(98101)));
+    b.check(&SILENCE);
+    b.keys("m");
+    b.hold(Key::Menu);
+    b.check(&SILENCE);
+    // Another one of them.
+    b.keys("mddm98105mm");
+    b.hold(Key::Menu);
+    b.check(&SILENCE);
+    assert_eq!((b.ui.kept.zip(), b.ui.kept.place), (Some(98105), 2));
+    b.keys("mx");
+    assert_eq!(b.ui.screen, Screen::Settings);
+    b.keys("x");
+    b.hold(Key::Band);
+    assert_eq!(b.ui.screen, Screen::Places);
+    b.keys("x");
+    assert_eq!(b.ui.screen, Screen::Channel);
+    // After the radio has asked where it is, there's no way into the settings either.
+    b.ui.tell(Notice::Elsewhere);
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.ui.slot), (Screen::Zip, 4));
+    b.keys("xx");
+    assert_eq!(b.ui.screen, Screen::Channel);
 }
 
 #[test]

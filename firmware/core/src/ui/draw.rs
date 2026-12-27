@@ -900,6 +900,7 @@ impl Ui {
                 Row::Edit => (Word::OptEdit, Word::Blank),
                 Row::Both => (Word::OptBoth, switch(kept.both)),
                 Row::Direct => (Word::OptDirect, Word::Blank),
+                Row::Places => (Word::Places, if kept.zip().is_some() { PLACES[kept.place as usize % 5] } else { Word::Nothing }),
                 Row::Light => {
                     let s = self.light();
                     if s > 0 {
