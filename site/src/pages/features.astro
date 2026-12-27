@@ -37,7 +37,7 @@ const NUMBERS = [
   ["Version", `${made.version}, ${day(made.date)}`],
   ["Tunes", "18 to 620 MHz, in steps of 2.5 to 50 kHz. How well it hears away from its usual bands is up to the hardware"],
   ["Hears", "FM, wide and narrow. AM for aircraft, 108 to 137 MHz. FM stations through a chip of their own, 87.5 to 108 MHz"],
-  ["Talks", "FM. Ham bands: 144 to 148, 222 to 225 and 420 to 450 MHz. Family radio: channels 1 to 22 and the 8 GMRS repeater channels"],
+  ["Talks", "FM. Ham bands: 144 to 148, 222 to 225 and 420 to 450 MHz. Family radio, once you've switched that on: channels 1 to 22 and the 8 GMRS repeater channels. The FCC hasn't approved this radio for those"],
   ["Codes", "121 privacy codes by number. For repeaters 50 tones and 105 digital codes"],
   ["Your own channels", "Up to 1,000"],
   ["In its lists", `${many(lists.zips)} ZIP codes, ${many(lists.repeaters)} ham repeaters, ${many(lists.airports)} airports, ${many(lists.weather)} weather stations, ${many(lists.fm)} FM transmitters and ${lists.emergency} emergency channels, as of ${day(lists.date)}`],
@@ -88,7 +88,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Five places</h3>
-          <div><p>Home, work, weekend, vacation, and one for on the way. Each has a ZIP code of its own.</p></div>
+          <div><p>Home, work, weekend, vacation, and one for on the way. Pick one and press the green key: an empty one asks for its ZIP code, and in the others the red key takes a new one.</p></div>
           <p class="caps">Hold <Cap k="band" /></p>
         </li>
         <li>
@@ -124,7 +124,7 @@ const NUMBERS = [
 
     <section id="listening">
       <h2>Listening</h2>
-      <p>Nobody needs a license for that.</p>
+      <p>In the United States nobody needs a license for that.</p>
       <div class="shots">
         <Screen name="everyone" alt="All channels as bars, the tallest on channel 19. Talking now." />
         <Screen name="match" alt="Match a radio: channel 14, code 7, 85.4 hertz." />
@@ -193,7 +193,7 @@ const NUMBERS = [
         <li>
           <h3>Without the repeater</h3>
           <div>
-            <p>On a repeater's channel it listens to the others directly. Whoever you hear that way is close enough to talk to without the repeater.</p>
+            <p>On a repeater's channel it listens to the others directly. Whoever you hear that way is probably close enough to talk to without the repeater.</p>
             <Untried what="direct" />
           </div>
           <p class="caps">Hold <Cap k="vfo" /></p>
@@ -243,7 +243,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Only where it belongs</h3>
-          <div><p>On the channels of aircraft, weather stations, boats, trains, police and fire departments it only listens. The one exception is an emergency.</p></div>
+          <div><p>On the channels of aircraft, weather stations, boats, trains, police and fire departments it only listens. The one exception is an emergency, and even then it never talks to aircraft.</p></div>
         </li>
         <li>
           <h3>Privacy codes</h3>
@@ -360,7 +360,7 @@ const NUMBERS = [
           <h3>And back again</h3>
           <div>
             <p>If your radio says 5RHNRF, without a B, the same program puts Baofeng's own firmware back. Your channels stay. <a href="/install/#back">The way back</a></p>
-            <Untried what="stock">This has worked on a real radio with an earlier program. The present one has only been tried on simulated ones so far.</Untried>
+            <Untried what="stock">A real radio has gone back with an earlier program. The present ones have only done it with simulated radios so far.</Untried>
           </div>
         </li>
         <li>

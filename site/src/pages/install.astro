@@ -27,11 +27,11 @@ const TROUBLE = [
 ];
 ---
 
-<Base title="Install Beowulf on a Baofeng UV-5RM" description="How Beowulf gets onto a Baofeng UV-5RM, right from the browser: which radios it fits, what you need, the six steps, what can go wrong, and the way back to the factory firmware.">
+<Base title="Install Beowulf on a Baofeng UV-5RM" description="How Beowulf gets onto a Baofeng UV-5RM: which radios it fits, what you need, the six steps, what can go wrong, and the way back to the factory firmware.">
   <div class="wide page install">
     <header class="opening lilac">
       <h1>Install Beowulf</h1>
-      <p class="lead">It goes on through the programming cable, right from your browser. Everything that can be read from your radio is backed up first.</p>
+      <p class="lead">It goes on through the programming cable. Your channels, your settings and the factory's calibration are backed up first.</p>
       <div class="go">
         {
           INSTALLS ? (
@@ -75,8 +75,7 @@ const TROUBLE = [
           <div class="id" translate="no"><b>5RHNRFB-YP07</b></div>
           <h3>It fits</h3>
           <p>
-            A B at the end, with or without something after it, or with a space before it. That's an FD6818B, and Beowulf notices the difference by itself. It hasn't been on a real one of these
-            yet.
+            A B at the end, with or without something after it, or with a space before it. That's an FD6818B, and Beowulf notices the difference by itself. It hasn't been on a real one of these yet, and for them there's no way back to the factory firmware.
           </p>
         </li>
         <li class="later">
@@ -136,7 +135,7 @@ const TROUBLE = [
       </div>
       <dl class="shell">
         <div><dt>Install Beowulf, or update it</dt><dd><code>python3 beowulf.py install</code></dd></div>
-        <div><dt>Back to the factory firmware</dt><dd><code>python3 beowulf.py stock</code></dd></div>
+        <div><dt>Back to the factory firmware</dt><dd><code>python3 beowulf.py stock</code><Untried what="stock" /></dd></div>
         <div><dt>Only on Windows, once</dt><dd><code>pip install pyserial</code></dd></div>
       </dl>
     </section>
@@ -148,17 +147,17 @@ const TROUBLE = [
           <li>Your channels stay, and Beowulf never overwrites one. The factory's settings give way to its own.</li>
           <li>The factory's calibration stays, too. Nothing ever writes there.</li>
           <li>The factory firmware's Chinese font makes room for the lists of the whole country. By then a copy of it is on your computer.</li>
-          <li>Nothing that's on your radio leaves your computer. The installer has everything for Beowulf built in, and it isn't allowed to connect to anybody. Only for the way back it fetches Baofeng's files, when you ask for them.</li>
+          <li>Nothing that's on your radio leaves your computer. The installer has everything for Beowulf built in. It may connect to one place only: there it fetches Baofeng's files for the way back, when you ask for them.</li>
         </ul>
       </section>
       <section id="back">
         <h2>The way back</h2>
         <p>
-          <b>If your radio says 5RHNRF, without a B,</b> you can have the factory firmware back, Baofeng's V0.22. That takes a few minutes and no buttons. Your channels and the
+          <b>If your radio says 5RHNRF, without a B,</b> you can have Baofeng's own firmware back, in version V0.22. That takes a few minutes and no buttons. Your channels and the
           calibration stay, and Beowulf can go on again at any time.
         </p>
-        <p><b>If it says 5RHNRFB,</b> there's no way back: nobody has a copy of its factory firmware.</p>
-        <Untried what="stock">This has worked on a real radio with an earlier program. The present ones, for Python and in the browser, have only been tried on simulated ones so far.</Untried>
+        <p><b>If there's a B at the end,</b> there's no way back: nobody has a copy of that factory firmware.</p>
+        <Untried what="stock">A real radio has gone back with an earlier program. The present ones, for Python and in the browser, have only done it with simulated radios so far.</Untried>
         <p class="next">
           <a class="button quiet arrow" href="/installer/#back">
             {INSTALLS ? "Back to the factory firmware" : "Try the way back with a simulated radio"}
@@ -184,9 +183,8 @@ const TROUBLE = [
     <section class="panel" id="rules">
       <h2>May I talk with it?</h2>
       <p>
-        Listening takes no license. For talking there are rules, and Beowulf knows them for the United States. On the ham bands it takes a ham license. On family radio, FRS and GMRS, the
-        FCC allows only radios it has approved for that. This one isn't, whichever firmware is on it, and GMRS also takes a license. Beowulf says so when you press the talk button, and doesn't
-        talk anywhere until you switch it on.
+        In the United States, listening takes no license. For talking there are rules, and Beowulf knows them. On the ham bands it takes a ham license. On family radio, FRS and GMRS, the
+        FCC allows only radios it has approved for that. This one isn't, whichever firmware is on it, and GMRS also takes a license. Beowulf says so when you press the talk button, and it doesn't talk anywhere until you switch talking on.
       </p>
       <p>
         For an emergency there's a mode of its own: five taps, a yes, and every channel it can talk on is open until the radio is turned off. It's there to save a life and for nothing else.

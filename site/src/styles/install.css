@@ -35,6 +35,7 @@
 .shell div+div{border-top:1px solid #3d3254}
 .shell dt{font-size:15.5px;color:#c3b2e0}
 .shell dd{margin:5px 0 0}
+.shell .untried{margin-top:7px;color:#c3b2e0}
 .shell code{font:500 17px/1.5 ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .trouble{margin:24px 0 0}
 .trouble div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:4px 40px;padding:17px 0 19px;border-top:1px solid var(--line)}

@@ -57,7 +57,7 @@ const LAYERS = [
         <h2>It knows the whole country</h2>
         <p class="soft">
           {many(lists.repeaters)} ham repeaters, {many(lists.airports)} airports, {many(lists.weather)} weather stations and {many(lists.fm)} FM transmitters, in {megabytes} megabytes inside
-          the radio. It needs no computer, no phone and no internet for that. Every dot here comes from its lists: point at a place, and the radio sets itself up there.
+          the radio. It needs no computer, no phone and no internet for that. Every dot here comes from its lists: choose a place on the map, and the radio sets itself up there.
         </p>
         <div id="map" role="img" aria-label="Map of the United States, drawn only from the places in the radio's lists: ZIP codes faint, repeaters bright, dense around the cities.">
           <canvas></canvas><canvas></canvas>
@@ -82,7 +82,7 @@ const LAYERS = [
         </div>
       </section>
 
-      <Story title="Hear everybody at once" example="everyone" screen={everyone} alt="The radio's screen: 22 channels in a row, and the tallest bar on channel 19. Talking now.">
+      <Story title="See who's talking" example="everyone" screen={everyone} alt="The radio's screen: 22 channels in a row, and the tallest bar on channel 19. Talking now.">
         <p>One press on the orange key on the side, and every channel is a bar. Whoever talks makes theirs jump, and the green key takes you there.</p>
         <Fragment slot="keys"><Cap k="side" /> <Cap k="menu" /></Fragment>
       </Story>

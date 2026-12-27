@@ -20,7 +20,7 @@ const FEATURES=[
  [say("The nearest ones first"),yes(say("by ZIP code")),no(),no(),no(),no(),no(say("you pick the state")),yes(say("by GPS"))],
  [say("Airports built in"),yes(say("{n}",{n:AIRPORTS})),no(),no(),no(),no(),no(),no()],
  [say("Weather radio"),yes(say("the nearest one, by name")),yes(),some(say("some versions")),yes(),yes(),yes(),yes()],
- [say("Family radio, ready to use"),yes(say("channels and codes")),no(),no(),no(),no(),no(),no()],
+ [say("Family radio built in"),yes(say("channels and codes")),no(),no(),no(),no(),no(),no()],
  [say("Finds a friend's channel"),yes(say("channel and code")),some(say("frequency and tone")),some(say("frequency and tone")),some(say("frequency and tone")),some(say("only the tone")),
   some(say("only the tone")),some(say("only the tone"))],
  [say("Shows who's talking"),yes(say("all channels as bars")),no(),some(say("some versions")),no(),yes(say("{n} channels",{n:79})),some(say("with a computer")),yes(say("the band as a picture"))],

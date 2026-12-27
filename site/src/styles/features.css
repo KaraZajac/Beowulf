@@ -34,3 +34,5 @@
  .facts tr{display:block;padding-block:12px;border-top:1px solid var(--line)}
  .facts :is(th,td){display:block;border:0;padding:0}
 }
+/* Longer words than the English ones, on the smallest phones. */
+@media(max-width:380px){.groups h3{flex-wrap:wrap}}
