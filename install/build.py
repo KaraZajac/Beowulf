@@ -93,7 +93,7 @@ def main():
     page = (HERE / "page.html").read_text()
     pieces = "".join(f'<script type="text/plain" id="{k}">{squeezed(v)}</script>\n' for k, v in files.items())
     pieces += f'<script type="application/json" id="about">{json.dumps(about)}</script>'
-    for mark, what in (("/*JERSEY*/", data("fonts/jersey20.woff2", "font/woff2")), ("/*REDHAT*/", data("fonts/redhattext.woff2", "font/woff2")), ("/*PICTURES*/", data("pictures.png", "image/png")),
+    for mark, what in (("/*JERSEY*/", data("fonts/jersey20.woff2", "font/woff2")), ("/*REDHAT*/", data("fonts/redhattext.woff2", "font/woff2")), ("/*DISPLAY*/", data("fonts/redhatdisplay.woff2", "font/woff2")), ("/*PICTURES*/", data("pictures.png", "image/png")),
                        ("<!--FILES-->", pieces), ("/*CODE*/", "\n" + code)):
         assert page.count(mark) == 1, mark
         page = page.replace(mark, what)

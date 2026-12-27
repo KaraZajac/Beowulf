@@ -57,7 +57,7 @@ const WAYS = {there: ["connect", "copy", "check", "firmware", "lists", "ready"],
 let way = "there", STEPS = WAYS.there;
 const back = () => way === "back";
 const TITLE = () => back() ? "Back to the factory firmware" : "Put Beowulf on your radio";
-const TICK = '<svg fill="none" stroke="var(--good)" stroke-width="6" aria-label="Done"><path d="M3 14l8 8L25 5"/></svg>';
+const TICK = '<svg fill="none" stroke="currentColor" stroke-width="4" aria-label="Done"><path d="M3 12l5 5L19 5"/></svg>';
 const can = {able: "serial" in navigator, unable: !("serial" in navigator), finished: about.ready, early: !about.ready};
 // `radio` is the pretend one, `port` the cable to a real one. `state`: before, flashing (it has no whole firmware now), lists (Beowulf runs), done.
 let now = null, radio = null, port = null, copies = null, said = null, files = null, stock = null, began = 0, work = "", state = "before", onlyCopy = false;
