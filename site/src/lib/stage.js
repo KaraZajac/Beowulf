@@ -25,4 +25,5 @@ export const UNTRIED = new Set([
   "vox", // hands-free
   "emergency", // the alarm, and every channel open
   "chirp", // channels from CHIRP or from a file
+  "stock", // the way back to the factory firmware, in the browser
 ]);

@@ -1,5 +1,6 @@
 ---
 import Cap from "../components/Cap.astro";
+import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
 import { INSTALLS } from "../lib/stage.js";
 import "../styles/install.css";
@@ -7,7 +8,7 @@ import "../styles/install.css";
 // The same six steps, in the same words, as in the installer itself (../../../install/page.html).
 const STEPS = [
   ["Plug it in", "Turn the radio on, and push the cable's plug all the way into its side. That takes some force, and there must be no gap."],
-  ["Copy what's on it", "Your channels, your settings, and what the factory measured on this very radio. The copy stays on your computer."],
+  ["Copy what's on it", "Your channels, your settings, and the factory's calibration. The copy stays on your computer."],
   ["See which radio it is", "You type what its first line says. If Beowulf doesn't fit, it ends here, and nothing has changed."],
   ["Replace the firmware", "Turn the radio off, hold both small buttons on its left side, and turn it on. The screen stays dark. That's right."],
   ["Fill in the lists", "First a copy of the whole memory chip, then the repeaters, airports and stations of the whole country."],
@@ -25,7 +26,7 @@ const TROUBLE = [
 ];
 ---
 
-<Base title="Install Beowulf on a Baofeng UV-5RM" description="How Beowulf gets onto a Baofeng UV-5RM, right from the browser: which radios it fits, what you need, the six steps, what can go wrong, and what there is of a way back.">
+<Base title="Install Beowulf on a Baofeng UV-5RM" description="How Beowulf gets onto a Baofeng UV-5RM, right from the browser: which radios it fits, what you need, the six steps, what can go wrong, and the way back to the factory firmware.">
   <div class="wide page install">
     <header class="opening lilac">
       <h1>Install Beowulf</h1>
@@ -127,17 +128,23 @@ const TROUBLE = [
         <h2>What changes</h2>
         <ul>
           <li>Your channels stay, and Beowulf never overwrites one. The factory's settings give way to its own.</li>
-          <li>The calibration stays, too. That's what the factory measured on your radio, and nothing ever writes there.</li>
+          <li>The factory's calibration stays, too. Nothing ever writes there.</li>
           <li>The factory firmware's Chinese font makes room for the lists of the whole country. By then a copy of it is on your computer.</li>
-          <li>Nothing leaves your computer. The installer has everything it needs built in, and it isn't allowed to connect to anything.</li>
+          <li>Nothing that's on your radio leaves your computer. The installer has everything for Beowulf built in, and it isn't allowed to connect to anybody. Only for the way back it fetches Baofeng's files, when you ask for them.</li>
         </ul>
       </section>
       <section id="back">
         <h2>The way back</h2>
-        <p>To another version of Beowulf: always.</p>
         <p>
-          To exactly the firmware your radio came with: no, because Baofeng doesn't publish it. For radios that say 5RHNRF, without a B, an older one is public. Putting that back works in the
-          simulation, and hasn't been tried on a real radio. For those with a B there's nothing.
+          <b>If your radio says 5RHNRF, without a B,</b> the installer also puts the factory firmware back, Baofeng's V0.22. That takes a few minutes and no buttons. Your channels and the
+          calibration stay, and Beowulf can go on again at any time.
+        </p>
+        <p><b>If it says 5RHNRFB,</b> there's no way back: nobody has a copy of its factory firmware.</p>
+        <Untried what="stock">This has worked on a real radio with another program. In the browser it has only been tried on simulated ones so far.</Untried>
+        <p class="next">
+          <a class="button quiet arrow" href="/installer/#back">
+            {INSTALLS ? "Back to the factory firmware" : "Try the way back"}
+          </a>
         </p>
       </section>
     </div>

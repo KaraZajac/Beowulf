@@ -240,7 +240,8 @@ const tests = [
       const [file, part] = address.split("#"), f = path.join(dist, file.endsWith("/") ? file + "index.html" : file);
       if (!check(`the link ${address} leads somewhere`, fs.existsSync(f))) continue;
       const html = fs.readFileSync(f, "utf8");
-      if (part) check(`${address} is there`, html.includes(`id="${part}"`));
+      // The installer's two ways are in its address, too.
+      if (part) check(`${address} is there`, html.includes(file === "/installer/" ? `href="#${part}"` : `id="${part}"`));
       if (f.endsWith(".html") && !file.startsWith("/installer")) for (const [, to] of html.matchAll(/(?:href|src)="([^"]+)"/g)) if (to.startsWith("/") && !to.startsWith("//")) queue.push(to);
     }
     check("all pages are linked", PAGES.slice(0, -1).every((a) => seen.has(a)) && seen.has("/installer/"));
@@ -249,6 +250,8 @@ const tests = [
     const p = await open("the installer", "/installer/");
     check("the installer opens", /Put Beowulf/.test(await p.innerText("h1")));
     check("and says that it isn't ready", await p.locator("#early").isVisible());
+    await p.goto(p.url() + "#back");
+    check("and has a way back", /Back to the factory/.test(await p.locator("h1:visible").innerText()));
   },
 ];
 const only = process.env.ONLY?.split(",");

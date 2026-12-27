@@ -27,6 +27,7 @@
 .two{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(48px,6vw,60px) clamp(36px,6vw,88px);margin-top:clamp(60px,8vw,104px)}
 .two ul,.two h2+p{margin-top:18px}
 .two li+li{margin-top:.75em}
+.two .untried{margin-top:16px}
 .trouble{margin:24px 0 0}
 .trouble div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:4px 40px;padding:17px 0 19px;border-top:1px solid var(--line)}
 .trouble dt{font-weight:600}
