@@ -158,17 +158,19 @@ def plain(name):
 
 
 def towns():
-    """Every town and township of the US with its position: (NAME, STATE) to (lat, lon), all capitals."""
-    out = {}
-    for kind in ("cousubs", "place"):  # towns win over townships of the same name
+    """Every town and township of the US with its position: (NAME, STATE) to (lat, lon), all capitals. None if the state has two of them, far apart."""
+    # Of the same name a real town wins over a place that only the Census calls one (CDP), and that over a township.
+    ranks = [{}, {}, {}]
+    for kind in ("cousubs", "place"):
         z = zipfile.ZipFile(CACHE / f"census-{kind}.zip")
         for r in csv.DictReader(io.StringIO(z.read(z.namelist()[0]).decode("utf-8-sig")), delimiter="\t"):
             r = {k.strip(): v.strip() for k, v in r.items()}
             name = re.sub(r"\s+(city and borough|consolidated government|metro(politan)? government|unified government|charter township|city|town|village|borough|CDP|township|municipality|"
                           r"plantation|UT|gore|district|precinct|\(balance\)|corporation)( \(balance\))?$", "", r["NAME"])
-            for n in {name, name.split("-")[0], name.split("/")[0]}:
-                out[plain(n), r["USPS"]] = float(r["INTPTLAT"]), float(r["INTPTLONG"])
-    return out
+            at, found = (float(r["INTPTLAT"]), float(r["INTPTLONG"])), ranks[0 if kind == "cousubs" else 1 if r["NAME"].endswith("CDP") else 2]
+            for k in {(plain(n), r["USPS"]) for n in (name, name.split("-")[0], name.split("/")[0])}:
+                found[k] = at if k not in found or found[k] and miles(found[k], at) < 20 else None
+    return ranks[0] | ranks[1] | ranks[2]
 
 
 def tone_number(s):
@@ -295,7 +297,7 @@ def indiana(known):
         hz, name, county = round(r["mhz"] * 1e6), r["city"], r["county"] + " County"
         # "north Fort Wayne" and "NE of Greenfield", but South Bend is a town.
         names = [name, re.sub(r"^((north|south|east|west)+|[ns][ew]?|[ew])( of)? ", "", name, flags=re.I), re.sub(r"^La(?=[A-Z])", "La ", name)]
-        name = next((n for n in names if (plain(n), "IN") in known), county)
+        name = next((n for n in names if known.get((plain(n), "IN"))), county)
         at = known.get((plain(name), "IN")) or middles.get(r["countySlug"])
         usual = 0.6 if hz < 200e6 else 1.6 if hz < 300e6 else 5.0
         shift = {"+": usual, "-": -usual}.get(r["offset"]) or float(r["offset"] or 0)

@@ -280,11 +280,14 @@ def entry(line, url, known):
     place, state = place.strip(), state.strip()
     if (plain(place), state) not in known:
         raise ValueError(f"no town {place} in {state}. Take the nearest one that exists")
-    lat, lon = town = known[plain(place), state]
+    town = known[plain(place), state]
     exact = re.search(r"@\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$", site)
+    if not town and not exact:
+        raise ValueError(f"{state} has more than one {place}. Take a town beside the right one, or write a position after the site")
+    lat, lon = town or (0, 0)
     if exact:
         lat, lon, site = float(exact[1]), float(exact[2]), site[:exact.start()].strip()
-        if build.miles((lat, lon), town) > 40:
+        if town and build.miles((lat, lon), town) > 40:
             raise ValueError(f"{lat}, {lon} is {build.miles((lat, lon), town):.0f} miles from {place}")
     status = status or "on"
     if not re.match(r"(on|off)\b", status):
@@ -330,7 +333,7 @@ def add(file, really=True):
 
 
 def check(again):
-    rows, bad = ours(), 0
+    rows, bad, known = ours(), 0, towns()
     if again:
         def anew(url):
             try:
@@ -343,6 +346,9 @@ def check(again):
             why = on_page(r["source"], float(r["output"]), r["tone"], r["call"])
         except NoPage as e:
             why = [str(e)]
+        at = known.get((plain(r["place"]), r["state"]))
+        if r["position"] == "area" and (not at or build.miles(at, (float(r["lat"]), float(r["lon"]))) > 2):
+            why.append("the town exists more than once, or it's somewhere else")
         for w in why:
             print(f"{r['output']} {r['call']} {r['place']}, {r['state']}: {w}  ({r['source']})")
         bad += bool(why)

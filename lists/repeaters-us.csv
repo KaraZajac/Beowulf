@@ -1,4 +1,55 @@
 output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,checked
+146.6400,-0.6,123.0,W4WEA,,Andalusia,AL,31.31,-86.48,area,FM,on; FM and D-STAR,https://wc4m.club/about.html,2026-12-26
+147.2600,+0.6,100.0,WC4M,,Andalusia,AL,31.31,-86.48,area,FM,on,https://wc4m.club/about.html,2026-12-26
+146.7800,-0.6,100.0,,Oak Mountain,Anniston,AL,33.67,-85.81,area,FM,on; county emergency net,https://annistonhamradio.com/area-frequencies-and-nets/,2026-12-26
+442.1750,+5.0,123.0,W4LEE,Gold Hill,Auburn,AL,32.74,-85.50,exact,FM,on; FM and DMR,https://w4lee.org/repeaters-and-nets,2026-12-26
+146.8800,-0.6,88.5,W4CUE,,Birmingham,AL,33.53,-86.80,area,FM,on,https://w4cue.com/,2026-12-26
+145.3100,-0.6,,N4TUN,,Cullman,AL,34.18,-86.84,area,FM,on,https://cullmanarc.com/repeaters/,2026-12-26
+444.9000,+5.0,100.0,N4UAI,,Cullman,AL,34.18,-86.84,area,FM,on; FM and Fusion,https://cullmanarc.com/repeaters/,2026-12-26
+147.0900,+0.6,131.8,WB4GNA,Mount Cheaha,Delta,AL,33.44,-85.68,area,FM,on; wide area,https://annistonhamradio.com/area-frequencies-and-nets/,2026-12-26
+224.2200,-1.6,100.0,WB4GNA,Mount Cheaha,Delta,AL,33.44,-85.68,area,FM,on,https://annistonhamradio.com/area-frequencies-and-nets/,2026-12-26
+444.7500,+5.0,131.8,WB4GNA,Mount Cheaha,Delta,AL,33.44,-85.68,area,FM,on,https://annistonhamradio.com/area-frequencies-and-nets/,2026-12-26
+147.2400,+0.6,,,,Enterprise,AL,31.33,-85.85,area,FM,on,https://www.earsweb.net/,2026-12-26
+146.6700,-0.6,100.0,K4RBC,,Gadsden,AL,34.01,-86.02,area,FM,on,https://k4jmc.com/,2026-12-26
+442.4000,+5.0,100.0,K4JMC,,Gadsden,AL,34.01,-86.02,area,FM,on,https://k4jmc.com/,2026-12-26
+224.3600,-1.6,146.2,N4LMC,Flat Rock,Henagar,AL,34.63,-85.73,area,FM,on; linked,https://lmarc.net/club/on-the-air/220-repeater-systems/,2026-12-26
+145.3300,-0.6,100.0,W4HSV,Monte Sano,Huntsville,AL,34.70,-86.68,area,FM,on; the association's main system,https://n4hsv.net/repeaters/,2026-12-26
+146.9400,-0.6,100.0,N4HSV,Monte Sano,Huntsville,AL,34.70,-86.68,area,FM,on,https://n4hsv.net/repeaters/,2026-12-26
+147.1800,+0.6,100.0,N4HSV,Monte Sano,Huntsville,AL,34.70,-86.68,area,FM,on; FM and P25,https://n4hsv.net/repeaters/,2026-12-26
+224.9400,-1.6,100.0,N4HSV,Green Mountain,Huntsville,AL,34.70,-86.68,area,FM,on,https://n4hsv.net/repeaters/,2026-12-26
+442.7750,+5.0,107.2,KB4CRG,,Huntsville,AL,34.70,-86.68,area,FM,on; Skywarn links,https://beta.nalsw.net/operations/frequencies/,2026-12-26
+443.5000,+5.0,110.9,W4HSV,Monte Sano,Huntsville,AL,34.70,-86.68,area,FM,on,https://n4hsv.net/repeaters/,2026-12-26
+147.3900,+0.6,110.9,W4WCA,,Jasper,AL,33.85,-87.27,area,FM,on,https://www.walkercountyares.org/,2026-12-26
+442.3000,+5.0,110.9,W4WCA,,Jasper,AL,33.85,-87.27,area,FM,on; FM and Fusion,https://www.walkercountyares.org/,2026-12-26
+147.3400,+0.6,100.0,AC4EG,,Leighton,AL,34.69,-87.52,area,FM,on; Skywarn links,https://beta.nalsw.net/operations/frequencies/,2026-12-26
+146.6850,-0.6,82.5,N4MZ,Weeks Bay,Magnolia Springs,AL,30.40,-87.78,area,FM,on,https://n4mz.com/contact.htm,2026-12-26
+146.8200,-0.6,203.5,W4IAX,,Mobile,AL,30.67,-88.11,area,FM,off; down for repairs,https://w4iax.com/repeaters.htm https://w4iax.com/whatsnew.htm,2026-12-26
+147.3000,+0.6,203.5,W4IAX,,Mobile,AL,30.67,-88.11,area,FM,on,https://w4iax.com/repeaters.htm https://w4iax.com/whatsnew.htm,2026-12-26
+147.3450,+0.6,203.5,W4IAX,,Mobile,AL,30.67,-88.11,area,FM,off; for repairs,https://w4iax.com/repeaters.htm https://w4iax.com/whatsnew.htm,2026-12-26
+147.1800,+0.6,123.0,,Ramer,Montgomery,AL,32.35,-86.27,area,FM,on,https://img1.wsimg.com/blobby/go/dc44bd76-8ec3-468d-86b3-0db9a1b2a5b2/repeters%20updated%203-8-26.pdf https://w4ap.org/repeaters,2026-12-26
+145.2700,-0.6,107.2,N4IDX,Emergency management office,Moulton,AL,34.49,-87.28,area,FM,on,https://www.n4idx.com/our-repeaters/,2026-12-26
+146.9600,-0.6,107.2,N4IDX,Bankhead National Forest,Moulton,AL,34.49,-87.28,area,FM,"on; Skywarn links, wide area",https://www.n4idx.com/our-repeaters/,2026-12-26
+442.4250,+5.0,107.2,N4IDX,Bankhead National Forest,Moulton,AL,34.49,-87.28,area,FM,on,https://www.n4idx.com/our-repeaters/,2026-12-26
+443.1000,+5.0,107.2,N4IDX,Youngtown Mountain,Moulton,AL,34.49,-87.28,area,FM,on; linked to 145.270,https://www.n4idx.com/our-repeaters/,2026-12-26
+147.1200,+0.6,123.0,W4LEE,East Alabama Medical Center,Opelika,AL,32.64,-85.40,exact,FM,on,https://w4lee.org/repeaters-and-nets,2026-12-26
+147.1500,+0.6,123.0,WX4LEE,Salem Hill,Opelika,AL,32.64,-85.24,exact,FM,on; the club's main one,https://w4lee.org/repeaters-and-nets,2026-12-26
+444.4250,+5.0,123.0,WX4LEE,,Opelika,AL,32.64,-85.38,exact,FM,on,https://w4lee.org/repeaters-and-nets,2026-12-26
+146.9800,-0.6,88.5,W4SHL,Shelby County,Pelham,AL,33.32,-86.74,area,FM,on; the club's main one,https://www.w4shl.com/nets.php,2026-12-26
+147.3200,+0.6,88.5,W4SHL,Shelby County,Pelham,AL,33.32,-86.74,area,FM,on,https://www.w4shl.com/nets.php,2026-12-26
+145.1900,-0.6,156.7,N4BRC,,Pell City,AL,33.56,-86.26,area,FM,on; FM and Fusion,https://www.baldrockarc.org/,2026-12-26
+444.7250,+5.0,156.7,KR4AOM,,Pell City,AL,33.56,-86.26,area,FM,on; FM and D-STAR,https://www.baldrockarc.org/,2026-12-26
+146.8800,-0.6,123.0,W4CVY,,Phenix City,AL,32.45,-85.03,area,FM,on,https://w4cvy.org/repeaters/,2026-12-26
+443.5750,+5.0,123.0,W4CVY,,Phenix City,AL,32.45,-85.03,area,FM,on; FM and Fusion,https://w4cvy.org/repeaters/,2026-12-26
+443.3750,+5.0,82.5,N4MZ,,Robertsdale,AL,30.56,-87.70,area,FM,on,https://n4mz.com/contact.htm,2026-12-26
+147.0000,+0.6,123.0,W4ATD,Brindlee Mountain,Somerville,AL,34.47,-86.79,area,FM,on; the club's main one,https://w4atd.org/about,2026-12-26
+443.8500,+5.0,,W4ATD,Brindlee Mountain,Somerville,AL,34.47,-86.79,area,FM,on,https://w4atd.org/about,2026-12-26
+147.0900,+0.6,203.5,W4SBO,"Fabius, Jackson County",Stevenson,AL,34.88,-85.81,area,FM,on; Skywarn links,https://beta.nalsw.net/operations/frequencies/,2026-12-26
+146.9800,-0.6,,W4ATD,Trinity Mountain,Trinity,AL,34.60,-87.08,area,FM,on,https://w4atd.org/about,2026-12-26
+146.8200,-0.6,118.8,W4XI,,Tuscaloosa,AL,33.23,-87.53,area,FM,on,https://tclarc.org/club-repeaters/,2026-12-26
+146.9250,-0.6,131.8,WS4I,,Tuscaloosa,AL,33.23,-87.53,area,FM,on,https://w4wyn.org/,2026-12-26
+147.3000,+0.6,131.8,W4WYN,,Tuscaloosa,AL,33.23,-87.53,area,FM,on,https://w4wyn.org/,2026-12-26
+443.8250,+5.0,118.8,W4XI,,Tuscaloosa,AL,33.23,-87.53,area,FM,on; FM and DMR,https://tclarc.org/club-repeaters/,2026-12-26
+146.8400,-0.6,123.0,W4AP,,Wetumpka,AL,32.54,-86.21,area,FM,on; wide area,https://img1.wsimg.com/blobby/go/dc44bd76-8ec3-468d-86b3-0db9a1b2a5b2/repeters%20updated%203-8-26.pdf https://w4ap.org/repeaters,2026-12-26
 147.2250,+0.6,107.2,K5NES,,Batesville,AR,35.77,-91.62,area,FM,on; linked,https://whiteriverradio.com/northeast-arkansas-linked-repeater-system/,2026-12-26
 146.8650,-0.6,103.5,WX5NAS,,Bentonville,AR,36.35,-94.23,area,FM,"on; Skywarn, linked",https://crossroadsarc.wixsite.com/carc/repeaters,2026-12-26
 147.2700,+0.6,114.8,W5DI,Bismarck Mountain,Bismarck,AR,34.32,-93.18,area,FM,on; wide area,https://www.carenclub.com/carenrepeaters.php,2026-12-26
@@ -39,6 +90,335 @@ output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,chec
 443.4000,+5.0,131.8,,,Russellville,AR,35.28,-93.14,area,FM,on,https://sites.google.com/view/arvarf,2026-12-26
 147.3150,+0.6,97.4,WX5NAS,,Springdale,AR,36.19,-94.16,area,FM,"on; Skywarn, linked",https://bellavistaradioclub.org/bvrc-club-nets/ https://crossroadsarc.wixsite.com/carc/repeaters,2026-12-26
 444.1000,+5.0,162.2,N5BVA,Dodd Mountain,Springdale,AR,36.19,-94.16,area,FM,on; linked to 147.255,https://bellavistaradioclub.org/our-repeater/,2026-12-26
+146.6800,-0.6,162.2,K7LKL,Smith Peak,Aguila,AZ,33.94,-113.17,area,FM,on; linked to California,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+443.7750,+5.0,100.0,W7ARA,Smith Peak,Aguila,AZ,33.94,-113.17,area,FM,on; Rimlink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+145.2700,-0.6,141.3,,South Mountain,Alpine,AZ,33.85,-109.14,area,FM,on; linked,https://www.eaars.com/eaars-network/,2026-12-26
+147.0800,+0.6,141.3,,Mule Mountain,Bisbee,AZ,31.40,-109.93,area,FM,on; linked,https://www.eaars.com/eaars-network/,2026-12-26
+447.7250,-5.0,100.0,N7ULY,Sacaton Peak,Casa Grande,AZ,32.91,-111.76,area,FM,on,https://copahams.org/repeater-listing/,2026-12-26
+147.2800,+0.6,141.3,,Guthrie Peak,Clifton,AZ,33.03,-109.28,area,FM,on; linked,https://www.eaars.com/eaars-network/,2026-12-26
+145.2900,-0.6,127.3,K7YCA,Mingus Mountain,Cottonwood,AZ,34.75,-111.98,area,FM,on,https://www.k7yca.org/on-the-air/frequencies/,2026-12-26
+146.8200,-0.6,162.2,W7ARA,Mingus Mountain,Cottonwood,AZ,34.75,-111.98,area,FM,on; Metrolink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+147.0000,+0.6,162.2,K7MRG,Mingus Mountain,Cottonwood,AZ,34.75,-111.98,area,FM,on,https://k7mrg.org/,2026-12-26
+147.2200,+0.6,162.2,W7EI,Mingus Mountain,Cottonwood,AZ,34.75,-111.98,area,FM,on,https://www.vvara.org/repeaters.html,2026-12-26
+224.0800,-1.6,156.7,KI6FH,Mingus Mountain,Cottonwood,AZ,34.75,-111.98,area,FM,on,https://www.vvara.org/repeaters.html,2026-12-26
+442.1500,+5.0,100.0,K7MRG,Mingus Mountain,Cottonwood,AZ,34.75,-111.98,area,FM,on,https://k7mrg.org/,2026-12-26
+448.5000,-5.0,100.0,W7ARA,Mingus Mountain,Cottonwood,AZ,34.75,-111.98,area,FM,on; Rimlink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+449.4250,-5.0,141.3,W7EI,Mingus Mountain,Cottonwood,AZ,34.75,-111.98,area,FM,on,https://www.vvara.org/repeaters.html,2026-12-26
+147.2200,+0.6,100.0,N7ACS,Elementary School,Dateland,AZ,32.82,-113.54,area,FM,on,https://sites.google.com/site/yacsyuma/yacs-repeaters,2026-12-26
+146.9800,-0.6,162.2,W7ARA,Mount Elden,Flagstaff,AZ,35.19,-111.62,area,FM,on,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+147.1400,+0.6,162.2,W7ARA,Mount Elden,Flagstaff,AZ,35.19,-111.62,area,FM,on; Rimlink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+448.4750,-5.0,100.0,W7ARA,Mount Elden,Flagstaff,AZ,35.19,-111.62,area,FM,on,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+448.8750,-5.0,100.0,W7ARA,Mount Elden,Flagstaff,AZ,35.19,-111.62,area,FM,on; linked to Utah,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+449.3500,-5.0,123.0,KS7MC,,Fort Mohave,AZ,35.00,-114.57,area,FM,on,https://www.smarc.club/index.php/about-us/smarc-repeater,2026-12-26
+146.7800,-0.6,103.5,N7ACS,Telegraph Pass,Fortuna Foothills,AZ,32.66,-114.40,area,FM,on,https://sites.google.com/site/yacsyuma/yacs-repeaters,2026-12-26
+145.4100,-0.6,141.3,,Pinal Peak,Globe,AZ,33.39,-110.74,area,FM,on; linked,https://www.eaars.com/eaars-network/,2026-12-26
+147.2000,+0.6,162.2,W7ARA,Pinal Peak,Globe,AZ,33.39,-110.74,area,FM,on; Rimlink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+448.4750,-5.0,100.0,W7ARA,Pinal Peak,Globe,AZ,33.39,-110.74,area,FM,on,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+145.2700,-0.6,107.2,,,Green Valley,AZ,31.84,-111.00,area,FM,off; no longer exists,https://www.gvarc.us/repeater-info.html,2026-12-26
+146.6200,-0.6,156.7,W7AI,Keystone Peak,Green Valley,AZ,31.84,-111.00,area,FM,on,https://www.tucsonhamradio.org/ https://www.tucsonhamradio.org/repeaters/trustee,2026-12-26
+146.8000,-0.6,162.2,W7RIM,,Heber-Overgaard,AZ,34.41,-110.57,area,FM,on,https://w7rim.com/,2026-12-26
+443.5750,+5.0,100.0,W7UF,,Heber-Overgaard,AZ,34.41,-110.57,area,FM,on; linked,https://scottsdalearc.org/on-the-air,2026-12-26
+145.4900,-0.6,131.8,WB6RER,Hualapai Mountain,Kingman,AZ,35.22,-114.01,area,FM,on,https://wb6rer.net/,2026-12-26
+445.9000,-5.0,131.8,WB6RER,,Kingman,AZ,35.22,-114.01,area,FM,on,https://wb6rer.net/,2026-12-26
+146.6200,-0.6,131.8,K7LHC,,Lake Havasu City,AZ,34.50,-114.31,area,FM,on,https://www.lbara.org/repeater.html,2026-12-26
+146.6400,-0.6,156.7,K7LHC,,Lake Havasu City,AZ,34.50,-114.31,area,FM,on,https://www.lbara.org/repeater.html,2026-12-26
+146.7000,-0.6,131.8,K7LHC,,Lake Havasu City,AZ,34.50,-114.31,area,FM,on,https://www.lbara.org/repeater.html,2026-12-26
+147.1000,+0.6,131.8,W7EI,Porcupine Mountain,Lake Montezuma,AZ,34.64,-111.80,area,FM,"on; FM and Fusion, solar powered",https://www.vvara.org/repeaters.html,2026-12-26
+447.5000,-5.0,141.3,W7EI,Porcupine Mountain,Lake Montezuma,AZ,34.64,-111.80,area,FM,"on; FM and Fusion, solar powered",https://www.vvara.org/repeaters.html,2026-12-26
+146.8200,-0.6,100.0,NM5SJ,Roof Butte,Lukachukai,AZ,36.41,-109.23,area,FM,on; linked,https://totaharc.org/repeaters/,2026-12-26
+145.2100,-0.6,162.2,WY7H,,Maricopa,AZ,33.04,-112.00,area,FM,on,https://copahams.org/repeater-listing/,2026-12-26
+446.3000,-5.0,100.0,WY7H,Thunderbird Farms,Maricopa,AZ,33.04,-112.00,area,FM,on,https://copahams.org/repeater-listing/,2026-12-26
+449.1250,-5.0,136.5,WY7H,,Maricopa,AZ,33.04,-112.00,area,FM,on; FM and DMR,https://copahams.org/repeater-listing/,2026-12-26
+449.1750,-5.0,100.0,W7ARA,"Towers Mountain, Crown King",Mayer,AZ,34.42,-112.24,area,FM,on; linked to Utah,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+146.7200,-0.6,162.2,W7ARA,Greens Peak,McNary,AZ,34.09,-109.85,area,FM,on; Rimlink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+448.3750,-5.0,100.0,W7ARA,Greens Peak,McNary,AZ,34.09,-109.85,area,FM,on,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+146.8600,-0.6,162.2,W7ARA,Usery Pass,Mesa,AZ,33.40,-111.72,area,FM,on; Metrolink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+147.0200,+0.6,162.2,W7BSA,Usery Pass,Mesa,AZ,33.40,-111.72,area,FM,on; linked to 448.300,http://w7bsa.org,2026-12-26
+147.1200,+0.6,162.2,WB7TJD,Usery Mountain,Mesa,AZ,33.40,-111.72,area,FM,on; linked to 449.600,https://superstitionarc.org/our-repeaters/,2026-12-26
+224.6800,-1.6,156.7,W7ARA,,Mesa,AZ,33.40,-111.72,area,FM,on; linked to 449.625,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+448.3000,-5.0,100.0,W7BSA,Usery Pass,Mesa,AZ,33.40,-111.72,area,FM,on; linked to 147.020,http://w7bsa.org,2026-12-26
+449.1000,-5.0,100.0,W7ARA,Usery Pass,Mesa,AZ,33.40,-111.72,area,FM,on,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+449.6000,-5.0,100.0,WB7TJD,Stone Castle,Mesa,AZ,33.40,-111.72,area,FM,on; linked to 147.120,https://superstitionarc.org/our-repeaters/,2026-12-26
+449.6250,-5.0,100.0,W7ARA,,Mesa,AZ,33.40,-111.72,area,FM,on; linked to 224.680,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+448.3750,-5.0,100.0,W7ARA,Daisy Mountain,New River,AZ,33.88,-112.09,area,FM,on; Metrolink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+147.3900,+0.6,100.0,N7TAR,,Payson,AZ,34.24,-111.32,area,FM,on,https://n7tar.org/tara-repeaters/,2026-12-26
+447.4250,-5.0,77.0,N7TAR,,Payson,AZ,34.24,-111.32,area,FM,on,https://n7tar.org/tara-repeaters/,2026-12-26
+145.3300,-0.6,162.2,W7TBC,Deer Valley,Phoenix,AZ,33.57,-112.09,area,FM,on,https://www.w7tbc.org/club-repeaters-weekly-net/,2026-12-26
+146.6400,-0.6,162.2,W7ARA,Chase Tower,Phoenix,AZ,33.57,-112.09,area,FM,on,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+147.2400,+0.6,162.2,W7ARA,Shaw Butte,Phoenix,AZ,33.57,-112.09,area,FM,on; Metrolink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+147.2800,+0.6,162.2,K7MRG,downtown,Phoenix,AZ,33.57,-112.09,area,FM,on,https://k7mrg.org/,2026-12-26
+224.9000,-1.6,156.7,W7ARA,Shaw Butte,Phoenix,AZ,33.57,-112.09,area,FM,on; linked to 449.525,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+442.8500,+5.0,100.0,W7ARA,Shaw Butte,Phoenix,AZ,33.57,-112.09,area,FM,on; Rimlink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+443.5750,+5.0,100.0,W7UF,South Mountain,Phoenix,AZ,33.57,-112.09,area,FM,on; linked,https://scottsdalearc.org/on-the-air,2026-12-26
+444.3000,+5.0,100.0,W7ARA,Chase Tower,Phoenix,AZ,33.57,-112.09,area,FM,on; IRLP and EchoLink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+449.5250,-5.0,100.0,W7ARA,Shaw Butte,Phoenix,AZ,33.57,-112.09,area,FM,on; linked to 224.900,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+145.3700,-0.6,127.3,K7YCA,Mount Francis,Prescott,AZ,34.59,-112.45,area,FM,on,https://www.k7yca.org/on-the-air/frequencies/,2026-12-26
+146.8800,-0.6,100.0,W7YRC,,Prescott,AZ,34.59,-112.45,area,FM,on; linked to 447.650,https://www.w7yrc.org/yarc-repeaters/,2026-12-26
+147.2600,+0.6,103.5,K7YCA,Mount Union,Prescott,AZ,34.59,-112.45,area,FM,on,https://www.k7yca.org/on-the-air/frequencies/,2026-12-26
+447.6500,-5.0,100.0,W7YRC,Mount Union,Prescott,AZ,34.59,-112.45,area,FM,on; linked to 146.880,https://www.w7yrc.org/yarc-repeaters/,2026-12-26
+449.7250,-5.0,107.2,,,SaddleBrooke,AZ,32.56,-110.87,area,FM,on,https://sites.google.com/view/saddlebrookearc,2026-12-26
+145.3500,-0.6,141.3,,"West Peak, Mount Graham",Safford,AZ,32.83,-109.70,area,FM,"on; solar powered, the first call wakes it for 20 minutes",https://www.eaars.com/eaars-network/,2026-12-26
+146.8600,-0.6,141.3,,"Heliograph Peak, Mount Graham",Safford,AZ,32.83,-109.70,area,FM,on; hub of the system,https://www.eaars.com/eaars-network/,2026-12-26
+146.9000,-0.6,141.3,,"Heliograph Peak, Mount Graham",Safford,AZ,32.83,-109.70,area,FM,on; not linked,https://www.eaars.com/,2026-12-26
+440.7000,+5.0,141.3,,"Heliograph Peak, Mount Graham",Safford,AZ,32.83,-109.70,area,FM,on; hub of the system,https://www.eaars.com/eaars-network/,2026-12-26
+447.8250,-5.0,141.3,,"Heliograph Peak, Mount Graham",Safford,AZ,32.83,-109.70,area,FM,"on; not linked, 100.0 works too",https://www.eaars.com/,2026-12-26
+146.7600,-0.6,162.2,W7ARA,Airpark,Scottsdale,AZ,33.68,-111.86,area,FM,on; Metrolink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+147.1800,+0.6,162.2,W7UF,,Scottsdale,AZ,33.68,-111.86,area,FM,on; linked,https://scottsdalearc.org/on-the-air,2026-12-26
+440.0000,+5.0,100.0,W7UF,,Scottsdale,AZ,33.68,-111.86,area,FM,on; linked,https://scottsdalearc.org/on-the-air,2026-12-26
+441.6250,+5.0,100.0,W7ARA,Airpark,Scottsdale,AZ,33.68,-111.86,area,FM,on; linked to Utah,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+146.7600,-0.6,162.2,K7RDG,,Sierra Vista,AZ,31.57,-110.31,area,FM,on,https://k7rdg.org/,2026-12-26
+147.0200,+0.6,162.2,K7RDG,,Sierra Vista,AZ,31.57,-110.31,area,FM,on,https://k7rdg.org/,2026-12-26
+146.7000,-0.6,141.3,,Greens Peak,Springerville,AZ,34.17,-109.31,area,FM,on; linked,https://www.eaars.com/eaars-network/,2026-12-26
+224.0600,-1.6,156.7,,"Radio Ridge, Mount Lemmon",Summerhaven,AZ,32.44,-110.78,area,FM,on,https://www.mountlemmonradio.club/,2026-12-26
+446.8750,-5.0,100.0,K7TUS,,Summerhaven,AZ,32.44,-110.78,area,FM,on; linked,https://www.mountlemmonradio.club/,2026-12-26
+448.2500,-5.0,100.0,K7TUS,Mount Lemmon,Summerhaven,AZ,32.44,-110.78,area,FM,on; linked,https://www.mountlemmonradio.club/,2026-12-26
+449.8000,-5.0,100.0,NY7S,Boswell hospital,Sun City,AZ,33.62,-112.28,area,FM,on; FM and Fusion,https://westvalleyarc.com/,2026-12-26
+147.3000,+0.6,162.2,NY7S,Del Webb hospital,Sun City West,AZ,33.67,-112.36,area,FM,on,https://westvalleyarc.com/,2026-12-26
+146.9400,-0.6,162.2,W7EX,White Tank Mountains,Surprise,AZ,33.67,-112.45,area,FM,on,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+147.0400,+0.6,162.2,W7TBC,White Tank Mountains,Surprise,AZ,33.67,-112.45,area,FM,on; linked to 446.150,https://www.w7tbc.org/club-repeaters-weekly-net/,2026-12-26
+441.7250,+5.0,100.0,W7EX,White Tank Mountains,Surprise,AZ,33.67,-112.45,area,FM,on; linked to California,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+442.2750,+5.0,100.0,W7ARA,White Tank Mountains,Surprise,AZ,33.67,-112.45,area,FM,on; linked to Utah,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+446.1500,-5.0,123.0,W7TBC,White Tank Mountains,Surprise,AZ,33.67,-112.45,area,FM,on; linked to 147.040,https://www.w7tbc.org/club-repeaters-weekly-net/,2026-12-26
+146.9200,-0.6,162.2,W7ARA,Mount Ord,Tonto Basin,AZ,33.84,-111.30,area,FM,on; Metrolink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+147.3600,+0.6,162.2,W7ARA,Mount Ord,Tonto Basin,AZ,33.84,-111.30,area,FM,on; Rimlink,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+444.5000,+5.0,100.0,W7ARA,Mount Ord,Tonto Basin,AZ,33.84,-111.30,area,FM,on,https://www.w7ara.org/mbk/ARA_Frequencies.pdf,2026-12-26
+146.9600,-0.6,127.3,K7UAZ,University of Arizona,Tucson,AZ,32.15,-110.87,area,FM,on,https://sites.google.com/site/k7uazclub/general-info/repeater,2026-12-26
+147.1600,+0.6,141.3,,Mount Lemmon,Tucson,AZ,32.15,-110.87,area,FM,on; linked,https://www.eaars.com/eaars-network/,2026-12-26
+147.2800,-1.0200,127.3,,,Tucson,AZ,32.15,-110.87,area,FM,"on; linked, note the odd input 146.260",https://www.eaars.com/eaars-network/,2026-12-26
+441.1000,+5.0,100.0,K7TUS,,Tucson,AZ,32.15,-110.87,area,FM,on; linked,https://www.mountlemmonradio.club/,2026-12-26
+145.2900,-0.6,107.2,N7GV,,Vail,AZ,32.02,-110.69,area,FM,on,https://www.gvarc.us/repeater-info.html,2026-12-26
+146.8000,-0.6,162.2,N7ACS,Fire Station 4,Yuma,AZ,32.52,-114.52,area,FM,on,https://sites.google.com/site/yacsyuma/yacs-repeaters,2026-12-26
+145.4000,-0.6,88.5,,,Akron,CO,40.16,-103.22,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+447.4250,-5.0,103.5,N2SKY,,Akron,CO,40.16,-103.22,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+447.1500,-5.0,94.8,K0SLV,,Alamosa,CO,37.47,-105.88,area,FM,on; linked to SkyHubLink,https://k0slv.com/,2026-12-26
+146.8950,-0.6,100.0,AB0PC,"Bailey, Park County",Aspen Park,CO,39.54,-105.30,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+448.1500,-5.0,141.3,K0GUR,near the airport,Aurora,CO,39.71,-104.72,area,FM,off,https://www.we0fun.com/?page_id=304,2026-12-26
+447.6250,-5.0,100.0,WE0FUN,,Black Forest,CO,39.06,-104.68,area,FM,on; linked,https://www.we0fun.com/?page_id=304,2026-12-26
+449.2250,-5.0,141.3,WE0FUN,Thorodin Mountain,Black Hawk,CO,39.80,-105.49,area,FM,on; linked,https://www.we0fun.com/?page_id=304,2026-12-26
+145.3100,-0.6,88.5,,Mount Thorodin,Boulder,CO,40.02,-105.25,area,FM,on; hub of the statewide links,https://colcon.org/repeaters/,2026-12-26
+146.6100,-0.6,100.0,W0DK,,Boulder,CO,40.02,-105.25,area,FM,on; IRLP,https://www.qsl.net/w0dk/repeaters.html,2026-12-26
+146.7000,-0.6,100.0,W0DK,,Boulder,CO,40.02,-105.25,area,FM,on,https://www.qsl.net/w0dk/repeaters.html,2026-12-26
+447.1750,-5.0,103.5,N2SKY,,Boulder,CO,40.02,-105.25,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+448.8000,-5.0,88.5,W0ENO,Lee Hill,Boulder,CO,40.02,-105.25,area,FM,on; linked to 147.270,https://w0eno.org/larc-repeater-system/,2026-12-26
+448.9000,-5.0,100.0,W0DK,,Boulder,CO,40.02,-105.25,area,FM,on,https://www.qsl.net/w0dk/repeaters.html,2026-12-26
+147.3900,+0.6,88.5,,,Breckenridge,CO,39.50,-106.04,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+449.8250,-5.0,103.5,W0WYX,,Broomfield,CO,39.95,-105.05,area,FM,on; linked to 146.940,https://rmrl.org/rl/rmrl-repeaters/,2026-12-26
+448.4000,-5.0,103.5,N2SKY,Mount Princeton,Buena Vista,CO,38.83,-106.14,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+145.2500,-0.6,88.5,,,Burlington,CO,39.30,-102.27,area,FM,on; intermittent transmitter,https://colcon.org/repeaters/,2026-12-26
+447.2500,-5.0,100.0,WE0FUN,Fremont Peak,Cañon City,CO,38.44,-105.22,area,FM,on; linked,https://www.we0fun.com/?page_id=304,2026-12-26
+447.6000,-5.0,103.5,KE0VGY,First View,Cheyenne Wells,CO,38.82,-102.35,area,FM,on; not linked,https://skyhublink.com/repeaters/,2026-12-26
+449.5250,-5.0,100.0,N0PKT,Bristol Peak,City of Creede,CO,37.85,-106.93,area,FM,on; linked,https://www.we0fun.com/?page_id=304,2026-12-26
+145.1300,-0.6,88.5,,,Colorado Springs,CO,38.87,-104.76,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+145.1600,-0.6,107.2,W0CRA,Cheyenne Mountain,Colorado Springs,CO,38.87,-104.76,area,FM,on; linked,http://www.w0cra.org/cheymtn,2026-12-26
+147.3450,+0.6,107.2,KC0CVU,Cheyenne Mountain,Colorado Springs,CO,38.87,-104.76,area,FM,on; linked,https://www.cmrg.org/repeaters/cheyenne-mountain,2026-12-26
+447.4750,-5.0,107.2,NX0G,,Colorado Springs,CO,38.87,-104.76,area,FM,on,https://nx0g.org/info.html,2026-12-26
+448.0000,-5.0,107.2,KC0CVU,Cheyenne Mountain,Colorado Springs,CO,38.87,-104.76,area,FM,on,https://www.cmrg.org/repeaters/cheyenne-mountain,2026-12-26
+448.1000,-5.0,107.2,KC0CVU,Cheyenne Mountain,Colorado Springs,CO,38.87,-104.76,area,FM,on; linked,https://www.cmrg.org/repeaters/cheyenne-mountain,2026-12-26
+449.8500,-5.0,103.5,N2SKY,Gardner Rock,Colorado Springs,CO,38.87,-104.76,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+447.9500,-5.0,103.5,AI0ET,,Craig,CO,40.52,-107.56,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+147.0150,+0.6,107.2,NX0G,Tenderfoot,Cripple Creek,CO,38.75,-105.18,area,FM,on,https://nx0g.org/info.html,2026-12-26
+449.5750,-5.0,103.5,N2SKY,,Crook,CO,40.86,-102.80,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+447.0500,-5.0,103.5,WA0MJX,downtown,Denver,CO,39.76,-104.88,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+146.6700,-0.6,100.0,K0EP,Eagle Pass,Durango,CO,37.26,-107.87,area,FM,on,https://durangoarc.org/reference/repeaters-and-frequencies/,2026-12-26
+146.7000,-0.6,100.0,K0EP,Missionary Ridge,Durango,CO,37.26,-107.87,area,FM,on,https://durangoarc.org/reference/repeaters-and-frequencies/,2026-12-26
+147.3450,+0.6,88.5,,Missionary Ridge,Durango,CO,37.26,-107.87,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+448.6250,-5.0,131.8,K0EP,Missionary Ridge,Durango,CO,37.26,-107.87,area,FM,on,https://durangoarc.org/reference/repeaters-and-frequencies/,2026-12-26
+145.4600,-0.6,107.2,W0CRA,Eldorado Mountain,Eldorado Springs,CO,39.94,-105.25,area,FM,on; linked,https://www.w0cra.org/overview/eldorado/,2026-12-26
+447.9750,-5.0,107.2,W0CRA,Eldorado Mountain,Eldorado Springs,CO,39.94,-105.25,area,FM,on,https://www.w0cra.org/overview/eldorado/,2026-12-26
+146.6850,-0.6,123.0,N0FH,Pole Hill,Estes Park,CO,40.37,-105.53,area,FM,on; linked to 449.800,https://evarc.net/repeaters/,2026-12-26
+447.6750,-5.0,103.5,N2SKY,,Estes Park,CO,40.37,-105.53,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+449.8000,-5.0,123.0,N0FH,Pole Hill,Estes Park,CO,40.37,-105.53,area,FM,on; linked to 146.685,https://evarc.net/repeaters/,2026-12-26
+145.3400,-0.6,103.5,KE4GUQ,,Evergreen,CO,39.64,-105.34,area,FM,on; IRLP,https://rmrl.org/rl/rmrl-repeaters/,2026-12-26
+147.0900,+0.6,100.0,AB0PC,,Fairplay,CO,39.22,-106.00,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+145.1150,-0.6,100.0,W0UPS,Horsetooth Mountain,Fort Collins,CO,40.55,-105.06,area,FM,on,https://ncarc.co/on-the-air/repeaters/,2026-12-26
+146.7300,-0.6,88.5,,,Fort Collins,CO,40.55,-105.06,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+224.5200,-1.6,100.0,W0UPS,Horsetooth Mountain,Fort Collins,CO,40.55,-105.06,area,FM,on,https://ncarc.co/on-the-air/repeaters/,2026-12-26
+447.2750,-5.0,100.0,W0UPS,Horsetooth Mountain,Fort Collins,CO,40.55,-105.06,area,FM,on; linked,https://ncarc.co/on-the-air/repeaters/,2026-12-26
+447.1750,-5.0,151.4,,Black Ridge,Fruita,CO,39.16,-108.73,area,FM,on; linked,https://westcorepeaters.org/,2026-12-26
+146.8500,-0.6,88.5,,,Glenwood Springs,CO,39.55,-107.34,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+449.8750,-5.0,151.4,,Sunlight,Glenwood Springs,CO,39.55,-107.34,area,FM,on; linked,https://westcorepeaters.org/,2026-12-26
+145.2200,-0.6,103.5,WT0C,Guy Hill,Golden,CO,39.74,-105.21,area,FM,on; FM and P25,https://rmrl.org/rl/rmrl-repeaters/,2026-12-26
+145.4900,-0.6,100.0,W0TX,Centennial Cone,Golden,CO,39.74,-105.21,area,FM,on; linked to 448.625,https://w0tx.org/repeaters/,2026-12-26
+224.0000,-1.6,103.5,N0MHU,Guy Hill,Golden,CO,39.74,-105.21,area,FM,on,https://rmrl.org/rl/rmrl-repeaters/,2026-12-26
+448.6250,-5.0,100.0,W0TX,Centennial Cone,Golden,CO,39.74,-105.21,area,FM,on; linked to 145.490,https://w0tx.org/repeaters/,2026-12-26
+145.3550,-0.6,88.5,,,Grand Junction,CO,39.09,-108.57,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+448.2500,-5.0,103.5,W5WCA,,Grand Lake,CO,40.26,-105.83,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+449.6000,-5.0,100.0,W0UPS,,Grover,CO,40.87,-104.23,area,FM,on; linked,https://ncarc.co/on-the-air/repeaters/,2026-12-26
+447.6500,-5.0,151.4,,W Mountain,Gunnison,CO,38.55,-106.92,area,FM,"on; linked, reduced power",https://westcorepeaters.org/,2026-12-26
+146.6850,-0.6,107.2,NX0G,"Badger Mountain, Wilkerson Pass",Hartsel,CO,39.02,-105.80,area,FM,on,https://nx0g.org/info.html,2026-12-26
+147.3600,+0.6,107.2,,"Badger Mountain, Wilkerson Pass",Hartsel,CO,39.02,-105.80,area,FM,on; linked,https://www.cmrg.org/repeaters/badger-mountain,2026-12-26
+449.7000,-5.0,107.2,,"Badger Mountain, Wilkerson Pass",Hartsel,CO,39.02,-105.80,area,FM,on,https://www.cmrg.org/repeaters/badger-mountain,2026-12-26
+146.9550,-0.6,100.0,,,Holyoke,CO,40.58,-102.30,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+447.1500,-5.0,103.5,KE0VGY,,Hugo,CO,39.14,-103.47,area,FM,on; not linked,https://skyhublink.com/repeaters/,2026-12-26
+145.1450,-0.6,107.2,W0CRA,Mestaa'ehehe Mountain,Idaho Springs,CO,39.75,-105.50,area,FM,on,https://www.w0cra.org/overview/squaw/,2026-12-26
+146.9400,-0.6,103.5,W0WYX,Mestaa'ehehe Mountain,Idaho Springs,CO,39.75,-105.50,area,FM,on; very wide area,https://rmrl.org/rl/rmrl-repeaters/,2026-12-26
+447.5750,-5.0,107.2,W0CRA,Mestaa'ehehe Mountain,Idaho Springs,CO,39.75,-105.50,area,FM,on,https://www.w0cra.org/overview/squaw/,2026-12-26
+449.3500,-5.0,100.0,W0TX,Mestaa'ehehe Mountain,Idaho Springs,CO,39.75,-105.50,area,FM,on; EchoLink,https://w0tx.org/repeaters/,2026-12-26
+449.4500,-5.0,103.5,KI0GO,Mestaa'ehehe Mountain,Idaho Springs,CO,39.75,-105.50,area,FM,on; linked to SkyHubLink,https://rmrl.org/rl/rmrl-repeaters/,2026-12-26
+147.0750,+0.6,88.5,,,Kremmling,CO,40.06,-106.38,area,FM,on; not linked at present,https://colcon.org/repeaters/,2026-12-26
+146.7000,-0.6,88.5,,,La Junta,CO,37.98,-103.55,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+147.3300,+0.6,100.0,W0TX,Green Mountain,Lakewood,CO,39.70,-105.12,area,FM,on,https://w0tx.org/repeaters/,2026-12-26
+224.3800,-1.6,100.0,W0TX,Green Mountain,Lakewood,CO,39.70,-105.12,area,FM,on,https://w0tx.org/repeaters/,2026-12-26
+447.8250,-5.0,D073,W0TX,St. Anthony hospital,Lakewood,CO,39.70,-105.12,area,FM,on; narrow band,https://w0tx.org/repeaters/,2026-12-26
+146.6250,-0.6,100.0,W0UPS,Buckhorn Mountain,Laporte,CO,40.64,-105.14,area,FM,on,https://ncarc.co/on-the-air/repeaters/,2026-12-26
+447.7000,-5.0,100.0,W0UPS,Buckhorn Mountain,Laporte,CO,40.64,-105.14,area,FM,on,https://ncarc.co/on-the-air/repeaters/,2026-12-26
+448.4000,-5.0,103.5,N2SKY,Buckhorn Mountain,Laporte,CO,40.64,-105.14,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+145.4450,-0.6,88.5,,,Leadville,CO,39.25,-106.29,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+147.3750,+0.6,88.5,,,Limon,CO,39.27,-103.69,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+447.6500,-5.0,103.5,KE0VGY,Cedar Point,Limon,CO,39.27,-103.69,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+447.2500,-5.0,151.4,,Baxter Pass,Loma,CO,39.21,-108.81,area,FM,on; linked,https://westcorepeaters.org/,2026-12-26
+147.2700,+0.6,100.0,W0ENO,,Longmont,CO,40.17,-105.10,area,FM,on; linked to 448.800,https://w0eno.org/larc-repeater-system/,2026-12-26
+448.0250,-5.0,100.0,W0UPS,Blue Arena,Loveland,CO,40.42,-105.06,area,FM,on; FM and Fusion,https://ncarc.co/on-the-air/repeaters/,2026-12-26
+447.6500,-5.0,151.4,,Uranium,Meeker,CO,40.05,-107.89,area,FM,on; linked,https://westcorepeaters.org/,2026-12-26
+146.8050,-0.6,107.2,K0SLV,,Monte Vista,CO,37.58,-106.15,area,FM,on,https://k0slv.com/,2026-12-26
+449.6250,-5.0,94.8,K0SLV,,Monte Vista,CO,37.58,-106.15,area,FM,on,https://k0slv.com/,2026-12-26
+146.7900,-0.6,,,Flat Top,Montrose,CO,38.52,-107.85,exact,FM,off; waits for a new tower,https://cwrra.org/,2026-12-26
+146.9100,-0.6,107.2,,"Raspberry, Uncompahgre Plateau",Montrose,CO,38.31,-108.20,exact,FM,on,https://cwrra.org/,2026-12-26
+448.6500,-5.0,151.4,,Waterdog,Montrose,CO,38.47,-107.86,area,FM,on; linked,https://westcorepeaters.org/,2026-12-26
+449.4000,-5.0,131.8,,"Ute Butte, Uncompahgre Plateau",Nucla,CO,38.27,-108.55,area,FM,on; linked,https://westcorepeaters.org/,2026-12-26
+146.8500,-0.6,100.0,W0UPS,,Nunn,CO,40.71,-104.79,area,FM,on,https://ncarc.co/on-the-air/repeaters/,2026-12-26
+449.6500,-5.0,151.4,,Grand Mesa,Palisade,CO,39.11,-108.36,area,FM,on; linked,https://westcorepeaters.org/,2026-12-26
+449.9250,-5.0,151.4,,Callahan,Parachute,CO,39.45,-108.05,area,FM,on; linked,https://westcorepeaters.org/,2026-12-26
+448.5500,-5.0,107.2,,Baculite Mesa,Pueblo,CO,38.27,-104.61,area,FM,on,https://www.cmrg.org/repeaters/baculite-mesa,2026-12-26
+449.5750,-5.0,103.5,N2SKY,Baculite Mesa,Pueblo,CO,38.37,-104.56,exact,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+449.9750,-5.0,100.0,WE0FUN,"Cedarwood, 20 miles south",Pueblo,CO,38.27,-104.61,area,FM,"on; linked, same frequency at three sites",https://www.we0fun.com/?page_id=304,2026-12-26
+447.1250,-5.0,100.0,W0UPS,,Red Feather Lakes,CO,40.81,-105.58,area,FM,on; linked,https://ncarc.co/on-the-air/repeaters/,2026-12-26
+145.2950,-0.6,107.2,,Methodist Mountain,Salida,CO,38.53,-106.00,area,FM,on,https://www.cmrg.org/repeaters/fremont-methodist,2026-12-26
+147.2850,+0.6,88.5,,,Salida,CO,38.53,-106.00,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+449.6500,-5.0,107.2,,Methodist Mountain,Salida,CO,38.53,-106.00,area,FM,on,https://www.cmrg.org/repeaters/fremont-methodist,2026-12-26
+449.9750,-5.0,100.0,WE0FUN,Methodist Mountain,Salida,CO,38.53,-106.00,area,FM,"on; linked, same frequency at three sites",https://www.we0fun.com/?page_id=304,2026-12-26
+146.7000,-0.6,107.2,WB0QMR,,Silverthorne,CO,39.66,-106.09,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+147.1050,+0.6,107.2,WA0DE,,Simla,CO,39.14,-104.08,area,FM,on; linked to 448.425,https://www.w0cra.org/overview/simla/,2026-12-26
+145.2500,-0.6,103.5,AI0ET,,Steamboat Springs,CO,40.48,-106.82,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+447.4250,-5.0,103.5,N2SKY,Storm Peak,Steamboat Springs,CO,40.48,-106.82,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+145.2950,-0.6,100.0,N0ONL,,Sterling,CO,40.62,-103.19,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+449.5500,-5.0,103.5,N2SKY,,Sterling,CO,40.62,-103.19,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+449.7000,-5.0,107.2,,Greyhead,Telluride,CO,37.94,-107.82,area,FM,on; linked,https://westcorepeaters.org/,2026-12-26
+145.4300,-0.6,107.2,,Raton Pass,Trinidad,CO,37.17,-104.49,area,FM,on,https://www.cmrg.org/repeaters/raton-pass,2026-12-26
+449.6000,-5.0,107.2,,Raton Pass,Trinidad,CO,37.17,-104.49,area,FM,on,https://www.cmrg.org/repeaters/raton-pass,2026-12-26
+147.2400,+0.6,103.5,N2SKY,,Vail,CO,39.64,-106.36,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+147.3450,+0.6,88.5,,,Vail,CO,39.64,-106.36,area,FM,on; linked statewide,https://colcon.org/repeaters/,2026-12-26
+448.7500,-5.0,103.5,N2SKY,Vail Mountain,Vail,CO,39.64,-106.36,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+145.1600,-0.6,88.5,,,Walden,CO,40.73,-106.28,area,FM,on; not linked at present,https://colcon.org/repeaters/,2026-12-26
+147.2250,+0.6,107.2,W0CRA,,Westcreek,CO,39.15,-105.16,area,FM,on; linked,https://www.w0cra.org/overview/westcreek/,2026-12-26
+224.9800,-1.6,107.2,W0CRA,,Westcreek,CO,39.15,-105.16,area,FM,off; temporarily,https://www.w0cra.org/overview/westcreek/,2026-12-26
+448.4250,-5.0,107.2,W0CRA,,Westcreek,CO,39.15,-105.16,area,FM,on; linked to 147.105,https://www.w0cra.org/overview/westcreek/,2026-12-26
+449.9750,-5.0,100.0,WE0FUN,,Westcreek,CO,39.15,-105.16,area,FM,"on; linked, same frequency at three sites",https://www.we0fun.com/?page_id=304,2026-12-26
+147.2850,+0.6,88.5,,,Winter Park,CO,39.88,-105.78,area,FM,off; looking for a new site,https://colcon.org/repeaters/,2026-12-26
+146.8200,-0.6,107.2,NX0G,Tranquil Acres,Woodland Park,CO,39.00,-105.06,area,FM,on,https://nx0g.org/info.html,2026-12-26
+448.6500,-5.0,107.2,NX0G,Tranquil Acres,Woodland Park,CO,39.00,-105.06,area,FM,on,https://nx0g.org/info.html,2026-12-26
+146.7000,-0.6,,W4MM,,Albany,GA,31.58,-84.18,area,FM,off; lost its tower,https://www.w4mm.com/clubinfo.htm,2026-12-26
+146.7300,-0.6,110.9,W4MM,Palmyra Road,Albany,GA,31.58,-84.18,area,FM,on,https://www.w4mm.com/clubinfo.htm,2026-12-26
+146.8200,-0.6,110.9,W4MM,"Radio station tower, Acree",Albany,GA,31.58,-84.18,area,FM,on,https://www.w4mm.com/clubinfo.htm,2026-12-26
+444.5000,+5.0,,W4MM,"Radio station tower, Acree",Albany,GA,31.58,-84.18,area,FM,on,https://www.w4mm.com/clubinfo.htm,2026-12-26
+145.3300,-0.6,123.0,KD4QHB,"Vaughn Road, northwest of the city",Athens,GA,33.95,-83.37,area,FM,on,https://www.athensradioclub.org/repeaters,2026-12-26
+145.1500,-0.6,167.9,W4AQL,Georgia Tech,Atlanta,GA,33.76,-84.42,area,FM,on,https://w4aql.gtorg.gatech.edu/,2026-12-26
+146.8200,-0.6,146.2,W4DOC,Bank of America Tower,Atlanta,GA,33.76,-84.42,area,FM,on,https://www.atlantaradioclub.org/nets.html https://www.atlantaradioclub.org/status.html,2026-12-26
+224.3400,-1.6,146.2,W4DOC,Bank of America Tower,Atlanta,GA,33.76,-84.42,area,FM,on,https://www.atlantaradioclub.org/nets.html https://www.atlantaradioclub.org/status.html,2026-12-26
+145.2900,-0.6,71.9,W4DV,South Augusta,Augusta,GA,33.37,-82.07,area,FM,on,https://w4dv.club/w4dv-repeater-pl-tone-schedule/ https://w4dv.club/repeaters/area-repeaters/,2026-12-26
+145.4100,-0.6,71.9,K4KNS,Doctors Hospital,Augusta,GA,33.37,-82.07,area,FM,on,https://arccc.org/?page_id=358,2026-12-26
+147.2100,+0.6,100.0,W4NGT,,Blairsville,GA,34.88,-83.95,area,FM,on,https://www.w4ngt.com/,2026-12-26
+145.3300,-0.6,131.8,WX4BWK,Sidney Lanier Bridge,Brunswick,GA,31.14,-81.47,area,FM,on,https://garaclub.com/repeaters/,2026-12-26
+442.3250,+5.0,100.0,W4GR,,Buford,GA,34.12,-83.99,area,FM,on,https://www.gars.org/gars/home/repeater-systems/,2026-12-26
+147.1950,+0.6,107.2,WR4MG,,Butler,GA,32.56,-84.24,area,FM,on,https://www.wr4mg.us/,2026-12-26
+444.9500,+5.0,107.2,WR4MG,,Butler,GA,32.56,-84.24,area,FM,on; linked,https://www.wr4mg.us/,2026-12-26
+145.2900,-0.6,82.5,WX4PCH,,Byron,GA,32.65,-83.75,area,FM,on; linked,http://www.peachstateintertie.com/ http://peachstateintertie.com/repeaters.html,2026-12-26
+145.1900,+2.2600,173.8,WA4EOC,,Canton,GA,34.25,-84.49,area,FM,"on; unusual offset, input 147.450",http://cherokee-ares.org/,2026-12-26
+146.6400,-0.6,131.8,W4FWD,,Carrollton,GA,33.58,-85.08,area,FM,on,https://wgars.com/about-us https://wgars.com/,2026-12-26
+444.0750,+5.0,131.8,W4FWD,,Carrollton,GA,33.58,-85.08,area,FM,on,https://wgars.com/about-us https://wgars.com/,2026-12-26
+147.0150,+0.6,100.0,W4EVC,,Cartersville,GA,34.16,-84.80,area,FM,on; the club's main one,https://www.w4evc.com/,2026-12-26
+147.2400,+0.6,103.5,W4EVC,,Cartersville,GA,34.16,-84.80,area,FM,on,https://www.w4evc.com/,2026-12-26
+147.3000,+0.6,107.2,WR4MG,,Centerville,GA,32.64,-83.69,area,FM,on,https://www.wr4mg.us/,2026-12-26
+145.3100,-0.6,123.0,KA3JIJ,Wauka Mountain,Clermont,GA,34.51,-83.81,exact,FM,on,https://www.lanierlandarc.org/p/repeaters.html,2026-12-26
+146.6700,-0.6,131.8,W4ABP,Wauka Mountain,Clermont,GA,34.51,-83.81,exact,FM,on; wide area,https://www.lanierlandarc.org/p/repeaters.html,2026-12-26
+146.9100,-0.6,100.0,K4GAR,,Cleveland,GA,34.60,-83.76,area,FM,on,https://k4gar.com/local-repeaters-and-nets/,2026-12-26
+443.5500,+5.0,123.0,K4GAR,,Cleveland,GA,34.60,-83.76,area,FM,on,https://k4gar.com/local-repeaters-and-nets/,2026-12-26
+145.4900,-0.6,77.0,,,Cochran,GA,32.39,-83.35,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+146.7450,-0.6,118.8,KD4QHB,Water tower,Colbert,GA,34.04,-83.21,area,FM,on,https://www.athensradioclub.org/repeaters,2026-12-26
+442.1500,+5.0,123.0,KD4QHB,Water tower,Colbert,GA,34.04,-83.21,area,FM,on,https://www.athensradioclub.org/repeaters,2026-12-26
+146.7450,-0.6,123.0,W4CVY,,Columbus,GA,32.51,-84.87,area,FM,on; linked,https://w4cvy.org/repeaters/,2026-12-26
+442.1000,+5.0,123.0,W4CVY,,Columbus,GA,32.51,-84.87,area,FM,on; linked,https://w4cvy.org/repeaters/,2026-12-26
+442.2000,+5.0,D703,W4CVY,,Columbus,GA,32.51,-84.87,area,FM,on; FM and Fusion,https://w4cvy.org/repeaters/,2026-12-26
+146.9250,-0.6,88.5,WA4ASI,"Water tower, Industrial Drive",Covington,GA,33.61,-83.85,area,FM,"on; FM and digital, linked to 444.800",https://sites.google.com/site/wa4asirepeater/home,2026-12-26
+443.3500,+5.0,88.5,WA4ASI,Indorama plant,Covington,GA,33.61,-83.85,area,FM,on,https://sites.google.com/site/wa4asirepeater/home,2026-12-26
+444.8000,+5.0,88.5,WA4ASI,"Water tower, Industrial Drive",Covington,GA,33.61,-83.85,area,FM,"on; FM and digital, linked to 146.925",https://sites.google.com/site/wa4asirepeater/home,2026-12-26
+147.1500,+0.6,141.3,WB4GQX,,Cumming,GA,34.21,-84.13,area,FM,on,https://sawneeradio.org/repeater-info/,2026-12-26
+441.9000,+5.0,141.3,WB4GQX,,Cumming,GA,34.21,-84.13,area,FM,on,https://sawneeradio.org/repeater-info/,2026-12-26
+146.8950,+0.6,77.0,WD4LUQ,,Dallas,GA,33.92,-84.84,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+146.9550,-0.6,77.0,,,Dallas,GA,33.92,-84.84,area,FM,on,https://www.pauldingares.com/,2026-12-26
+224.5400,-1.6,77.0,W4TIY,,Dallas,GA,33.92,-84.84,area,FM,on,https://www.pauldingarc.club/,2026-12-26
+224.8800,-1.6,77.0,WD4LUQ,,Dallas,GA,33.92,-84.84,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+443.4750,+5.0,77.0,WX4PCA,Yorkville,Dallas,GA,33.92,-84.84,area,FM,on; linked to 146.955,https://www.pauldingares.com/,2026-12-26
+443.7000,+5.0,77.0,W4TIY,,Dallas,GA,33.92,-84.84,area,FM,on,https://www.pauldingarc.club/,2026-12-26
+147.1350,+0.6,141.3,N4BZJ,Dug Gap Mountain,Dalton,GA,34.77,-84.97,area,FM,on,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+224.6800,-1.6,141.3,N4BZJ,Fort Mountain,Dalton,GA,34.77,-84.97,area,FM,on,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+145.4500,-0.6,107.2,W4BOC,"Exchange Park, East Atlanta",Decatur,GA,33.77,-84.30,area,FM,on,https://www.totr-radio.org/,2026-12-26
+224.7600,-1.6,100.0,W4BOC,"Exchange Park, East Atlanta",Decatur,GA,33.77,-84.30,area,FM,on,https://www.totr-radio.org/,2026-12-26
+444.2500,+5.0,131.8,W4BOC,"Exchange Park, East Atlanta",Decatur,GA,33.77,-84.30,area,FM,on,https://www.totr-radio.org/,2026-12-26
+146.6100,-0.6,88.5,,,Dublin,GA,32.54,-82.93,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+147.1500,+0.6,123.0,WA4FRI,Cedar Grove,Dublin,GA,32.54,-82.93,area,FM,on; linked,http://www.peachstateintertie.com/ http://peachstateintertie.com/repeaters.html,2026-12-26
+145.2100,-0.6,103.5,,,Eastman,GA,32.20,-83.17,area,FM,off; offline,http://www.peachstateintertie.com/ http://peachstateintertie.com/repeaters.html,2026-12-26
+145.1700,-0.6,100.0,W4HHH,,Ellijay,GA,34.69,-84.48,area,FM,on,https://w4hhh.org/,2026-12-26
+443.3000,+5.0,100.0,KK4AFG,,Ellijay,GA,34.69,-84.48,area,FM,on,https://w4hhh.org/,2026-12-26
+145.2100,-0.6,131.8,KK4GQ,,Fayetteville,GA,33.45,-84.47,area,FM,on; linked at times,https://kk4gq.org/,2026-12-26
+444.6000,+5.0,77.0,W4PSZ,,Fayetteville,GA,33.45,-84.47,area,FM,on; hub of the Skywarn links,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+224.5800,-1.6,100.0,W4GR,,Grayson,GA,33.89,-83.96,area,FM,on,https://www.gars.org/gars/home/repeater-systems/,2026-12-26
+443.6000,+5.0,110.9,W4SCP,Sun City Peachtree,Griffin,GA,33.24,-84.27,area,FM,on,https://w4scp.wordpress.com/,2026-12-26
+147.2400,+0.6,77.0,WB4NFG,,Irwinton,GA,32.81,-83.17,area,FM,on; hub of the link system,http://www.peachstateintertie.com/ http://peachstateintertie.com/repeaters.html,2026-12-26
+443.2750,+5.0,77.0,WB4NFG,,Irwinton,GA,32.81,-83.17,area,FM,on; hub of the link system,http://www.peachstateintertie.com/ http://peachstateintertie.com/repeaters.html,2026-12-26
+147.2850,+0.6,131.8,WX4BCA,,Jackson,GA,33.29,-83.97,area,FM,on,http://www.bcgaares.org/frequencies/,2026-12-26
+146.8050,+0.6,100.0,KC4AQS,,Jasper,GA,34.47,-84.44,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+224.1600,-1.6,100.0,KC4JNN,Burnt Mountain,Jasper,GA,34.47,-84.44,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+443.5000,+5.0,100.0,KC4JNN,Burnt Mountain,Jasper,GA,34.47,-84.44,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+147.1950,+0.6,127.3,KB4CC,,Kingsland,GA,30.85,-81.79,area,FM,on; FM and Fusion,http://www.ccars.org/repeaters.htm,2026-12-26
+147.3300,+0.6,100.0,WB4BXO,,LaGrange,GA,33.03,-85.04,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+145.3500,-0.6,100.0,W4GTA,Lookout Mountain,Lookout Mountain,GA,34.97,-85.36,area,FM,"on; linked, wide area",https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+224.5600,-1.6,146.2,N4LMC,South end of the mountain,Lookout Mountain,GA,34.97,-85.36,area,FM,on; linked,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+146.8950,-0.6,88.5,KD4UTQ,,Macon,GA,32.81,-83.69,area,FM,on; linked,http://www.peachstateintertie.com/ http://peachstateintertie.com/repeaters.html,2026-12-26
+147.0150,+0.6,88.5,WX4EMA,,Macon,GA,32.81,-83.69,area,FM,on,https://maconbibbares.org/Analog/,2026-12-26
+146.6550,-0.6,151.4,W4KIP,Little Sweat Mountain,Marietta,GA,33.95,-84.54,area,FM,on; linked,https://bsrg.org/,2026-12-26
+146.8800,-0.6,100.0,W4BTI,,Marietta,GA,33.95,-84.54,area,FM,on,https://w4bti.club/,2026-12-26
+147.3450,+0.6,151.4,N4NQV,Little Sweat Mountain,Marietta,GA,33.95,-84.54,area,FM,on,https://bsrg.org/,2026-12-26
+146.7150,-0.6,146.2,KI4FVI,Eastlake Road,McDonough,GA,33.44,-84.15,area,FM,on; FM and P25,https://sites.google.com/site/ki4fvi,2026-12-26
+442.1250,+5.0,103.5,W9KLS,Eastlake Road,McDonough,GA,33.44,-84.15,area,FM,on; FM and P25,https://sites.google.com/site/ki4fvi,2026-12-26
+444.8750,+5.0,100.0,KE4UAS,Public safety tower,McDonough,GA,33.44,-84.15,area,FM,on; FM and DMR,https://sites.google.com/site/ki4fvi,2026-12-26
+147.2700,+0.6,88.5,WC4RG,,Monroe,GA,33.80,-83.72,area,FM,on,https://wc4rg.groups.io/g/main,2026-12-26
+442.0500,+5.0,88.5,WC4RG,,Monroe,GA,33.80,-83.72,area,FM,on,https://wc4rg.groups.io/g/main,2026-12-26
+442.1000,+5.0,100.0,W4GR,,Norcross,GA,33.94,-84.21,area,FM,on,https://www.gars.org/gars/home/repeater-systems/,2026-12-26
+147.3600,+0.6,173.8,W4MM,Public television tower,Parrott,GA,31.89,-84.51,area,FM,off; not in operation,https://www.w4mm.com/clubinfo.htm,2026-12-26
+146.9550,-0.6,107.2,WR4MG,,Perry,GA,32.47,-83.73,area,FM,on,https://www.wr4mg.us/,2026-12-26
+146.6250,-0.6,123.0,W4CVY,,Pine Mountain,GA,32.85,-84.85,area,FM,on; linked,https://w4cvy.org/repeaters/,2026-12-26
+146.7150,-0.6,D073,W4ABZ,White Oak Mountain,Ringgold,GA,34.91,-85.12,area,FM,on,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+224.1200,-1.6,146.2,N4LMC,White Oak Mountain,Ringgold,GA,34.91,-85.12,area,FM,on; linked,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+443.5250,+5.0,D073,N4LMC,White Oak Mountain,Ringgold,GA,34.91,-85.12,area,FM,"on; linked, wide area",https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+146.9400,-0.6,88.5,W4VO,Mount Alto,Rome,GA,34.27,-85.19,area,FM,on,http://www.w4vo.com/,2026-12-26
+443.2000,+5.0,100.0,N4RMG,,Rome,GA,34.27,-85.19,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+145.4700,-0.6,100.0,NF4GA,,Roswell,GA,34.04,-84.35,area,FM,on,https://nfarl.org/nfarl-repeaters/,2026-12-26
+147.0600,+0.6,100.0,,,Roswell,GA,34.04,-84.35,area,FM,on,https://nfarl.org/nfarl-repeaters/,2026-12-26
+444.4750,+5.0,100.0,,,Roswell,GA,34.04,-84.35,area,FM,on,https://nfarl.org/nfarl-repeaters/,2026-12-26
+146.7000,-0.6,,,,Savannah,GA,32.02,-81.20,area,FM,off; no longer in service,https://coastalamateurradiosociety.net/wpW4LHSblog/?page_id=10,2026-12-26
+146.8800,-0.6,,,,Savannah,GA,32.02,-81.20,area,FM,off; no longer in service,https://coastalamateurradiosociety.net/wpW4LHSblog/?page_id=10,2026-12-26
+146.9700,-0.6,123.0,,"WJCL tower, west side",Savannah,GA,32.02,-81.20,area,FM,on,https://coastalamateurradiosociety.net/wpW4LHSblog/?page_id=10,2026-12-26
+147.2100,+0.6,210.7,W4LHS,Talmadge Bridge,Savannah,GA,32.09,-81.10,exact,FM,"off; taken down from the bridge, looking for a new site",https://coastalamateurradiosociety.net/wpW4LHSblog/?page_id=10,2026-12-26
+147.3300,+0.6,203.5,W4LHS,TV tower on Victory Drive,Savannah,GA,32.05,-81.08,exact,FM,on,https://coastalamateurradiosociety.net/wpW4LHSblog/?page_id=10,2026-12-26
+442.7000,+5.0,123.0,W4LHS,TV tower on Little Neck Road,Savannah,GA,32.06,-81.30,exact,FM,on; wide area,https://coastalamateurradiosociety.net/wpW4LHSblog/?page_id=10,2026-12-26
+147.0750,+0.6,82.5,W4GR,,Snellville,GA,33.86,-84.01,area,FM,on; the club's main one,https://www.gars.org/gars/home/repeater-systems/,2026-12-26
+147.2550,+0.6,107.2,W4GR,,Snellville,GA,33.86,-84.01,area,FM,on,https://www.gars.org/gars/home/repeater-systems/,2026-12-26
+444.5250,+5.0,82.5,W4GR,,Snellville,GA,33.86,-84.01,area,FM,on; FM and Fusion,https://www.gars.org/gars/home/repeater-systems/,2026-12-26
+145.1700,-0.6,146.2,KJ4KPY,Piedmont Henry Hospital,Stockbridge,GA,33.53,-84.23,area,FM,on,https://www.henrycountyars.org/repeaters.html,2026-12-26
+443.2250,+5.0,146.2,KJ4KPY,Piedmont Henry Hospital,Stockbridge,GA,33.53,-84.23,area,FM,on,https://www.henrycountyars.org/repeaters.html,2026-12-26
+146.7600,-0.6,107.2,W4BOC,Stone Mountain,Stone Mountain,GA,33.80,-84.17,area,FM,on,https://www.totr-radio.org/,2026-12-26
+147.3900,+0.6,131.8,,,Thomaston,GA,32.89,-84.33,area,FM,on; linked at times,http://www.peachstateintertie.com/ http://peachstateintertie.com/repeaters.html,2026-12-26
+145.2500,-0.6,71.9,K4TRS,,Toccoa,GA,34.58,-83.33,area,FM,on,https://toccoaamateurradio.org/about/,2026-12-26
+441.9250,+5.0,100.0,W4RMC,,Toccoa,GA,34.58,-83.33,area,FM,on,https://toccoaamateurradio.org/about/,2026-12-26
+146.7600,-0.6,141.3,W4VLD,,Valdosta,GA,30.85,-83.28,area,FM,on,https://www.w4vld.com/repeater-systems-status/,2026-12-26
+444.3750,+5.0,141.3,W4VLD,,Valdosta,GA,30.85,-83.28,area,FM,on,https://www.w4vld.com/repeater-systems-status/,2026-12-26
+444.7000,+5.0,141.3,W4VLD,,Valdosta,GA,30.85,-83.28,area,FM,on,https://www.w4vld.com/repeater-systems-status/,2026-12-26
+145.1900,-0.6,110.9,WB4ULJ,Pine Mountain,Warm Springs,GA,32.89,-84.68,area,FM,on; linked,https://southeasternlinkrepeaternet.weebly.com/,2026-12-26
+146.6700,-0.6,82.5,WM4B,Houston Medical Center,Warner Robins,GA,32.60,-83.65,area,FM,on; linked to 443.150,https://wm4b.wikidot.com/fmrepeaters,2026-12-26
+442.9000,+5.0,107.2,WR4MG,,Warner Robins,GA,32.60,-83.65,area,FM,on,https://www.wr4mg.us/,2026-12-26
+443.1500,+5.0,82.5,WM4B,Houston Medical Center,Warner Robins,GA,32.60,-83.65,area,FM,on; linked to 146.670,https://wm4b.wikidot.com/fmrepeaters,2026-12-26
+145.2700,-0.6,141.3,,,Waycross,GA,31.21,-82.36,area,FM,on,http://www.tricountyares.com/2026-swap-meet,2026-12-26
 147.2400,+0.6,114.8,W0YL,,Ames,IA,42.03,-93.62,area,FM,on,https://w0yl.com/local-nets/w0yl-repeater/,2026-12-26
 443.2500,+5.0,114.8,W0YL,,Ames,IA,42.03,-93.62,area,FM,on,https://w0yl.com/local-nets/w0yl-repeater/,2026-12-26
 145.3900,-0.6,77.0,W0CWP,,Anamosa,IA,42.11,-91.28,area,FM,on,https://www.qsl.net/w0cwp/Jones%20County%20Amateur%20Radio%20Club.htm,2026-12-26
@@ -121,7 +501,6 @@ output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,chec
 444.2500,+5.0,103.5,K9MCE,,Gillespie,IL,39.13,-89.82,area,FM,on; hub of the Central Illinois linked system,https://cwa.w9cwa.net/ https://ovarc.net/linkedrepeaters.htm,2026-12-26
 146.8500,-0.6,103.5,K9PEO,Fire department tower,Glasford,IL,40.57,-89.81,area,FM,on; linked to 147.075,https://www.w9uvi.net/repeaters/,2026-12-26
 147.1650,+0.6,103.5,AD9OV,,Greenville,IL,38.89,-89.39,area,FM,on; Central Illinois linked system,https://cwa.w9cwa.net/ https://ovarc.net/linkedrepeaters.htm,2026-12-26
-147.0750,+0.6,156.7,W9UVI,,Groveland,IL,40.62,-89.55,area,FM,on; linked to 146.850,https://www.w9uvi.net/repeaters/,2026-12-26
 146.8800,-0.6,88.5,W9RNM,Herod,Harrisburg,IL,37.74,-88.55,area,FM,on; linked to 147.090,https://www.w9rnm.org/,2026-12-26
 146.9700,-0.6,107.2,K9ONA,Hinsdale Central High School,Hinsdale,IL,41.80,-87.93,area,FM,on; usually linked,https://www.k9ona.com/repeater_page/repeaters.html,2026-12-26
 224.8200,-1.6,110.9,K9ONA,Hinsdale Central High School,Hinsdale,IL,41.80,-87.93,area,FM,on; usually linked,https://www.k9ona.com/repeater_page/repeaters.html,2026-12-26
@@ -140,6 +519,7 @@ output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,chec
 444.9750,+5.0,100.0,W9MBD,,Mattoon,IL,39.48,-88.36,area,FM,on; also DMR,https://www.qsl.net/mark/repeaters.html,2026-12-26
 146.6100,-0.6,103.5,K9WRA,,Metamora,IL,40.79,-89.37,area,FM,on; linked to 443.175,https://k9wrawcra.wixsite.com/k9wra/about,2026-12-26
 443.3500,+5.0,123.0,NX9S,,Morris,IL,41.38,-88.42,area,FM,"on; linked, FM38",https://fm38.org/faq1,2026-12-26
+147.0750,+0.6,156.7,W9UVI,Groveland,Morton,IL,40.61,-89.47,area,FM,on; linked to 146.850,https://www.w9uvi.net/repeaters/,2026-12-26
 442.1500,+5.0,203.5,W9KTL,,Mount Carmel,IL,38.42,-87.77,area,FM,"on; linked, Indiana Link South; also Fusion",http://www.kc9zar.com/,2026-12-26
 147.1350,+0.6,88.5,KB9KDE,Mt. Vernon Outland Airport,Mount Vernon,IL,38.31,-88.92,area,FM,on,https://qsl.net/arcom/,2026-12-26
 147.2250,+0.6,141.3,KC9ZHV,,Olney,IL,38.73,-88.08,area,FM,on,https://kc9zhv.com/,2026-12-26
@@ -207,6 +587,34 @@ output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,chec
 442.1750,+5.0,103.5,,,Wichita,KS,37.69,-97.35,area,FM,"on; FM for now, to become DMR",https://www.warc1.org/our-repeaters/,2026-12-26
 442.3250,+5.0,103.5,W0SOE,Wesley Hospital,Wichita,KS,37.69,-97.35,area,FM,on; hub of the Southern Kansas Intertie,https://www.warc1.org/our-repeaters/,2026-12-26
 443.3250,+5.0,162.2,W0VFW,,Wichita,KS,37.69,-97.35,area,FM,on,http://www.w0vfw.org/,2026-12-26
+145.4700,-0.6,151.4,KB4KY,,Bardstown,KY,37.82,-85.46,area,FM,on; FM and Fusion,https://kb4ky.org/kb4ky-repeater-information/,2026-12-26
+442.0500,+5.0,D654,KB4KY,,Bardstown,KY,37.82,-85.46,area,FM,on; FM and Fusion,https://kb4ky.org/kb4ky-repeater-information/,2026-12-26
+444.8500,+5.0,114.8,KY4X,,Bonnieville,KY,37.38,-85.90,area,FM,on,https://www.ky4x.org/,2026-12-26
+147.1650,+0.6,100.0,W4WSM,,Bowling Green,KY,36.98,-86.43,area,FM,on; FM and P25,http://www.photografics.net/repeater/,2026-12-26
+147.3300,+0.6,107.2,KY4BG,,Bowling Green,KY,36.98,-86.43,area,FM,on,https://ky4bg.com/local-repeaters-and-nets/,2026-12-26
+444.1000,+5.0,100.0,W4WSM,,Bowling Green,KY,36.98,-86.43,area,FM,on; FM and P25,http://www.photografics.net/repeater/,2026-12-26
+147.1650,+0.6,67.0,K4KJQ,,Cynthiana,KY,38.38,-84.30,area,FM,on,https://bluegrassars1.wixsite.com/bars/services-4,2026-12-26
+145.3100,-0.6,100.0,,,Danville,KY,37.64,-84.78,area,FM,on,http://www.wrarc.com/,2026-12-26
+147.0300,-0.6,123.0,K4CO,St. Elizabeth Hospital,Edgewood,KY,39.01,-84.56,area,FM,on,http://nkarc.org/Repeaters.html,2026-12-26
+147.2550,+0.6,123.0,K4CO,,Edgewood,KY,39.01,-84.56,area,FM,on,http://nkarc.org/Repeaters.html,2026-12-26
+444.3500,+5.0,123.0,K4CO,,Edgewood,KY,39.01,-84.56,area,FM,off; off the air,http://nkarc.org/Repeaters.html,2026-12-26
+146.7000,-0.6,D115,W4MSI,,Elkton,KY,36.82,-87.16,area,FM,on; linked,https://w4msi.com/,2026-12-26
+147.1350,+0.6,136.5,KE4SZK,,Franklin,KY,36.72,-86.56,area,FM,on,https://kn4utv.club/,2026-12-26
+146.9400,-0.6,114.8,KY4X,,Glasgow,KY,37.00,-85.93,area,FM,on,https://www.ky4x.org/,2026-12-26
+444.9250,+5.0,,KY4X,,Glasgow,KY,37.00,-85.93,area,FM,on,https://www.ky4x.org/,2026-12-26
+442.6500,+5.0,192.8,N1YKT,,Hopkinsville,KY,36.84,-87.47,area,FM,on; linked,https://w4msi.com/,2026-12-26
+146.7600,-0.6,67.0,K4KJQ,,Lexington,KY,38.04,-84.46,area,FM,on,https://bluegrassars1.wixsite.com/bars/services-4,2026-12-26
+224.8000,-1.6,,K4KJQ,,Lexington,KY,38.04,-84.46,area,FM,on,https://bluegrassars1.wixsite.com/bars/services-4,2026-12-26
+444.8750,+5.0,67.0,K4KJQ,,Lexington,KY,38.04,-84.46,area,FM,on,https://bluegrassars1.wixsite.com/bars/services-4,2026-12-26
+147.1800,+0.6,79.7,W4CN,Audubon Hospital,Louisville,KY,38.17,-85.65,area,FM,on; FM and Fusion,https://arts-club.org/index.php?catid=2&id=3%3Aa-r-t-s-repeater&view=article,2026-12-26
+145.1500,-0.6,77.0,AC4DM,,Monticello,KY,36.84,-84.85,area,FM,on; FM and Fusion,https://www.lcara.net/lcara-repeaters/,2026-12-26
+146.6550,-0.6,,W4WSM,Butler County Courthouse,Morgantown,KY,37.22,-86.70,area,FM,on,http://www.photografics.net/repeater/,2026-12-26
+146.9400,-0.6,91.5,K4MSU,,Murray,KY,36.61,-88.32,area,FM,on; FM and Fusion,https://k4msu.com/,2026-12-26
+443.8000,+5.0,91.5,K4MSU,,Murray,KY,36.61,-88.32,area,FM,on; FM and Fusion,https://k4msu.com/,2026-12-26
+444.1250,+5.0,D122,W4MSI,,Oak Grove,KY,36.67,-87.42,area,FM,on; linked,https://w4msi.com/,2026-12-26
+147.0600,+0.6,179.9,W4NJA,I-24 and US 45,Paducah,KY,37.07,-88.64,area,FM,on,https://w4njapara.wordpress.com/,2026-12-26
+146.8800,-0.6,77.0,N4LCA,,Somerset,KY,37.09,-84.61,area,FM,"on; FM and Fusion, several receivers",https://www.lcara.net/lcara-repeaters/,2026-12-26
+443.6000,+5.0,100.0,AC4DM,,Somerset,KY,37.09,-84.61,area,FM,on; FM and Fusion,https://www.lcara.net/lcara-repeaters/,2026-12-26
 147.0600,+0.6,103.5,W5DDL,City Hall,Abbeville,LA,29.98,-92.13,area,FM,on,https://www.w5ddl.org/repeaters,2026-12-26
 146.7900,-0.6,107.2,W5GIX,,Baton Rouge,LA,30.44,-91.13,area,FM,on,https://brarc.org/repeaters-nets/,2026-12-26
 444.4000,+5.0,107.2,W5GIX,,Baton Rouge,LA,30.44,-91.13,area,FM,on; FM and Fusion,https://brarc.org/repeaters-nets/,2026-12-26
@@ -376,6 +784,274 @@ output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,chec
 444.6500,+5.0,88.5,,,West Branch,MI,44.27,-84.24,area,FM,on; linked,https://w8ira.org/link-status/,2026-12-26
 147.2550,+0.6,162.2,N5BVA,,Jane,MO,36.54,-94.31,area,FM,on,https://bellavistaradioclub.org/our-repeater/,2026-12-26
 146.7600,-0.6,141.3,W9AIU,,St. Louis,MO,38.64,-90.24,area,FM,on,https://www.w9aiu.org/index.php/erc-repeaters/146-76-tone-141-3,2026-12-26
+146.7300,-0.6,136.5,W5SGL,,Biloxi,MS,30.43,-88.94,area,FM,on; FM and Fusion,http://w5sgl.com/,2026-12-26
+145.4500,-0.6,192.8,WX5P,,Fulton,MS,34.26,-88.40,area,FM,on; the club's Skywarn repeater,http://www.w5nem.org/,2026-12-26
+146.9100,-0.6,107.2,,,Hernando,MS,34.85,-89.99,area,FM,on,https://www.qsl.net/w5gwd/repeaters.htm,2026-12-26
+146.7000,-0.6,100.0,W5FQ,,Meridian,MS,32.38,-88.69,area,FM,on,http://www.meridianarc.org/,2026-12-26
+147.2550,+0.6,79.7,W5OBM,,Olive Branch,MS,34.96,-89.84,area,FM,on,https://w5obm.com/repeater/repeaters.php,2026-12-26
+442.8000,+5.0,107.2,KD5BS,,Olive Branch,MS,34.96,-89.84,area,FM,"on; FM and Fusion, hub of the Mid-South club links",https://www.w5obm.com/repeater/repeaters_marl.php,2026-12-26
+444.7000,+5.0,107.2,W5OBM,Lewisburg,Olive Branch,MS,34.96,-89.84,area,FM,on; linked,https://w5obm.com/repeater/repeaters.php,2026-12-26
+145.3500,-0.6,107.2,,,Southaven,MS,34.95,-89.98,area,FM,on,https://www.qsl.net/w5gwd/repeaters.htm,2026-12-26
+145.1100,-0.6,123.0,W5WA,,Vancleave,MS,30.55,-88.67,area,FM,on,https://www.qsl.net/w5wa/Contactus.html,2026-12-26
+146.9700,-0.6,,N5OS,,Vancleave,MS,30.55,-88.67,area,FM,off; inactive,https://www.qsl.net/w5wa/Contactus.html,2026-12-26
+147.2700,+0.6,100.0,K5ZRO,,Vicksburg,MS,32.32,-90.88,area,FM,on,https://vicksburgarc.club/portfolio/,2026-12-26
+147.3900,+0.6,100.0,K5ZRO,,Vicksburg,MS,32.32,-90.88,area,FM,on,https://vicksburgarc.club/portfolio/,2026-12-26
+444.8500,+5.0,100.0,K5ZRO,,Vicksburg,MS,32.32,-90.88,area,FM,on; FM and Fusion,https://vicksburgarc.club/portfolio/,2026-12-26
+147.0800,+0.6,100.0,WR7MT,,Billings,MT,45.79,-108.55,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+146.8800,-0.6,100.0,W7ED,Bridger Mountains,Bozeman,MT,45.68,-111.05,area,FM,on; also listens on 147.480 in town,https://gallatinhamradio.com/,2026-12-26
+147.1800,+0.6,100.0,WR7MT,,Bozeman,MT,45.68,-111.05,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+145.4300,-0.6,100.0,,,Eureka,MT,48.88,-115.05,area,FM,on; linked to 147.340,https://lcarg.com/,2026-12-26
+147.2600,+0.6,107.2,W7ECA,,Fairfield,MT,47.62,-111.98,area,FM,on; linked to 146.740,https://www.w7eca.org/repeaters,2026-12-26
+146.6800,-0.6,100.0,AA7GS,,Great Falls,MT,47.50,-111.30,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+147.3000,+0.6,,W7ECA,,Great Falls,MT,47.50,-111.30,area,FM,on; IRLP,https://www.w7eca.org/repeaters,2026-12-26
+444.3500,+5.0,D051,W7ECA,,Great Falls,MT,47.50,-111.30,area,FM,on; FM and Fusion,https://www.w7eca.org/repeaters,2026-12-26
+147.2800,+0.6,100.0,WR7MT,,Greycliff,MT,45.76,-109.78,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+145.4500,-0.6,100.0,W7MRI,Hogback Mountain,Helena,MT,46.60,-112.02,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+146.7400,-0.6,100.0,W7ECA,Highwood Baldy,Highwood,MT,47.60,-110.77,area,FM,on; linked to 147.260,https://www.w7eca.org/repeaters,2026-12-26
+449.5000,-5.0,100.0,W7ECA,Highwood Baldy,Highwood,MT,47.60,-110.77,area,FM,on; FM and Fusion,https://www.w7eca.org/repeaters,2026-12-26
+146.7600,-0.6,D152,K7LYY,Buffalo Hill,Kalispell,MT,48.22,-114.33,area,FM,on; FM and DMR,http://www.fvarc.org/?q=Repeaters,2026-12-26
+147.3800,+0.6,100.0,K7LYY,,Kalispell,MT,48.22,-114.33,area,FM,off; looking for a new site,http://www.fvarc.org/?q=Repeaters,2026-12-26
+444.7500,+5.0,100.0,K7LYY,,Kalispell,MT,48.22,-114.33,area,FM,off; looking for a new site,http://www.fvarc.org/?q=Repeaters,2026-12-26
+147.1800,+0.6,100.0,K7LYY,Blacktail Mountain,Lakeside,MT,48.02,-114.23,area,FM,off,http://www.fvarc.org/?q=Repeaters,2026-12-26
+146.8200,-0.6,88.5,,Blue Mountain,Libby,MT,48.39,-115.56,area,FM,on,https://lcarg.com/,2026-12-26
+146.8400,-0.6,100.0,K7LBY,King Mountain,Libby,MT,48.39,-115.56,area,FM,on; linked,https://lcarg.com/,2026-12-26
+146.9600,-0.6,123.0,,Black Mountain,Libby,MT,48.39,-115.56,area,FM,on; EchoLink,https://lcarg.com/,2026-12-26
+146.9200,-0.6,100.0,K9YNP,,Livingston,MT,45.67,-110.56,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+147.2200,+0.6,100.0,,Mount Belmont,Marysville,MT,46.75,-112.30,area,FM,on,https://n7rb.org/local-repeater-information/,2026-12-26
+147.1200,+0.6,100.0,W7ECA,Porphyry Peak,Neihart,MT,46.94,-110.74,area,FM,on,https://www.w7eca.org/repeaters,2026-12-26
+145.3300,-0.6,123.0,,Green Mountain,Noxon,MT,47.99,-115.77,area,FM,on,https://lcarg.com/,2026-12-26
+147.1800,+0.6,123.0,WR7MT,,Pompeys Pillar,MT,45.99,-107.95,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+147.0000,+0.6,91.5,K7EFA,,Red Lodge,MT,45.19,-109.25,area,FM,on; backup for 147.360,https://k7efa.net/repeaters-2/,2026-12-26
+147.3600,+0.6,100.0,K7EFA,,Red Lodge,MT,45.19,-109.25,area,FM,on; EchoLink,https://k7efa.net/repeaters-2/,2026-12-26
+147.0800,+0.6,100.0,AA7GS,,Sweet Grass,MT,48.99,-111.97,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+147.3800,+0.6,100.0,WR7MT,,Three Forks,MT,45.89,-111.55,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+147.3200,+0.6,100.0,W7MRI,,Townsend,MT,46.32,-111.52,area,FM,on; linked,https://gallatinhamradio.com/?page_id=9735,2026-12-26
+146.6200,-0.6,100.0,,Pinkham Mountain,Trego,MT,48.65,-114.93,area,FM,on,https://lcarg.com/,2026-12-26
+147.3400,+0.6,100.0,,Pinkham Mountain,Trego,MT,48.65,-114.93,area,FM,on; linked to 145.430,https://lcarg.com/,2026-12-26
+147.0000,+0.6,,,,Yaak,MT,48.83,-115.69,area,FM,on,https://lcarg.com/,2026-12-26
+147.1500,+0.6,107.2,KC0AHL,,Bismarck,ND,46.81,-100.77,area,FM,on; AllStar and EchoLink,https://hillsidearc.org/repeater,2026-12-26
+145.3100,-0.6,,KB0DYA,,Bowman,ND,46.18,-103.40,area,FM,on,https://kb0dya.org/repeaters,2026-12-26
+147.1800,+0.6,123.0,W0FX,20 miles west of Jamestown,Cleveland,ND,46.89,-99.12,area,FM,on,https://jarcnd.com/w0fx-repeater/,2026-12-26
+146.9400,-0.6,123.0,WA0JXT,,Grand Forks,ND,47.92,-97.09,area,FM,on,https://www.arrl.org/Groups/view/forx-arc,2026-12-26
+146.8800,-0.6,,WD0EOC,,Hettinger,ND,46.00,-102.63,area,FM,off; being moved,https://kb0dya.org/repeaters,2026-12-26
+146.8500,-0.6,107.2,W0ZRT,,Mandan,ND,46.83,-100.89,area,FM,on; Skywarn,https://w0zrt.com/equipment-2/bismarck-mandan-area-frequency-guide/,2026-12-26
+146.9400,-0.6,,W0ZRT,,Mandan,ND,46.83,-100.89,area,FM,on; Skywarn backup,https://w0zrt.com/equipment-2/bismarck-mandan-area-frequency-guide/,2026-12-26
+146.7000,-0.6,,WD0EOC,,Regent,ND,46.42,-102.56,area,FM,on,https://kb0dya.org/repeaters,2026-12-26
+145.4300,-0.6,107.2,W0ZRT,Coal Creek,Underwood,ND,47.46,-101.14,area,FM,on,https://w0zrt.com/equipment-2/bismarck-mandan-area-frequency-guide/,2026-12-26
+147.3600,+0.6,67.0,WM0L,,Ainsworth,NE,42.55,-99.86,area,FM,on; linked to the Nebraska Hub,https://nebraskahublinkgroup.com/,2026-12-26
+146.9100,-0.6,131.8,WM0L,,Bassett,NE,42.58,-99.54,area,FM,on; linked to the Nebraska Hub,https://nebraskahublinkgroup.com/,2026-12-26
+146.6700,-0.6,100.0,KD0EFC,,Fremont,NE,41.44,-96.49,area,FM,on,https://www.k0sw.org/,2026-12-26
+444.1250,+5.0,186.2,,10 miles south of Scottsbluff,Gering,NE,41.83,-103.66,area,FM,on; linked to Cheyenne,https://n0neb.org/repeaters/,2026-12-26
+147.0000,-0.6,103.5,N0NEB,Banner County,Harrisburg,NE,41.55,-103.73,area,FM,on; linked to 147.075,https://n0neb.org/repeaters/,2026-12-26
+145.1300,-0.6,123.0,W0WWV,,Hastings,NE,40.60,-98.39,area,FM,on; linked,https://www.w0wwv.org/cms/,2026-12-26
+444.4750,+5.0,123.0,W0WWV,,Hastings,NE,40.60,-98.39,area,FM,on; linked,https://www.w0wwv.org/cms/,2026-12-26
+146.8200,-0.6,123.0,W0WWV,,Heartwell,NE,40.57,-98.79,area,FM,on; linked,https://www.w0wwv.org/cms/,2026-12-26
+146.6100,-0.6,131.8,,,Inman,NE,42.38,-98.53,area,FM,on; linked to the Nebraska Hub,https://nebraskahublinkgroup.com/,2026-12-26
+146.7600,-0.6,,K0KKV,,Lincoln,NE,40.81,-96.67,area,FM,on,https://k0kkv.org/about/,2026-12-26
+444.8250,+5.0,100.0,N0NEB,,Mitchell,NE,41.94,-103.81,area,FM,on; linked to SkyHubLink,https://n0neb.org/repeaters/,2026-12-26
+146.8350,-0.6,131.8,W0OFK,,Neligh,NE,42.13,-98.03,area,FM,on; linked to the Nebraska Hub,https://nebraskahublinkgroup.com/ https://www.qsl.net/evarc/,2026-12-26
+147.2100,+0.6,123.0,W0WWV,,Nelson,NE,40.20,-98.07,area,FM,off; down,https://www.w0wwv.org/cms/,2026-12-26
+146.7300,-0.6,131.8,W0OFK,,Norfolk,NE,42.03,-97.43,area,FM,on; linked to the Nebraska Hub,https://nebraskahublinkgroup.com/ https://www.qsl.net/evarc/,2026-12-26
+444.4000,+5.0,123.0,,,North Platte,NE,41.12,-100.75,area,FM,on; linked to the Nebraska Hub,https://nebraskahublinkgroup.com/,2026-12-26
+146.9400,-0.6,,K0USA,KETV tower,Omaha,NE,41.26,-96.05,area,FM,on,https://www.aksarbenarc.org/home/index.php/about-us,2026-12-26
+145.4750,-0.6,,N0NEB,Regional West hospital,Scottsbluff,NE,41.87,-103.66,area,FM,on,https://n0neb.org/repeaters/,2026-12-26
+147.0750,+0.6,127.3,N0NEB,Victory Hill,Scottsbluff,NE,41.87,-103.66,area,FM,on; linked to 147.000,https://n0neb.org/repeaters/,2026-12-26
+224.6000,-1.6,,N0NEB,Victory Hill,Scottsbluff,NE,41.87,-103.66,area,FM,on,https://n0neb.org/repeaters/,2026-12-26
+442.0750,+5.0,67.0,,Regional West hospital,Terrytown,NE,41.85,-103.67,area,FM,on; linked to SkyHubLink,https://skyhublink.com/repeaters/,2026-12-26
+145.3500,-0.6,67.0,NM5ML,Long Ridge,Alamogordo,NM,32.88,-105.96,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+146.8000,-0.6,127.3,K5LRW,,Alamogordo,NM,32.88,-105.96,area,FM,on; linked,https://www.qsl.net/k5lrw/,2026-12-26
+147.3000,+0.6,100.0,K5LRW,Oro Vista,Alamogordo,NM,32.88,-105.96,area,FM,on; linked,https://www.qsl.net/k5lrw/,2026-12-26
+224.0400,-1.6,100.0,K5LRW,,Alamogordo,NM,32.88,-105.96,area,FM,on; linked,https://www.qsl.net/k5lrw/,2026-12-26
+145.2900,-0.6,100.0,NM5ML,Sandia Crest,Albuquerque,NM,35.10,-106.65,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+145.3300,-0.6,100.0,W5CSY,Sandia Crest,Albuquerque,NM,35.10,-106.65,area,FM,on; linked to 444.000,https://caravanradio.org/our-repeaters,2026-12-26
+146.9000,-0.6,67.0,K5URR,,Albuquerque,NM,35.10,-106.65,area,FM,on; linked,https://www.urfmsi.org/repeaters/analog,2026-12-26
+442.1500,+5.0,103.5,N2SKY,Sandia Crest,Albuquerque,NM,35.10,-106.65,area,FM,on; linked to Colorado,https://skyhublink.com/repeaters/,2026-12-26
+442.4500,+5.0,67.0,K5URR,Sandia Peak,Albuquerque,NM,35.10,-106.65,area,FM,on; linked,https://www.urfmsi.org/repeaters/analog,2026-12-26
+444.0000,+5.0,100.0,W5CSY,Sandia Crest,Albuquerque,NM,35.10,-106.65,area,FM,on; linked to 145.330,https://caravanradio.org/our-repeaters,2026-12-26
+444.3250,+5.0,100.0,NM5ML,Sandia Crest,Albuquerque,NM,35.10,-106.65,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+449.5500,-5.0,71.9,K5URR,,Albuquerque,NM,35.10,-106.65,area,FM,on; linked,https://www.urfmsi.org/repeaters/analog,2026-12-26
+146.7400,-0.6,100.0,NM5SJ,Knickerbocker Peak,Aztec,NM,36.82,-107.97,area,FM,on; linked,https://totaharc.org/repeaters/,2026-12-26
+146.7000,-0.6,100.0,KC5OUR,Aragon Tank,Belen,NM,34.77,-106.81,area,FM,on,http://www.kc5our.com/,2026-12-26
+442.7000,+5.0,100.0,KC5OUR,Camino del Llano,Belen,NM,34.77,-106.81,area,FM,on,http://www.kc5our.com/,2026-12-26
+146.9200,-0.6,100.0,NM5SJ,Huerfano Mesa,Bloomfield,NM,36.74,-107.97,area,FM,on; linked,https://totaharc.org/repeaters/,2026-12-26
+147.2800,+0.6,67.0,NM5ML,Harris Mesa,Bloomfield,NM,36.74,-107.97,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+146.6600,-0.6,67.0,NM5ML,Capitan Peak,Capitan,NM,33.54,-105.60,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.2400,+0.6,67.0,KA5B,,Clovis,NM,34.44,-103.19,area,FM,on,https://ka5b.org/index.php/frequencies/,2026-12-26
+442.5250,+5.0,67.0,NM5ML,downtown,Clovis,NM,34.44,-103.19,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+443.4500,+5.0,131.8,KA5B,,Clovis,NM,34.44,-103.19,area,FM,on,https://ka5b.org/index.php/frequencies/,2026-12-26
+147.3600,+0.6,D023,NM5ML,Mesa Rica,Conchas Dam,NM,35.35,-104.20,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+146.6200,-0.6,D754,NM5ML,Gallinas Lookout,Corona,NM,34.25,-105.60,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.2400,+0.6,67.0,NM5ML,Eureka Mesa,Cuba,NM,36.01,-106.97,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.0400,+0.6,100.0,NM5ML,Davenport Lookout,Datil,NM,34.14,-107.84,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.1400,+0.6,100.0,NM5ML,Luera Mountain,Datil,NM,34.14,-107.84,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.0200,+0.6,100.0,NM5ML,Little Florida Mountain,Deming,NM,32.26,-107.75,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.0600,+0.6,141.3,,Little Florida Mountain,Deming,NM,32.26,-107.75,area,FM,on; linked,https://www.eaars.com/eaars-network/,2026-12-26
+147.2800,+0.6,100.0,NM5ML,Sierra Grande,Des Moines,NM,36.76,-103.83,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+145.4300,-0.6,136.5,NM5SJ,Archuleta Mesa,Dulce,NM,36.95,-107.00,area,FM,on,https://totaharc.org/repeaters/,2026-12-26
+444.3500,+5.0,100.0,NM5ML,Iron Mountain,Eagle Nest,NM,36.55,-105.26,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+146.8500,-0.6,100.0,NM5SJ,,Farmington,NM,36.75,-108.18,area,FM,on; linked,https://totaharc.org/repeaters/,2026-12-26
+147.1400,+0.6,D023,NM5ML,,Fort Sumner,NM,34.49,-104.22,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.2200,+0.6,67.0,NM5ML,Deza Bluff,Gallup,NM,35.51,-108.74,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+146.6400,-0.6,67.0,K5URR,"Microwave Ridge, Mount Taylor",Grants,NM,35.15,-107.83,area,FM,on; linked,https://www.urfmsi.org/repeaters/analog,2026-12-26
+146.6600,-0.6,100.0,NM5ML,Microwave Ridge,Grants,NM,35.15,-107.83,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+146.9400,-0.6,100.0,K5URR,"La Mosca, Mount Taylor",Grants,NM,35.15,-107.83,area,FM,on; linked,https://www.urfmsi.org/repeaters/analog,2026-12-26
+444.8000,+5.0,67.0,NM5ML,La Mosca,Grants,NM,35.15,-107.83,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+146.6400,-0.6,100.0,N5BL,Twin Peaks,Las Cruces,NM,32.33,-106.79,area,FM,on,https://n5bl.org/repeaters,2026-12-26
+448.2000,-5.0,100.0,N5BL,Twin Peaks,Las Cruces,NM,32.33,-106.79,area,FM,on,https://n5bl.org/repeaters,2026-12-26
+147.1400,+0.6,67.0,NM5ML,Maljamar,Loco Hills,NM,32.82,-103.98,area,FM,"on; poor at present, a new one is coming",http://www.nm5ml.com/,2026-12-26
+145.1700,-0.6,100.0,NM5ML,Jacks Peak,Lordsburg,NM,32.34,-108.70,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+145.2100,-0.6,141.3,,Jacks Peak,Lordsburg,NM,32.34,-108.70,area,FM,on; linked,https://www.eaars.com/eaars-network/,2026-12-26
+443.4250,+5.0,100.0,KC5OUR,Valencia Middle School,Los Lunas,NM,34.80,-106.79,area,FM,on,http://www.kc5our.com/,2026-12-26
+145.4900,-0.6,100.0,NM5SJ,,Lybrook,NM,36.22,-107.56,area,FM,on; linked,https://totaharc.org/repeaters/,2026-12-26
+146.9600,-0.6,100.0,K5URR,Capilla Peak,Manzano,NM,34.64,-106.37,area,FM,on; linked,https://www.urfmsi.org/repeaters/analog,2026-12-26
+145.4300,-0.6,100.0,KC5OUR,,Meadow Lake,NM,34.80,-106.57,area,FM,on,http://www.kc5our.com/,2026-12-26
+147.2800,+0.6,67.0,NM5ML,,Melrose,NM,34.43,-103.63,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.2600,+0.6,67.0,NM5ML,Elk Mountain,Pecos,NM,35.58,-105.68,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.3000,+0.6,162.2,W5SF,Elk Mountain,Pecos,NM,35.58,-105.68,area,FM,on,https://www.w5sf.org/repeaters.html,2026-12-26
+147.2200,+0.6,100.0,NM5ML,"San Antonio Mountain, north of Tres Piedras",Questa,NM,36.71,-105.60,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.3600,+0.6,67.0,NM5ML,Frisco Divide,Reserve,NM,33.71,-108.76,area,FM,on; stands alone,http://www.nm5ml.com/,2026-12-26
+147.0600,+0.6,67.0,NK5W,,Rio Rancho,NM,35.29,-106.70,area,FM,on; linked,https://www.urfmsi.org/repeaters/analog,2026-12-26
+444.2000,+5.0,67.0,NK5W,,Rio Rancho,NM,35.29,-106.70,area,FM,on; linked,https://www.urfmsi.org/repeaters/analog,2026-12-26
+147.2600,+0.6,100.0,NM5ML,,Roswell,NM,33.37,-104.53,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+444.3750,+5.0,67.0,NM5ML,Buck Mountain,Ruidoso,NM,33.35,-105.67,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+146.8200,-0.6,162.2,W5SF,Tesuque Peak,Santa Fe,NM,35.66,-105.98,area,FM,on; linked to 442.825,https://www.w5sf.org/repeaters.html,2026-12-26
+442.8250,+5.0,131.8,KB5ZQE,Tesuque Peak,Santa Fe,NM,35.66,-105.98,area,FM,on; linked to 146.820,https://www.w5sf.org/repeaters.html,2026-12-26
+145.1150,-0.6,67.0,NM5ML,Pinos Altos,Silver City,NM,32.78,-108.27,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+146.6800,-0.6,100.0,W5AQA,Socorro Peak,Socorro,NM,34.07,-106.96,exact,FM,on,https://www.socorroara.org/repeaters/,2026-12-26
+147.2400,+0.6,100.0,NM5ML,M Mountain,Socorro,NM,34.05,-106.91,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+442.1250,+5.0,123.0,KC5ORO,New Mexico Tech,Socorro,NM,34.07,-106.91,exact,FM,on,https://www.socorroara.org/repeaters/,2026-12-26
+147.1400,+0.6,67.0,NM5ML,,Taos Ski Valley,NM,36.59,-105.44,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.3400,+0.6,D023,NM5ML,Cedro Peak,Tijeras,NM,35.09,-106.38,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+145.4700,-0.6,141.3,,Caballo Mountain,Truth or Consequences,NM,33.24,-107.28,area,FM,on; linked,https://www.eaars.com/eaars-network/,2026-12-26
+146.7600,-0.6,100.0,N5BL,Caballo Peak,Truth or Consequences,NM,33.24,-107.28,area,FM,on,https://n5bl.org/repeaters,2026-12-26
+147.2600,+0.6,100.0,NM5ML,Caballo Mountain,Truth or Consequences,NM,33.24,-107.28,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.2200,+0.6,D023,NM5ML,Tucumcari Mountain,Tucumcari,NM,35.17,-103.71,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+147.0800,+0.6,123.0,K5LRW,,Tularosa,NM,33.08,-106.02,area,FM,on; EchoLink,https://www.qsl.net/k5lrw/,2026-12-26
+147.2000,+0.6,D023,NM5ML,Turkey Mountain,Wagon Mound,NM,36.00,-104.71,area,FM,on; linked statewide,http://www.nm5ml.com/,2026-12-26
+447.2000,-5.0,100.0,K7UGE,emergency operations center,Amargosa Valley,NV,36.54,-116.48,area,FM,on; linked to Las Vegas 146.910,https://www.lvrac.org/club-information/repeaters/,2026-12-26
+447.9250,-5.0,156.7,W7HEN,Low Potosi,Blue Diamond,NV,36.04,-115.41,area,FM,on,https://w7hen.org/repeaters/,2026-12-26
+449.7000,-5.0,107.2,W7RPT,Low Potosi,Blue Diamond,NV,36.04,-115.41,area,FM,on; FM and P25,http://www.sincityrepeaters.com,2026-12-26
+446.5000,-5.0,156.7,W7HEN,Red Mountain,Boulder City,NV,35.84,-114.91,area,FM,on,https://w7hen.org/repeaters/,2026-12-26
+440.1750,+5.0,100.0,W7BRD,,Gerlach,NV,40.65,-119.36,area,FM,"off; being repaired, back in spring 2027",https://cq-blackrock.org/,2026-12-26
+145.3900,-0.6,100.0,W7RPT,downtown,Henderson,NV,36.01,-115.03,area,FM,on,http://www.sincityrepeaters.com,2026-12-26
+420.8500,+5.0,107.2,W7RPT,"Arden Peak, Black Mountain",Henderson,NV,36.01,-115.03,area,FM,on; FM and P25,http://www.sincityrepeaters.com,2026-12-26
+445.5250,-5.0,91.5,W7HEN,downtown,Henderson,NV,36.01,-115.03,area,FM,on,https://w7hen.org/repeaters/,2026-12-26
+447.7250,-5.0,114.8,W7HEN,,Henderson,NV,36.01,-115.03,area,FM,on,https://w7hen.org/repeaters/,2026-12-26
+448.8750,-5.0,114.8,W7RPT,downtown,Henderson,NV,36.01,-115.03,area,FM,on; FM and P25,http://www.sincityrepeaters.com,2026-12-26
+146.9100,-0.6,100.0,K7UGE,city emergency operations center,Las Vegas,NV,36.23,-115.26,area,FM,on; linked to Amargosa Valley,https://www.lvrac.org/club-information/repeaters/,2026-12-26
+146.9400,-0.6,100.0,K7UGE,Westgate,Las Vegas,NV,36.23,-115.26,area,FM,on,https://www.lvrac.org/club-information/repeaters/,2026-12-26
+147.2100,+0.6,107.2,W7RPT,Centennial Hills,Las Vegas,NV,36.23,-115.26,area,FM,on; FM and P25,http://www.sincityrepeaters.com,2026-12-26
+445.3750,-5.0,107.2,W7RPT,Centennial Hills,Las Vegas,NV,36.23,-115.26,area,FM,on; FM and P25,http://www.sincityrepeaters.com,2026-12-26
+447.2000,-5.0,100.0,K7UGE,Southern Hills hospital,Las Vegas,NV,36.23,-115.26,area,FM,on,https://www.lvrac.org/club-information/repeaters/,2026-12-26
+448.5000,-5.0,100.0,K7UGE,Westgate,Las Vegas,NV,36.23,-115.26,area,FM,on,https://www.lvrac.org/club-information/repeaters/,2026-12-26
+448.3250,-5.0,107.2,W7RPT,Angel Peak,Mount Charleston,NV,36.26,-115.61,area,FM,on; FM and P25,http://www.sincityrepeaters.com,2026-12-26
+449.8500,-5.0,131.8,W7HEN,Angel Peak,Mount Charleston,NV,36.26,-115.61,area,FM,on,https://w7hen.org/repeaters/,2026-12-26
+449.9250,-5.0,156.7,W7HEN,,Pahrump,NV,36.22,-116.00,area,FM,on,https://w7hen.org/repeaters/,2026-12-26
+146.8950,-0.6,100.0,KA7ZAU,Peavine Peak,Reno,NV,39.55,-119.85,area,FM,on,https://www.washoeares.org/repeatersfreq-list/analog-repeaters,2026-12-26
+224.7000,-1.6,123.0,KA7ZAU,Peavine Peak,Reno,NV,39.55,-119.85,area,FM,on,https://www.washoeares.org/repeatersfreq-list/analog-repeaters,2026-12-26
+147.1200,+0.6,123.0,KA7ZAU,Northern Nevada Medical Center,Sparks,NV,39.57,-119.72,area,FM,on,https://www.washoeares.org/repeatersfreq-list/analog-repeaters,2026-12-26
+145.1900,-0.6,103.5,K2CT,,Albany,NY,42.67,-73.80,area,FM,on,http://k2ct.org/,2026-12-26
+146.6850,-0.6,71.9,WA2EMO,,Arcadia,NY,43.10,-77.08,area,FM,on,https://drumlinsarc.us/repeaters/,2026-12-26
+444.7500,+5.0,110.9,WA2EMO,,Arcadia,NY,43.10,-77.08,area,FM,on; FM and Fusion,https://drumlinsarc.us/repeaters/,2026-12-26
+147.0450,+0.6,110.9,N2AAR,,Arkport,NY,42.39,-77.70,area,FM,on; linked,https://www.klara.us/repeaters,2026-12-26
+445.7250,-5.0,110.9,W2TOB,,Babylon,NY,40.69,-73.33,area,FM,on,https://gsbarc.org/wp-content/uploads/2025/05/2025-May-The-Compass-W2GSB-GSBARC.pdf,2026-12-26
+147.2850,+0.6,141.3,W2SO,Genesee County,Batavia,NY,43.00,-78.18,area,FM,on,https://www.w2so.org/repeaters.html,2026-12-26
+444.2750,+5.0,141.3,W2SO,,Batavia,NY,43.00,-78.18,area,FM,on,https://www.w2so.org/repeaters.html,2026-12-26
+145.1900,-0.6,110.9,N2AAR,Mount Washington,Bath,NY,42.34,-77.32,area,FM,on; linked,https://www.klara.us/repeaters,2026-12-26
+146.9700,-0.6,100.0,N2FZC,Mount Beacon,Beacon,NY,41.50,-73.96,area,FM,on,https://wr2abb.org/home/home/mt-beacon-amateur-radio-club-repeaters/,2026-12-26
+223.9200,-1.6,100.0,W2GIO,Mount Beacon,Beacon,NY,41.50,-73.96,area,FM,on,https://wr2abb.org/home/home/mt-beacon-amateur-radio-club-repeaters/,2026-12-26
+449.5750,-5.0,100.0,WA2GZW,Mount Beacon,Beacon,NY,41.50,-73.96,area,FM,on,https://wr2abb.org/home/home/mt-beacon-amateur-radio-club-repeaters/,2026-12-26
+146.9100,-0.6,100.0,W2EUP,,Boston,NY,42.65,-78.76,area,FM,"on; degraded, hub of the club's links",https://www.barra-tech.com/repeaters/,2026-12-26
+224.8200,-1.6,107.2,N2ZDU,,Boston,NY,42.65,-78.76,area,FM,on; degraded,https://www.barra-tech.com/repeaters/,2026-12-26
+146.7300,-0.6,88.5,KC2RC,,Brooklyn,NY,40.64,-73.95,area,FM,on; FM and Fusion,https://www.kingscountyradioclub.com/2-meter-club-net/,2026-12-26
+444.0000,+5.0,,WA2HKS,UB Main Street campus,Buffalo,NY,42.89,-78.86,area,FM,on,https://www.barra-tech.com/repeaters/,2026-12-26
+147.3300,+0.6,110.9,N2AAR,Travis Hill,Cameron,NY,42.23,-77.42,area,FM,on; linked,https://www.klara.us/repeaters,2026-12-26
+145.2900,-0.6,110.9,W2XRX,,Canadice,NY,42.72,-77.56,area,FM,on; FM and Fusion,https://xarc.us/repeater/,2026-12-26
+145.1300,-0.6,136.5,K2PUT,Mount Ninham,Carmel,NY,41.40,-73.68,area,FM,on,http://www.k2put.org/pearl-repeaters,2026-12-26
+146.6400,-0.6,131.8,KD2CDY,,Clay,NY,43.19,-76.20,exact,FM,on,https://bearbaitradioclub.com/index.php/repeaters/,2026-12-26
+444.2500,+5.0,131.8,WA2DAD,,Clay,NY,43.19,-76.20,exact,FM,on,https://bearbaitradioclub.com/index.php/repeaters/,2026-12-26
+449.7750,-5.0,162.2,WA2DAD,,Cleveland,NY,43.24,-75.88,exact,FM,on,https://bearbaitradioclub.com/index.php/repeaters/,2026-12-26
+146.6100,-0.6,123.0,WA2ZWM,Petersburg Mountain,Cobleskill,NY,42.68,-74.49,area,FM,on,http://www.schoharieamateurradio.org/about/repeaters,2026-12-26
+449.2750,-5.0,123.0,WA2ZWM,Petersburg Mountain,Cobleskill,NY,42.68,-74.49,area,FM,on,http://www.schoharieamateurradio.org/about/repeaters,2026-12-26
+147.0900,+0.6,107.2,WB2ELW,,Colden,NY,42.65,-78.65,area,FM,on; linked to 442.325,https://www.wb2elw.net/starlink_intro.html,2026-12-26
+147.0300,+0.6,151.4,AC2GE,,Dexter,NY,44.01,-76.04,area,FM,on,https://www.tirepeaterclub.com/local-information,2026-12-26
+146.7000,-0.6,123.0,W2ZJ,,Elmira,NY,42.09,-76.81,area,FM,on,https://www.arasth3.org/repeaters-nets/,2026-12-26
+147.3600,+0.6,123.0,N3AQ,,Elmira,NY,42.09,-76.81,area,FM,on,https://www.arasth3.org/repeaters-nets/,2026-12-26
+224.2200,-1.6,,WB2VPY,,Elmira,NY,42.09,-76.81,area,FM,on,https://www.arasth3.org/repeaters-nets/,2026-12-26
+442.3000,+5.0,100.0,N2EUS,Harris Hill,Elmira,NY,42.09,-76.81,area,FM,on; FM and Fusion,https://www.arasth3.org/repeaters-nets/,2026-12-26
+444.9000,+5.0,123.0,N3AQ,,Elmira,NY,42.09,-76.81,area,FM,on,https://www.arasth3.org/repeaters-nets/,2026-12-26
+145.3100,-0.6,118.8,K2SPD,,Farmingville,NY,40.84,-73.04,area,FM,on; linked to 446.5125,https://www.qsl.net/k2spd/repeaters.html https://www.qsl.net/k2spd/,2026-12-26
+446.5125,-5.0,118.8,K2SPD,,Farmingville,NY,40.84,-73.04,area,FM,on; linked to 145.310,https://www.qsl.net/k2spd/repeaters.html https://www.qsl.net/k2spd/,2026-12-26
+146.8500,-0.6,136.5,W2VL,Glen Oaks,Floral Park,NY,40.72,-73.70,area,FM,on; linked,https://limarc.org/repeaters/,2026-12-26
+224.8200,-1.6,136.5,W2KPQ,Glen Oaks,Floral Park,NY,40.72,-73.70,area,FM,on,https://limarc.org/repeaters/,2026-12-26
+146.7900,-0.6,127.3,W2DRZ,,Frewsburg,NY,42.06,-79.13,area,FM,on,https://chautauqua-ars.org/ http://www.arrl.org/Groups/view/chautauqua-amateur-radio-service/type:club,2026-12-26
+146.8500,-0.6,103.5,W2CXV,Oswego County Airport,Fulton,NY,43.32,-76.42,area,FM,off; not active,https://fultonamateurradioclub.org/repeaters/,2026-12-26
+442.3250,+5.0,88.5,WB2ELW,,Hamburg,NY,42.72,-78.83,area,FM,on; linked to 147.090,https://www.wb2elw.net/starlink_intro.html,2026-12-26
+145.4300,-0.6,136.5,W2LRC,,Hauppauge,NY,40.82,-73.21,area,FM,on; linked to 147.210,https://larkfield.org/repeaters/,2026-12-26
+448.6750,-5.0,114.8,W2LRC,,Hauppauge,NY,40.82,-73.21,area,FM,on; FM and Fusion,https://larkfield.org/repeaters/,2026-12-26
+146.7750,-0.6,146.2,W2WCR,Big Burch Hill,Hebron,NY,43.33,-73.34,exact,FM,on; linked,https://www.w2wcr.org/repeaters/repeater-info,2026-12-26
+146.7450,-0.6,136.5,WA2LQO,Hofstra University,Hempstead,NY,40.70,-73.62,area,FM,on; FM and Fusion,https://limarc.org/repeaters/,2026-12-26
+147.2100,+0.6,136.5,WR2ABA,,Huntington,NY,40.88,-73.41,area,FM,on; linked to 145.430,https://larkfield.org/repeaters/,2026-12-26
+448.4250,-5.0,114.8,WR2ABA,,Huntington,NY,40.88,-73.41,area,FM,on; linked to 147.210,https://larkfield.org/repeaters/,2026-12-26
+146.9400,-0.6,103.5,AF2A,Mount Pleasant,Ithaca,NY,42.46,-76.37,exact,FM,on; FM and Fusion,https://www.tcara-ny.org/services/repeaters,2026-12-26
+146.9700,-0.6,103.5,AF2A,Connecticut Hill,Ithaca,NY,42.39,-76.67,exact,FM,on; FM and Fusion,https://www.tcara-ny.org/services/repeaters,2026-12-26
+448.5000,-5.0,151.4,AF2A,Mount Pleasant,Ithaca,NY,42.46,-76.37,exact,FM,on; FM and Fusion,https://www.tcara-ny.org/services/repeaters,2026-12-26
+147.0000,+0.6,107.2,K2LED,,Kenmore,NY,42.96,-78.87,area,FM,on,https://www.barra-tech.com/repeaters/,2026-12-26
+444.7500,+5.0,151.4,WB2DSS,,Kenmore,NY,42.96,-78.87,area,FM,on,https://www.barra-tech.com/repeaters/,2026-12-26
+147.2550,+0.6,103.5,WA2MJM,,Kingston,NY,41.93,-74.00,area,FM,on,https://omarcclub.org/on-the-air/,2026-12-26
+146.7300,-0.6,100.0,W2WCR,Prospect Mountain,Lake George,NY,43.42,-73.76,exact,FM,on; linked,https://www.w2wcr.org/repeaters/repeater-info,2026-12-26
+224.7800,-1.6,100.0,W2WCR,Prospect Mountain,Lake George,NY,43.42,-73.76,exact,FM,on,https://www.w2wcr.org/repeaters/repeater-info,2026-12-26
+147.2550,+0.6,107.2,W2SO,Erie County,Lancaster,NY,42.90,-78.67,area,FM,on,https://www.w2so.org/repeaters.html,2026-12-26
+224.6400,-1.6,107.2,W2SO,Erie County,Lancaster,NY,42.90,-78.67,area,FM,on,https://www.w2so.org/repeaters.html,2026-12-26
+443.8500,+5.0,107.2,W2SO,,Lancaster,NY,42.90,-78.67,area,FM,on,https://www.w2so.org/repeaters.html,2026-12-26
+147.0450,+0.6,100.0,N2OXV,Highland,Lloyd,NY,41.71,-74.00,area,FM,on,https://wr2abb.org/home/home/mt-beacon-amateur-radio-club-repeaters/,2026-12-26
+146.8200,-0.6,107.2,W2RUI,,Lockport,NY,43.17,-78.70,area,FM,on; linked,http://www.lockportara.us/,2026-12-26
+146.6400,-0.6,162.2,KD2BAD,Mount Sabattis,Long Lake,NY,43.96,-74.42,exact,FM,on,https://bearbaitradioclub.com/index.php/repeaters/,2026-12-26
+146.8650,-0.6,162.2,WA2DAD,Brandreth Park,Long Lake,NY,43.93,-74.71,exact,FM,on,https://bearbaitradioclub.com/index.php/repeaters/,2026-12-26
+443.8500,+5.0,162.2,KD2BAD,Mount Sabattis,Long Lake,NY,43.96,-74.42,exact,FM,on,https://bearbaitradioclub.com/index.php/repeaters/,2026-12-26
+147.2850,+0.6,123.0,,,Lyon Mountain,NY,44.72,-73.87,area,FM,on,https://www.cvarc.us/wp-content/uploads/2019/10/Repeater-List-10.11.2019-2.pdf https://www.cvarc.us/history/,2026-12-26
+449.0750,-5.0,136.5,NY2H,,Middle Island,NY,40.89,-72.95,area,FM,on; linked,https://limarc.org/repeaters/,2026-12-26
+146.8950,-0.6,100.0,N2EYH,,Millbrook,NY,41.78,-73.69,area,FM,on,https://wr2abb.org/home/home/mt-beacon-amateur-radio-club-repeaters/,2026-12-26
+145.1500,-0.6,146.2,K2SUL,Sullivan County,Monticello,NY,41.65,-74.69,area,FM,on,https://www.sullivan-ares.org/frequencies/,2026-12-26
+444.6000,+5.0,162.2,WA2DTN,,Morrisville,NY,42.90,-75.64,exact,FM,on,https://bearbaitradioclub.com/index.php/repeaters/,2026-12-26
+446.7250,-5.0,192.8,K2HR,,New Rochelle,NY,40.92,-73.78,area,FM,on; linked to 145.290,http://k2hr.com/Repeater%20freqs.html,2026-12-26
+145.2900,-0.6,94.8,K2HR,,New York,NY,40.66,-73.94,area,FM,on; linked,http://k2hr.com/Repeater%20freqs.html,2026-12-26
+147.2700,+0.6,141.3,W2ABC,,New York,NY,40.66,-73.94,area,FM,on,https://w2abc.org/,2026-12-26
+440.6000,+5.0,141.3,K2HR,Upper Manhattan,New York,NY,40.66,-73.94,area,FM,on,http://k2hr.com/Repeater%20freqs.html,2026-12-26
+146.7450,-0.6,71.9,WA2AAZ,,Newark,NY,43.04,-77.09,area,FM,on,https://drumlinsarc.us/repeaters/,2026-12-26
+147.1200,+0.6,123.0,W2WCR,Gore Mountain,North Creek,NY,43.67,-74.05,exact,FM,on; linked,https://www.w2wcr.org/repeaters/repeater-info,2026-12-26
+146.6850,-0.6,110.9,W2GSB,Babylon Town Hall,North Lindenhurst,NY,40.71,-73.39,area,FM,on,https://gsbarc.org/wp-content/uploads/2025/05/2025-May-The-Compass-W2GSB-GSBARC.pdf,2026-12-26
+223.8600,-1.6,110.9,W2GSB,Babylon Town Hall,North Lindenhurst,NY,40.71,-73.39,area,FM,on,https://gsbarc.org/wp-content/uploads/2025/05/2025-May-The-Compass-W2GSB-GSBARC.pdf,2026-12-26
+440.8500,+5.0,110.9,W2GSB,Babylon Town Hall,North Lindenhurst,NY,40.71,-73.39,area,FM,on,https://gsbarc.org/wp-content/uploads/2025/05/2025-May-The-Compass-W2GSB-GSBARC.pdf,2026-12-26
+449.1250,-5.0,136.5,W2KPQ,,Plainview,NY,40.78,-73.47,area,FM,on,https://limarc.org/repeaters/,2026-12-26
+147.1500,+0.6,123.0,W2UXC,Rand Hill,Plattsburgh,NY,44.69,-73.46,area,FM,on,https://www.cvarc.us/wp-content/uploads/2019/10/Repeater-List-10.11.2019-2.pdf https://www.cvarc.us/history/,2026-12-26
+146.8800,-0.6,110.9,K2RRA,,Rochester,NY,43.17,-77.62,area,FM,on,https://k2rra.org/index.php?option=com_content&view=article&id=4&Itemid=152,2026-12-26
+442.7000,+5.0,110.9,K2RRA,,Rochester,NY,43.17,-77.62,area,FM,on,https://k2rra.org/index.php?option=com_content&view=article&id=4&Itemid=152,2026-12-26
+147.1500,+0.6,103.5,W2CXV,,Scriba,NY,43.46,-76.37,exact,FM,off; being repaired,https://fultonamateurradioclub.org/repeaters/,2026-12-26
+442.3500,+5.0,103.5,K2QQY,,Scriba,NY,43.46,-76.37,exact,FM,on; linked,https://fultonamateurradioclub.org/repeaters/,2026-12-26
+147.3750,+0.6,136.5,W2KPQ,,Selden,NY,40.87,-73.05,area,FM,on; linked,https://limarc.org/repeaters/,2026-12-26
+147.0300,+0.6,71.9,KB2FAF,Baker Schoolhouse Road,Solon,NY,42.62,-76.02,area,FM,on; linked to 147.180,https://skylinehamradioclub.org/?page_id=91,2026-12-26
+145.1500,-0.6,123.0,KD2SL,Sentinel Heights,Syracuse,NY,43.04,-76.14,area,FM,on; linked,https://www.w2cm.com/repeaters/ https://kd2sl.wordpress.com,2026-12-26
+146.6700,-0.6,103.5,KD2SL,Sentinel Heights,Syracuse,NY,43.04,-76.14,area,FM,on,https://www.w2cm.com/repeaters/ https://kd2sl.wordpress.com,2026-12-26
+146.9100,-0.6,103.5,W2CM,,Syracuse,NY,43.04,-76.14,area,FM,on,https://www.w2cm.com/repeaters/ https://kd2sl.wordpress.com,2026-12-26
+147.2100,+0.6,103.5,W2CM,,Syracuse,NY,43.04,-76.14,area,FM,on; FM and Fusion,https://www.w2cm.com/repeaters/ https://kd2sl.wordpress.com,2026-12-26
+224.1200,-1.6,103.5,KD2SL,Sentinel Heights,Syracuse,NY,43.04,-76.14,area,FM,on,https://www.w2cm.com/repeaters/ https://kd2sl.wordpress.com,2026-12-26
+444.0000,+5.0,103.5,KD2SL,Sentinel Heights,Syracuse,NY,43.04,-76.14,area,FM,on,https://www.w2cm.com/repeaters/ https://kd2sl.wordpress.com,2026-12-26
+146.9400,-0.6,,K2REN,Mount Rafinesque,Troy,NY,42.78,-73.63,exact,FM,on,https://thebig94.wordpress.com/about/,2026-12-26
+449.9750,-5.0,88.5,N2DXL,Clove,Union Vale,NY,41.70,-73.70,area,FM,on; FM and DMR,https://wr2abb.org/home/home/mt-beacon-amateur-radio-club-repeaters/,2026-12-26
+147.0600,+0.6,114.8,WB2ZII,,Valhalla,NY,41.08,-73.78,area,FM,on; seven receivers,https://www.weca.org/,2026-12-26
+145.4900,-0.6,71.9,KB2LUV,next to the club,Virgil,NY,42.51,-76.20,area,FM,on,https://skylinehamradioclub.org/?page_id=91,2026-12-26
+147.1800,+0.6,71.9,K2IWR,Tower Road,Virgil,NY,42.51,-76.20,area,FM,on; linked to 147.030,https://skylinehamradioclub.org/?page_id=91,2026-12-26
+147.2250,+0.6,71.9,KB2FAF,Tower Road,Virgil,NY,42.51,-76.20,area,FM,on,https://skylinehamradioclub.org/?page_id=91,2026-12-26
+443.1500,+5.0,71.9,KB2FAF,Tower Road,Virgil,NY,42.51,-76.20,area,FM,on,https://skylinehamradioclub.org/?page_id=91,2026-12-26
+145.1700,-0.6,,K2ISO,,Wethersfield,NY,42.65,-78.24,area,FM,off; being repaired,https://www.barra-tech.com/repeaters/,2026-12-26
+442.0000,+5.0,110.9,WR2AHL,,Wethersfield,NY,42.65,-78.24,area,FM,on; linked to the Empire State Network,https://www.barra-tech.com/repeaters/,2026-12-26
+146.8050,-0.6,103.5,WA2MJM,,Woodstock,NY,42.04,-74.12,area,FM,on,https://omarcclub.org/on-the-air/,2026-12-26
+145.2100,-0.6,162.2,W2DQ,,Yaphank,NY,40.83,-72.93,area,FM,on,https://www.suffolkcountyradioclub.org/w2dq-repeaters/,2026-12-26
+224.6800,-1.6,162.2,W2DQ,,Yaphank,NY,40.83,-72.93,area,FM,on,https://www.suffolkcountyradioclub.org/w2dq-repeaters/,2026-12-26
+446.6250,-5.0,162.2,W2DQ,,Yaphank,NY,40.83,-72.93,area,FM,on,https://www.suffolkcountyradioclub.org/w2dq-repeaters/,2026-12-26
+146.9400,-0.6,127.3,K2HR,,Yorktown Heights,NY,41.27,-73.77,area,FM,on; linked to 145.290,http://k2hr.com/Repeater%20freqs.html,2026-12-26
+445.6250,-5.0,74.4,K2HR,,Yorktown Heights,NY,41.27,-73.77,area,FM,on,http://k2hr.com/Repeater%20freqs.html,2026-12-26
 444.5500,+5.0,131.8,W8ODJ,,Akron,OH,41.08,-81.52,area,FM,"on; 225.7 for Green, 88.5 for Norton, 114.8 for Twinsburg",http://www.summitares.org/repeater.php,2026-12-26
 145.3700,-0.6,110.9,W8LKY,,Alliance,OH,40.91,-81.12,area,FM,on,https://www.w8lky.org/,2026-12-26
 442.3500,+5.0,131.8,W8LKY,,Alliance,OH,40.91,-81.12,area,FM,on,https://www.w8lky.org/,2026-12-26
@@ -528,6 +1204,273 @@ output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,chec
 444.1000,+5.0,88.5,WA5LVT,"Skyline East, 41st and Skelly Drive",Tulsa,OK,36.13,-95.90,area,FM,off; down,http://tulsahamradio.org/NOV2026.pdf,2026-12-26
 444.9500,+5.0,88.5,WA5LVT,,Tulsa,OK,36.13,-95.90,area,FM,off; down,http://tulsahamradio.org/NOV2026.pdf,2026-12-26
 442.3750,+5.0,D223,KI5NHD,,Watonga,OK,35.85,-98.40,area,FM,on; linked,https://wd5m.link/status.shtml,2026-12-26
+146.9400,-0.6,71.9,W3OI,"Savercool, Salisbury Township",Allentown,PA,40.59,-75.48,area,FM,on,https://www.w3oi.org/repeaters/,2026-12-26
+147.1350,+0.6,D315,W3OI,Big Rock,Allentown,PA,40.59,-75.48,area,FM,on; FM and Fusion,https://www.w3oi.org/repeaters/,2026-12-26
+224.1000,-1.6,88.5,W3EXW,Hampton Township,Allison Park,PA,40.57,-79.96,area,FM,on; linked to 223.980,https://nharc.org/repeaters,2026-12-26
+146.6100,-0.6,123.0,W3QZF,,Altoona,PA,40.51,-78.40,area,FM,on,http://www.horseshoeradio.com/local_repeaters.html,2026-12-26
+145.3100,-0.6,131.8,W3SGJ,Beaver County,Beaver,PA,40.69,-80.31,area,FM,on,https://www.w3sgj.org/,2026-12-26
+145.4900,-0.6,123.0,,Kinton Knob,Bedford,PA,40.02,-78.50,area,FM,on; hub of the links,https://www.bcars.org/repeaters,2026-12-26
+224.4800,-1.6,123.0,,Kinton Knob,Bedford,PA,40.02,-78.50,area,FM,on,https://www.bcars.org/repeaters,2026-12-26
+444.2000,+5.0,123.0,,Kinton Knob,Bedford,PA,40.02,-78.50,area,FM,on; FM and DMR,https://www.bcars.org/repeaters,2026-12-26
+146.8500,-0.6,146.2,W3YA,Little Flat Mountain,Boalsburg,PA,40.78,-77.77,area,FM,on,https://www.nittany-arc.net/repeaters.html,2026-12-26
+147.0600,+0.6,131.8,WB3JOE,Newtown Square,Broomall,PA,39.97,-75.35,area,FM,on; linked to 145.130,https://www.marc-radio.org/repeaters.htm,2026-12-26
+147.1950,+0.6,100.0,K3MN,Newtown Square,Broomall,PA,39.97,-75.35,area,FM,on; linked to 442.250,https://www.mnarc.org/repeaters,2026-12-26
+442.2500,+5.0,131.8,K3MN,Newtown Square,Broomall,PA,39.97,-75.35,area,FM,on; linked to 147.195,https://www.mnarc.org/repeaters,2026-12-26
+443.6500,+5.0,131.8,N3FB,,Canonsburg,PA,40.26,-80.19,area,FM,on,http://n3sh.org/WASHRAG/2026/WASH0226.pdf,2026-12-26
+146.6250,-0.6,123.0,WR3AJL,Statler Hill,Central City,PA,40.11,-78.80,area,FM,on; FM and digital,https://k3smt.org/repeaters,2026-12-26
+443.1500,+5.0,123.0,N3LZV,Shaffer Mountain,Central City,PA,40.11,-78.80,area,FM,on,https://k3smt.org/repeaters,2026-12-26
+147.1200,+0.6,100.0,W3ACH,"Clarks Knob, Blue Mountain",Chambersburg,PA,39.93,-77.66,area,FM,on,https://www.w3ach.com/repeater,2026-12-26
+441.9500,+5.0,100.0,W3EOC,,Coatesville,PA,39.99,-75.82,area,FM,on; linked,https://w3eoc.org/fm-repeater-system/,2026-12-26
+147.0300,+0.6,186.2,W3MIE,Norrisville,Conneautville,PA,41.76,-80.37,area,FM,on; FM and Fusion,https://w3mie.org/about-us/,2026-12-26
+147.3600,+0.6,131.8,WB3JOE,Mercy Fitzgerald Hospital,Darby,PA,39.92,-75.26,area,FM,on; on a backup antenna,https://www.marc-radio.org/repeaters.htm,2026-12-26
+224.5000,-1.6,131.8,WB3JOE,Mercy Fitzgerald Hospital,Darby,PA,39.92,-75.26,area,FM,"off; repaired, not put back yet",https://www.marc-radio.org/repeaters.htm,2026-12-26
+145.1100,-0.6,131.8,W3ND,Ellendale Forge,Dauphin,PA,40.37,-76.93,area,FM,on,https://cpra.groups.io/g/main,2026-12-26
+145.2900,-0.6,123.0,W3ND,Blue Mountain,Dauphin,PA,40.37,-76.93,area,FM,on; IRLP,https://cpra.groups.io/g/main,2026-12-26
+444.4500,+5.0,123.0,W3ND,Blue Mountain,Dauphin,PA,40.37,-76.93,area,FM,on,https://cpra.groups.io/g/main,2026-12-26
+145.3700,-0.6,123.0,W3SC,,Delano,PA,40.84,-76.07,area,FM,on,https://w3scsara.org/repeaters.html https://www.arrl.org/Groups/view/schuylkill-amateur-repeater-association,2026-12-26
+147.2550,+0.6,173.8,W3CPA,Rockton Mountain,DuBois,PA,41.12,-78.76,area,FM,on,https://clearfieldcountyarc.net/amateur-radio-repeaters/,2026-12-26
+145.4500,-0.6,100.0,W3XP,,Ephrata,PA,40.18,-76.18,area,FM,on,https://ears-w3xp.org/,2026-12-26
+444.6500,+5.0,131.8,W3XP,,Ephrata,PA,40.18,-76.18,area,FM,on,https://ears-w3xp.org/,2026-12-26
+146.6100,-0.6,186.2,W3GV,,Erie,PA,42.12,-80.07,area,FM,"on; linked, FM and Fusion",https://w3gv.org/rae-repeaters/,2026-12-26
+146.6850,-0.6,186.2,K3AWS,,Grove City,PA,41.16,-80.09,area,FM,on; tone only needed while linked,https://w3lif.org/index.php?action=repeater,2026-12-26
+448.0750,-5.0,123.0,W3ND,,Harrisburg,PA,40.28,-76.89,area,FM,on,https://cpra.groups.io/g/main,2026-12-26
+145.3500,-0.6,186.2,W3LIF,,Hermitage,PA,41.23,-80.44,area,FM,on; tone only needed while linked,https://w3lif.org/index.php?action=repeater,2026-12-26
+442.6750,+5.0,186.2,W3LIF,,Hermitage,PA,41.23,-80.44,area,FM,on; tone only needed while linked,https://w3lif.org/index.php?action=repeater,2026-12-26
+146.7450,-0.6,131.8,WB3CGY,,Indiana,PA,40.62,-79.16,area,FM,on,https://icemarc.org/,2026-12-26
+145.3100,-0.6,118.8,N3FYI,,Lancaster,PA,40.04,-76.30,area,FM,on,https://www.n3fyi.com/?page_id=49,2026-12-26
+147.0150,+0.6,118.8,W3RRR,,Lancaster,PA,40.04,-76.30,area,FM,on,http://www.arrl.org/Groups/view/red-rose-repeater-assn,2026-12-26
+224.3200,-1.6,114.8,N3FYI,,Lancaster,PA,40.04,-76.30,area,FM,on,https://www.n3fyi.com/?page_id=49,2026-12-26
+446.4750,-5.0,114.8,N3FYI,several sites at once,Lancaster,PA,40.04,-76.30,area,FM,on,https://www.n3fyi.com/?page_id=20,2026-12-26
+449.5750,-5.0,114.8,W3RRR,,Lancaster,PA,40.04,-76.30,area,FM,on,http://www.arrl.org/Groups/view/red-rose-repeater-assn,2026-12-26
+145.1700,-0.6,82.5,AA3RG,,Lebanon,PA,40.34,-76.42,area,FM,on,https://aa3rg.radio/repeater-system,2026-12-26
+146.6400,-0.6,82.5,AA3RG,,Lebanon,PA,40.34,-76.42,area,FM,on,https://aa3rg.radio/repeater-system,2026-12-26
+448.2250,-5.0,82.5,AA3RG,,Lebanon,PA,40.34,-76.42,area,FM,on,https://aa3rg.radio/repeater-system,2026-12-26
+145.2300,-0.6,118.8,K3IR,,Manheim,PA,40.16,-76.40,area,FM,on,https://www.k3ir.org/repeaters,2026-12-26
+224.3600,-1.6,118.8,K3IR,,Manheim,PA,40.16,-76.40,area,FM,on,https://www.k3ir.org/repeaters,2026-12-26
+449.9750,-5.0,114.8,K3IR,,Manheim,PA,40.16,-76.40,area,FM,on,https://www.k3ir.org/repeaters,2026-12-26
+145.1300,-0.6,186.2,W3MIE,Route 27,Meadville,PA,41.65,-80.15,area,FM,on; FM and Fusion,https://w3mie.org/about-us/,2026-12-26
+147.2100,+0.6,186.2,W3MIE,Crawford County Fairgrounds,Meadville,PA,41.65,-80.15,area,FM,on,https://w3mie.org/about-us/,2026-12-26
+444.0750,+5.0,186.2,W3MIE,Route 27,Meadville,PA,41.65,-80.15,area,FM,on,https://w3mie.org/about-us/,2026-12-26
+145.2700,-0.6,123.0,KQ3M,Hays Mill,Meyersdale,PA,39.81,-79.03,area,FM,on; linked,https://k3smt.org/repeaters,2026-12-26
+441.5000,+5.0,123.0,W3DCW,Hays Mill,Meyersdale,PA,39.81,-79.03,area,FM,on; FM and digital,https://k3smt.org/repeaters,2026-12-26
+146.9550,-0.6,131.8,N3SH,,Mount Lebanon,PA,40.38,-80.05,area,FM,on,http://n3sh.org/WASHRAG/2026/WASH0226.pdf,2026-12-26
+146.7000,-0.6,151.4,W3OK,,Nazareth,PA,40.74,-75.31,area,FM,on; linked to 444.900,https://dlarc.club/repeater-technical/,2026-12-26
+444.9000,+5.0,151.4,W3OK,,Nazareth,PA,40.74,-75.31,area,FM,on; linked to 146.700,https://dlarc.club/repeater-technical/,2026-12-26
+147.2550,+0.6,162.2,W3HA,Carbon County,Nesquehoning,PA,40.88,-75.82,area,FM,on,https://www.carbonhamradio.com/,2026-12-26
+445.6000,-5.0,162.2,W3HA,Carbon County,Nesquehoning,PA,40.88,-75.82,area,FM,on,https://www.carbonhamradio.com/,2026-12-26
+444.1750,+5.0,131.8,K3ACS,,New Castle,PA,41.00,-80.35,area,FM,on,https://k3acs.org/repeaters/,2026-12-26
+146.6400,-0.6,131.8,K3MJW,,New Kensington,PA,40.57,-79.75,area,FM,on,https://skyviewradio.net/,2026-12-26
+444.5250,+5.0,131.8,K3MJW,,New Kensington,PA,40.57,-79.75,area,FM,on; FM and Fusion,https://www.skyviewradio.net/repeater-upgrade/ https://skyviewradio.net/,2026-12-26
+444.5500,+5.0,123.0,W3ND,Buffalo Mountain,Newport,PA,40.48,-77.13,area,FM,on,https://cpra.groups.io/g/main,2026-12-26
+448.8750,-5.0,100.0,W3EOC,,Oxford,PA,39.79,-75.98,area,FM,on; linked,https://w3eoc.org/fm-repeater-system/,2026-12-26
+145.1300,-0.6,131.8,WB3JOE,Paoli Hospital,Paoli,PA,40.04,-75.49,area,FM,on; linked to 147.060,https://www.marc-radio.org/repeaters.htm,2026-12-26
+146.9850,-0.6,100.0,W3GMS,,Parkesburg,PA,39.96,-75.92,area,FM,on,https://w3gmsrepeater.com/,2026-12-26
+147.0300,+0.6,91.5,W3QV,Roxborough,Philadelphia,PA,40.01,-75.13,area,FM,"on; 100.0 in Delaware County, 88.5 in Bucks County",https://www.phil-mont.org/,2026-12-26
+146.7600,-0.6,146.2,W3GA,Rattlesnake Mountain,Philipsburg,PA,40.89,-78.22,area,FM,on,https://www.nittany-arc.net/repeaters.html,2026-12-26
+444.8500,+5.0,100.0,K3YV,Tussey Mountain,Pine Grove Mills,PA,40.73,-77.89,area,FM,on; FM and Fusion,https://www.nittany-arc.net/repeaters.html,2026-12-26
+145.1300,-0.6,131.8,KS3R,South Hills,Pittsburgh,PA,40.44,-79.98,area,FM,on,https://www.sharc.net/newsharc22.htm,2026-12-26
+146.6100,-0.6,131.8,W3PGH,Carrick,Pittsburgh,PA,40.44,-79.98,area,FM,on,https://nharc.org/repeaters,2026-12-26
+146.8800,-0.6,88.5,W3EXW,WQED tower,Pittsburgh,PA,40.44,-79.98,area,FM,on,https://nharc.org/repeaters,2026-12-26
+147.0900,+0.6,88.5,W3EXW,WPXI tower,Pittsburgh,PA,40.44,-79.98,area,FM,on,https://nharc.org/repeaters,2026-12-26
+223.9800,-1.6,131.8,W3PGH,WQED tower,Pittsburgh,PA,40.44,-79.98,area,FM,on; linked to 224.100,https://nharc.org/repeaters,2026-12-26
+442.5500,+5.0,131.8,N3SH,North Side,Pittsburgh,PA,40.44,-79.98,area,FM,on,http://n3sh.org/WASHRAG/2026/WASH0226.pdf,2026-12-26
+444.4000,+5.0,88.5,W3EXW,WQED tower,Pittsburgh,PA,40.44,-79.98,area,FM,on,https://nharc.org/repeaters,2026-12-26
+446.1750,-5.0,100.0,W3EOC,Bucktown,Pughtown,PA,40.17,-75.66,area,FM,on; linked,https://w3eoc.org/fm-repeater-system/,2026-12-26
+146.7900,-0.6,123.0,,Martin Hill,Rainsburg,PA,39.90,-78.52,area,FM,on; linked,https://www.bcars.org/repeaters,2026-12-26
+146.9100,-0.6,131.8,W3BN,,Reading,PA,40.34,-75.93,area,FM,on,https://www.w3bn.org/repeaters/index.html,2026-12-26
+146.9550,-0.6,123.0,W3SC,,Saint Clair,PA,40.72,-76.19,area,FM,on,https://w3scsara.org/repeaters.html https://www.arrl.org/Groups/view/schuylkill-amateur-repeater-association,2026-12-26
+146.7600,-0.6,88.5,W3KKC,Mount Davis,Salisbury,PA,39.75,-79.08,area,FM,on,https://k3smt.org/repeaters,2026-12-26
+443.7250,+5.0,127.3,K3SMT,Mount Davis,Salisbury,PA,39.75,-79.08,area,FM,on; FM and digital,https://k3smt.org/repeaters,2026-12-26
+443.8000,+5.0,123.0,KA3EQU,,Sayre,PA,41.99,-76.52,area,FM,on; FM and Fusion,https://www.arasth3.org/repeaters-nets/,2026-12-26
+146.9400,-0.6,127.3,K3CSG,,Scranton,PA,41.40,-75.67,area,FM,on,https://k3csg.altervista.org/,2026-12-26
+147.1950,+0.6,123.0,K3SMT,,Somerset,PA,40.01,-79.08,area,FM,on; linked,https://k3smt.org/repeaters,2026-12-26
+147.3750,+0.6,123.0,N3LZX,Roaring Run,Somerset,PA,40.01,-79.08,area,FM,on; linked,https://k3smt.org/repeaters,2026-12-26
+443.2500,+5.0,123.0,K3SMT,,Somerset,PA,40.01,-79.08,area,FM,on; linked to 147.195,https://k3smt.org/repeaters,2026-12-26
+444.4750,+5.0,123.0,NJ3T,Laurel Mountain,Somerset,PA,40.01,-79.08,area,FM,on,https://k3smt.org/repeaters,2026-12-26
+147.3450,+0.6,123.0,W3SC,Joliett,Tower City,PA,40.59,-76.55,area,FM,on,https://w3scsara.org/repeaters.html https://www.arrl.org/Groups/view/schuylkill-amateur-repeater-association,2026-12-26
+147.0450,+0.6,131.8,W3PIE,,Uniontown,PA,39.90,-79.72,area,FM,on,http://www.w3pie.org/,2026-12-26
+146.7900,-0.6,131.8,W3SK,Southampton,Upper Southampton,PA,40.17,-75.03,area,FM,on,https://www.pennwireless.org/about,2026-12-26
+448.2250,-5.0,131.8,W3SK,Southampton,Upper Southampton,PA,40.17,-75.03,area,FM,on; FM and Fusion,https://www.pennwireless.org/about,2026-12-26
+147.0900,+0.6,131.8,K3DN,,Warminster,PA,40.20,-75.09,area,FM,on,https://www.k3dn.org/radiotech/,2026-12-26
+146.8200,-0.6,186.2,W3GV,,Waterford,PA,41.95,-79.99,area,FM,"on; linked, FM and Fusion",https://w3gv.org/rae-repeaters/,2026-12-26
+145.2100,-0.6,127.3,NR3K,Cedar Mountain,Wellsboro,PA,41.75,-77.30,area,FM,on,https://tcarc.org/local-repeaters/,2026-12-26
+147.0600,+0.6,127.3,NR3K,Dutch Hill,Wellsboro,PA,41.75,-77.30,area,FM,on; linked to 147.195,https://tcarc.org/local-repeaters/,2026-12-26
+147.1950,+0.6,127.3,NR3K,Cedar Mountain,Wellsboro,PA,41.75,-77.30,area,FM,on; linked to 147.060,https://tcarc.org/local-repeaters/,2026-12-26
+446.5250,-5.0,100.0,W3EOC,,West Chester,PA,39.96,-75.61,area,FM,on; linked,https://w3eoc.org/fm-repeater-system/,2026-12-26
+145.4500,-0.6,82.5,K3YTL,,Wilkes-Barre,PA,41.25,-75.88,area,FM,on,https://murgasarc.org/,2026-12-26
+147.0900,+0.6,167.9,KB3HLL,Bald Eagle Mountain,Williamsport,PA,41.24,-77.04,area,FM,on,https://kb3hll.org/?page_id=10,2026-12-26
+443.0500,+5.0,167.9,KB3HLL,Bald Eagle Mountain,Williamsport,PA,41.24,-77.04,area,FM,on; FM and DMR,https://kb3hll.org/?page_id=10,2026-12-26
+444.9250,+5.0,123.0,NE4SC,,Aynor,SC,34.00,-79.21,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+145.1300,-0.6,88.5,W4BFT,"County tower, Shell Point",Beaufort,SC,32.46,-80.72,area,FM,on,https://www.w4bft.com/beaufort_repeaters,2026-12-26
+146.6550,-0.6,,W4BFT,WJWJ TV tower,Beaufort,SC,32.46,-80.72,area,FM,off; off the air,https://www.w4bft.com/146_655_repeater,2026-12-26
+443.8500,+5.0,123.0,W4BFT,Beaufort Memorial Hospital,Beaufort,SC,32.46,-80.72,area,FM,on,https://www.w4bft.com/beaufort_repeaters,2026-12-26
+146.9250,-0.6,123.0,W4APE,Lucknow,Bishopville,SC,34.22,-80.25,area,FM,on; linked,https://www.palsnet.com/repeaters https://www.palsnet.com/,2026-12-26
+145.4900,-0.6,123.0,W4APE,,Cheraw,SC,34.70,-79.91,area,FM,on; linked,https://www.palsnet.com/repeaters https://www.palsnet.com/,2026-12-26
+146.7750,-0.6,156.7,W4CAE,Fort Jackson,Columbia,SC,34.04,-80.91,area,FM,on,https://w4cae.com/_________________-voice-operations/,2026-12-26
+147.3300,+0.6,156.7,W4CAE,,Columbia,SC,34.04,-80.91,area,FM,on,https://w4cae.com/_________________-voice-operations/,2026-12-26
+145.1100,-0.6,85.4,W4GS,,Conway,SC,33.83,-79.05,area,FM,on,https://w4gs.org/Repeaters-and-Nets/,2026-12-26
+444.6750,+5.0,85.4,W4GS,,Conway,SC,33.83,-79.05,area,FM,on; FM and DMR,https://w4gs.org/Repeaters-and-Nets/,2026-12-26
+146.8500,-0.6,91.5,WR4EC,,Edgefield,SC,33.79,-81.93,area,FM,on; in the state's hospital link system,http://www.wr4ec.club/,2026-12-26
+146.8500,-0.6,123.0,W4ULH,WJPM TV tower,Florence,SC,34.18,-79.79,area,FM,on; the club's main one,https://www.w4ulh.net/,2026-12-26
+146.9700,-0.6,167.9,KB4RRC,"County complex, downtown",Florence,SC,34.18,-79.79,area,FM,on,https://www.w4ulh.net/,2026-12-26
+147.1950,+0.6,123.0,W4APE,,Florence,SC,34.18,-79.79,area,FM,on; linked,https://www.palsnet.com/repeaters https://www.palsnet.com/,2026-12-26
+444.0000,+5.0,123.0,W4ULH,MUSC hospital,Florence,SC,34.18,-79.79,area,FM,on,https://www.w4ulh.net/,2026-12-26
+145.2300,-0.6,123.0,W4APE,,Greeleyville,SC,33.58,-79.99,area,FM,on; linked,https://www.palsnet.com/repeaters https://www.palsnet.com/,2026-12-26
+444.7500,+5.0,123.0,W4APE,,Greeleyville,SC,33.58,-79.99,area,FM,on; linked,https://www.palsnet.com/repeaters https://www.palsnet.com/,2026-12-26
+146.8200,-0.6,,W4NYK,Paris Mountain,Greenville,SC,34.84,-82.36,area,FM,on,https://brars.cc/club-repeaters/,2026-12-26
+443.9000,+5.0,107.2,W4GWD,,Greenwood,SC,34.20,-82.15,area,FM,on,http://www.w4gwd.org/repeater.html,2026-12-26
+442.3500,+5.0,162.2,W4ULH,Carolina Pines hospital,Hartsville,SC,34.37,-80.08,area,FM,on,https://www.w4ulh.net/,2026-12-26
+442.6750,+5.0,100.0,W4IAR,,Hilton Head Island,SC,32.19,-80.74,area,FM,on; linked for nets,https://radiosc.net/,2026-12-26
+147.1650,+0.6,107.2,W4GWD,Public television tower,Laurens,SC,34.50,-82.02,area,FM,on,http://www.w4gwd.org/repeater.html,2026-12-26
+146.7900,-0.6,123.0,WA4USN,USS Yorktown,Mount Pleasant,SC,32.79,-79.91,exact,FM,on; linked,https://www.wa4usn.org/repeaters/,2026-12-26
+145.4700,-0.6,123.0,W4APE,,Mullins,SC,34.20,-79.25,area,FM,on; linked,https://www.palsnet.com/repeaters https://www.palsnet.com/,2026-12-26
+146.8050,-0.6,85.4,W4GS,,Murrells Inlet,SC,33.56,-79.06,area,FM,on,https://w4gs.org/Repeaters-and-Nets/,2026-12-26
+147.1200,+0.6,85.4,W4GS,Lake Arrowhead,Myrtle Beach,SC,33.71,-78.89,area,FM,on,https://w4gs.org/Repeaters-and-Nets/,2026-12-26
+147.2400,+0.6,85.4,W4GS,,Myrtle Beach,SC,33.71,-78.89,area,FM,on; FM and DMR,https://w4gs.org/Repeaters-and-Nets/,2026-12-26
+145.1100,-0.6,71.9,W4DV,,North Augusta,SC,33.52,-81.96,area,FM,on,https://w4dv.club/w4dv-repeater-pl-tone-schedule/ https://w4dv.club/repeaters/area-repeaters/,2026-12-26
+146.8950,-0.6,123.0,W4APE,,Pageland,SC,34.77,-80.39,area,FM,on; linked,https://www.palsnet.com/repeaters https://www.palsnet.com/,2026-12-26
+146.7900,-0.6,127.3,N4AW,Sassafras Mountain,Pickens,SC,34.89,-82.71,area,FM,on; wide area,https://andersonradioclub.org/,2026-12-26
+147.0300,-0.6,88.5,K4YTZ,,Rock Hill,SC,34.94,-81.02,area,FM,on; in the state's hospital link system,https://www.ycars.org/repeater-info,2026-12-26
+145.4100,-0.6,123.0,WA4USN,,Seabrook Island,SC,32.58,-80.16,exact,FM,on; linked,https://www.wa4usn.org/repeaters/,2026-12-26
+147.3150,+0.6,123.0,K4JLA,,Spartanburg,SC,34.95,-81.93,area,FM,on,https://k4ii.org/wp-content/uploads/2025/03/SPARC_Area_Repeaters.pdf,2026-12-26
+224.4400,-1.6,,K4II,,Spartanburg,SC,34.95,-81.93,area,FM,on,https://k4ii.org/wp-content/uploads/2025/03/SPARC_Area_Repeaters.pdf,2026-12-26
+442.0750,+5.0,123.0,K4II,,Spartanburg,SC,34.95,-81.93,area,FM,on,https://k4ii.org/wp-content/uploads/2025/03/SPARC_Area_Repeaters.pdf,2026-12-26
+146.9400,-0.6,123.0,WA4USN,Knightsville,Summerville,SC,32.99,-80.27,exact,FM,on; linked,https://www.wa4usn.org/repeaters/,2026-12-26
+441.4500,+5.0,123.0,WA4USN,Knightsville,Summerville,SC,32.99,-80.27,exact,FM,on; linked,https://www.wa4usn.org/repeaters/,2026-12-26
+145.4300,-0.6,156.7,W4GL,,Sumter,SC,33.94,-80.40,area,FM,on,https://www.sumterhamradio.net/Information/,2026-12-26
+146.6400,-0.6,156.7,W4GL,,Sumter,SC,33.94,-80.40,area,FM,on,https://www.sumterhamradio.net/Information/,2026-12-26
+147.0150,+0.6,156.7,W4GL,,Sumter,SC,33.94,-80.40,area,FM,on; in the state's hospital link system,https://www.sumterhamradio.net/Information/,2026-12-26
+444.1500,+5.0,123.0,W4GL,,Sumter,SC,33.94,-80.40,area,FM,on; FM and D-STAR,https://www.sumterhamradio.net/Information/,2026-12-26
+146.6100,-0.6,,W4NYK,Caesars Head,Travelers Rest,SC,34.96,-82.45,area,FM,on; wide area,https://brars.cc/club-repeaters/,2026-12-26
+145.3900,-0.6,71.9,W4DV,,Trenton,SC,33.74,-81.84,area,FM,on,https://w4dv.club/w4dv-repeater-pl-tone-schedule/ https://w4dv.club/repeaters/area-repeaters/,2026-12-26
+145.4900,-0.6,71.9,W4DV,,Trenton,SC,33.74,-81.84,area,FM,on; Skywarn,https://w4dv.club/w4dv-repeater-pl-tone-schedule/ https://w4dv.club/repeaters/area-repeaters/,2026-12-26
+444.9500,+5.0,71.9,W4DV,,Trenton,SC,33.74,-81.84,area,FM,off; off the air,https://w4dv.club/w4dv-repeater-pl-tone-schedule/ https://w4dv.club/repeaters/area-repeaters/,2026-12-26
+443.3750,+5.0,110.9,N4HRS,,York,SC,35.00,-81.23,area,FM,on; linked,https://www.n4hrs.org/,2026-12-26
+443.2250,+5.0,146.2,,,Colman,SD,43.98,-96.81,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+146.7900,-0.6,146.2,,Crandall Hill,Conde,SD,45.16,-98.10,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+147.0900,+0.6,146.2,K0HS,downtown,Custer,SD,43.77,-103.60,area,FM,on,https://k0hs.net/repeaters/,2026-12-26
+147.1200,+0.6,146.2,K0HS,Mount Coolidge,Custer,SD,43.77,-103.60,area,FM,on,https://k0hs.net/repeaters/,2026-12-26
+147.1500,+0.6,146.2,K0HS,Pass Creek,Custer,SD,43.77,-103.60,area,FM,on,https://k0hs.net/repeaters/,2026-12-26
+146.7000,-0.6,146.2,K0HS,Battle Mountain,Hot Springs,SD,43.42,-103.47,area,FM,on,https://k0hs.net/repeaters/,2026-12-26
+444.9750,+5.0,146.2,W0SD,Turkey Ridge,Hurley,SD,43.28,-97.09,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+147.0300,+0.6,146.2,,Terry Peak,Lead,SD,44.35,-103.77,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+443.6500,+5.0,131.8,,Terry Peak,Lead,SD,44.35,-103.77,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+147.3000,+0.6,146.2,,,Murdo,SD,43.89,-100.71,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+443.4500,+5.0,103.5,,,Murdo,SD,43.89,-100.71,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+147.3750,+0.6,146.2,,,Philip,SD,44.04,-101.66,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+146.7300,-0.6,146.2,,,Pierre,SD,44.38,-100.32,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+444.5750,+5.0,146.2,W0BLK,,Rapid City,SD,44.07,-103.22,area,FM,on; AllStar and EchoLink,https://w0blk.org/repeaters/,2026-12-26
+444.7500,+5.0,146.2,,,Rapid City,SD,44.07,-103.22,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+146.9400,-0.6,146.2,,,Reliance,SD,43.88,-99.60,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+442.0750,+5.0,103.5,W0SD,,Salem,SD,43.72,-97.39,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+444.8250,+5.0,103.5,,,Sioux Falls,SD,43.54,-96.73,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+146.7750,-0.6,146.2,,,Toronto,SD,44.57,-96.64,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+442.0000,+5.0,146.2,,,Watertown,SD,44.91,-97.16,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+147.3450,+0.6,146.2,,,Wessington Springs,SD,44.08,-98.57,area,FM,on; linked statewide,https://sdlink.org/,2026-12-26
+147.1800,+0.6,118.8,W4GZX,Bean Mountain,Benton,TN,35.17,-84.65,area,FM,on; wide area,https://www.carc.cc/repeaters/w4gzx-wide-area/,2026-12-26
+442.2500,+5.0,118.8,W4GZX,Bean Mountain,Benton,TN,35.17,-84.65,area,FM,"on; FM and Fusion, wide area",https://www.carc.cc/repeaters/w4gzx-wide-area/,2026-12-26
+145.3900,-0.6,114.8,,Mutton Hollow,Bethpage,TN,36.48,-86.31,area,FM,on; linked,https://www.scara.net/repeater/,2026-12-26
+145.2100,-0.6,173.8,,,Brentwood,TN,35.99,-86.77,area,FM,on; linked,https://wcares.org/frequencies-and-net/,2026-12-26
+442.4750,+5.0,88.5,,Dyer Observatory,Brentwood,TN,35.99,-86.77,area,FM,on,https://wcares.org/frequencies-and-net/,2026-12-26
+146.8050,-0.6,203.5,,Holston Mountain,Bristol,TN,36.56,-82.22,area,FM,on,https://www.netrc423.org/frequencies-resources,2026-12-26
+146.8200,-0.6,100.0,,Golman Mountain,Byrdstown,TN,36.57,-85.13,area,FM,on,https://www.parcltn.com/,2026-12-26
+146.6400,-0.6,179.9,W7EMG,,Clarksville,TN,36.57,-87.35,area,FM,on,https://aresmctn.org/,2026-12-26
+441.9750,+5.0,123.0,W7EMG,,Clarksville,TN,36.57,-87.35,area,FM,on,https://aresmctn.org/,2026-12-26
+443.1500,+5.0,123.0,W7EMG,,Clarksville,TN,36.57,-87.35,area,FM,on; the county's main one,https://aresmctn.org/,2026-12-26
+146.9250,-0.6,114.8,W4GZX,,Cleveland,TN,35.18,-84.87,area,FM,on; linked,https://www.carc.cc/repeaters/w4gzx-local/,2026-12-26
+442.0250,+5.0,100.0,WE4MB,,Cleveland,TN,35.18,-84.87,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.2750,+5.0,114.8,W4GZX,,Cleveland,TN,35.18,-84.87,area,FM,on; FM and Fusion,https://www.carc.cc/repeaters/w4gzx-local/,2026-12-26
+147.1200,+0.6,127.3,W4GGM,South of town,Columbia,TN,35.63,-87.04,area,FM,on,https://www.w4ggm.org/on-the-air/repeaters,2026-12-26
+442.7250,+5.0,100.0,KF4AKV,Southport,Columbia,TN,35.63,-87.04,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+443.1750,+5.0,100.0,W4GGM,,Columbia,TN,35.63,-87.04,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+147.2100,+0.6,107.2,W4HPL,,Cookeville,TN,36.15,-85.51,area,FM,on,https://www.cookevillerepeater.org/repeaters,2026-12-26
+444.6000,+5.0,107.2,W4EOC,,Cookeville,TN,36.15,-85.51,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+443.9000,+5.0,107.2,N4AAN,,Cross Plains,TN,36.54,-86.68,area,FM,off; out of service until further notice,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+146.8650,-0.6,118.8,W8EYU,,Crossville,TN,35.95,-85.03,area,FM,on,https://cparc.net/,2026-12-26
+146.8950,-0.6,118.8,W8EYU,,Crossville,TN,35.95,-85.03,area,FM,on,https://cparc.net/,2026-12-26
+443.8750,+5.0,88.5,W4KEV,,Crossville,TN,35.95,-85.03,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+147.3750,+0.6,146.2,KG4HDZ,,Dickson,TN,36.06,-87.37,area,FM,on; the club's main one,https://wc4dc.org/,2026-12-26
+444.7000,+5.0,100.0,KB4ACS,Sequatchie County,Dunlap,TN,35.37,-85.39,area,FM,on; FM and Fusion,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+443.8750,+5.0,107.2,,Kirkland,Eagleville,TN,35.74,-86.65,area,FM,on; linked,https://wcares.org/frequencies-and-net/,2026-12-26
+146.7000,-0.6,77.0,WR4CC,,Elizabethton,TN,36.34,-82.24,area,FM,on,https://wr4cc.org/?page_id=122,2026-12-26
+443.8500,+5.0,100.0,W8EYU,,Fairfield Glade,TN,36.00,-84.87,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+145.1300,-0.6,156.7,,,Fairview,TN,35.98,-87.13,area,FM,on; linked,https://wcares.org/frequencies-and-net/,2026-12-26
+442.3000,+5.0,127.3,W4LCS,,Fayetteville,TN,35.15,-86.56,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+145.1500,-0.6,123.0,,,Franklin,TN,35.91,-86.85,area,FM,on; linked,https://wcares.org/frequencies-and-net/,2026-12-26
+146.7900,-0.6,114.8,,Cool Springs,Franklin,TN,35.91,-86.85,area,FM,on,https://wcares.org/frequencies-and-net/,2026-12-26
+443.0750,+5.0,156.7,WC4EOC,"Heritage, Williamson County",Franklin,TN,35.91,-86.85,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+443.4750,+5.0,107.2,WC4EOC,,Franklin,TN,35.91,-86.85,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.0250,+5.0,110.9,,,Franklin,TN,35.91,-86.85,area,FM,on; hub of the county's links,https://wcares.org/frequencies-and-net/,2026-12-26
+146.8800,-0.6,114.8,,Music Mountain,Gallatin,TN,36.38,-86.47,area,FM,on; linked,https://www.scara.net/repeater/,2026-12-26
+444.3500,+5.0,107.2,,Music Mountain,Gallatin,TN,36.38,-86.47,area,FM,on; hub of the links,https://www.scara.net/repeater/,2026-12-26
+444.4500,+5.0,107.2,W4CAT,,Gallatin,TN,36.38,-86.47,area,FM,off; out of service until further notice,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.9000,+5.0,100.0,W4KEV,,Gatlinburg,TN,35.73,-83.49,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+146.6250,-0.6,107.2,W4BS,Water tower,Germantown,TN,35.08,-89.78,area,FM,on; linked,https://deltaclub.org/repeaters,2026-12-26
+145.3900,-0.6,88.5,W4WC,Camp Creek Bald,Greeneville,TN,36.17,-82.82,area,FM,"on; linked, wide area",https://ajarc.org/,2026-12-26
+147.0600,+0.6,88.5,N4FV,,Greeneville,TN,36.17,-82.82,area,FM,on; linked to 443.150,https://ajarc.org/,2026-12-26
+441.9750,+5.0,100.0,AA4BS,Greystone Mountain,Greeneville,TN,36.17,-82.82,area,FM,on,https://ajarc.org/,2026-12-26
+443.1500,+5.0,100.0,N4CAG,,Greeneville,TN,36.17,-82.82,area,FM,on; linked to 147.060,https://ajarc.org/,2026-12-26
+443.5750,+5.0,100.0,W4WC,Camp Creek Bald,Greeneville,TN,36.17,-82.82,area,FM,"on; linked, wide area",https://ajarc.org/,2026-12-26
+443.8250,+5.0,100.0,W4KEV,,Greeneville,TN,36.17,-82.82,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.0000,+5.0,107.2,,Center Point Road,Hendersonville,TN,36.31,-86.60,area,FM,on; linked,https://www.scara.net/repeater/,2026-12-26
+444.8500,+5.0,100.0,K4TTC,,Hohenwald,TN,35.55,-87.55,area,FM,off; out of service until further notice,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.4500,+5.0,123.0,NE4MA,,Jackson,TN,35.65,-88.84,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+443.7250,+5.0,100.0,W4KEV,Jefferson County,Jefferson City,TN,36.12,-83.48,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+146.7900,-0.6,131.8,W4ABR,Franklin Woods Hospital,Johnson City,TN,36.34,-82.38,area,FM,on; FM and Fusion,https://jcara.org/wp/repeater-information/,2026-12-26
+146.9700,-0.6,123.0,W4TRC,Bays Mountain,Kingsport,TN,36.52,-82.54,area,FM,"on; also takes Fusion, sends FM",https://w4trc.org/repeaters/,2026-12-26
+443.3250,+5.0,123.0,W4TRC,,Kingsport,TN,36.52,-82.54,area,FM,on; FM and Fusion,https://w4trc.org/repeaters/,2026-12-26
+442.5000,+5.0,100.0,W4KEV,,Knoxville,TN,35.97,-83.95,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+443.7250,+5.0,100.0,W4KEV,Northeast Knoxville,Knoxville,TN,35.97,-83.95,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.5000,+5.0,100.0,W4KEV,West Knoxville,Knoxville,TN,35.97,-83.95,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+146.8200,-0.6,107.2,W4BS,"TV tower, Brunswick",Lakeland,TN,35.26,-89.72,area,FM,on; wide area,https://deltaclub.org/repeaters,2026-12-26
+147.1050,+0.6,156.7,WC4AR,,Lebanon,TN,36.20,-86.34,area,FM,on,https://wilsonarc.org/club-information/about-wilson-arc/,2026-12-26
+147.0450,+0.6,100.0,,Gullet Mountain,Livingston,TN,36.39,-85.33,area,FM,on,https://www.parcltn.com/,2026-12-26
+444.6250,+5.0,100.0,,"Palestine Mountain, Allons",Livingston,TN,36.39,-85.33,area,FM,on,https://www.parcltn.com/,2026-12-26
+442.8500,+5.0,107.2,WA4VVX,,Lobelville,TN,35.75,-87.80,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+145.3900,-0.6,107.2,W4AM,,Lookout Mountain,TN,34.99,-85.35,area,FM,on; Skywarn,https://w4am.net/skywarn-repeater-system/,2026-12-26
+442.5750,+5.0,107.2,N4VFB,Chestnut Ridge,Lynchburg Moore County,TN,35.29,-86.36,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+443.9500,+5.0,107.2,K4EGC,,Manchester,TN,35.46,-86.07,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+146.6550,-0.6,100.0,W4OLB,Reservoir Hill,Maryville,TN,35.75,-83.98,area,FM,on,https://w4olb.org/more/repeaters.html,2026-12-26
+443.0750,+5.0,100.0,W4OLB,John Sevier water tower,Maryville,TN,35.75,-83.98,area,FM,on; FM and Fusion,https://w4olb.org/more/repeaters.html,2026-12-26
+443.9000,+5.0,100.0,W4KEV,,Maryville,TN,35.75,-83.98,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.0750,+5.0,71.9,KK4XA,Reservoir Hill,Maryville,TN,35.75,-83.98,area,FM,on; FM and DMR,https://w4olb.org/more/repeaters.html,2026-12-26
+443.3750,+5.0,114.8,NO4Q,,McEwen,TN,36.11,-87.64,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+147.3600,+0.6,107.2,W4BS,Methodist North Hospital,Memphis,TN,35.11,-89.97,area,FM,on,https://deltaclub.org/repeaters,2026-12-26
+443.2000,+5.0,107.2,W4BS,"East Memphis, near the university",Memphis,TN,35.11,-89.97,area,FM,on,https://deltaclub.org/repeaters,2026-12-26
+147.1350,+0.6,114.8,W2IQ,Short Mountain,Mooresburg,TN,36.35,-83.24,area,FM,on,https://lakewayarc.org/repeaters/,2026-12-26
+442.8000,+5.0,107.2,NE4MA,,Nashville,TN,36.17,-86.79,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+443.9750,+5.0,107.2,W4CAT,Pasquo,Nashville,TN,36.17,-86.79,area,FM,off; out of service until further notice,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+443.7250,+5.0,107.2,NE4MA,,Nolensville,TN,35.96,-86.67,area,FM,on; hub of the MTEARS links,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+441.9250,+5.0,100.0,W4KEV,,Oak Ridge,TN,35.97,-84.29,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+147.0300,+0.6,114.8,W4BV,,Park City,TN,35.08,-86.58,area,FM,on; Skywarn links,https://beta.nalsw.net/operations/frequencies/,2026-12-26
+443.5500,+5.0,100.0,K4NVX,,Pulaski,TN,35.19,-87.03,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.7250,+5.0,156.7,W4LDG,"Clinch Mountain, Grainger County",Rutledge,TN,36.27,-83.53,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.0000,+5.0,103.5,W4KEV,,Sevierville,TN,35.89,-83.58,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+442.7000,+5.0,100.0,N4VFB,Deason,Shelbyville,TN,35.50,-86.45,area,FM,"on; runs alone, not linked",https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+144.9200,+2.5,D073,N4LMC,,Signal Mountain,TN,35.14,-85.34,area,FM,"on; linked, unusual offset",https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+146.6100,-0.6,107.2,W4AM,,Signal Mountain,TN,35.14,-85.34,area,FM,on,https://w4am.net/skywarn-repeater-system/,2026-12-26
+146.6400,-0.6,D073,N4LMC,,Signal Mountain,TN,35.14,-85.34,area,FM,on; linked,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+224.9200,-1.6,146.2,N4LMC,,Signal Mountain,TN,35.14,-85.34,area,FM,on; linked,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+443.1250,+5.0,103.5,K4VCM,,Signal Mountain,TN,35.14,-85.34,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+444.7250,+5.0,D073,N4LMC,,Signal Mountain,TN,35.14,-85.34,area,FM,on; linked,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+147.2400,+0.6,114.8,W2IQ,,Sneedville,TN,36.54,-83.21,area,FM,on,https://lakewayarc.org/repeaters/,2026-12-26
+441.8750,+5.0,D073,N4LMC,Aetna Mountain,South Pittsburg,TN,35.01,-85.72,area,FM,on; linked,https://lmarc.net/club/ https://lmarc.net/club/on-the-air/allstar/,2026-12-26
+146.6850,-0.6,114.8,KD4WX,,Sparta,TN,35.93,-85.47,area,FM,on,https://whitecountyarc.org/frequencies/,2026-12-26
+443.7750,+5.0,123.0,KD4WX,,Sparta,TN,35.93,-85.47,area,FM,on,https://whitecountyarc.org/frequencies/,2026-12-26
+444.3750,+5.0,,KD4WX,,Sparta,TN,35.93,-85.47,area,FM,"off; a spare, off the air",https://whitecountyarc.org/frequencies/,2026-12-26
+442.1000,+5.0,100.0,,,Tellico Village,TN,35.70,-84.26,area,FM,on,https://tlarc.org/?page_id=29,2026-12-26
+145.2100,-0.6,100.0,W4BBB,"Mountain site, 2800 feet",Walland,TN,35.73,-83.81,area,FM,on,https://www.w4bbb.org/about-us/repeaters-and-nets,2026-12-26
+147.3000,+0.6,100.0,W4BBB,"Mountain site, 2800 feet",Walland,TN,35.73,-83.81,area,FM,on; wide area,https://www.w4bbb.org/about-us/repeaters-and-nets,2026-12-26
+224.5000,-1.6,100.0,W4BBB,"Mountain site, 2800 feet",Walland,TN,35.73,-83.81,area,FM,on,https://www.w4bbb.org/about-us/repeaters-and-nets,2026-12-26
+444.5750,+5.0,100.0,W4BBB,"Mountain site, 2800 feet",Walland,TN,35.73,-83.81,area,FM,on,https://www.w4bbb.org/about-us/repeaters-and-nets,2026-12-26
+443.9500,+5.0,100.0,KF4AKV,Wayne County,Waynesboro,TN,35.32,-87.76,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
+443.4000,+5.0,107.2,,,White House,TN,36.46,-86.67,area,FM,on; linked,https://www.scara.net/repeater/,2026-12-26
+146.8200,-0.6,114.8,W4UOT,,Winchester,TN,35.19,-86.11,area,FM,on; Skywarn links,https://beta.nalsw.net/operations/frequencies/,2026-12-26
+145.4900,-0.6,100.0,KU4B,Short Mountain,Woodbury,TN,35.82,-86.07,area,FM,on,https://dccarc.wordpress.com/wr3s-145-490/,2026-12-26
+146.9100,-0.6,,W4YXA,Short Mountain,Woodbury,TN,35.82,-86.07,area,FM,on; wide area,https://wn4rc.com/smrc/,2026-12-26
+441.8625,+5.0,107.2,,Pleasant Ridge,Woodbury,TN,35.82,-86.07,area,FM,on; FM and Fusion,https://dccarc.wordpress.com/,2026-12-26
+442.0125,+5.0,107.2,,Short Mountain,Woodbury,TN,35.82,-86.07,area,FM,on; FM and Fusion,https://dccarc.wordpress.com/,2026-12-26
+444.6500,+5.0,107.2,W4CAT,Short Mountain,Woodbury,TN,35.82,-86.07,area,FM,on; linked,https://mtears.org/MTEARS%20Map%2012-30-2025.pdf,2026-12-26
 146.7600,-0.6,146.2,KC5OLO,North,Abilene,TX,32.45,-99.74,area,FM,on,https://keycityarc.org/area-repeaters-nets/,2026-12-26
 442.5000,+5.0,156.7,WX5TX,,Abilene,TX,32.45,-99.74,area,FM,on; linked,http://nctc.info/NCTCrepeaters.pdf,2026-12-26
 444.9000,+5.0,114.8,N5TEQ,,Albany,TX,32.73,-99.30,area,FM,on; linked,http://nctc.info/NCTCrepeaters.pdf,2026-12-26
@@ -879,6 +1822,93 @@ output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,chec
 146.9800,-0.6,103.5,N5FJX,Hamshire,Winnie,TX,29.82,-94.38,area,FM,on,https://www.qsl.net/hams/repeaters.html,2026-12-26
 146.7600,-0.6,136.5,KE5DFY,,Wortham,TX,31.79,-96.46,area,FM,on,https://www.nflarc.com/repeaters,2026-12-26
 442.0500,+5.0,103.5,K5SOI,Sweet Home,Yoakum,TX,29.29,-97.15,area,FM,on; linked to CRHRC,https://www.crhrc.org/repeaters/,2026-12-26
+145.2100,-0.6,100.0,KM4HDM,Brumley Mountain,Abingdon,VA,36.71,-81.97,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+147.2550,+0.6,156.7,K4BW,,Accomac,VA,37.72,-75.67,area,FM,on; several receivers,https://qsl.net/k4bw/,2026-12-26
+444.3000,+5.0,156.7,K4BW,,Accomac,VA,37.72,-75.67,area,FM,on,https://qsl.net/k4bw/,2026-12-26
+146.6550,-0.6,141.3,K4US,George Washington Masonic Memorial,Alexandria,VA,38.82,-77.08,area,FM,on; FM and Fusion,https://www.mvarc.org/repeater-nets,2026-12-26
+147.3150,+0.6,107.2,W4HFH,,Alexandria,VA,38.82,-77.08,area,FM,on,https://w4hfh.org/,2026-12-26
+224.8200,-1.6,107.2,W4HFH,,Alexandria,VA,38.82,-77.08,area,FM,on,https://w4hfh.org/,2026-12-26
+444.6000,+5.0,107.2,W4HFH,,Alexandria,VA,38.82,-77.08,area,FM,on,https://w4hfh.org/,2026-12-26
+146.6250,-0.6,107.2,W4AVA,,Arlington,VA,38.88,-77.10,area,FM,"on; wide area, linked",https://w4ava.org/about-w4ava/,2026-12-26
+447.6250,-5.0,107.2,W4AVA,,Arlington,VA,38.88,-77.10,area,FM,on,https://w4ava.org/about-w4ava/,2026-12-26
+448.6250,-5.0,107.2,W4AVA,,Arlington,VA,38.88,-77.10,area,FM,on,https://w4ava.org/about-w4ava/,2026-12-26
+443.7750,+5.0,100.0,WZ8E,East River Mountain,Bluefield,VA,37.24,-81.27,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+146.9250,-0.6,151.4,WA4TFZ,"Martha Jefferson Hospital, Pantops",Charlottesville,VA,38.04,-78.49,area,FM,on; linked,https://www.albemarleradio.org/repeaters/,2026-12-26
+444.2500,+5.0,151.4,WA4TFZ,"Martha Jefferson Hospital, Pantops",Charlottesville,VA,38.04,-78.49,area,FM,on,https://www.albemarleradio.org/repeaters/,2026-12-26
+145.1500,-0.6,103.5,K4AMG,Great Bridge,Chesapeake,VA,36.68,-76.30,area,FM,on; FM and Fusion,https://www.w4car.org/repeater-systems,2026-12-26
+146.6100,-0.6,162.2,W4CAR,Bowers Hill,Chesapeake,VA,36.68,-76.30,area,FM,on; FM and Fusion,https://www.w4car.org/repeater-systems,2026-12-26
+146.8200,-0.6,162.2,W4CAR,Greenbrier,Chesapeake,VA,36.68,-76.30,area,FM,on; FM and Fusion,https://www.w4car.org/repeater-systems,2026-12-26
+224.7400,-1.6,100.0,,,Chesapeake,VA,36.68,-76.30,area,FM,on,https://www.w4car.org/repeater-systems,2026-12-26
+444.0000,+5.0,162.2,W4CAR,Greenbrier,Chesapeake,VA,36.68,-76.30,area,FM,on; FM and Fusion,https://www.w4car.org/repeater-systems,2026-12-26
+444.3750,+5.0,D712,N4HRS,,Clifton Forge,VA,37.82,-79.83,area,FM,on; linked,https://www.n4hrs.org/,2026-12-26
+146.8950,-0.6,151.4,WA4TFZ,Bucks Elbow,Crozet,VA,38.06,-78.70,area,FM,on; linked,https://www.albemarleradio.org/repeaters/,2026-12-26
+147.1800,+0.6,103.5,N4NRV,Cloyds Mountain,Dublin,VA,37.11,-80.69,area,FM,on,https://www.n4nrv.org/n4nrv-repeaters/,2026-12-26
+147.3450,+0.6,156.7,KN4GE,,Eastville,VA,37.35,-75.94,area,FM,on,https://qsl.net/k4bw/,2026-12-26
+448.3750,-5.0,,K4XY,Fair Oaks Hospital,Fair Oaks,VA,38.87,-77.36,area,FM,on,https://viennawireless.club/about-vws/,2026-12-26
+146.7900,-0.6,77.0,NV4FM,Public Safety HQ,Fairfax,VA,38.85,-77.36,exact,FM,on; main receiver only,https://www.nvfma.org/repeaters/ https://nvfma.org/m447025/,2026-12-26
+224.1000,-1.6,77.0,NV4FM,Public Safety HQ,Fairfax,VA,38.85,-77.36,exact,FM,on; linked to 224.880,https://www.nvfma.org/repeaters/ https://nvfma.org/m447025/,2026-12-26
+442.4500,+5.0,79.7,WW4VA,,Falmouth,VA,38.33,-77.47,area,FM,on; FM and Fusion,https://www.ws4va.org/Repeaters.html https://www.ws4va.org/Analog.html,2026-12-26
+444.1500,+5.0,100.0,WA4LOY,Pops Peak,Fancy Gap,VA,36.67,-80.70,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+147.0150,+0.6,79.7,K4TS,"Harrison Road, Spotsylvania",Fredericksburg,VA,38.30,-77.49,area,FM,on,https://sites.google.com/view/rvarc-va,2026-12-26
+443.8500,+5.0,79.7,K4TS,"Harrison Road, Spotsylvania",Fredericksburg,VA,38.30,-77.49,area,FM,on; FM and Fusion,https://sites.google.com/view/rvarc-va,2026-12-26
+147.0900,+0.6,103.5,W4BRC,Poplar Knob,Galax,VA,36.67,-80.91,area,FM,on,https://www.briarpatcharc.com/p/repeater-maps.html,2026-12-26
+145.2700,-0.6,79.7,WW4VA,,Garrisonville,VA,38.45,-77.43,area,FM,on; Skywarn,https://www.ws4va.org/Repeaters.html https://www.ws4va.org/Analog.html,2026-12-26
+147.3750,+0.6,79.7,WW4VA,,Garrisonville,VA,38.45,-77.43,area,FM,on,https://www.ws4va.org/Repeaters.html https://www.ws4va.org/Analog.html,2026-12-26
+444.4500,+5.0,79.7,WW4VA,,Garrisonville,VA,38.45,-77.43,area,FM,on; FM and Fusion,https://www.ws4va.org/Repeaters.html https://www.ws4va.org/Analog.html,2026-12-26
+145.3700,-0.6,100.0,W4HZL,Radio tower,Gloucester Courthouse,VA,37.40,-76.52,area,FM,on,http://www.mparc.net/repeater.html,2026-12-26
+147.1200,+0.6,146.2,W4CUL,Gibson Mountain,Gordonsville,VA,38.14,-78.19,area,FM,on; FM and P25,https://w4cul.org/cara-repeaters/,2026-12-26
+224.1800,-1.6,146.2,W4CUL,Gibson Mountain,Gordonsville,VA,38.14,-78.19,area,FM,on,https://w4cul.org/cara-repeaters/,2026-12-26
+443.8000,+5.0,146.2,W4CUL,Gibson Mountain,Gordonsville,VA,38.14,-78.19,area,FM,on; FM and digital,https://w4cul.org/cara-repeaters/,2026-12-26
+145.1300,-0.6,131.8,K4MRA,Massanutten Peak,Harrisonburg,VA,38.44,-78.87,area,FM,on,https://k4mra.club/,2026-12-26
+444.6000,+5.0,131.8,K4MRA,Massanutten Peak,Harrisonburg,VA,38.44,-78.87,area,FM,on,https://k4mra.club/,2026-12-26
+147.0750,+0.6,100.0,KM4HDM,Big A Mountain,Honaker,VA,37.02,-81.97,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+146.8950,-0.6,100.0,WZ8E,Point Lookout,Independence,VA,36.63,-81.15,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+146.7450,-0.6,107.2,W4KGC,,King George,VA,38.28,-77.18,area,FM,"on; linked, wide area",http://www.w4ava.org/nnarc/w4kgc.htm,2026-12-26
+147.2400,+0.6,107.2,W4IY,Water tower,Lake Ridge,VA,38.69,-77.31,area,FM,on,https://woodbridgewireless.org/about-wwi/repeaters/,2026-12-26
+224.7800,-1.6,,W4IY,Water tower,Lake Ridge,VA,38.69,-77.31,area,FM,on,https://woodbridgewireless.org/about-wwi/repeaters/,2026-12-26
+444.9000,+5.0,127.3,W4IY,Water tower,Lake Ridge,VA,38.69,-77.31,area,FM,on; FM and Fusion,https://woodbridgewireless.org/about-wwi/repeaters/,2026-12-26
+443.5000,+5.0,D712,N4HRS,,Lynchburg,VA,37.40,-79.20,area,FM,on; linked,https://www.n4hrs.org/,2026-12-26
+146.9700,-0.6,100.0,W4OVH,Mount Pone water tank,Manassas,VA,38.75,-77.48,area,FM,on,https://w4ovh.net/repeaters-2/,2026-12-26
+224.6600,-1.6,100.0,W4OVH,Lomond Drive,Manassas,VA,38.75,-77.48,area,FM,on,https://w4ovh.net/repeaters-2/,2026-12-26
+442.2000,+5.0,100.0,W4OVH,Mount Pone water tank,Manassas,VA,38.75,-77.48,area,FM,on; FM and Fusion,https://w4ovh.net/repeaters-2/,2026-12-26
+443.5000,+5.0,110.9,K4GVT,"Water tower, Old Town",Manassas,VA,38.75,-77.48,area,FM,on,https://w4ovh.net/repeaters-2/,2026-12-26
+145.3300,-0.6,131.8,W4VB,"John Knox Towers, downtown",Norfolk,VA,36.92,-76.24,area,FM,on; linked,https://www.w4vb.org/repeater-information,2026-12-26
+147.2550,+0.6,123.0,KD4JTK,High Knob,Norton,VA,36.93,-82.63,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+443.8750,+5.0,100.0,WE3J,Dismal Peak,Pearisburg,VA,37.33,-80.73,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+145.2900,-0.6,100.0,WZ8E,Butt Mountain,Pembroke,VA,37.32,-80.64,area,FM,off; offline,https://ara.radio/repeaters,2026-12-26
+147.3150,+0.6,74.4,N4POW,Water tower,Powhatan,VA,37.54,-77.93,area,FM,on; FM and Fusion,https://www.n4pow.com/about,2026-12-26
+145.4300,-0.6,74.4,KG4MRA,WTVR tower,Richmond,VA,37.53,-77.48,area,FM,on; wide area,https://sites.google.com/view/kg4mra,2026-12-26
+146.8800,-0.6,74.4,W4RAT,TV tower at Chesterfield Towne Center,Richmond,VA,37.53,-77.48,area,FM,"on; mostly Fusion, takes FM",https://www.rats.net/newham,2026-12-26
+146.9400,-0.6,74.4,KN4SKI,,Richmond,VA,37.53,-77.48,area,FM,off; moving to a new site,https://www.n4vem.net/repeater/,2026-12-26
+147.2550,+0.6,74.4,W4FJ,Downtown,Richmond,VA,37.53,-77.48,area,FM,on; FM and D-STAR,https://rarclub.net/repeaters/,2026-12-26
+224.4200,-1.6,74.4,KG4MRA,WTVR tower,Richmond,VA,37.53,-77.48,area,FM,on,https://sites.google.com/view/kg4mra,2026-12-26
+442.5500,+5.0,74.4,W4RAT,TV tower at Chesterfield Towne Center,Richmond,VA,37.53,-77.48,area,FM,"on; also takes Fusion, sends FM",https://www.rats.net/newham,2026-12-26
+443.7125,+5.0,74.4,W4FJ,Downtown,Richmond,VA,37.53,-77.48,area,FM,on; FM and D-STAR,https://rarclub.net/repeaters/,2026-12-26
+146.9850,-0.6,107.2,W4CA,Poor Mountain,Roanoke,VA,37.28,-79.96,area,FM,on,https://w4ca.com/get-on-the-air/2m-440/repeaters-freq/,2026-12-26
+147.2700,+0.6,100.0,KN4PDL,Poor Mountain,Roanoke,VA,37.28,-79.96,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+442.8500,+5.0,100.0,N3ZE,Poor Mountain,Roanoke,VA,37.28,-79.96,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+444.1750,+5.0,D712,N4HRS,Poor Mountain,Roanoke,VA,37.28,-79.96,area,FM,on; linked,https://www.n4hrs.org/,2026-12-26
+444.2750,+5.0,D712,N4HRS,,Roanoke,VA,37.28,-79.96,area,FM,off; off the air,https://www.n4hrs.org/,2026-12-26
+147.3000,+0.6,146.2,WA4TSC,Bluemont Mountain,Round Hill,VA,39.07,-77.91,exact,FM,on; wide area,http://147300.net/,2026-12-26
+146.7600,-0.6,151.4,WA4TFZ,Heard Mountain near Covesville,Schuyler,VA,37.80,-78.70,area,FM,on; linked,https://www.albemarleradio.org/repeaters/,2026-12-26
+224.7600,-1.6,151.4,WA4TFZ,Heard Mountain near Covesville,Schuyler,VA,37.80,-78.70,area,FM,on; linked,https://www.albemarleradio.org/repeaters/,2026-12-26
+147.1950,+0.6,100.0,WT4RA,,Smithfield,VA,36.97,-76.61,area,FM,on; wide area,https://www.wt4ra.org/repeater.html https://www.wt4ra.org/contact.html,2026-12-26
+442.8250,+5.0,100.0,WT4RA,,Smithfield,VA,36.97,-76.61,area,FM,on,https://www.wt4ra.org/repeater.html https://www.wt4ra.org/contact.html,2026-12-26
+147.0300,+0.6,100.0,WT4EN,,Surry,VA,37.14,-76.83,area,FM,on,https://www.wt4ra.org/repeater.html https://www.wt4ra.org/contact.html,2026-12-26
+443.8250,+5.0,100.0,WT4EN,,Surry,VA,37.14,-76.83,area,FM,on,https://www.wt4ra.org/repeater.html https://www.wt4ra.org/contact.html,2026-12-26
+146.9550,-0.6,100.0,WZ8E,Oneida Peak,Tazewell,VA,37.13,-81.51,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+147.1050,+0.6,123.0,WZ8E,Morris Knob,Tazewell,VA,37.13,-81.51,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+146.6850,-0.6,110.9,K4HTA,,Tysons,VA,38.92,-77.23,area,FM,on,https://viennawireless.club/about-vws/,2026-12-26
+146.9100,-0.6,77.0,NV4FM,Tysons Corner,Tysons,VA,38.92,-77.23,area,FM,on; reduced power,https://www.nvfma.org/repeaters/ https://nvfma.org/m447025/,2026-12-26
+224.8800,-1.6,77.0,NV4FM,Tysons Corner,Tysons,VA,38.92,-77.23,area,FM,on; linked to 224.100,https://www.nvfma.org/repeaters/ https://nvfma.org/m447025/,2026-12-26
+447.0250,-5.0,77.0,NV4FM,Tysons Corner,Tysons,VA,38.92,-77.23,area,FM,on,https://www.nvfma.org/repeaters/ https://nvfma.org/m447025/,2026-12-26
+147.1650,+0.6,167.9,W4VA,,Warrenton,VA,38.72,-77.80,area,FM,on; wide area,https://w4va.org/repeaters/,2026-12-26
+442.2500,+5.0,167.9,W4VA,,Warrenton,VA,38.72,-77.80,area,FM,on,https://w4va.org/repeaters/,2026-12-26
+146.7600,-0.6,118.8,KB4ZIN,,Williamsburg,VA,37.27,-76.71,area,FM,on,https://www.k4rc.net/repeaters/list-of-repeaters/,2026-12-26
+147.1050,+0.6,118.8,KB4ZIN,,Williamsburg,VA,37.27,-76.71,area,FM,on,https://www.k4rc.net/repeaters/list-of-repeaters/,2026-12-26
+444.1000,+5.0,118.8,KB4ZIN,,Williamsburg,VA,37.27,-76.71,area,FM,on,https://www.k4rc.net/repeaters/list-of-repeaters/,2026-12-26
+146.8200,-0.6,146.2,W4RKC,"Great North Mountain, west of the city",Winchester,VA,39.17,-78.18,area,FM,"on; also takes Fusion, sends FM",https://svarc.us/our-open-repeaters/,2026-12-26
+448.7750,-5.0,146.2,W4RKC,"Great North Mountain, west of the city",Winchester,VA,39.17,-78.18,area,FM,on; FM and Fusion,https://svarc.us/our-open-repeaters/,2026-12-26
 442.3500,+5.0,123.0,,,Allenton,WI,43.42,-88.34,area,FM,"on; linked, FM38",https://fm38.org/faq1,2026-12-26
 145.3100,-0.6,114.8,,South of town,Antigo,WI,45.14,-89.16,area,FM,on,https://wvra.club/antigo-systems/,2026-12-26
 147.2550,+0.6,114.8,,Northeast of town,Antigo,WI,45.14,-89.16,area,FM,"on; the page has 147.225 in one place, which is a slip",https://wvra.club/antigo-systems/,2026-12-26
@@ -971,3 +2001,72 @@ output,shift,tone,call,site,place,state,lat,lon,position,mode,status,source,chec
 146.7900,-0.6,114.8,W9MRA,,Wisconsin Rapids,WI,44.39,-89.83,area,FM,on,https://www.w9mra.com/,2026-12-26
 147.3300,+0.6,114.8,W9MRA,,Wisconsin Rapids,WI,44.39,-89.83,area,FM,on,https://www.w9mra.com/,2026-12-26
 442.4250,+5.0,114.8,W9MRA,,Wisconsin Rapids,WI,44.39,-89.83,area,FM,on; linked to FM38,https://www.w9mra.com/,2026-12-26
+147.0000,+0.6,100.0,WV8CH,Keeney Knob,Alderson,WV,37.73,-80.64,area,FM,on; reduced at the moment,https://ara.radio/repeaters,2026-12-26
+444.7250,+5.0,100.0,KR8AM,Keeney Knob,Alderson,WV,37.73,-80.64,area,FM,on,https://ara.radio/repeaters,2026-12-26
+444.2750,+5.0,100.0,KC8OGK,Gauley Mountain,Ansted,WV,38.14,-81.10,area,FM,on,https://ara.radio/repeaters,2026-12-26
+146.7450,-0.6,123.0,KK3L,Cacapon Mountain,Bath (Berkeley Springs),WV,39.62,-78.23,area,FM,on,https://www.mcecn.org/our-work/weekly-net,2026-12-26
+145.1700,-0.6,100.0,WV8CH,Ivy Knob,Beckley,WV,37.77,-81.16,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+145.2300,-0.6,100.0,N8FWL,Lick Knob,Beckley,WV,37.77,-81.16,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+145.3700,-0.6,100.0,WV8BD,,Beckley,WV,37.77,-81.16,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+147.3600,+0.6,100.0,K4NFP,Sullivan Road,Beckley,WV,37.77,-81.16,area,FM,on,https://ara.radio/repeaters,2026-12-26
+224.4400,-1.6,100.0,N8FWL,Lick Knob,Beckley,WV,37.77,-81.16,area,FM,on,https://ara.radio/repeaters,2026-12-26
+444.4250,+5.0,100.0,WV8CH,Ivy Knob,Beckley,WV,37.77,-81.16,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+145.2300,-0.6,103.5,KX8T,,Belington,WV,39.02,-79.94,area,FM,on; linked,https://www.hamtalk.com/repeaters/,2026-12-26
+145.2700,-0.6,103.5,KF8GMD,,Birch River,WV,38.50,-80.75,area,FM,on; linked,https://www.hamtalk.com/repeaters/,2026-12-26
+145.4900,-0.6,103.5,,East River Mountain,Bluefield,WV,37.26,-81.21,area,FM,on; linked to 145.250,https://erarc.com/index.php/repeaters-nets/,2026-12-26
+224.4600,-1.6,103.5,,East River Mountain,Bluefield,WV,37.26,-81.21,area,FM,on,https://erarc.com/index.php/repeaters-nets/,2026-12-26
+147.0600,-0.6,100.0,WZ8E,Windmill Gap,Bramwell,WV,37.33,-81.31,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+442.4500,+5.0,103.5,,Windmill Gap,Bramwell,WV,37.33,-81.31,area,FM,on,https://erarc.com/index.php/repeaters-nets/,2026-12-26
+147.0300,+0.6,103.5,N8ZAR,,Buckhannon,WV,38.99,-80.23,area,FM,on; linked,https://www.hamtalk.com/repeaters/,2026-12-26
+145.3500,-0.6,91.5,,,Charleston,WV,38.35,-81.63,area,FM,on; the club's net runs on it,https://www.qsl.net/w8gk,2026-12-26
+146.9250,-0.6,100.0,WV8CH,,Charleston,WV,38.35,-81.63,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+146.6850,-0.6,103.5,KF8GMD,,Clarksburg,WV,39.27,-80.36,area,FM,on; linked,https://www.hamtalk.com/repeaters/,2026-12-26
+147.1650,+0.6,91.5,WV8HC,,Clarksburg,WV,39.27,-80.36,area,FM,on; FM and Fusion,https://cwvwa.net/,2026-12-26
+147.1350,+0.6,103.5,KX8T,Canaan Valley,Davis,WV,39.13,-79.46,area,FM,on; linked,https://www.hamtalk.com/repeaters/,2026-12-26
+147.3300,+0.6,123.0,KD8FDD,Bunners Ridge,Fairmont,WV,39.48,-80.15,area,FM,"on; linked, wide area",https://ara.radio/repeaters,2026-12-26
+441.7750,+5.0,123.0,KD8FDD,,Fairmont,WV,39.48,-80.15,area,FM,on; northern hub of the links,https://ara.radio/repeaters,2026-12-26
+145.3100,-0.6,100.0,WV8B,Mann Mountain,Fayetteville,WV,38.06,-81.11,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+147.2850,+0.6,103.5,N8RDG,Spruce Knob,Franklin,WV,38.65,-79.33,area,FM,"on; linked, wide area",https://www.hamtalk.com/repeaters/,2026-12-26
+146.6250,-0.6,100.0,WV8B,Flat Top Mountain,Ghent,WV,37.62,-81.11,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+146.8500,-0.6,100.0,KB8PCW,Horsepen Mountain,Gilbert,WV,37.61,-81.87,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+443.1500,+5.0,123.0,KD8FDD,Valley Falls,Grafton,WV,39.34,-80.02,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+147.2550,+0.6,100.0,KC8CNL,Freezeland Mountain,Hinton,WV,37.67,-80.88,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+146.7600,-0.6,131.8,W8VA,,Huntington,WV,38.41,-82.43,area,FM,on,https://w8va.org/area-repeater-information/,2026-12-26
+147.2700,+0.6,123.0,WV8AR,"Coal Mountain, Scott Depot",Hurricane,WV,38.43,-82.02,area,FM,on; FM and Fusion,https://www.wv8ar.com/repeater.html,2026-12-26
+442.5500,+5.0,100.0,WV8CCC,Workman's Knob,Madison,WV,38.07,-81.80,area,FM,on,http://www.wv8ccc.org/,2026-12-26
+146.8200,-0.6,203.5,WB8CQV,Bee Mountain,Marmet,WV,38.25,-81.58,area,FM,on; linked to 146.880,https://ara.radio/repeaters,2026-12-26
+145.1900,-0.6,118.8,N8VAA,,Moorefield,WV,39.07,-78.96,area,FM,on,http://www.pharc.org/,2026-12-26
+146.9850,-0.6,123.0,KD8IFP,,Moorefield,WV,39.07,-78.96,area,FM,on; FM and P25,http://www.pharc.org/,2026-12-26
+444.4000,+5.0,103.5,KD8IFP,,Moorefield,WV,39.07,-78.96,area,FM,on; linked at times,http://www.pharc.org/,2026-12-26
+447.3250,-5.0,103.5,KD8AZC,,Moorefield,WV,39.07,-78.96,area,FM,on,http://www.pharc.org/,2026-12-26
+146.9250,-0.6,103.5,K8MCR,Chestnut Ridge,Morgantown,WV,39.64,-79.95,area,FM,on,https://monradioclub.com/events/,2026-12-26
+147.0750,+0.6,103.5,KX8T,,Morgantown,WV,39.64,-79.95,area,FM,on; linked,https://www.hamtalk.com/repeaters/,2026-12-26
+442.6000,+5.0,103.5,K8MCR,Chestnut Ridge,Morgantown,WV,39.64,-79.95,area,FM,on; FM and Fusion,https://monradioclub.com/events/,2026-12-26
+444.8000,+5.0,103.5,W8CUL,WVU engineering building,Morgantown,WV,39.64,-79.95,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+147.0300,+0.6,100.0,KC8IT,Herndon Mountain,Mullens,WV,37.58,-81.39,area,FM,on,https://ara.radio/repeaters,2026-12-26
+146.9700,-0.6,91.5,W8PAR,,Parkersburg,WV,39.26,-81.54,area,FM,on,https://w8par.org/,2026-12-26
+147.3900,+0.6,91.5,W8PAR,,Parkersburg,WV,39.26,-81.54,area,FM,on,https://w8par.org/,2026-12-26
+444.7250,+5.0,91.5,W8PAR,,Parkersburg,WV,39.26,-81.54,area,FM,on,https://w8par.org/,2026-12-26
+145.2500,-0.6,103.5,,Gardner,Princeton,WV,37.37,-81.10,area,FM,on; linked to 145.490,https://erarc.com/index.php/repeaters-nets/,2026-12-26
+442.5500,+5.0,123.0,KE8YWA,,Reedsville,WV,39.51,-79.80,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+443.4500,+5.0,114.8,KE8YIK,,Romney,WV,39.34,-78.76,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+146.9550,-0.6,103.5,K8DCA,Center Point,Salem,WV,39.28,-80.56,area,FM,on; linked,https://www.hamtalk.com/repeaters/,2026-12-26
+146.8800,-0.6,203.5,WB8CQV,,South Charleston,WV,38.34,-81.71,area,FM,on; linked to 146.820,https://ara.radio/repeaters,2026-12-26
+444.9500,+5.0,203.5,WB8CQV,,South Charleston,WV,38.34,-81.71,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+145.4700,-0.6,123.0,WV8T,"Lonetree Mountain, Nicholas County",Summersville,WV,38.29,-80.84,area,FM,off; offline,https://ara.radio/repeaters,2026-12-26
+147.0000,-0.6,103.5,KC8KCI,,Terra Alta,WV,39.44,-79.54,area,FM,on; linked,https://www.hamtalk.com/repeaters/,2026-12-26
+146.6700,-0.6,103.5,KX8T,,Valley Head,WV,38.55,-80.03,area,FM,on; linked,https://www.hamtalk.com/repeaters/,2026-12-26
+444.3000,+5.0,100.0,WV8CH,,White Sulphur Springs,WV,37.80,-80.30,area,FM,on; linked,https://ara.radio/repeaters,2026-12-26
+147.1650,+0.6,114.8,,,Albin,WY,41.42,-104.10,area,FM,on; linked,https://shywyarc.net/wp/repeaters-and-nets/,2026-12-26
+145.2350,-0.6,100.0,W7VNJ,Casper Mountain,Casper,WY,42.84,-106.32,area,FM,off; antenna trouble,https://casperarc.net/,2026-12-26
+146.9400,-0.6,123.0,W7VNJ,Casper Mountain,Casper,WY,42.84,-106.32,area,FM,on; linked,https://casperarc.net/,2026-12-26
+147.2800,+0.6,D032,,medical center,Casper,WY,42.84,-106.32,area,FM,on; FM and Fusion,https://casperarc.net/,2026-12-26
+449.5000,-5.0,100.0,NB7I,Casper Mountain,Casper,WY,42.84,-106.32,area,FM,on,https://casperarc.net/,2026-12-26
+449.5750,-5.0,173.8,,medical center,Casper,WY,42.84,-106.32,area,FM,on; IRLP,https://casperarc.net/,2026-12-26
+146.7750,-0.6,114.8,,,Cheyenne,WY,41.13,-104.79,area,FM,on; linked,https://shywyarc.net/wp/repeaters-and-nets/,2026-12-26
+147.1050,+0.6,91.5,,,Cheyenne,WY,41.13,-104.79,area,FM,on,https://shywyarc.net/wp/repeaters-and-nets/,2026-12-26
+447.4250,-5.0,103.5,N2SKY,,Elk Mountain,WY,41.69,-106.41,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+146.8200,-0.6,114.8,,"Beacon Hill, between Cheyenne and Laramie",Laramie,WY,41.31,-105.61,area,FM,on; linked,https://shywyarc.net/wp/repeaters-and-nets/,2026-12-26
+447.4000,-5.0,103.5,N2SKY,Pilot Hill,Laramie,WY,41.31,-105.61,area,FM,on; linked,https://skyhublink.com/repeaters/,2026-12-26
+146.6100,-0.6,100.0,WY7U,Aspen Mountain,Rock Springs,WY,41.59,-109.22,area,FM,on,https://wy7u.org/,2026-12-26
+146.9400,-0.6,100.0,WY7U,Aspen Mountain,Rock Springs,WY,41.59,-109.22,area,FM,on,https://wy7u.org/,2026-12-26

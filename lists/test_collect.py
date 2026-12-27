@@ -46,7 +46,7 @@ def main():
     folder = pathlib.Path(tempfile.mkdtemp(prefix="beowulf-lists-"))
     collect.WAIT, collect.PAGES, collect.OURS = 0, folder / "pages", folder / "ours.csv"
     collect.OURS.write_text(",".join(collect.COLUMNS) + "\n")
-    known = {("TULSA", "OK"): (36.13, -95.90), ("SAND SPRINGS", "OK"): (36.13, -96.13), ("BIXBY", "OK"): (35.95, -95.88), ("FT DAVIS", "TX"): (30.59, -103.89)}
+    known = {("TWICE", "OK"): None, ("TULSA", "OK"): (36.13, -95.90), ("SAND SPRINGS", "OK"): (36.13, -96.13), ("BIXBY", "OK"): (35.95, -95.88), ("FT DAVIS", "TX"): (30.59, -103.89)}
     collect.towns = lambda: known
     collect.build = types.SimpleNamespace(**vars(collect.build))
     collect.build.CACHE = folder
@@ -74,10 +74,12 @@ def main():
     expect("a right entry is taken", refused(good) == "")
     for what, line, word in (("a frequency that isn't there", "146.940 | - | 88.5 | W5XYZ | Tulsa, OK", "isn't on the page"), ("another tone", "146.880 | - | 100.0 | W5XYZ | Tulsa, OK", "no tone 100.0"),
                              ("a tone far away on the page", "224.100 | - | 88.5 | W5XYZ | Tulsa, OK", "no tone 88.5"), ("somebody else's call sign", "146.880 | - | 88.5 | W5XY | Tulsa, OK", "W5XY isn't on"),
-                             ("no such town", "146.880 | - | 88.5 | W5XYZ | Tulza, OK", "no town"), ("no tone at all", "146.880 | - | 88.4 | W5XYZ | Tulsa, OK", "isn't a tone"),
+                             ("no such town", "146.880 | - | 88.5 | W5XYZ | Tulza, OK", "no town"),
+                             ("a town that exists twice", "146.880 | - | 88.5 | W5XYZ | Twice, OK", "more than one"), ("no tone at all", "146.880 | - | 88.4 | W5XYZ | Tulsa, OK", "isn't a tone"),
                              ("no shift", "146.880 | | 88.5 | W5XYZ | Tulsa, OK", "the shift"), ("a position far off", good + " @31.0,-95.9", "miles from"), ("a strange status", good + " | sometimes", "begins with"),
                              ("the national calling frequency's neighbor step", "146.8812 | - | 88.5 | W5XYZ | Tulsa, OK", "can't be the frequency"), ("another band", "927.700 | - | | W5XYZ | Tulsa, OK", "not in a ham band")):
         expect(f"refused: {what}", word in refused(line))
+    expect("a town that exists twice, but with a position", refused("146.880 | - | 88.5 | W5XYZ | Twice, OK | Hill @35.5,-96.1") == "")
     expect("the call sign only on a second page: says so", "another page" in refused(good, page))
     expect("no call sign, if they don't say", refused(good.replace("W5XYZ", ""), page) == "")
     expect("a tone said once for all", refused("146.620 | - | 146.2 | W5XYZ | Ft. Davis, TX", site + "/one-tone") == "")
