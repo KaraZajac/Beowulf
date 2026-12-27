@@ -1,15 +1,15 @@
 # The lists in the radio
 
 `lists/build.py` packs ZIP codes, ham repeaters, airports and weather stations of the whole United States into one file, `lists/us.pack`,
-**414 KB**. It goes into the memory chip at `0x010000`, where the factory keeps a Chinese font. The radio reads it as it is, nothing is
+**420 KB**. It goes into the memory chip at `0x010000`, where the factory keeps a Chinese font. The radio reads it as it is, nothing is
 unpacked. `firmware/core/src/lists.rs` reads it.
 
 | List | Entries | From | Allowed |
 |---|---|---|---|
 | ZIP codes | 33,780 | Census Bureau, gazetteer 2024 | public domain |
-| Ham repeaters | 8,987 | [HearHam](https://hearham.com) 8,844 | "free to use and free to use in your application" |
+| Ham repeaters | 9,290 | [HearHam](https://hearham.com) 8,666 | "free to use and free to use in your application" |
 | | | [Indiana Ham Radio](https://indianahamradio.com/data) 119, put together from the clubs' own pages, each checked and dated | "Ours. Use it freely." |
-| | | [our own list](../lists/README.md) 24 | ours |
+| | | [our own list](../lists/README.md) 505, from 121 pages of clubs and networks | ours |
 | Airports | 5,078 with 11,030 channels | FAA, every 28 days | public domain |
 | Weather stations | 1,031 | National Weather Service | public domain |
 

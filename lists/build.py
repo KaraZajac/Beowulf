@@ -323,17 +323,27 @@ def own():
     return on, off
 
 
+def merged(worse, better):
+    """`better`, and what of `worse` it doesn't have. One and the same: on the same frequency within 20 miles, or 40 if the call sign is the same, because one
+    list names the town and another the mountain."""
+    at = collections.defaultdict(list)
+    for b in better:
+        at[b[2]].append(b)
+    return [a for a in worse if not any(miles(a, b) < (40 if a[5] and a[5] == b[5] else 20) for b in at[a[2]])] + better
+
+
 def repeaters(zip_places):
     out, (ours, gone) = hearham(zip_places), own()
     print(f"{len(out)} from HearHam after removing doubles")
     for name, better in (("Indiana's", indiana(towns())), ("our own", ours)):
-        # The better list wins on the same frequency nearby.
         before = len(out)
-        out = [a for a in out if not any(a[2] == b[2] and miles(a, b) < 20 for b in better)]
-        print(f"{len(better)} of {name}, {before - len(out)} of them instead of others")
-        out += better
+        out = merged(out, better)
+        print(f"{len(better)} of {name}, {before + len(better) - len(out)} of them instead of others")
     # What its owners say is off the air goes too, if it's under their call sign.
-    return [a for a in out if not any(a[2] == o[2] and a[5] == o[5] and miles(a, o) < 40 for o in gone)]
+    before = len(out)
+    out = [a for a in out if not any(a[2] == o[2] and a[5] == o[5] and miles(a, o) < 40 for o in gone)]
+    print(f"{before - len(out)} are off the air, say their owners")
+    return out
 
 
 def repeater(a):
