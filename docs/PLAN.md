@@ -255,6 +255,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 3 ✓ | **Set up by ZIP code.** Packed lists, near me, places, languages as packs | done 2026-12-26; test 4 passes |
 | 4 ✓ | **Every day.** Busy view, scan, options, match a radio, frequency mode, settings | done 2026-12-26; tests 2, 3 and 6 pass |
 | 5 ✓ | **Loader.** A program that installs the firmware, copies the memory chip, writes the lists, and takes a CHIRP file with RepeaterBook's repeaters ([loader/](../loader/README.md)) | done 2026-12-26; test 5 passes |
+| 5a ✓ | **The page that installs it.** The same from the browser, for people who don't use Python, with a pretend radio to try it on ([install/](../install/README.md)) | done 2026-12-26; passes the loader's tests; real radios are only copied until step 7 is done |
 | 6 ✓ | **Radio sense.** Finds what's on the air, and shift and tone; notices being somewhere else and asks | done 2026-12-26; it finds scripted stations that are in no list, and a drive to another city |
 | 7 | **First radio.** ID screens, copies, then the first flash, only when Kara says go. [The list for that day](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 8 | **Computer companion and AIOC** | see below |

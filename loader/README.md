@@ -12,6 +12,8 @@ python3 beowulf.py restore FILE        # puts back what was where the lists are 
 python3 beowulf.py screen FILE.png     # a picture of the radio's screen
 ```
 
+[The page in `install/`](../install/README.md) does the same as `install` in the browser. **What changes here has to change in its `radio.js`**; both pass the same tests.
+
 Linux and macOS need nothing but Python 3.9 or later. Windows also needs `pip install pyserial`. The cable is the one for Baofeng radios with
 the two-pin plug (K1); the USB-C port on the battery only charges.
 

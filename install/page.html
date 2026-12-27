@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Put Beowulf on your radio</title>
+<meta name="description" content="Installs Beowulf, a free firmware, on a Baofeng UV-5RM through its programming cable, right from the browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--RULES-->
+<style>
+@font-face{font-family:"Jersey 20";src:url(/*JERSEY*/) format("woff2")}
+@font-face{font-family:"Red Hat Text";src:url(/*REDHAT*/) format("woff2");font-weight:400 600}
+:root{color-scheme:light dark;--bg:light-dark(#cba6f7,#35274f);--shade:light-dark(#ad86dd,#271c3c);--ink:light-dark(#1b1426,#f3eaff);--soft:light-dark(#3f2f5b,#cdbdea);--card:light-dark(#d9bcfa,#42315f);
+--line:color-mix(in srgb,var(--ink) 22%,transparent);--glow:#ffe08a;--good:light-dark(#12602b,#a6e3a1);--stop:light-dark(#8c1233,#f7a8bd);--text:"Red Hat Text",system-ui,sans-serif;--dots:"Jersey 20",var(--text)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--text);overflow-x:clip;-webkit-text-size-adjust:100%}
+main{max-width:1160px;margin:auto;padding:26px 20px 64px;display:grid;gap:26px 64px;grid-template-columns:minmax(0,1fr)}
+h1{font:400 clamp(46px,13vw,60px)/.9 var(--dots);margin:0 0 14px;text-wrap:balance}
+h2{font:600 20px/1.3 var(--text);margin:0}
+p{margin:0;max-width:36em}
+p+p,p+ol,ol+p{margin-top:12px}
+a{color:inherit;text-underline-offset:3px}
+code{font:15px/1.5 ui-monospace,"Cascadia Code",Menlo,monospace;background:color-mix(in srgb,var(--ink) 12%,transparent);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.soft{color:var(--soft)}
+.early{margin-top:16px;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:16px;line-height:1.45}
+
+/* The drawing */
+.front{position:sticky;top:0;z-index:1;--high:min(300px,36vh);margin:-10px -20px;padding:10px 20px 12px;background:var(--bg)}
+.stage{position:relative;height:var(--high);border-radius:28px;background:var(--shade);overflow:hidden}
+.stage svg{display:block;width:100%;height:100%}
+.tag{position:absolute;left:14px;top:14px;font:600 14px/1 var(--text);background:#fff;color:#1b1426;padding:8px 11px;border-radius:9px}
+#camera{transition:transform .9s cubic-bezier(.3,.7,.2,1);transform-origin:0 0}
+#plug{transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+#plug.out{transform:translateX(38px)}
+#plug.loose{--gap:15px;animation:push 1.8s ease-in-out infinite}
+#plug.enters{--gap:44px;animation:push 3.2s ease-in-out infinite}
+@keyframes push{0%,15%{transform:translateX(var(--gap))}50%,90%{transform:none}100%{transform:translateX(var(--gap))}}
+.cast{fill:light-dark(#8d66bd,#1a1229)}
+.key{fill:url(#k)}
+.lit{fill:var(--glow)!important;animation:beat 1.2s ease-in-out infinite}
+.lit+text{fill:#1b1426!important}
+@keyframes beat{50%{filter:brightness(1.25) drop-shadow(0 0 9px #ffe08a)}}
+.say{opacity:0;transition:opacity .4s}
+.say.on{opacity:1}
+.say rect,.say path{fill:var(--glow)}
+.say text{fill:#1b1426;font:400 26px var(--dots);text-anchor:middle}
+#label{fill:#cdd0de;font:400 26px var(--dots);letter-spacing:.06em;text-anchor:middle}
+#lcd text{font:400 25px var(--dots)}
+#strip{image-rendering:pixelated}
+
+/* The steps */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.steps>li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 14px;padding:13px 20px;border-radius:22px;transition:background-color .3s}
+.steps>li{scroll-margin-block:calc(min(300px,36vh) + 24px) 16px}
+.steps>li>b{font:400 38px/28px var(--dots);color:var(--soft)}
+.steps>li>b svg{display:block;width:28px;height:28px}
+.later h2{opacity:.8}
+.steps>.later>b{color:color-mix(in srgb,var(--ink) 74%,var(--bg))}
+.steps>.now{background:var(--card);padding-block:20px 22px;margin-block:6px}
+.now>b{color:var(--ink)}
+.what{grid-column:2}
+.what>p:first-child{margin-top:2px}
+.now .what>p:first-child{margin-top:8px}
+.what ol{margin:12px 0 0;padding-left:1.3em}
+.what li{margin-bottom:4px}
+.what li::marker{font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+button{font:600 17px/1.25 var(--text);color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:12px}
+.go{min-height:52px;padding:10px 22px;border:0;border-radius:12px;background:var(--ink);color:var(--bg)}
+.go:hover{background:var(--soft)}
+.go:disabled{background:color-mix(in srgb,var(--ink) 22%,transparent);color:color-mix(in srgb,var(--ink) 62%,transparent);cursor:default}
+.plain{min-height:44px;padding:4px 0;border:0;background:none;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.plain:hover{text-decoration-thickness:2px}
+.save{display:flex;gap:12px;align-items:center;min-height:52px;padding:10px 18px;border:2px solid var(--ink);border-radius:12px;background:none}
+.save:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.save svg{flex:none}
+label.board{display:block;font-weight:600;margin-top:16px}
+.board input{display:block;width:min(100%,340px);margin-top:8px;height:58px;padding:0 16px;border:2px solid var(--ink);border-radius:12px;background:light-dark(#f3e9ff,#1f1630);color:var(--ink);font:400 34px/1 var(--dots);
+letter-spacing:.05em;text-transform:uppercase}
+label.tick{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;margin-top:16px;cursor:pointer;max-width:34em}
+.tick input{position:absolute;opacity:0}
+.tick i{width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;display:grid;place-items:center}
+.tick i svg{opacity:0}
+.tick input:checked+i{background:var(--ink)}
+.tick input:checked+i svg{opacity:1}
+.tick input:focus-visible+i{outline:3px solid var(--ink);outline-offset:3px}
+.bar{height:22px;margin-top:18px;--cell:10px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ink) 20%,transparent) 0 calc(var(--cell) - 3px),transparent 0 var(--cell))}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--ink) 0 calc(var(--cell) - 3px),transparent 0 var(--cell))}
+.bar.waits i{width:30%!important;animation:look 1.6s steps(24) infinite alternate}
+@keyframes look{from{margin-left:0}to{margin-left:70%}}
+.count{display:flex;justify-content:space-between;gap:16px;margin-top:6px;font-size:16px;font-variant-numeric:tabular-nums}
+.note{margin-top:16px;padding:13px 16px;border-left:5px solid var(--stop);border-radius:4px 14px 14px 4px;background:color-mix(in srgb,var(--stop) 13%,transparent)}
+.note.calm{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.note b{display:block}
+
+/* Below */
+.more{border-top:2px solid var(--line);padding-top:6px}
+details{border-bottom:2px solid var(--line)}
+summary{list-style:none;cursor:pointer;font-weight:600;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) 26px;gap:12px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:400 34px/20px var(--dots);text-align:center}
+[open]>summary::after{content:"–"}
+details>div{padding:0 38px 18px 0}
+footer{margin-top:20px;font-size:15px;color:var(--soft)}
+
+@media(min-width:940px){
+main{grid-template-columns:minmax(0,1fr) minmax(0,460px);grid-template-rows:auto auto 1fr;padding:48px 32px 80px}
+h1{font-size:88px}
+header,.steps,.more{grid-column:1}
+.steps{margin-inline:-20px}
+.front{grid-column:2;grid-row:1/4;align-self:start;top:32px;--high:min(760px,100vh - 64px);margin:0;padding:0;background:none}
+.steps>li{scroll-margin-block:32px}
+}
+@media(max-width:480px){.steps{margin-inline:-14px}.tag{font-size:13px;padding:7px 9px}.steps>li{padding-inline:14px;grid-template-columns:28px minmax(0,1fr);gap:0 10px}.go{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Put Beowulf on your radio</h1>
+<p>New, free firmware for the Baofeng UV-5RM. This page installs it through the programming cable. That takes about five minutes.</p>
+<p class="early" id="early">Not ready yet: Beowulf has only met simulated radios so far. Until that changes, this page copies a real radio, but doesn't replace anything on it.</p>
+</header>
+
+<div class="front"><div class="stage" id="stage" aria-hidden="true">
+<svg>
+<defs>
+<linearGradient id="b" x1="0" x2="1" y2=".25"><stop stop-color="#3a3a42"/><stop offset=".16" stop-color="#24242a"/><stop offset=".86" stop-color="#17171b"/><stop offset="1" stop-color="#0c0c0f"/></linearGradient>
+<linearGradient id="a" x1="0" x2="1"><stop stop-color="#44444c"/><stop offset=".45" stop-color="#1e1e23"/><stop offset="1" stop-color="#0d0d10"/></linearGradient>
+<linearGradient id="k" x2="0" y2="1"><stop stop-color="#45454e"/><stop offset="1" stop-color="#2b2b32"/></linearGradient>
+<pattern id="slots" width="40" height="24" patternUnits="userSpaceOnUse"><g fill="#060608"><rect x="3" y="4" width="26" height="6" rx="3"/><rect x="23" y="16" width="26" height="6" rx="3"/><rect x="-17" y="16" width="26" height="6" rx="3"/></g></pattern>
+<pattern id="ridges" width="9" height="60" patternUnits="userSpaceOnUse"><rect width="9" height="60" fill="#3a3a41"/><rect x="6" width="3" height="60" fill="#1a1a1e"/></pattern>
+</defs>
+<g id="camera">
+<rect x="126" y="138" width="300" height="596" rx="38" class="cast"/>
+<g id="plug">
+<path d="M462 262c44 0 34 70 30 130s-24 130 8 210 10 160 10 260" fill="none" stroke="#101014" stroke-width="13"/>
+<rect x="372" y="244" width="34" height="9" rx="4" fill="#d6d6de"/><rect x="368" y="272" width="38" height="9" rx="4" fill="#d6d6de"/>
+<rect x="400" y="226" width="42" height="72" rx="9" fill="url(#a)"/><rect x="441" y="244" width="24" height="36" rx="6" fill="#1b1b20"/>
+<path d="M409 238v48M417 238v48M425 238v48" stroke="#0a0a0c" stroke-width="3"/>
+</g>
+<rect x="132" y="-60" width="44" height="200" rx="15" fill="url(#a)"/><path d="M147-60h14" stroke="#66666f" stroke-width="3"/>
+<rect x="226" y="104" width="48" height="24" rx="7" fill="#2a2a30"/><path d="M233 106h34" stroke="#5a5a64" stroke-width="3"/>
+<rect id="knob" x="304" y="76" width="56" height="54" rx="9" fill="url(#ridges)"/><path d="M308 80h48" stroke="#6a6a74" stroke-width="4"/>
+<rect id="ptt" x="86" y="216" width="24" height="104" rx="8" fill="url(#a)"/>
+<rect id="s1" x="87" y="336" width="24" height="38" rx="7" fill="url(#a)"/><rect id="s2" x="87" y="388" width="24" height="38" rx="7" fill="url(#a)"/>
+<rect x="98" y="122" width="300" height="596" rx="38" fill="url(#b)"/><path d="M136 123h224" stroke="#5c5c66" stroke-width="2"/>
+<path d="M398 232h-9v60h9z" fill="#0a0a0c"/>
+<rect x="233" y="131" width="30" height="5" rx="2.5" fill="#0a0a0d"/>
+<rect x="118" y="146" width="260" height="214" rx="19" fill="#0a0a0d" stroke="#3b3b43" stroke-width="2"/>
+<svg id="lcd" x="133" y="161" width="230" height="184" viewBox="0 0 160 128">
+<rect width="160" height="128" fill="#05070b"/>
+<g data-shows="factory"><rect width="160" height="128" fill="#10203a"/><g fill="#7f9cc9"><rect x="8" y="7" width="26" height="6" rx="2"/><rect x="128" y="7" width="24" height="6" rx="2"/></g><g fill="#dbe7ff"><rect x="16" y="28" width="112" height="22" rx="4"/><rect x="16" y="76" width="112" height="22" rx="4"/></g><g fill="#7f9cc9"><rect x="16" y="56" width="60" height="6" rx="2"/><rect x="16" y="104" width="60" height="6" rx="2"/></g></g>
+<g data-shows="board"><rect width="160" height="128" fill="#10203a"/><rect x="6" y="10" width="148" height="28" rx="5" fill="#ffe08a"/><text id="first" x="80" y="32" text-anchor="middle" fill="#1b1426">?</text><g fill="#7f9cc9"><rect x="12" y="52" width="96" height="9" rx="3"/><rect x="12" y="74" width="74" height="9" rx="3"/><rect x="12" y="96" width="110" height="9" rx="3"/></g></g>
+<svg data-shows="picture" id="frame" width="160" height="128" viewBox="0 0 160 128"><image id="strip" width="160" height="2944" href="/*PICTURES*/"/></svg>
+</svg>
+<rect x="118" y="374" width="68" height="36" rx="9" fill="#f0711f"/><text x="152" y="397" text-anchor="middle" fill="#fff" font-family="Red Hat Text" font-weight="600" font-size="13">VFO/MR</text>
+<rect x="200" y="374" width="178" height="38" rx="10" fill="url(#slots)"/>
+<rect x="118" y="424" width="68" height="34" rx="9" fill="#1f79ee"/><text x="152" y="446" text-anchor="middle" fill="#fff" font-family="Red Hat Text" font-weight="600" font-size="15">A/B</text>
+<text x="249" y="450" id="label">UV-5RM</text>
+<rect x="310" y="424" width="68" height="34" rx="9" fill="#86c722"/><path d="M334 437v-5h7M347 432h7v5M334 441h20M334 445v5h7M347 450h7v-5" fill="none" stroke="#fff" stroke-width="2.4"/>
+<g id="pad"></g>
+<g class="say" id="say-eight"><path d="M206 701h18l-9-14z"/><rect x="167" y="699" width="96" height="38" rx="10"/><text x="215" y="726">hold 8</text></g>
+<g class="say" id="say-on"><path d="M364 96l14-8v16z"/><rect x="376" y="76" width="96" height="38" rx="10"/><text x="424" y="103">turn on</text></g>
+<g class="say" id="say-both"><path d="M82 381l-14-8v16z"/><rect x="-32" y="362" width="102" height="38" rx="10"/><text x="19" y="389">hold both</text></g>
+</g>
+</svg>
+<span class="tag" id="tag" hidden>Pretend radio</span>
+</div></div>
+
+<p class="unseen" id="news" aria-live="polite"></p>
+<ol class="steps" id="steps">
+<li id="connect"><b>1</b><h2>Plug it in</h2><div class="what"></div></li>
+<li id="copy"><b>2</b><h2>Copy what's on it</h2><div class="what"></div></li>
+<li id="check"><b>3</b><h2>See which radio it is</h2><div class="what"></div></li>
+<li id="firmware"><b>4</b><h2>Replace the firmware</h2><div class="what"></div></li>
+<li id="lists"><b>5</b><h2>Fill in the lists</h2><div class="what"></div></li>
+<li id="ready"><b>6</b><h2>Ready to use</h2><div class="what"></div></li>
+</ol>
+
+<section class="more">
+<details><summary>My cable isn't in the browser's list</summary><div>
+<p><b>Windows:</b> it may need the driver for the chip inside the cable. That's a CH340, PL2303, CP210x or FTDI, and the maker of the chip has it for free.</p>
+<p><b>Linux:</b> your account has to be in the group <code>dialout</code>, or <code>uucp</code> on Arch. <code>sudo usermod -aG dialout $USER</code> does that. Then log in again.</p>
+<p><b>Mac:</b> most cables work at once.</p></div></details>
+<details><summary>The radio doesn't answer</summary><div>
+<p>It has to be on, with its normal screen, and the plug all the way in, without a gap. That takes some force.</p>
+<p>If the radio starts sending, with a red light, as soon as the cable is in: unplug it. That cable is made for another radio.</p></div></details>
+<details><summary>Can I go back?</summary><div>
+<p>Not to the factory firmware. Nobody has a copy of it, and the radio doesn't give one away.</p>
+<p>To another Beowulf, or to Kestrel: always. The part of the radio that takes in a new firmware is never touched.</p></div></details>
+<details><summary>What if something interrupts it?</summary><div>
+<p>Nothing is lost. Start again here. If the screen stays dark, hold both small buttons on the left side while you turn the radio on, and connect then.</p></div></details>
+<details><summary>Does anything leave this computer?</summary><div>
+<p>No. Everything it needs came with this page, and the page's own rules don't let it connect to anything. Save it, and it works without the internet.</p></div></details>
+<footer id="footer"></footer>
+</section>
+</main>
+
+<template id="t-connect">
+<p>Turn the radio on, and push the cable's plug all the way into its side. That takes some force, and there must be no gap.</p>
+<p class="soft">It has to be the programming cable with the two-pin plug. The USB-C socket only charges.</p>
+<div class="note calm" data-if="unable"><b>This browser can't talk to a cable.</b>Open this page in Chrome or Edge on a computer. Here you can try it with a pretend radio.</div>
+<div class="row"><button class="go" data-do="connect" data-if="able"><span data-if="finished">Connect the radio</span><span data-if="early">Copy a real radio</span></button><button class="plain" data-do="pretend">Try it with a pretend radio</button></div>
+</template>
+<template id="t-nothing">
+<div class="note calm"><b>You didn't choose a cable.</b>Was the list empty? Then this computer doesn't see one yet: look under "My cable isn't in the browser's list" below.</div>
+<div class="row"><button class="go" data-do="connect">Choose again</button><button class="plain" data-do="every">Show every port</button></div>
+</template>
+<template id="t-asking"><p>Asking the radio who it is.</p><div class="bar waits"><i></i></div></template>
+<template id="t-copy"><p>Its channels, its settings, and what the factory measured on this very radio. Nothing is changed by that.</p></template>
+<template id="t-copy-chip"><p>Its whole memory chip. That takes a few minutes, and nothing is changed by it.</p></template>
+<template id="t-copied">
+<p>The copy is complete, and nothing was changed on the radio. Keep it: the calibration in it belongs to this very radio.</p>
+<p data-if="early">That's as far as this page goes for now.</p>
+<div class="row"><button class="save" data-do="save"><svg width="20" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 0v13M4 8l6 6 6-6M1 20h18"/></svg><span>Save the copy of this radio</span></button><button class="plain" data-do="fresh">Another radio</button></div>
+</template>
+<template id="t-check">
+<p>Several radios are sold under this name, and Beowulf fits only one of them.</p>
+<ol><li>Turn the radio off.</li><li>Hold the <b>8</b> key and turn it on. A few lines of text come up.</li></ol>
+<form data-do="board"><label class="board">What does the first line say?<input name="line" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" enterkeyhint="go"></label>
+<div class="note" data-part="other" hidden><b>Then Beowulf doesn't fit this radio.</b>It would start, but neither hear nor talk. Is that really what the first line says?</div>
+<div class="row"><button class="go">That's what it says</button></div></form>
+</template>
+<template id="t-replace">
+<p><b>There's no way back to the factory firmware.</b> Nobody has a copy of it, and the radio doesn't give one away. You can always put on another Beowulf, or Kestrel.</p>
+<div class="row"><button class="save" data-do="save"><svg width="20" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 0v13M4 8l6 6 6-6M1 20h18"/></svg><span>Save the copy of this radio</span></button></div>
+<label class="tick"><input type="checkbox" data-do="know"><i><svg width="18" height="16" fill="none" stroke="var(--bg)" stroke-width="4" aria-hidden="true"><path d="M1 8l5 5L16 2"/></svg></i><span>I know that the factory firmware can't come back.</span></label>
+<div class="row"><button class="go" data-do="replace" disabled>Replace it</button><button class="plain" data-do="keep">Leave my radio as it is</button></div>
+</template>
+<template id="t-uncopied">
+<p>The radio is in flash mode, where nothing can be copied from it, and there's no copy of it here.</p>
+<p><b>If the factory firmware is still on it,</b> turn it off and on normally, and start again. Then it's copied first.</p>
+<div class="row"><button class="go" data-do="keep">Start again</button><button class="plain" data-do="replace">That's not possible, go on without a copy</button></div>
+</template>
+<template id="t-hold">
+<ol><li>Turn the radio off.</li><li>Hold <b>both small buttons</b> on its left side, below the big talk button, and turn it on.</li><li>The screen stays dark. That's right. Now let go.</li></ol>
+<div class="bar waits"><i></i></div><p class="count"><span>Waiting for the radio</span></p>
+<div class="row" data-if="pretending"><button class="go" data-do="hands">Do it with the pretend radio</button></div>
+</template>
+<template id="t-flash"><p>Leave the radio and the cable alone now. If it's interrupted all the same, nothing is lost: just start again.</p></template>
+<template id="t-chip"><p>First a copy of the whole memory chip. That takes about two minutes.</p></template>
+<template id="t-lists"><p><span data-is="repeaters"></span> ham repeaters, <span data-is="airports"></span> airports and <span data-is="weather"></span> weather stations, all across the United States.</p></template>
+<template id="t-bar"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="count"><span data-part="percent">0 %</span><span class="soft" data-part="left"></span></p></template>
+<template id="t-ready">
+<p>The radio is starting. It asks what it's for, where you are, and which licenses you have. After that it knows what's near you.</p>
+<p>You can unplug the cable.</p>
+<div class="row"><button class="save" data-do="save"><svg width="20" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 0v13M4 8l6 6 6-6M1 20h18"/></svg><span>Save the copies of this radio</span></button><button class="plain" data-do="fresh">Another radio</button></div>
+</template>
+<template id="t-trouble"><div class="note" role="alert"><b data-part="title"></b><span data-part="text"></span></div><div class="row"><button class="go" data-do="again">Start again</button></div></template>
+<div id="files" hidden><!--FILES--></div>
+<script type="module">/*CODE*/</script>
+</body>
+</html>

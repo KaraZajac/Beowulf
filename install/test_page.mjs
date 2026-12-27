@@ -1,0 +1,257 @@
+// Tries the whole page in a browser, with a pretend radio at the end of a pretend cable.
+//   PLAYWRIGHT=/folder/with/node_modules/ node test_page.mjs [FOLDER FOR PICTURES]
+import {execFileSync} from "node:child_process";
+import fs from "node:fs";
+import {createRequire} from "node:module";
+import os from "node:os";
+import path from "node:path";
+import {pathToFileURL} from "node:url";
+
+const pw = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-core");
+const pictures = process.argv[2], temp = fs.mkdtempSync(path.join(os.tmpdir(), "beowulf-page-"));
+const build = (name, ...options) => { const f = path.join(temp, name); execFileSync("python3", [path.join(import.meta.dirname, "build.py"), "--out", f, ...options]); return f; };
+const READY = build("ready.html", "--ready"), EARLY = build("early.html");
+const parts = /<script type="module">([\s\S]*?)<\/script>/.exec(fs.readFileSync(READY, "utf8"))[1].split("// ----- page.js -----")[0];
+const browser = await pw.chromium.launch();
+let bad = 0;
+const check = (what, ok, more = "") => { console.log((ok ? "ok    " : "FAIL  ") + what + (ok || !more ? "" : "  " + more)); bad += !ok; };
+
+/** The page with a real radio, as far as it knows: `radio` says what the pretend one at its cable is like. The radio is `real` in there. */
+async function open(name, file, {radio = "{pace: 0}", serial = true, ...options} = {}) {
+  const context = await browser.newContext({viewport: {width: 1280, height: 860}, ...options}), page = await context.newPage(), asked = [];
+  page.setDefaultTimeout(20_000);
+  page.on("pageerror", e => check(`${name}: no errors`, false, e.message));
+  page.on("console", m => { if (m.type() === "error") check(`${name}: no complaints`, false, m.text()); });
+  page.on("request", r => { if (!/^(data|blob):/.test(r.url())) asked.push(r.url()); });
+  page.asked = asked;
+  await page.addInitScript(serial ? `{
+    ${parts}
+    const files = () => [...document.querySelectorAll("script[type='text/plain']")];
+    window.T = M;
+    window.real = new M["pretend.js"].Pretend(${radio});
+    const serial = {requestPort: async o => { window.chosen = o; if (window.refuse) throw new DOMException("No port selected by the user.", "NotFoundError"); return real; },
+      getPorts: async () => real.lost ? [] : [real], addEventListener() {}};
+    Object.defineProperty(navigator, "serial", {value: serial, configurable: true});
+  }` : "delete Navigator.prototype.serial");
+  await page.goto(pathToFileURL(file).href);
+  return page;
+}
+const picture = async (page, name) => { if (pictures) { await page.waitForTimeout(1000); await page.screenshot({path: path.join(pictures, name + ".png")}); } };
+const now = page => page.locator(".now").getAttribute("id");
+const text = (page, q) => page.locator(q).innerText();
+/** What's on the radio now: sums of its parts, to compare. */
+const onIt = page => page.evaluate(() => { const {crc32} = T["radio.js"], m = real.memory; return {program: real.program && crc32(real.program), all: crc32(m), channels: crc32(m.subarray(0, 0x1_0000)),
+  lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), voices: crc32(m.subarray(0xC_0000)), wrote: real.wrote.size, runs: real.runs}; });
+
+async function answer(page, line = "5rhnrf b") {
+  await page.fill("#check input", line);
+  await page.press("#check input", "Enter");
+}
+async function agree(page) {
+  await page.click("#firmware label.tick");
+  check("the copy has to be saved first", await page.isDisabled("#firmware [data-do=replace]"));
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#firmware .save")]);
+  await page.click("#firmware [data-do=replace]");
+  return file;
+}
+const hold = page => page.waitForSelector("#firmware .bar.waits").then(() => page.evaluate(() => { real.turnOff(); real.turnOn(true); }));
+
+const tests = {
+  async "a real radio from the shop"(name) {
+    const page = await open(name, READY), before = await onIt(page);
+    await page.click("[data-do=connect]");
+    check(`${name}: only cables are offered`, (await page.evaluate(() => chosen.filters.length)) === 4);
+    await page.waitForSelector("#check input");
+    check(`${name}: ready to type`, await page.evaluate(() => document.activeElement.name === "line"));
+    check(`${name}: doesn't give away the answer`, (await page.locator("#first").textContent()) === "?");
+    await answer(page);
+    const file = await agree(page);
+    check(`${name}: a file with the copy`, /^beowulf-copy-[0-9a-f]{8}\.zip$/.test(file.suggestedFilename()) && fs.statSync(await file.path()).size > 65_536);
+    await hold(page);
+    await page.waitForSelector("#ready .save");
+    const after = await onIt(page);
+    check(`${name}: everything is on it, and nothing else has changed`, after.program && after.lists === "BEOL" && after.channels === before.channels && after.voices === before.voices, JSON.stringify([before, after]));
+    check(`${name}: all steps are ticked`, (await page.locator(".done svg").count()) === 5);
+    const [both] = await Promise.all([page.waitForEvent("download"), page.click("#ready .save")]);
+    check(`${name}: and a file with all copies`, fs.statSync(await both.path()).size > 2_162_000);
+    check(`${name}: nothing was asked of anybody else`, page.asked.length === 1, page.asked.join());
+    // The copies stay in the browser: the next time that's known.
+    await page.click("[data-do=fresh]");
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#ready .save");
+    check(`${name}: again, there's nothing to do`, (await text(page, "#lists .what")) === "It has all of them already." && (await onIt(page)).wrote === after.wrote);
+  },
+  async "too early for real radios"(name) {
+    const page = await open(name, EARLY), before = await onIt(page);
+    check(`${name}: it says so`, (await text(page, "#early")).startsWith("Not ready yet"));
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#copy .save");
+    const after = await onIt(page);
+    check(`${name}: copied, and nothing changed`, after.all === before.all && !after.program && after.runs === "factory" && (await page.locator("#firmware").getAttribute("class")) === "later");
+    await picture(page, "copied");
+  },
+  async "no cable chosen"(name) {
+    const page = await open(name, READY);
+    await page.evaluate(() => { window.refuse = true; });
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#connect .note");
+    await picture(page, "nothing");
+    await page.evaluate(() => { window.refuse = false; });
+    await page.click("[data-do=every]");
+    check(`${name}: then every port is offered`, (await page.evaluate(() => chosen.filters.length)) === 0);
+    await page.waitForSelector("#check input");
+  },
+  async "another browser"(name) {
+    const page = await open(name, READY, {serial: false});
+    check(`${name}: says which one can`, /Chrome or Edge/.test(await text(page, "#connect .note")) && !(await page.locator("[data-do=connect]").count()));
+    await picture(page, "unable");
+  },
+  async "the cable comes out while flashing"(name) {
+    const page = await open(name, READY);
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#check input");
+    await answer(page);
+    await agree(page);
+    await page.evaluate(() => { const hear = real.asBootloader; let n = 0; real.asBootloader = function () { hear.call(this); if (++n === 30) real.unplug(); }; });
+    await hold(page);
+    await page.waitForSelector("#firmware [role=alert]");
+    const said = await text(page, "#firmware [role=alert]"), left = await onIt(page);
+    check(`${name}: says what helps`, /both small buttons/.test(said) && left.program === null, said + " " + JSON.stringify(left));
+    await picture(page, "cable-out");
+    await page.evaluate(() => { real.plugIn(); real.turnOn(true); });
+    await page.click("[data-do=again]");
+    await page.waitForSelector("#ready .save");
+    check(`${name}: and then it goes on`, !!(await onIt(page)).program);
+  },
+  async "nobody there"(name) {
+    const page = await open(name, READY);
+    await page.evaluate(() => real.turnOff());
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#connect [role=alert]");
+    await picture(page, "nobody");
+    await page.evaluate(() => real.turnOn());
+    await page.click("[data-do=again]");
+    await page.waitForSelector("#check input");
+  },
+  async "another radio inside"(name) {
+    const page = await open(name, READY), before = await onIt(page);
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#check input");
+    await answer(page, "5RHBK");
+    check(`${name}: asks once more`, await page.isVisible("#check .note") && (await now(page)) === "check");
+    await page.press("#check input", "Enter");
+    await page.waitForSelector("#check [role=alert]");
+    check(`${name}: and stops`, (await onIt(page)).all === before.all && /doesn't fit/.test(await text(page, "#check [role=alert]")));
+    await page.click("[data-do=fresh]");
+    check(`${name}: back at the start`, (await now(page)) === "connect");
+  },
+  async "the owner says no"(name) {
+    const page = await open(name, READY), before = await onIt(page);
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#check input");
+    await answer(page);
+    await page.click("#firmware [data-do=keep]");
+    await page.waitForSelector("#firmware [role=alert]");
+    check(`${name}: nothing changed`, (await onIt(page)).all === before.all && (await onIt(page)).runs === "factory");
+  },
+  async "an update"(name) {
+    const page = await open(name, READY);
+    // The same firmware with another number.
+    await page.evaluate(async () => {
+      const b = Uint8Array.from(atob(document.querySelector("#program").textContent), c => c.charCodeAt(0)), p = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+      const at = new TextDecoder("latin1").decode(p).search(/0\.1\.0/);
+      p.set([0x30, 0x2E, 0x30, 0x2E, 0x39], at);
+      real.program = p;
+      real.turnOn();
+    });
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#firmware [role=progressbar], #lists .what p");
+    const warns = await page.evaluate(() => { const e = new Event("beforeunload", {cancelable: true}); dispatchEvent(e); return e.defaultPrevented; });
+    check(`${name}: closing the page now would ask first`, warns);
+    await page.waitForSelector("#ready .save");
+    check(`${name}: without buttons or questions`, (await text(page, "#connect .what")) === "It has Beowulf 0.0.9." && (await text(page, "#firmware .what")) === "Beowulf 0.1.0 is on it." && (await page.locator(".done svg").count()) === 3);
+    await picture(page, "update");
+  },
+  async "flash mode without a copy"(name) {
+    const page = await open(name, READY);
+    await page.evaluate(() => real.turnOn(true));
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#firmware [data-do=keep]");
+    await picture(page, "uncopied");
+    await page.evaluate(() => real.turnOn());
+    await page.click("#firmware [data-do=keep]");
+    await page.waitForSelector("#check input");
+    check(`${name}: turned on normally, it's copied first`, (await text(page, "#copy .what")).includes("copied"));
+  },
+};
+
+/** Text that's hard to read: less contrast than 4.5 to what's behind it. */
+const pale = page => page.evaluate(() => {
+  const canvas = document.createElement("canvas").getContext("2d", {willReadFrequently: true});
+  const rgba = c => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = c; canvas.fillRect(0, 0, 1, 1); const d = canvas.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (a, b) => a.slice(0, 3).map((x, i) => x * a[3] + b[i] * (1 - a[3])).concat(1);
+  const light = c => { const [r, g, b] = c.map(x => (x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const found = [];
+  for (const e of document.querySelectorAll("main :not(svg *)")) {
+    if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || !e.checkVisibility() || e.closest(":disabled,.unseen")) continue;
+    let back = [255, 255, 255, 1], seen = 1;
+    const line = [];
+    for (let p = e; p; p = p.parentElement) line.unshift(p);
+    for (const p of line) { back = over(rgba(getComputedStyle(p).backgroundColor), back); seen *= getComputedStyle(p).opacity; }
+    const ink = rgba(getComputedStyle(e).color), a = light(over([...ink.slice(0, 3), ink[3] * seen], back)), b = light(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (ratio < 4.5) found.push(`${e.textContent.trim().slice(0, 30)}: ${ratio.toFixed(1)}`);
+  }
+  return found;
+});
+
+/** The pretend radio that everybody can try, once through, and whether everything can be read and fits on the screen. */
+async function lookAt(name, options) {
+  const page = await open(name, EARLY, {serial: false, ...options}), sizes = [];
+  const looks = async step => {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), hard = await pale(page);
+    if (wide > 0) sizes.push(`${step} is ${wide} too wide`);
+    sizes.push(...hard.map(h => `${step}: ${h}`));
+    await picture(page, `${name}-${step}`);
+  };
+  await looks("1-connect");
+  await page.click("[data-do=pretend]");
+  await page.waitForSelector("#copy [role=progressbar]");
+  await looks("2-copy");
+  await page.waitForSelector("#check input");
+  await looks("3-check");
+  await page.fill("#check input", "5RHBK");
+  await page.click("#check .go");
+  await looks("3-other");
+  await answer(page);
+  await page.waitForSelector("#firmware .save");
+  await looks("4-replace");
+  await page.click("#firmware .save");
+  await page.click("#firmware label.tick");
+  await page.click("#firmware [data-do=replace]");
+  await page.waitForSelector("#firmware [data-do=hands]");
+  await looks("4-hold");
+  await page.click("[data-do=hands]");
+  await page.waitForSelector("#firmware [role=progressbar]");
+  await looks("4-flash");
+  await page.waitForSelector("#lists [role=progressbar]");
+  await looks("5-lists");
+  await page.waitForSelector("#ready .save", {timeout: 40_000});
+  if (pictures) await page.waitForTimeout(2500);
+  await looks("6-ready");
+  for (const d of await page.locator("details").all()) await d.locator("summary").click();
+  await looks("7-help");
+  check(`${name}: everything fits and can be read`, !sizes.length, sizes.join("\n      "));
+  check(`${name}: nothing was asked of anybody else`, page.asked.length === 1);
+}
+
+const only = process.env.ONLY;
+await Promise.all([
+  ...Object.entries(tests).map(([name, test]) => (!only || name.includes(only)) && test(name).catch(e => check(name, false, e.message.split("\n").slice(0, 3).join(" ")))),
+  ...Object.entries({"desktop light": {colorScheme: "light"}, "desktop dark": {colorScheme: "dark"}, "phone light": {...pw.devices["Pixel 7"], colorScheme: "light"}, "phone dark": {...pw.devices["iPhone SE"], colorScheme: "dark"},
+    "small window": {viewport: {width: 800, height: 700}}})
+    .map(([name, options]) => (!only || name.includes(only)) && lookAt(name.replace(" ", "-"), options).catch(e => check(name, false, e.message.split("\n").slice(0, 3).join(" ")))),
+]);
+await browser.close();
+fs.rmSync(temp, {recursive: true});
+console.log(bad ? `${bad} FAIL` : "all fine");
+process.exit(bad ? 1 : 0);

@@ -9,6 +9,7 @@ somewhere else. Talking is behind a switch and the licenses. The program that pu
 
 - **The firmware:** [firmware/](firmware/README.md), how to build and test it
 - **The loader:** [loader/](loader/README.md), puts it on the radio, copies everything first
+- **The page that installs it:** [install/](install/README.md), the same right from the browser, with a pretend radio to try it on
 - **A page to press it on:** [page/](page/README.md), the real screens and keys in a browser
 - **What it will be, step by step:** [docs/PLAN.md](docs/PLAN.md)
 - **The lists of the whole US in 412 KB:** [docs/LISTS.md](docs/LISTS.md)

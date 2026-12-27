@@ -7,7 +7,7 @@ unpacked. `firmware/core/src/lists.rs` reads it.
 | List | Entries | From | Allowed |
 |---|---|---|---|
 | ZIP codes | 33,780 | Census Bureau, gazetteer 2024 | public domain |
-| Ham repeaters | 8,893 | [HearHam](https://hearham.com) 8,888, [our own list](../lists/README.md) 5 | "free to use and free to use in your application" |
+| Ham repeaters | 8,892 | [HearHam](https://hearham.com) 8,888, [our own list](../lists/README.md) 5 | "free to use and free to use in your application" |
 | Airports | 5,078 with 11,030 channels | FAA, every 28 days | public domain |
 | Weather stations | 1,031 | National Weather Service | public domain |
 

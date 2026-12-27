@@ -1,0 +1,531 @@
+// The radio's side of the install page: what goes over the cable, and in which order. It does the same as loader/beowulf.py, step by step, and passes the
+// same tests (test_install.py). When something changes there, it has to change here.
+//
+// Nothing in here knows about the page:
+//   port    the cable: write(bytes), read(n, seconds) gives what has come by then, clear(), wait(seconds), clock() in seconds
+//   person  tell(what, data), ask(what, data), progress(what, done from 0 to 1)
+//   store   keeps the copies: any(), chip(radio): is there a whole copy of its memory chip?, keep(radio, name, bytes)
+//   files   {program, lists, languages}
+//
+// This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
+
+const CHIP = 0x20_0000, SECTOR = 4096, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 672 * 1024, LANGUAGES = 0xB_8000, SLOTS = 8, PROGRAM_ROOM = 61_440;
+const ACK = 6, NOTHING = new Uint8Array(0);
+
+/** Something the owner has to know, in words for them. `kind` lets the page add a picture. */
+export class Trouble extends Error {
+  constructor(kind, text) { super(text); this.kind = kind; }
+}
+/** The owner said no. */
+export class Stopped extends Trouble {}
+/** The cable isn't there any more. */
+export class Gone extends Trouble {
+  constructor(why = "") { super("gone", "The cable is gone." + (why ? ` (${why})` : "")); }
+}
+class HalfPlugged extends Trouble {
+  constructor() { super("plug", "The computer hears only itself. Push the cable's plug all the way into the radio, it takes some force, and try again."); }
+}
+
+// --- bytes ---
+
+const letters = s => Uint8Array.from(s, c => c.charCodeAt(0));
+const be16 = n => [n >> 8 & 255, n & 255];
+const get = (b, at, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + b[at + i]; return v; };
+const get32le = (b, at) => (b[at] | b[at + 1] << 8 | b[at + 2] << 16 | b[at + 3] << 24) >>> 0;
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const begins = (b, s) => same(b.subarray(0, s.length), letters(s));
+
+export function join(...parts) {
+  parts = parts.map(p => typeof p === "string" ? letters(p) : p);
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+function padded(b, step, filling) {
+  const out = new Uint8Array(Math.ceil(b.length / step) * step).fill(filling);
+  out.set(b);
+  return out;
+}
+
+export function crc16(b, crc) {
+  for (const x of b) {
+    crc ^= x << 8;
+    for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? (crc << 1 ^ 0x1021) & 0xFFFF : crc << 1;
+  }
+  return crc;
+}
+
+const TABLE = Uint32Array.from({length: 256}, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? n >>> 1 ^ 0xEDB88320 : n >>> 1; return n; });
+export function crc32(b) {
+  let crc = ~0;
+  for (let i = 0; i < b.length; i++) crc = TABLE[(crc ^ b[i]) & 255] ^ crc >>> 8;
+  return ~crc >>> 0;
+}
+
+const sectors = b => Array.from({length: Math.ceil(b.length / SECTOR)}, (_, i) => b.subarray(i * SECTOR, (i + 1) * SECTOR));
+
+// --- talking to Beowulf ---
+
+/** The radio while Beowulf runs on it. The frames are described in firmware/core/src/cable.rs. */
+export class Radio {
+  static WHY = {2: "The radio refused that.", 3: "The radio's memory chip doesn't take what is written to it. It may be worn out."};
+
+  constructor(port) { this.port = port; }
+
+  /** The next whole frame. null: nothing came, or it was damaged. */
+  async hear(seconds) {
+    const end = this.port.clock() + seconds;
+    for (let left; (left = end - this.port.clock()) > 0;) {
+      if ((await this.port.read(1, left))[0] !== 0xA6) continue;
+      const head = await this.port.read(5, 0.3);
+      if (head.length < 5) return null;
+      const n = get(head, 3, 2), rest = await this.port.read(n + 2, 0.3 + n / 8000);
+      if (rest.length < n + 2 || crc16(join(head, rest.subarray(0, n)), 0xFFFF) !== get(rest, n, 2)) return null;
+      return {what: String.fromCharCode(head[0]), number: get(head, 1, 2), data: rest.slice(0, n)};
+    }
+    return null;
+  }
+
+  /** `times`: how often it's asked while no answer comes. When the radio says that the question arrived damaged, it's always asked again. */
+  async ask(what, number = 0, data = NOTHING, seconds = 1, times = 12) {
+    const body = join(what, be16(number), be16(data.length), data), frame = join([0xA6], body, be16(crc16(body, 0xFFFF)));
+    for (let i = 0; i < 12; i++) {
+      await this.port.clear();
+      await this.port.write(frame);
+      const got = await this.hear(seconds);
+      if (!got) {
+        if (--times === 0) break;
+        continue;
+      }
+      if (got.what === "!" && got.data.length === 1 && got.data[0] === 1) continue;
+      if (got.what === "!") throw new Trouble("refused", Radio.WHY[got.data[0]] ?? `The radio says no (${got.data}).`);
+      if (got.what === what && got.number === number) return got.data;
+    }
+    throw new Trouble("silent", "The radio doesn't answer any more. Is it still on, and the plug all the way in? Nothing is lost: just start again.");
+  }
+
+  /** What the radio says about itself, or null if it isn't Beowulf that's running. */
+  async hello(times = 2) {
+    let b;
+    try {
+      b = await this.ask("H", 0, NOTHING, 0.4, times);
+    } catch (e) {
+      if (e instanceof Gone || !(e instanceof Trouble)) throw e;
+      return null;
+    }
+    if (!b.length) throw new HalfPlugged();  // that's what we asked, not an answer
+    return {language: b[0], version: `${b[1]}.${b[2]}.${b[3]}`, battery: b[19]};
+  }
+
+  read(at, n) { return this.ask("R", at / 64, Uint8Array.from(be16(n))); }
+
+  /** CRC-32 of each sector from `at` on. */
+  async sums(at, n) {
+    const out = [];
+    while (out.length < n) {
+      const some = Math.min(64, n - out.length), got = await this.ask("C", (at + out.length * SECTOR) / 64, Uint8Array.from(be16(some)), 2);
+      for (let i = 0; i < some; i++) out.push(get(got, i * 4, 4));
+    }
+    return out;
+  }
+
+  write(at, data) { return this.ask("W", at / 64, data, 2); }
+  percent(n) { return this.ask("P", Math.floor(n)); }
+
+  /** CRC-32 of the first so many KB of the program. */
+  async program(kb) { return get(await this.ask("F", kb), 0, 4); }
+
+  async restart() {
+    try {
+      await this.ask("E", 0, NOTHING, 2, 2);
+    } catch (e) {
+      if (!(e instanceof Trouble)) throw e;  // it has restarted already
+    }
+  }
+}
+
+// --- talking to the bootloader ---
+
+function packet(command, argument = 0, data = NOTHING) {
+  const body = join([command, argument], be16(data.length), data);
+  return join([0xAA], body, be16(crc16(body, 0)), [0xEF]);
+}
+
+/** Sent in the first moments after the power comes on, it keeps the radio in flash mode. */
+const STAY = packet(0x42);
+
+/** The bootloader takes the file in blocks of 1 KB. The first two and last two are plain, of the others two in three have a simple veil. */
+export function scrambled(image) {
+  const n = Math.ceil(image.length / 1024), out = padded(image, 1024, 0);
+  for (let i = 2; i < n - 2; i++) {
+    if (i % 3 === 0) continue;
+    const key = letters(i % 3 === 1 ? "KDHT" : "RBGI");
+    for (let j = 0; j < 1024; j++) {
+      const b = out[i * 1024 + j], k = key[j % 4];
+      if (b !== 0 && b !== 255 && b !== k && b !== (k ^ 255)) out[i * 1024 + j] = b ^ k;
+    }
+  }
+  return out;
+}
+
+export class Bootloader {
+  // Its answer has the command again, and then how it went. This is how the published bootloader's own code does it; E3 was never seen.
+  static DONE = 6; static DAMAGED = 0xE1; static ORDER = 0xE2; static FAILED = 0xE3; static UNEXPECTED = 0xE5;
+  static ERRORS = {0xE2: "a block was out of order", 0xE3: "the processor's memory didn't take a block", 0xE5: "it didn't expect that"};
+
+  constructor(port) { this.port = port; }
+
+  /** true: done. false: no answer, `times` times. As long as the radio says that something arrived damaged, it gets it again. */
+  async ask(command, argument = 0, data = NOTHING, seconds = 2, times = 5) {
+    const {DONE, DAMAGED, ORDER, UNEXPECTED, ERRORS} = Bootloader;
+    let heard = false, lost = false;
+    for (let i = 0; i < 30; i++) {
+      await this.port.clear();
+      await this.port.write(packet(command, argument, data));
+      const end = this.port.clock() + seconds;
+      let answer = null;
+      for (let left; answer === null && (left = end - this.port.clock()) > 0;) {
+        if ((await this.port.read(1, left))[0] !== 0xAA) continue;
+        const got = await this.port.read(7, 0.3);
+        if (got.length < 7 || crc16(got.subarray(0, 4), 0) !== get(got, 4, 2)) break;
+        if (got[0] === command) answer = got[1];
+      }
+      // When an answer got lost, the same thing once more is out of order: it has been done already.
+      if (answer === DONE || lost && (answer === ORDER || answer === UNEXPECTED)) return true;
+      heard ||= answer !== null;
+      lost ||= answer === null;
+      if (answer !== null && answer !== DAMAGED) throw new Trouble("refused", `The radio's bootloader says no: ${ERRORS[answer] ?? answer}.`);
+      if (answer === null && --times === 0) break;
+    }
+    if (heard) throw new Trouble("plug", "What I send arrives damaged at the radio, again and again. Is the plug all the way in?");
+    return false;
+  }
+
+  async there(seconds = 0.4, times = 1) {
+    try {
+      return await this.ask(1, 0, letters("BOOTLOADER"), seconds, times);
+    } catch (e) {
+      if (e instanceof Gone || !(e instanceof Trouble)) throw e;
+      return false;
+    }
+  }
+}
+
+// --- talking to the factory firmware, and to Kestrel ---
+
+const STOPPED = "The radio stopped answering in the middle. Turn it off and on, push the plug all the way in, and try again.";
+
+/** The factory firmware's own language, the way CHIRP speaks it. */
+export class Factory {
+  static THEN = [["F", 16], ["M", 15], ["SEND!\x05\x0D\x01\x01\x01\x04\x11\x08\x05\x0D\x0D\x01\x11\x0F\x09\x12\x09\x10\x04\x00", 1]];
+
+  constructor(port) { this.port = port; this.about = []; }
+
+  async there() {
+    await this.port.clear();
+    await this.port.write(letters("PROGRAMBFNORMALU"));
+    const got = await this.port.read(1, 0.6);
+    if (got[0] === 0x50) throw new HalfPlugged();
+    return got[0] === ACK;
+  }
+
+  async open() {
+    for (const [words, n] of Factory.THEN) {
+      await this.port.write(letters(words));
+      const got = await this.port.read(n, 0.6);
+      if (got.length < n) throw new Trouble("silent", STOPPED);
+      this.about.push(got);
+    }
+  }
+
+  /** 64 bytes as they come over the cable. Channels and settings wear a veil, the calibration doesn't. */
+  async read(at) {
+    for (let i = 0; i < 4; i++) {
+      await this.port.clear();
+      await this.port.write(join("R", be16(at), [64]));
+      const got = await this.port.read(68, 1);
+      if (got.length === 68 && same(got.subarray(1, 4), join(be16(at), [64]))) return got.slice(4);
+    }
+    throw new Trouble("silent", STOPPED);
+  }
+}
+
+/** Kestrel and Radio-Mod can read their memory chip out in pieces of 64 bytes. */
+export class Kestrel {
+  constructor(port) { this.port = port; }
+
+  async there() {
+    await this.port.clear();
+    await this.port.write(letters("PROGRAMBF-5RH"));
+    return (await this.port.read(1, 0.6))[0] === ACK;
+  }
+
+  async read(at) {
+    const body = join("D", be16(at / 64), [0, 0]);
+    for (let i = 0; i < 5; i++) {
+      await this.port.clear();
+      await this.port.write(join([0xA6], body, be16(crc16(body, 0))));
+      const got = await this.port.read(72, 1);
+      if (got.length === 72 && crc16(got.subarray(1, 70), 0) === get(got, 70, 2)) return got.slice(6, 70);
+    }
+    throw new Trouble("silent", STOPPED);
+  }
+}
+
+// --- the files that go on the radio ---
+
+/** The files, filled up to whole blocks and sectors. Trouble if one isn't what it should be. */
+export function checked({program, lists, languages}) {
+  const word = at => get32le(program, at), damaged = what => new Trouble("files", `${what} on this page is damaged. Nothing was changed. Load the page again.`);
+  const name = letters("BEOWULF");
+  const named = program.some((b, i) => b === name[0] && same(program.subarray(i, i + name.length), name));
+  if (!(named && program.length <= PROGRAM_ROOM && word(0) > 0x2000_0000 && word(0) <= 0x2000_4000 && word(4) > 0x0800_1000 && word(4) < 0x0801_0000 && word(4) & 1)) throw damaged("The firmware");
+  if (!begins(lists, "BEOL\x01") || lists.length > LISTS_ROOM || get32le(lists, 28) !== lists.length || get32le(lists, 32) !== crc32(lists.subarray(64))) throw damaged("The list of repeaters");
+  if (!begins(languages, "BEOW") || languages.length > SECTOR) throw damaged("The language file");
+  return {program: padded(program, 1024, 0), lists: padded(lists, SECTOR, 255), languages: padded(padded(languages, SECTOR, 255), SLOTS * SECTOR, 255)};
+}
+
+// --- the work ---
+
+/** Is it the radio that Beowulf is for? `said`: the first line of its own test screen, the way somebody types it. */
+export const fits = said => said.toUpperCase().replace(/[\s_.–—]/g, "").startsWith("5RHNRFB");
+
+export class Loader {
+  constructor(port, person, files, store, today = () => new Date().toLocaleDateString("sv")) {
+    Object.assign(this, {port, person, files, store, today, radio: new Radio(port), boot: new Bootloader(port), hello: null});
+  }
+
+  // What's there?
+
+  /** beowulf, flash (the bootloader), kestrel, factory or nobody. */
+  async who() {
+    this.hello = await this.radio.hello();
+    if (this.hello) return "beowulf";
+    if (await this.boot.there()) return "flash";
+    // The factory firmware goes into its computer mode at the letters PR and then wants the rest of its own greeting, or two seconds of silence. So
+    // Kestrel, whose greeting begins the same way, comes last. Kestrel doesn't mind.
+    if (await new Factory(this.port).there()) return "factory";
+    await this.port.wait(0.1);
+    if (await new Kestrel(this.port).there()) return "kestrel";
+    // It may have been starting, or have heard something else just before. After the silence it listens again.
+    await this.port.wait(2.3);
+    return await new Factory(this.port).there() ? "factory" : "nobody";
+  }
+
+  nobody() {
+    return new Trouble("nobody", "The radio doesn't answer. Is it on, with its normal screen? Is the plug all the way in, without a gap? It takes some force.");
+  }
+
+  // Copies.
+
+  /** A name for each radio. What the factory measured on it is different on every one, and every firmware can read it. */
+  async name(calibration) {
+    const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", calibration));
+    return Array.from(sum.subarray(0, 4), b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async keep(calibration, name, bytes) {
+    const radio = await this.name(calibration);
+    await this.store.keep(radio, name, bytes);
+    await this.person.tell("kept", {radio, name, bytes});
+  }
+
+  checkCalibration(b) {
+    // How much current the transmitter may draw: three tables, high, medium and low, each with a byte for every part of 400 to 520 and 136 to 174 MHz.
+    const used = [0, 0x40, 0x80].flatMap(table => [0, 0x12].flatMap(from => Array.from(b.subarray(table + from, table + from + 12))));
+    if (used.filter(x => x === 0 || x === 255).length > Math.floor(used.length / 4)) {
+      throw new Trouble("calibration", "What the factory measured on this radio, its calibration, doesn't look right in the copy. Without it the radio couldn't transmit. " +
+        "Nothing was changed. Try once more. If it says so again, please report it with the copy.");
+    }
+  }
+
+  /** Everything the factory firmware gives away: channels, settings and the calibration, 64 KB. */
+  async copyFactory() {
+    const f = new Factory(this.port), wire = new Uint8Array(0x1_0000);
+    await f.open();
+    for (let at = 0; at < wire.length; at += 64) {
+      wire.set(await f.read(at), at);
+      await this.person.progress("copy", (at + 64) / wire.length);
+    }
+    const calibration = wire.slice(CALIBRATION);
+    this.checkCalibration(calibration);
+    const about = {date: this.today(), answers: f.about.map(a => Array.from(a, b => b.toString(16).padStart(2, "0")).join("")),
+      texts: f.about.map(a => Array.from(a, c => c >= 32 && c < 127 ? String.fromCharCode(c) : ".").join("")),
+      note: "As it came over the cable: addresses below 0xF000 wear the factory's veil, see unveiled() in beowulf.py"};
+    await this.keep(calibration, `factory-${this.today()}.bin`, wire);
+    await this.keep(calibration, `factory-${this.today()}.json`, letters(JSON.stringify(about, null, 1)));
+    return calibration;
+  }
+
+  /** Kestrel gives away the whole memory chip. It takes some minutes. */
+  async copyKestrel() {
+    const k = new Kestrel(this.port), b = new Uint8Array(CHIP);
+    for (let at = 0; at < CHIP; at += 64) {
+      b.set(await k.read(at), at);
+      await this.person.progress("chip", (at + 64) / CHIP);
+    }
+    const calibration = b.slice(CALIBRATION, CALIBRATION + 0x1000);
+    this.checkCalibration(calibration);
+    await this.keep(calibration, `memory-chip-${this.today()}.bin`, b);
+    return calibration;
+  }
+
+  /** The whole memory chip. The radio's own sum of each sector says which are blank, and whether the others have arrived well. */
+  async copyChip() {
+    await this.radio.percent(0);
+    const b = new Uint8Array(CHIP).fill(255), blank = crc32(new Uint8Array(SECTOR).fill(255)), sums = await this.radio.sums(0, CHIP / SECTOR);
+    const full = sums.flatMap((s, i) => s === blank ? [] : [i]);
+    for (const [n, i] of full.entries()) {
+      for (let tries = 3; ; tries--) {
+        for (let k = 0; k < SECTOR; k += 1024) b.set(await this.radio.read(i * SECTOR + k, 1024), i * SECTOR + k);
+        if (crc32(b.subarray(i * SECTOR, (i + 1) * SECTOR)) === sums[i]) break;
+        if (tries === 1) throw new Trouble("plug", "The copy of the memory chip doesn't match the radio. Nothing was changed. Is the plug all the way in?");
+      }
+      await this.person.progress("chip", (n + 1) / full.length);
+      if (n % 4 === 0) await this.radio.percent((n + 1) * 100 / full.length);
+    }
+    return b;
+  }
+
+  async calibration() {
+    const parts = [];
+    for (let k = 0; k < 0x1000; k += 1024) parts.push(await this.radio.read(CALIBRATION + k, 1024));
+    return join(...parts);
+  }
+
+  /** Is there a whole copy of this radio's memory chip from before the lists? If not, it's made now. */
+  async haveCopy() {
+    const calibration = await this.calibration();
+    if (await this.store.chip(await this.name(calibration))) return;
+    await this.person.tell("chip");
+    const b = await this.copyChip();
+    this.checkCalibration(b.subarray(CALIBRATION));
+    await this.keep(calibration, `memory-chip-${this.today()}.bin`, b);
+  }
+
+  // The firmware.
+
+  async askBoard() {
+    const said = await this.person.ask("board");
+    if (!fits(said)) {
+      throw new Stopped("board", `${said.trim() || "That"} is another radio inside. Beowulf would start on it, but neither hear nor talk, and there's no way back. Nothing was changed. ` +
+        "It has to be 5RHNRFB, sometimes with a space before the B or with -YP07 after it.");
+    }
+  }
+
+  async flashMode(fromBeowulf) {
+    if (fromBeowulf) {
+      // It restarts, and in the first moments the bootloader listens. A message has to stand alone, so there's a pause after each.
+      await this.radio.restart();
+      const end = this.port.clock() + 1.5;
+      while (this.port.clock() < end) {
+        await this.port.write(STAY);
+        await this.port.wait(0.015);
+      }
+      if (await this.boot.there(0.4, 3)) return;
+    } else if (await this.boot.there()) {
+      return;  // it's there already, so nobody has to touch it
+    }
+    await this.person.tell("hold");
+    const end = this.port.clock() + 300;
+    while (this.port.clock() < end) {
+      if (await this.boot.there()) return;
+      await this.port.wait(0.3);
+    }
+    throw new Trouble("flash mode", "The radio didn't come up in flash mode. Nothing was changed: turned off and on, it works as before.");
+  }
+
+  /** The bootloader is there. Sends the program and waits until it runs. */
+  async flash(program) {
+    const veiled = scrambled(program), n = veiled.length / 1024;
+    const lost = "The radio stopped answering while its firmware was being replaced. That's no harm: the part that takes a new one is untouched. Just start again.";
+    await this.person.tell("flashing");
+    if (!await this.boot.ask(4, 0, Uint8Array.of(n))) throw new Trouble("flashing", lost);
+    for (let i = 0; i < n; i++) {
+      if (!await this.boot.ask(3, i, veiled.subarray(i * 1024, (i + 1) * 1024))) throw new Trouble("flashing", lost);
+      await this.person.progress("firmware", (i + 1) / n);
+    }
+    await this.boot.ask(0x45, 0, NOTHING, 2, 2);
+    this.hello = null;
+    for (let i = 0; i < 20 && !this.hello; i++) {
+      await this.port.wait(0.3);
+      this.hello = await this.radio.hello(1);
+    }
+    if (!this.hello) throw new Trouble("starting", "The firmware is on the radio, but it doesn't say hello. Turn the radio off and on, and start again.");
+    if (await this.radio.program(program.length / 1024) !== crc32(program)) throw new Trouble("flashing", "The firmware on the radio isn't what I sent. Please start again.");
+  }
+
+  // The memory chip.
+
+  /** Writes the sectors that differ and checks them. `firstLast`: the first one says that the rest is good, so it goes away first and comes last. */
+  async fill(what, at, data, firstLast = false) {
+    const now = sectors(data), sums = now.map(crc32), old = await this.radio.sums(at, now.length);
+    let todo = sums.flatMap((s, i) => s === old[i] ? [] : [i]);
+    if (!todo.length) return false;
+    if (firstLast) {
+      if (todo.length > 1 || todo[0]) await this.radio.write(at, new Uint8Array(64).fill(255));
+      todo = [...todo.filter(i => i), 0];
+    }
+    for (const [n, i] of todo.entries()) {
+      for (let k = 0; k < SECTOR; k += 1024) await this.radio.write(at + i * SECTOR + k, now[i].subarray(k, k + 1024));
+      await this.person.progress(what, (n + 1) / todo.length);
+      if (n % 4 === 0) await this.radio.percent((n + 1) * 100 / todo.length);
+    }
+    if (!same(await this.radio.sums(at, now.length), sums)) throw new Trouble("writing", "What I wrote isn't what the radio has now. Please start again.");
+    return true;
+  }
+
+  // What the owner can ask for.
+
+  /** The firmware, the lists and the languages. Before anything changes, everything that can be copied is copied. */
+  async install() {
+    const {program, lists, languages} = checked(this.files), {person} = this;
+    const who = await this.who();
+    if (who === "nobody") throw this.nobody();
+    if (who === "beowulf" && await this.radio.program(program.length / 1024) === crc32(program)) {
+      await person.tell("same", {version: this.hello.version});
+    } else {
+      let before = null;
+      await person.tell("found", {who, version: this.hello?.version});
+      if (who === "beowulf") {
+        if (this.hello.battery === 0) throw new Trouble("battery", "The radio's battery is too low for this. Charge it first.");
+        before = await this.calibration();
+      } else if (who === "flash") {
+        if (!await this.store.any() && !await person.ask("no copy")) throw new Stopped("no copy", "Nothing was changed.");
+      } else {
+        before = who === "kestrel" ? await this.copyKestrel() : await this.copyFactory();
+        if (who === "factory") {
+          await this.askBoard();
+          if (!await person.ask("no way back")) throw new Stopped("no way back", "Nothing was changed.");
+        }
+      }
+      if (who !== "flash") await this.flashMode(who === "beowulf");
+      await this.flash(program);
+      await person.tell("installed", {version: this.hello.version});
+      if (before && !same(await this.calibration(), before)) {
+        throw new Trouble("calibration", "The radio's calibration isn't what it was. Please don't transmit with it, and report this with the copies.");
+      }
+    }
+    await this.haveCopy();
+    await this.radio.percent(0);
+    const listsNew = await this.fill("lists", LISTS, lists, true), languagesNew = await this.fill("languages", LANGUAGES, languages);
+    if (!listsNew && !languagesNew) await person.tell("up to date");
+    await this.radio.restart();
+    await person.tell("done", {version: this.hello.version});
+  }
+
+  /** Copies everything the radio's firmware gives away, whichever it is, and changes nothing. */
+  async backup() {
+    const who = await this.who();
+    if (who === "nobody") throw this.nobody();
+    if (who === "flash") throw new Trouble("flash", "The radio is in flash mode, where nothing can be copied from it. Turn it off and on normally.");
+    await this.person.tell("found", {who, version: this.hello?.version});
+    if (who === "factory") return void await this.copyFactory();
+    if (who === "kestrel") return void await this.copyKestrel();
+    const b = await this.copyChip();
+    await this.keep(b.slice(CALIBRATION, CALIBRATION + 0x1000), `memory-chip-${this.today()}.bin`, b);
+    await this.radio.restart();
+  }
+}

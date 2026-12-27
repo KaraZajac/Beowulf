@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Makes the page: build/index.html, one file with everything in it. Nothing is loaded from anywhere, so it also works saved on a disk.
+
+  python3 build.py [--ready] [--preview] [--out FILE]
+
+It needs firmware/build (firmware/build.sh) and lists/us.pack.
+"""
+import argparse
+import base64
+import gzip
+import hashlib
+import json
+import pathlib
+import re
+import struct
+
+HERE = pathlib.Path(__file__).resolve().parent
+PROJECT = HERE.parent
+# Until Beowulf has been on a real radio, the page says so, and only copies real ones. The pretend radio gets everything.
+READY = False
+MODULES = ("radio.js", "computer.js", "pretend.js", "page.js")
+
+
+def data(name, kind):
+    return f"data:{kind};base64," + base64.b64encode((HERE / name).read_bytes()).decode()
+
+
+def count(pack):
+    """How many repeaters, airports and weather stations are in the lists. docs/LISTS.md describes them."""
+    starts = [*struct.unpack_from("<4I", pack, 36), len(pack)]
+    out = {}
+    for i, (name, size) in enumerate((("repeaters", 21), ("airports", None), ("weather", 19)), 1):
+        b = pack[starts[i]:starts[i + 1]]
+        squares, = struct.unpack_from("<H", b)
+        at, n = 2 + 5 * (squares + 1), 0
+        while at < len(b):
+            at += size or 18 + 2 * b[at + 5]
+            n += 1
+        assert at == len(b), f"{name}: {at} of {len(b)} bytes"
+        out[name] = n
+    return out
+
+
+def module(name):
+    """One of the programs, in a scope of its own, with what it takes from the others and what it gives them."""
+    text = (HERE / name).read_text()
+    text = re.sub(r'^import (\{.*\}) from "\./(.+)";$', r'const \1 = M["\2"];', text, flags=re.M)
+    gives = re.findall(r"^export (?:async )?(?:class|const|function) (\w+)", text, re.M)
+    text = re.sub(r"^export ", "", text, flags=re.M)
+    return f'// ----- {name} -----\nM["{name}"] = (() => {{\n{text}return {{{", ".join(gives)}}};\n}})();\n'
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("--ready", action="store_true", default=READY, help="lets it replace the firmware of real radios")
+    a.add_argument("--preview", action="store_true", help="leaves out the page's own rules on what it may load, for places that wrap pages in theirs")
+    a.add_argument("--out", type=pathlib.Path, default=HERE / "build/index.html")
+    a = a.parse_args()
+    program, pack = (PROJECT / "firmware/build/beowulf.bin").read_bytes(), (PROJECT / "lists/us.pack").read_bytes()
+    files = {"program": program, "pack": pack, "languages": (PROJECT / "firmware/build/es.lang").read_bytes()}
+    code = "const M = {};\n" + "".join(map(module, MODULES))
+    names = re.search(r"^PERCENT = .*\n^NAMES = .*$", (HERE / "pictures.py").read_text(), re.M)[0]
+    space = {}
+    exec(names, space)
+    day = str(struct.unpack_from("<I", pack, 24)[0])
+    about = {"version": re.search(r'^version = "([\d.]+)"', (PROJECT / "firmware/Cargo.toml").read_text(), re.M)[1], "date": f"{day[:4]}-{day[4:6]}-{day[6:]}", "ready": a.ready,
+             "pictures": space["NAMES"], **count(pack)}
+    assert about["version"].encode() in program, "firmware/build is of another version"
+    page = (HERE / "page.html").read_text()
+    pieces = "".join(f'<script type="text/plain" id="{k}">{base64.b64encode(gzip.compress(v, 9, mtime=0)).decode()}</script>\n' for k, v in files.items())
+    pieces += f'<script type="application/json" id="about">{json.dumps(about)}</script>'
+    for mark, what in (("/*JERSEY*/", data("fonts/jersey20.woff2", "font/woff2")), ("/*REDHAT*/", data("fonts/redhattext.woff2", "font/woff2")), ("/*PICTURES*/", data("pictures.png", "image/png")),
+                       ("<!--FILES-->", pieces), ("/*CODE*/", "\n" + code)):
+        assert page.count(mark) == 1, mark
+        page = page.replace(mark, what)
+    if not a.preview:
+        # The browser enforces them: no connection to anywhere, and no other program than this one.
+        script = re.search(r'<script type="module">(.*?)</script>', page, re.S)[1]
+        rules = f"default-src 'none'; script-src 'sha256-{base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()}'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
+        page = page.replace("<!--RULES-->", f'<meta http-equiv="Content-Security-Policy" content="{rules}">')
+    a.out.parent.mkdir(exist_ok=True)
+    a.out.write_text(page)
+    print(f"{a.out.name}: {len(page.encode()):,} bytes, Beowulf {about['version']}, {about['repeaters']:,} repeaters, {about['airports']:,} airports, {about['weather']:,} weather stations of {about['date']}")
+
+
+if __name__ == "__main__":
+    main()
