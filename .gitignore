@@ -20,6 +20,7 @@ memory-chip-*.bin
 /reference/*/
 
 # Made by the scripts here.
+/tools/build/
 /dumper/*.BF
 /dumper/*.bin
 /dumper/*.elf

@@ -15,20 +15,13 @@
 **Free firmware for the Baofeng UV-5RM handheld radio.** Type your ZIP code, and the radio knows the ham repeaters, airports, weather stations and FM stations around you. The lists of the
 whole United States are inside, so that takes no computer, no phone and no internet.
 
-<table>
-  <tr>
-    <td><img src="site/src/radio/screens/near.png" width="200" alt="Near 98101: 40 repeaters, 16 airports, 4 weather stations"></td>
-    <td><img src="site/src/radio/screens/family.png" width="200" alt="Family channel 15, no code"></td>
-    <td><img src="site/src/radio/screens/everyone.png" width="200" alt="All channels as bars. Somebody is talking on channel 19"></td>
-    <td><img src="site/src/radio/screens/weather.png" width="200" alt="Weather radio Seattle, 162.550, hearing"></td>
-  </tr>
-  <tr>
-    <td align="center">What's near you</td>
-    <td align="center">Family radio by number</td>
-    <td align="center">Who's talking?</td>
-    <td align="center">The weather, one key</td>
-  </tr>
-</table>
+<p align="center">
+  <img src="site/src/radio/screens/near.png" width="158" alt="Near 98101: 40 repeaters, 16 airports, 4 weather stations">
+  <img src="site/src/radio/screens/family.png" width="158" alt="Family channel 15, no code">
+  <img src="site/src/radio/screens/everyone.png" width="158" alt="All channels as bars. Somebody is talking on channel 19">
+  <img src="site/src/radio/screens/weather.png" width="158" alt="Weather radio Seattle, 162.550, hearing">
+  <br><sub>What's near you · Family radio by number · Who's talking? · The weather</sub>
+</p>
 
 ## What it does
 
@@ -42,7 +35,7 @@ whole United States are inside, so that takes no computer, no phone and no inter
 - **In an emergency,** five taps and a yes sound an alarm and open every channel the radio can talk on, until it's turned off.
 - **English and Spanish.** The channels you entered stay, and no list ever overwrites them.
 
-[All screens in one picture](docs/img/screens.png) · [All keys in one picture](design/keys.png) · [What dearer radios can do and this one can't](docs/COMPARISON.md)
+[All screens in one picture](docs/img/screens.png) · [All keys in one picture](design/keys.png) · [Beside radios for up to $750](docs/COMPARISON.md)
 
 ## Where it stands
 
@@ -95,12 +88,17 @@ and GMRS also takes a license. Beowulf says so when you press the talk button. W
 
 ```sh
 git clone https://github.com/KaraZajac/Beowulf && cd Beowulf
-firmware/build.sh                                        # makes firmware/build/beowulf.bin. The first time it gets Rust, about 1 GB, into firmware/.toolchain
-python3 loader/beowulf.py install                        # and this puts it on a radio
 
+# Makes firmware/build/beowulf.bin. The first time it gets Rust, about 1 GB, into firmware/.toolchain
+firmware/build.sh
+
+# Puts it on a radio
+python3 loader/beowulf.py install
+
+# The projects that the tests compare Beowulf with, and then every test of the firmware, two minutes
 python3 -m venv .venv && .venv/bin/pip install unicorn capstone pillow
-reference/get.sh                                         # the projects that the tests compare Beowulf with
-cd firmware && PYTHON=$PWD/../.venv/bin/python ./check.sh    # every test of the firmware, two minutes
+reference/get.sh
+PYTHON=$PWD/.venv/bin/python firmware/check.sh
 ```
 
 The tests run the very file that goes onto a radio, in an emulated one: processor, memory chip, screen, keys and radio chip. They try every frequency from 18 to 1,300 MHz with every kind of license, press
