@@ -8,13 +8,18 @@ A private copy for Kara: https://claude.ai/artifact/N8XCjWNaK3GzGndxjnFwFK
 
 ```sh
 npm install binaryen playwright-core                    # anywhere; the first for the plain version, the second for the test
-BINARYEN=.../node_modules/.bin ./build.sh               # makes build/: index.html, radio.js, plain.js, lists.js
+BINARYEN=.../node_modules/.bin ./build.sh               # makes build/: index.html, radio.js, plain.js, lists.js, player.js, beside.js
 PLAYWRIGHT=.../ node test_page.mjs [FOLDER]             # every example in a real browser, a minute; pictures go to FOLDER
 ```
 
 - `src/lib.rs` does what `firmware/src/main.rs` and `radio.rs` do with real chips, in the same rounds. **When the main loop there changes, this has to follow.**
-- `page.html` is the page: the radio, the fingers, the examples, and under them the chart that puts Beowulf beside the factory firmware and other handhelds. Where the
-  chart's boxes come from is in [docs/COMPARISON.md](../docs/COMPARISON.md); Beowulf's numbers come from the lists while building.
+- `page.html` is the page: the examples to press, the table of keys, and under them the chart that puts Beowulf beside the factory firmware and other handhelds.
+  It's put together from pieces that the website ([site/](../site)) uses, too:
+  - `player.js` is the radio at work: the screen, the fingers, what people say, the examples.
+  - `radio.html` and `radio.css` draw it. Every size there is so many times `--u`, so it can be made smaller as a whole.
+  - `beside.js` and `beside.css` are the chart. Where its boxes come from is in [docs/COMPARISON.md](../docs/COMPARISON.md); Beowulf's numbers come from the lists while
+    building.
+  - Every sentence in the two scripts goes through `say("…")` as one plain string, with `{names}` for what changes. The website has them in other languages.
 - `plain.js` is the same program as plain JavaScript, for browsers that don't run WebAssembly. `plain.py` works around a fault of the converter.
 
 It already found a bug that no film showed: "Channel 20" had lost its number in the busy view.

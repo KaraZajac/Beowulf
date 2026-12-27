@@ -21,34 +21,8 @@ header,.more,.bubble{width:100%;max-width:440px}
 .bubble{position:relative;background:var(--ink);color:var(--bg);border-radius:18px;padding:13px 18px;min-height:102px}
 .bubble::after{content:"";position:absolute;left:64px;bottom:-13px;border:7px solid transparent;border-top-color:var(--ink);border-left-color:var(--ink)}
 .bubble b{display:block;font-weight:600;font-size:15px;opacity:.8}
-.radio{position:relative;width:min(380px,100%);padding:64px 0 0 16px;margin-bottom:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.ant{position:absolute;top:0;left:15%;width:15%;height:84px;background:linear-gradient(90deg,#3c3c43,#1c1c20 45%,#0e0e11);border-radius:14px 14px 4px 4px;box-shadow:inset 0 2px 0 #56565f}
-.lamp{position:absolute;top:50px;left:44%;width:15%;height:22px;border-radius:7px 7px 0 0;background:#26262b;box-shadow:inset 0 2px 0 #56565f}
-.lamp.on{background:#fff7d6;box-shadow:0 -14px 60px 26px #fff3b8}
-.body{position:relative;background:linear-gradient(100deg,#33333a,#1f1f24 14%,#17171b 86%,#0d0d10);border-radius:40px 40px 30px 30px;padding:18px 18px 22px;box-shadow:inset 0 2px 0 #56565f,16px 20px 0 var(--shade)}
-.led{position:absolute;top:8px;left:50%;width:30px;height:5px;margin-left:-15px;border-radius:3px;background:#0b0b0e}
-.led.green{background:#5dff6f;box-shadow:0 0 12px 2px #45e65a}.led.red{background:#ff5a5a;box-shadow:0 0 12px 2px #ff3d3d}
-.lens{background:#0a0a0d;border-radius:20px;padding:14px;box-shadow:inset 0 0 0 2px #38383f,0 2px 0 #46464e}
-canvas{display:block;width:100%;aspect-ratio:160/128;border-radius:3px;background:#000;transition:filter .5s}
-canvas.dim{filter:brightness(.22)}
-.deck{display:grid;grid-template-columns:78px 1fr;gap:16px;align-items:center;margin:16px 0 12px}
-.deck svg{width:100%;height:58px;display:block}
-.logo{display:grid;grid-template-columns:78px 1fr 78px;gap:12px;align-items:center;margin-bottom:14px}
-.logo b{font:400 25px/1 "Jersey 20","Red Hat Text",sans-serif;color:#cdd0de;text-align:center;letter-spacing:.06em}
-.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.radio button{font:600 21px/1 "Red Hat Text",system-ui,sans-serif;color:#f4f4f7;min-height:48px;border:0;border-radius:11px;background:linear-gradient(#404048,#29292f);box-shadow:0 3px 0 #08080a,inset 0 1px 0 #66666f;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;padding:0;-webkit-tap-highlight-color:transparent}
-.radio button small{font-size:10.5px;color:#7dbcff;letter-spacing:.02em}
-.radio button.hit{transform:translateY(3px);box-shadow:inset 0 1px 0 #55555e;filter:brightness(1.4)}
+/*RADIO.CSS*/
 button:focus-visible{outline:3px solid #f9e2af;outline-offset:2px}
-.radio .vfo{background:linear-gradient(#ff8a3d,#ea6413);font-size:15px;min-height:44px}
-.radio .ab{background:linear-gradient(#2f8cff,#1366d8);font-size:18px}
-.radio .band{background:linear-gradient(#a6e23c,#7dbb1c)}
-.radio .edge{position:absolute;left:-14px;width:50px;background:none;box-shadow:none;filter:none;transform:none}
-.edge i{position:absolute;left:16px;top:0;bottom:0;width:16px;border-radius:9px 0 0 9px;background:linear-gradient(90deg,#4a4a53,#232328);box-shadow:inset 0 2px 0 #6a6a74}
-.radio .edge.hit{transform:none;box-shadow:none;filter:none}.edge.hit i{left:21px;background:#8f8f9b}.ptt.hit i{background:#f38ba8}.s1.hit i{background:#ffb27d}
-.radio .s1{top:146px;height:46px;min-height:0}.radio .ptt{top:214px;height:136px}.radio .s2{top:372px;height:46px;min-height:0}.s1 i{background:linear-gradient(90deg,#ff8f45,#d65a0e);box-shadow:inset 0 2px 0 #ffb07a}
-.radio .knob{position:absolute;right:12%;width:18%;top:16px;height:64px;border-radius:12px 12px 4px 4px;background:repeating-linear-gradient(90deg,#35353b 0 9px,#1a1a1e 9px 12px);box-shadow:inset 0 9px 0 #44444c}
-.radio .knob.hit{transform:none;filter:brightness(1.4)}
 .more button{font:600 16px/1.2 "Red Hat Text",system-ui,sans-serif;min-height:52px;padding:8px 14px;text-align:start;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .more button:hover{background:var(--soft)}
 .tries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:28px}
@@ -67,52 +41,8 @@ tbody th{font-weight:600;white-space:nowrap}
 .more .plain{min-height:44px;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:0;font-weight:400}
 .more .plain:hover{background:none}
 @media(min-width:900px){main{grid-template-columns:440px minmax(0,1fr);grid-template-rows:auto auto 1fr;padding-top:44px}.stage{grid-column:2;grid-row:1/4;justify-self:center;position:sticky;top:20px;align-self:start}h1 b{font-size:84px}.bubble{grid-column:1}.bubble::after{left:auto;right:-13px;bottom:28px;border-color:transparent;border-left-color:var(--ink);border-top-color:var(--ink)}}
-@media(max-width:480px){main{padding:18px 14px 48px;gap:18px}h1 b{font-size:52px}.body{padding:16px 13px 18px}.lens{padding:10px}}
-/* Beside other radios: always dark, like the radio's screen. */
-.band{--on:#1b1426;--me:#cba6f7;--text:#f3eaff;--quiet:#c3b2e0;--rest:#7a68a3;--line:#3d3254;background:var(--on);color:var(--text);padding:clamp(36px,5vw,68px) 20px}
-.band>div{max-width:1200px;margin:auto}
-.band h2{font:600 clamp(28px,4.6vw,44px)/1.08 "Red Hat Text",system-ui,sans-serif;margin:0 0 10px;text-wrap:balance}
-.band h2:not(:first-child){margin-top:clamp(44px,5vw,72px)}
-.band p{color:var(--quiet);margin-bottom:26px}
-.bars{position:relative;display:grid;gap:2px}
-.bars>*{display:grid;grid-template-columns:210px minmax(0,2fr) minmax(0,5fr);gap:4px 26px;align-items:center;padding:7px 10px;margin:0 -10px;border-radius:10px;outline-offset:-2px}
-.bars>.head{color:var(--quiet);font-size:15px;padding-bottom:4px}
-.bars b,.bars small{display:block}.bars b{font-weight:600;line-height:1.25}.bars small{font-size:14px;color:var(--quiet);line-height:1.3}
-.bar{display:flex;align-items:center;gap:9px;border-left:1px solid var(--rest);min-height:30px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bar i{flex:none;width:calc((100% - 4em)*var(--v));height:16px;border-radius:0 4px 4px 0;background:var(--rest)}
-.bars .me i{background:var(--me)}.bars .me .bar{font-weight:600}
-.bars [tabindex]:is(:hover,:focus){background:#2a203a}
-.bars [tabindex]:focus-visible,.pick input:focus-visible+span{outline:3px solid #f9e2af}
-.tip{position:absolute;z-index:2;right:0;width:min(330px,100%);margin:0!important;display:block!important;background:var(--text);color:var(--on);border-radius:12px!important;padding:11px 14px!important;font-size:15px;line-height:1.4;box-shadow:0 8px 26px #0007;pointer-events:none}
-.tip[hidden]{display:none!important}.tip b{font-size:17px}
-.pick{border:0;margin:0 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.pick legend{padding:0;margin-bottom:8px;color:var(--quiet);font-size:15px}
-.pick input{position:absolute;opacity:0;width:1px;height:1px}
-.pick span{display:flex;align-items:center;min-height:44px;padding:0 15px;border-radius:22px;border:1px solid var(--rest);font-size:15px;cursor:pointer}
-.pick input:checked+span{background:var(--text);color:var(--on);border-color:var(--text);font-weight:600}
-.beside{table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0 0 26px;font-size:15px;line-height:1.3}
-.beside th,.beside td{border-top:1px solid var(--line);padding:10px 0 10px 12px;white-space:normal}
-.beside th:first-child{width:18.5%;padding-left:0;padding-right:8px}
-.beside b,.beside small span{white-space:nowrap}
-.beside thead th{border:0;color:var(--text);font-size:15px;line-height:1.25;vertical-align:bottom;padding-bottom:12px}
-.beside small{display:block;font-weight:400;font-size:14px;color:var(--quiet);margin-top:3px}
-.beside .me{background:var(--me);color:var(--on);border-top-color:#b58fe4;padding-right:6px}
-.beside thead .me{border-radius:14px 14px 0 0;padding-top:14px;color:var(--on)}.beside .me small{color:#3f2f5b}
-.beside thead .me b{font:400 29px/.9 "Jersey 20","Red Hat Text",sans-serif}
-.beside tbody tr:last-child .me{border-radius:0 0 14px 14px;padding-bottom:16px}
-.beside .part th,.beside .part td{border-top-color:transparent;padding-top:30px}.beside .part th{font-size:17px}
-.beside .part .me{border-top-color:var(--me)}
-.beside td div{display:flex;gap:7px}
-.beside i{flex:none;width:13px;height:13px;margin-top:3px;border-radius:50%;border:2px solid currentColor}
-.yes i{background:currentColor}.some i{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}.no{color:var(--quiet)}.me .no{color:#4a3a68}
-.band .note{max-width:52em;margin:0;color:var(--quiet)}.band .note+.note{margin-top:10px}
-@media(min-width:1000px){.pick{display:none}}
-@media(max-width:999px){.beside .o{display:none}.beside .o.on{display:table-cell}.beside th:first-child{width:27%}}
-@media(min-width:700px) and (max-width:999px){.bars>*{grid-template-columns:190px minmax(0,1fr) minmax(0,2fr)}.beside .o1{display:table-cell}.pick label:first-of-type{display:none}}
-@media(max-width:699px){
- .bars>*{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);padding-block:10px}.bars>*>:first-child{grid-column:1/-1}.bars>.head{position:static}.bars>.head>:first-child{display:none}
- .bars small{display:inline;margin-left:6px}.bars b{display:inline}
- .beside{font-size:14px}.beside th:first-child{width:32%}.beside .part th{font-size:16px}.beside th,.beside td{padding-left:10px}}
+@media(max-width:480px){main{padding:18px 14px 48px;gap:18px}h1 b{font-size:52px}}
+/*BESIDE.CSS*/
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -125,22 +55,7 @@ tbody th{font-weight:600;white-space:nowrap}
 </header>
 <div class="bubble" id="bubble" aria-live="polite"><b id="who">One moment</b><span id="says">The radio is being unpacked.</span></div>
 <div class="stage">
-<div class="radio" id="radio">
-<i class="ant"></i><i class="lamp" id="lamp"></i>
-<button class="knob" id="knob" aria-label="Knob: turns the radio off and on"></button>
-<div class="body">
-<i class="led" id="led"></i>
-<div class="lens"><canvas id="screen" width="160" height="128" role="img" aria-label="The radio's screen"></canvas></div>
-<div class="deck"><button class="vfo" data-k="vfo" aria-label="Orange key: frequency mode">VFO/MR</button>
-<svg aria-hidden="true"><defs><pattern id="slots" width="40" height="24" patternUnits="userSpaceOnUse"><rect x="3" y="4" width="26" height="6" rx="3" fill="#060608"/><rect x="23" y="16" width="26" height="6" rx="3" fill="#060608"/><rect x="-17" y="16" width="26" height="6" rx="3" fill="#060608"/></pattern></defs><rect width="100%" height="48" y="5" fill="url(#slots)"/></svg></div>
-<div class="logo"><button class="ab" data-k="ab" aria-label="Blue key: the last channel; hold it to watch both">A/B</button><b>BEOWULF</b>
-<button class="band" data-k="band" aria-label="Lime key: groups"><svg width="30" height="24" viewBox="0 0 30 24" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true"><path d="M3 9V3h8M19 3h8v6M3 12h24M3 15v6h8M19 21h8v-6"/></svg></button></div>
-<div class="pad" id="pad"></div>
-</div>
-<button class="edge s1" data-k="side" aria-label="Orange side key: all channels at once"><i></i></button>
-<button class="edge ptt" data-k="ptt" aria-label="Talk button: hold it down"><i></i></button>
-<button class="edge s2" data-k="torch" aria-label="Small black side key: flashlight. Five quick taps: emergency"><i></i></button>
-</div>
+<!--RADIO.HTML-->
 </div>
 <div class="more">
 <h2>Watch it work</h2>
@@ -181,7 +96,7 @@ tbody th{font-weight:600;white-space:nowrap}
 <button class="plain" id="fresh">Start again with a radio from the shop</button>
 </div>
 </main>
-<section class="band" id="beside">
+<section class="band" id="beside" data-own-keys>
 <div>
 <h2>More repeaters than a $750 radio</h2>
 <p>How many each one has built in, and what it costs.</p>
@@ -195,204 +110,38 @@ tbody th{font-weight:600;white-space:nowrap}
 <p class="note">The other names belong to their makers, who have nothing to do with Beowulf.</p>
 </div>
 </section>
+<script>
+// The sentences of player.js and beside.js, in English here. The website has them in other languages, too.
+const say=(text,values={})=>text.replace(/\{(\w+)\}/g,(_,k)=>typeof values[k]==='number'?values[k].toLocaleString('en-US'):values[k]);
+</script>
 <script src="radio.js"></script>
 <script src="lists.js"></script>
+<script src="player.js"></script>
+<script src="beside.js"></script>
 <script>
 {
-const $=q=>document.querySelector(q),cv=$('#screen'),cx=cv.getContext('2d'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
-const mark=(p,c)=>`<svg width="34" height="21" viewBox="0 0 26 16" fill="${c}" aria-hidden="true"><path d="${p}"/></svg>`;
-const PAD=[['menu',mark('M2 0h4v11h18v5H2zM9 0h15v5H9z','#3ddc5b'),'','Green key: options, or yes'],['up','▲','','Up'],['down','▼','','Down'],['exit',mark('M20 0h4v16H2v-5h18zM2 0h15v5H2z','#ff4343'),'','Red key: back'],
- ['1','1','STEP'],['2','2','TXP'],['3','3','SAVE'],['star','✱','','Star: weather'],['4','4','VOX'],['5','5','WN'],['6','6','ABR'],['0','0','SQL'],['7','7','TDR'],['8','8','BEEP'],['9','9','TOT'],['hash','#','','Hash: what is near']];
-$('#pad').innerHTML=PAD.map(([k,t,blue,l])=>`<button data-k="${k}" aria-label="${l||'Key '+k}">${t}${blue?`<small aria-hidden="true">${blue}</small>`:''}</button>`).join('');
-const CODE={star:10,hash:11,menu:12,exit:13,up:14,down:15,vfo:16,ab:17,band:18,side:19,torch:20};
-
-// What people say. Who they are comes from the radio, in the order of the kinds in page/src/lib.rs.
-const VOICES=[null,
- ["Somebody's family",["Are you at the lake already?","Mom, can we have pizza tonight?","We're by the red tent. Where are you?","Found the trail. Come on up!","Last one to the truck buys ice cream.","Stay where I can see you, okay?","Copy that. Ten minutes.","The dog is with me, don't worry."]],
- ["Hams on the repeater",["Good evening, this is the net. Any check-ins?","You're a little scratchy today. Try the other antenna.","Just driving home. Nice signal from the hill.","Storm's coming in from the west, everybody.","Thanks for the chat. Have a good one.","Anybody around this afternoon?"]],
- ["Tower",["Cleared to land, runway two two.","Hold short, traffic on final.","Wind one niner zero at eight, cleared for takeoff.","Welcome back. Taxi to the ramp."]],
- ["A pilot",["Turning left base, runway three six.","Any traffic in the area, please say so.","Clear of the runway."]],
- ["Approach control",["Descend and maintain four thousand.","Turn right, heading zero niner zero.","Contact the tower now. Good day."]],
- ["Airport weather",["Wind calm. Visibility one zero. Sky clear.","Temperature two, dew point minus four.","Altimeter three zero one two."]],
- ["Ground control",["Taxi via alpha, hold short of runway two two.","Give way to the fuel truck."]],
- ["Weather radio",["Tonight: mostly clear, low around 24.","Tomorrow: a chance of snow, mainly after noon.","West wind 10 to 15 miles an hour.","Here is the forecast for the city and the suburbs."]],
- ["A boat",["Marina, this is the sailboat at the pier. Got a slip for tonight?","Radio check, please.","Coming in slowly, port side."]],
- ["Your friend",["Testing, testing. Can you hear me?"]],
- ["Somebody at work",["Truck three, you're next at the dock.","Can you bring the ladder to the back?","Table nine is ready.","The elevator's stuck again on two.","Copy, on my way."]],
- ["A train",["Clear signal, main track.","Detector: no defects, no defects.","Ready to depart, over."]],
- ["An FM station",["♪ Drums, a piano, and a trumpet that's in no hurry.","♪ A slow song about a long road.","And now the traffic: it's slow.","♪ Two guitars, and everybody sings along.","That was number three. Number two is next.","♪ A choir, far away, getting closer.","It's ten past, and here's the news."]],
- ["Weather radio, a warning",["Beeeeeeep. A severe thunderstorm warning for this county, until six o'clock. Go inside, and stay away from windows."]]];
-VOICES.push(["The same ham, without the repeater",VOICES[2][1]],
- ["A rescue team",["Team two, we're at the trail sign.","Copy. Bring the stretcher and two blankets.","I can hear somebody calling, north of the creek.","Found them. Cold, but fine.","We need one more rope up here."]],
- ["They heard you",["We hear you. Stay where you are, and keep the light on.","Help is on its way. Is anybody hurt?","Good that you called. How many of you are there?"]]);
-
-const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const text=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
-const store={get:k=>{try{return localStorage.getItem('beowulf.'+k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem('beowulf.'+k):localStorage.setItem('beowulf.'+k,v)}catch{}}};
-const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
-let r,saved=0,said='',plays=0,trip='',speaks=false;
-const chip=(at,n)=>new Uint8Array(r.memory.buffer,r.chip_at()+at,n);
-const put=(at,b)=>{r.chip_at();chip(at,b.length).set(b)};
-const info=()=>new Int32Array(r.memory.buffer,r.info(),16);
-
-const load=async()=>{
- try{return (await WebAssembly.instantiate(bytes(BEOWULF),{})).instance.exports}
+const $=q=>document.querySelector(q),still=matchMedia('(prefers-reduced-motion: reduce)');
+const core=async()=>{
+ try{return (await WebAssembly.instantiate(toBytes(BEOWULF),{})).instance.exports}
  catch{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='plain.js';s.onload=ok;s.onerror=no;document.head.append(s)});return beowulfRadio()}
 };
-const save=()=>{store.set('settings',text(chip(r.settings_at(),16384)));const mine=chip(0,32000);let n=0;mine.forEach((b,i)=>{if(b!==255)n=i+1});store.set('mine',n?text(mine.subarray(0,n)):null)};
+const tell=(who,what)=>{$('#who').textContent=who;$('#says').textContent=what};
 
-const tone=t=>t?t<10000?`tone ${(t/10).toFixed(1)} Hz`:`digital code ${String(t%10000).padStart(3,'0')}`:'no code';
-const tell=(who,says)=>{const s=who+says;if(s!==said){said=s;$('#who').textContent=who;$('#says').textContent=says}};
-const look=()=>{
- const i=info(),l=i[0];
- $('#led').className='led'+(l&2?' red':l&1?' green':'');
- $('#lamp').classList.toggle('on',!!(l&8)||still.matches&&!!(l&32));
- cv.classList.toggle('dim',!(l&4)&&!!(l&16));
- if(!(l&16))tell('Off','The knob on top turns it on again.');
- else if(i[5]){
-  const on=`${(i[5]/1e6).toFixed(4).replace(/0$/,'')} MHz, ${['low','medium','high'][i[6]]} power, ${tone(i[7])}. Nothing is really sent.`;
-  tell(speaks?"You're on the air, hands-free":"You're on the air",i[11]?`Touch tone ${String.fromCharCode(i[11])}. ${on}`:speaks?`“Both my hands are full, and I can still talk.” ${on}`:on)}
- else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,`“${all[Math.abs(i[2])%all.length]}”`)}
- else if(l&32)tell('The alarm','Light and loudspeaker say SOS: three short, three long, three short. Any key ends it.');
- else if(trip)tell('A long drive later',`You turn the radio on again in ${trip}. It takes some seconds to find out.`);
- else if(!(l&4))tell('The light is out','That saves the battery. Any key brings it back.');
- else tell('The speaker is quiet','Nobody is talking on this channel right now.');
- if(i[14]!==saved){saved=i[14];save()}
-};
-// Every dot is enlarged to a whole number of pixels here, a few more than there's room for, and the browser shrinks that smoothly. Left to itself it can
-// aim right between two rows of dots, and then there are specks.
-dots.width=160;dots.height=128;
-const dx=dots.getContext('2d'),picture=dx.createImageData(160,128);
-const enlarge=()=>{cx.imageSmoothingEnabled=false;cx.drawImage(dots,0,0,cv.width,cv.height)};
-const fit=()=>{const k=Math.max(1,Math.ceil(cv.clientWidth*devicePixelRatio/160));if(cv.width!==160*k){cv.width=160*k;cv.height=128*k;enlarge()}};
-new ResizeObserver(fit).observe(cv);
-const paint=()=>{picture.data.set(new Uint8ClampedArray(r.memory.buffer,r.screen(),81920));dx.putImageData(picture,0,0);enlarge()};
-let was=0,rest=0;
-const frame=now=>{requestAnimationFrame(frame);const ms=Math.min(250,now-was)+rest;was=now;rest=ms%1;if(r.run(ms|0))paint();look()};
+$('#tries').innerHTML=Object.values(EXAMPLES).map(([l],i)=>`<button id="try${i}">${l}</button>`).join('');
+$('#table').innerHTML=besideTable();
+$('#bars').insertAdjacentHTML('beforeend',besideBars());
+$('#pick').insertAdjacentHTML('beforeend',besidePick());
+besideLive({bars:$('#bars'),table:$('#table'),pick:$('#pick')});
 
-// Fingers.
-const show=(k,on)=>document.querySelector(`.radio [data-k="${k}"]`)?.classList.toggle('hit',on);
-let held='';
-const down=k=>{if(k==='ptt')r.talk(1);else{if(held)up(held);held=k;r.key(CODE[k]??+k)}show(k,true)};
-const up=k=>{if(k==='ptt')r.talk(0);else if(held===k){held='';r.key(255)}show(k,false)};
-const say=on=>{speaks=on;r.speak(on);$('#speak').classList.toggle('hit',on)};
-let thumb=false;
-const button=on=>{thumb=on;(on?down:up)('ptt')};
-const stop=()=>{plays++;if(thumb)button(false);r.friend(0,0);$('#friend').classList.remove('hit');say(false)};
-const press=(b,k,on,off)=>{
- b.addEventListener('pointerdown',e=>{e.preventDefault();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);if(r)on(k)});
- for(const e of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(e,()=>r&&off(k));
- b.addEventListener('contextmenu',e=>e.preventDefault());
- b.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&r){e.preventDefault();e.stopPropagation();if(!e.repeat)on(k)}});
- b.addEventListener('keyup',e=>{if((e.key==='Enter'||e.key===' ')&&r){e.stopPropagation();off(k)}});
-};
-document.querySelectorAll('.radio [data-k]').forEach(b=>press(b,b.dataset.k,k=>{stop();down(k)},up));
-const FRIENDS=[[5,12],[14,7],[8,38],[20,22],[3,61]],mate=FRIENDS[Math.random()*FRIENDS.length|0];
-const talks=on=>{r.friend(on?mate[0]:0,mate[1]);$('#friend').classList.toggle('hit',on)};
-press($('#friend'),'',()=>{plays++;talks(true)},()=>talks(false));
-press($('#speak'),'',()=>{plays++;say(true)},()=>say(false));
-$('#knob').addEventListener('click',()=>{if(!r)return;stop();if(info()[0]&16)r.turn_off();else{r.turn_on();saved=0}});
-const MAP={ArrowUp:'up',ArrowDown:'down',Escape:'exit',Backspace:'exit',Enter:'menu',b:'band',v:'vfo',a:'ab',s:'side',f:'torch','*':'star','#':'hash',' ':'ptt'};
-const keyOf=e=>/^[0-9]$/.test(e.key)?e.key:MAP[e.key.length===1?e.key.toLowerCase():e.key];
-addEventListener('keydown',e=>{if(!r||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('a,.band'))return;const k=keyOf(e);if(!k||e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;e.preventDefault();if(!e.repeat){stop();down(k)}});
-addEventListener('keyup',e=>{const k=r&&keyOf(e);if(k)up(k)});
-addEventListener('blur',()=>{if(r){if(held)up(held);up('ptt')}});
-
-// Examples: which key, how long, and how long to look at the result.
-const HOLD=1150,home=[['exit',HOLD,250],['band'],['1']];
-// Turned off in Chicago, turned on in Milwaukee, or the other way round. Ten seconds later the radio asks.
-const drives=on=>{if(!on)return;const to=info()[8]===53202?60601:53202;r.turn_off();setTimeout(()=>{r.drive(to);r.turn_on();trip=to===53202?'Milwaukee':'Chicago';setTimeout(()=>trip='',9000)},1600)};
-const TRIES=[
- ['Scan for voices',()=>[...home,['up',HOLD]]],
- ['Everyone at once',()=>[...home,['side']]],
- ["Match a friend's radio",()=>[...home,['menu'],['up'],['menu',90,1300],[talks,0,3400],['menu']]],
- ['The nearest repeater',()=>[['exit',HOLD,250],['band'],['2'],['4']]],
- ['Hear them directly',()=>[['exit',HOLD,250],['band'],['2'],['4',90,1500],[()=>r.somebody_talks(),0,2300],['vfo',HOLD,3000],['vfo',HOLD]]],
- ['Dial with touch tones',()=>[['exit',HOLD,250],['band'],['2'],['4',90,1500],...info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],[on=>on&&button(true),0,600],...'146#'.split('').map(k=>[k==='#'?'hash':k,220,330]),[on=>on&&button(false),0,100]]],
- ['The weather',()=>[['exit',HOLD,250],['star']]],
- ['Type a frequency',()=>[...home,['vfo'],...String(Math.round(info()[9]/1000)).slice(0,6).split('').map(d=>[d,90,260])]],
- ['Talk for the first time',()=>[...home,['5'],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
- ["What's on the air?",()=>[...home,['band'],['0']]],
- // The seventh line of the groups, over the end of the first page, and then through all of its channels.
- ['Wait for a train',()=>[...home,['band',90,900],...Array(6).fill(['down',90,330]),['menu',90,900],['up',HOLD]]],
- // Three and nine: two families.
- ['Listen to two channels',()=>[...home,['3'],['9'],['ab',HOLD]]],
- ['Talk with your hands full',()=>[...home,['5'],...info()[10]&1?[]:[['ptt',90,1600],['menu',90,2600],['menu',90,900]],['4',HOLD],['menu'],['menu',90,900],['exit',90,1200],[say,0,3200]]],
- // A family talks on 3 now and then.
- ['Music, until a call comes',()=>[...home,['3',90,3300],['band'],['5'],['up'],['up']]],
- ['A storm warning',()=>[...home,['3'],...info()[10]&2?[]:[['menu',HOLD],['down'],['down'],['down'],['down'],['down'],['menu',90,900],['exit']],[()=>r.storm(),0,100]]],
- // The second time the radio doesn't ask any more: every channel is open until it's turned off.
- ['Call for help',()=>[['exit',HOLD,250],['band'],['8'],...Array(4).fill(['torch',90,180]),...info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['2',90,1700],[on=>on&&button(true),0,2600],[on=>on&&button(false),0,300],[()=>r.somebody_talks(),0,100]]],
- // First it has to know what home is like.
- ['A long drive',()=>[['exit',HOLD,3200],[drives,0,300]]],
- ['Another language',()=>[['exit',HOLD,250],['menu',HOLD],['down'],['down'],['down'],['down'],['down'],['down'],['menu'],['exit']]]];
-$('#tries').innerHTML=TRIES.map(([l],i)=>`<button id="try${i}">${l}</button>`).join('');
-TRIES.forEach(([,steps],i)=>$('#try'+i).addEventListener('click',async()=>{
- if(!r)return;stop();const me=plays;
- const top=$('#bubble').getBoundingClientRect().top;if(top<0||top>innerHeight*.4)$('#bubble').scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});
- if(!(info()[0]&16)){r.turn_on();await sleep(2100)}
- if(r.answer_questions(60601))await sleep(2100);
- for(const[k,ms=90,wait=620]of steps()){if(me!==plays)return;if(typeof k==='function'){k(true);await sleep(wait);if(me===plays)k(false);await sleep(500)}else{down(k);await sleep(ms);up(k);await sleep(wait)}}
-}));
-$('#fresh').addEventListener('click',()=>{if(!r)return;stop();chip(r.settings_at(),16384).fill(255);chip(0,32000).fill(255);r.turn_on();store.set('settings',null);store.set('mine',null);saved=0;$('#bubble').scrollIntoView({behavior:still.matches?'auto':'smooth'})});
-
-// Beside other radios. The first is Beowulf; its numbers come from the lists when the page is built.
-const RADIOS=[
- ['Beowulf','on a Baofeng UV-5RM',39,/*REPEATERS*/0,'FM repeaters of the whole US, the nearest to your ZIP code first. The radio costs $39 at Amazon, the firmware nothing.'],
- ['Factory firmware','on the same radio',39,0,'Every repeater is typed in by hand or comes from a computer.','Factory'],
- ['Quansheng UV-K5',"with F4HWN's firmware",40,0,'Every repeater is typed in by hand or comes from a computer. $40 at Radioddity.','UV-K5'],
- ['BTECH UV-PRO','',198,0,"Channels come from a phone, or by hand. $197.89 at BTECH.",'UV-PRO'],
- ['Yaesu FT5DR','',475,0,"Its manuals don't mention a list. $474.95 at GigaParts, less with a rebate.",'FT5DR'],
- ['Kenwood TH-D75A','',650,1500,'Digital repeaters (D-STAR) only, and you pick them by state. $649.95 at GigaParts, less with a rebate.','TH-D75A'],
- ['Icom ID-52A PLUS','',750,2500,"That's how many fit. Digital and FM, the nearest 20 by GPS. Icom doesn't say how many come with it. $749.95 at DX Engineering.",'ID-52A PLUS']];
-// + yes, ~ partly, - no, and what to say about it.
-const FEATURES=[
- ["Knows what's around you"],
- ['Repeaters built in','+/*REPEATERS,*/, the whole US','-','-','-','-','~up to 1,500, digital ones','+up to 2,500'],
- ['The nearest ones first','+by ZIP code','-','-','-','-','-you pick the state','+by GPS'],
- ['Airports built in','+/*AIRPORTS,*/','-','-','-','-','-','-'],
- ['Weather radio','+the nearest one, by name','+','~some versions','+','+','+','+'],
- ['Family radio, ready to use','+channels and codes','-','-','-','-','-','-'],
- ["Finds a friend's channel",'+channel and code','~frequency and tone','~frequency and tone','~frequency and tone','~only the tone','~only the tone','~only the tone'],
- ["Shows who's talking",'+all channels as bars','-','~some versions','-','+79 channels','~with a computer','+the band as a picture'],
- ['Set up without a computer','+ZIP code, three questions','-channel by channel','-channel by channel','~with a phone','-channel by channel','~digital repeaters only','~repeaters only'],
- ['Every day'],
- ['Battery saver','+','+','+','+','+','+','+'],
- ['Hands-free talking (VOX)','+','+','+most versions','+','+','~with a headset','~with a headset'],
- ['Listens to two channels','+in turn','+in turn','+in turn','+in turn','+at the same time','+at the same time','+at the same time'],
- ['FM radio','+your stations, by name','+','~some versions','+','+','+','+'],
- ['Storm alert','+','-','-','+','+','+','+'],
- ['Touch tones, for repeaters','+','+','+','+','+','+','+'],
- ['Hears others without the repeater','+','-','+','-','+','+','+'],
- ['Reads the screen aloud','-','+','-','-','-','+','+'],
- ['Turns itself off if forgotten','-','-','+','+','+','+','+'],
- ['Free and open source','+','-','+','-','-','-','-'],
- ['Needs other hardware'],
- ['GPS, sends your position','-','-','-','+','+','+','+'],
- ['Digital voice','-','-','-','-','+C4FM','+D-STAR','+D-STAR'],
- ['Bluetooth','-','-','-','+','+','+','+'],
- ['Records what was said','-','-','-','-','+','+','+'],
- ['Survives water','-','-','-','+a dip','+a dip','~splashes','+a dip']];
-const HOW={'+':['yes','yes'],'~':['some','partly'],'-':['no','no']},many=n=>n.toLocaleString('en-US');
-const col=i=>i?`o o${i}`:'me',cell=(c,i)=>{const[k,w]=HOW[c[0]];return `<td class="${col(i)}"><div class="${k}"><i></i><span>${c.slice(1)||w}</span></div></td>`};
-$('#table').innerHTML=`<thead><tr><th><span class="unseen">What it can do</span></th>${RADIOS.map(([n,on,cost],i)=>`<th scope="col" class="${col(i)}"><b>${i?n.replace(' ','<br>'):n}</b><small>${on.replace(/\S+$/,'<span>$&</span>')}</small><small>$${cost}</small></th>`).join('')}</tr></thead><tbody>${
- FEATURES.map(([f,...c])=>c.length?`<tr><th scope="row">${f}</th>${c.map(cell).join('')}</tr>`:`<tr class="part"><th>${f}</th>${RADIOS.map((_,i)=>`<td class="${col(i)}"></td>`).join('')}</tr>`).join('')}</tbody>`;
-const most=[2,3].map(k=>Math.max(...RADIOS.map(r=>r[k])));
-$('#bars').insertAdjacentHTML('beforeend',RADIOS.map(([n,on,cost,reps],i)=>`<div tabindex="0"${i?'':' class="me"'} aria-describedby="tip"><span><b>${n}</b>${on?`<small>${on}</small>`:''}</span><span class="bar"><i style="--v:${cost/most[0]}"></i>$${cost}</span><span class="bar"><i style="--v:${reps/most[1]}"></i>${reps?(i?'up to ':'')+many(reps):'none'}</span></div>`).join('')+'<div class="tip" id="tip" role="tooltip" hidden><b></b><span></span></div>');
-const tip=$('#tip'),rows=[...document.querySelectorAll('#bars [tabindex]')];
-rows.forEach((row,i)=>{
- const show=()=>{const[n,,,reps,more]=RADIOS[i];tip.children[0].textContent=`${n}: ${reps?(i?'up to ':'')+many(reps):'no'} repeaters`;tip.children[1].textContent=more;tip.hidden=false;
-  const below=row.offsetTop+row.offsetHeight+4;tip.style.top=(below+tip.offsetHeight>row.parentNode.offsetHeight+60?row.offsetTop-tip.offsetHeight-4:below)+'px'};
- const hide=()=>{if(document.activeElement!==row)tip.hidden=true};
- row.addEventListener('pointerenter',show);row.addEventListener('pointerleave',hide);row.addEventListener('focus',show);row.addEventListener('blur',()=>tip.hidden=true);
- row.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true})});
-$('#pick').insertAdjacentHTML('beforeend',RADIOS.slice(1).map((r,i)=>`<label><input type="radio" name="beside" id="beside${i+1}" value="${i+1}"><span>${r[5]}</span></label>`).join(''));
-const choose=n=>{$('#beside'+n).checked=true;document.querySelectorAll('.beside .o').forEach(c=>c.classList.toggle('on',c.classList.contains('o'+n)))};
-$('#pick').addEventListener('change',e=>choose(e.target.value));choose(innerWidth<700?1:4);
-
-load().then(x=>{r=x;put(r.lists_at(),bytes(LISTS));put(r.languages_at(),bytes(SPANISH));
- for(const[k,at]of[['settings',r.settings_at()],['mine',0]]){const s=store.get(k);if(s)try{put(at,bytes(s))}catch{}}
- r.turn_on();was=performance.now();requestAnimationFrame(frame)}).catch(()=>tell('This browser can’t run it','Please try another one.'));
+mountRadio($('#radio'),{core,lists:toBytes(LISTS),words:toBytes(SPANISH),says:tell,
+ friends:on=>$('#friend').classList.toggle('hit',on),voices:on=>$('#speak').classList.toggle('hit',on)}).then(radio=>{
+ Object.keys(EXAMPLES).forEach((name,i)=>$('#try'+i).addEventListener('click',()=>{
+  const top=$('#bubble').getBoundingClientRect().top;if(top<0||top>innerHeight*.4)$('#bubble').scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});
+  radio.play(name)}));
+ press($('#friend'),()=>{radio.interrupt();radio.friend(true)},()=>radio.friend(false));
+ press($('#speak'),()=>{radio.interrupt();radio.speak(true)},()=>radio.speak(false));
+ $('#fresh').addEventListener('click',()=>{radio.fresh();$('#bubble').scrollIntoView({behavior:still.matches?'auto':'smooth'})});
+}).catch(()=>tell('This browser can’t run it','Please try another one.'));
 }
 </script>
 </body>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the page: build/index.html with radio.js, plain.js and lists.js beside it.
+# Makes the page: build/index.html with radio.js, plain.js, lists.js, player.js and beside.js beside it. The website (site/) takes the same files.
 # Uses the firmware's own compiler. plain.js, the same program as JavaScript for browsers that don't run the first, needs wasm-opt and wasm2js from
 # binaryen (npm install binaryen); BINARYEN names the folder they're in. The lists come from lists/build.py, the languages from firmware/build.sh.
 set -euo pipefail
@@ -26,12 +26,17 @@ b = pathlib.Path("build")
 pack = lambda name, f: f'window.{name} = "{base64.b64encode(pathlib.Path(f).read_bytes()).decode()}";\n'
 (b / "radio.js").write_text("// Beowulf's core, built from firmware/core and page/src. GPL-3.0.\n" + pack("BEOWULF", b / "small.wasm"))
 (b / "lists.js").write_text("// The lists of ZIP codes, repeaters, airports and weather stations (docs/LISTS.md), and the Spanish words.\n" + pack("LISTS", "../lists/us.pack") + pack("SPANISH", "../firmware/build/es.lang"))
-page, n = pathlib.Path("page.html").read_text(), count(pathlib.Path("../lists/us.pack").read_bytes())
-for old, new in (("/*REPEATERS*/0", str(n["repeaters"])), ("/*REPEATERS,*/", f"{n['repeaters']:,}"), ("/*AIRPORTS,*/", f"{n['airports']:,}")):
-    assert page.count(old) == 1, old
-    page = page.replace(old, new)
-(b / "index.html").write_text(page)
-for f in ("index.html", "radio.js", "plain.js", "lists.js"):
+def fill(name, pieces):
+    text = pathlib.Path(name).read_text()
+    for old, new in pieces.items():
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    return text
+n, read = count(pathlib.Path("../lists/us.pack").read_bytes()), lambda name: pathlib.Path(name).read_text().rstrip("\n")
+(b / "index.html").write_text(fill("page.html", {"/*RADIO.CSS*/": read("radio.css"), "/*BESIDE.CSS*/": read("beside.css"), "<!--RADIO.HTML-->": read("radio.html")}))
+(b / "beside.js").write_text(fill("beside.js", {"/*REPEATERS*/0": str(n["repeaters"]), "/*AIRPORTS*/0": str(n["airports"])}))
+(b / "player.js").write_text(pathlib.Path("player.js").read_text())
+for f in ("index.html", "radio.js", "plain.js", "lists.js", "player.js", "beside.js"):
     print(f, (b / f).stat().st_size, "bytes")
 PY
 rm build/small.wasm build/aligned.wasm build/raw.js
