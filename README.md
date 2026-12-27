@@ -75,7 +75,8 @@ If the power goes or the cable comes out, start it again: the part of the radio 
 ### The way back
 
 **A radio that says `5RHNRF` can have Baofeng's firmware back at any time:** `python3 beowulf.py stock`. That puts Baofeng's V0.22 on it, from
-[a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). Your channels and the calibration stay. The browser will do it, too.
+[a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). Your channels and the calibration stay. On a real radio that has
+worked with an earlier program; this one has only met simulated radios so far, and so has the browser's.
 
 **For a radio with a B there's no way back,** because nobody has a copy of its factory firmware. With two of those radios one could be made: [how](docs/STOCK-DUMP.md).
 
@@ -89,13 +90,13 @@ and GMRS also takes a license. Beowulf says so when you press the talk button. W
 ```sh
 git clone https://github.com/KaraZajac/Beowulf && cd Beowulf
 
-# Makes firmware/build/beowulf.bin. The first time it gets Rust, about 1 GB, into firmware/.toolchain
+# Makes firmware/build/beowulf.bin. The first time it gets Rust, about 1 GB
 firmware/build.sh
 
 # Puts it on a radio
 python3 loader/beowulf.py install
 
-# The projects that the tests compare Beowulf with, and then every test of the firmware, two minutes
+# Every test of the firmware, two minutes. They compare it with other projects
 python3 -m venv .venv && .venv/bin/pip install unicorn capstone pillow
 reference/get.sh
 PYTHON=$PWD/.venv/bin/python firmware/check.sh
