@@ -37,6 +37,8 @@ radio to work. You type a ZIP code and the radio sets itself up.
 | The name: Beowulf | 2026-12-26 |
 | Weather, aircraft, boats, trains and so on are lines of their own in the list of groups | 2026-12-27 |
 | Every family channel is as strong as the FCC allows, low or medium, and the owner can set any of them to high | 2026-12-27 |
+| The orange side key shows all channels at once, although it's the FM radio on the factory firmware | 2026-12-27 |
+| Emergency by five quick taps on the flashlight's key: held, it would be too easy by accident | 2026-12-27 |
 | A group of emergency channels, and an emergency mode: until the radio is turned off it can talk with full power on every channel it's capable of | 2026-12-27 |
 
 **Open**
@@ -44,7 +46,7 @@ radio to work. You type a ZIP code and the radio sets itself up.
 - [ ] License for the open repeater list; CC0 proposed.
 - [ ] Optional, the open list doesn't need them: the emails to [RepeaterBook](REPEATERBOOK-REQUEST.md) and
   [Feedline Labs](feedline-email.txt). Kara sends them, or not.
-- [ ] What the second radio's ID screen says. The first one's: `5RHNRF`, `V0.22`, `Factory`.
+- [ ] Is there a ham or a GMRS license? Needed for the talking test, not before.
 
 ## How it works
 
@@ -343,7 +345,7 @@ Open question there: someone reported a 5RM that didn't answer through an AIOC
 
 | Risk | What we do |
 |---|---|
-| Kara's radios are another version | that's what happened, 2026-12-27: `5RHNRF`, V0.22. The radio part fits both now. The second radio's ID screen is still to be read |
+| Kara's radios are another version | that's what happened, 2026-12-27: `5RHNRF`, V0.22. Both radios say it. The radio part fits both boards now |
 | Something works in the emulator and not in the radio | the radio part stays Kestrel's; `loader/beside.py` presses the same keys on both and compares every dot; step 7 goes one function at a time |
 | RepeaterBook and Feedline say no | the free list, the loader and radio sense stay |
 | It doesn't fit | rarely used screens are loaded from the memory chip, as Kestrel does with apps |

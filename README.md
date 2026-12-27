@@ -162,8 +162,7 @@ The firmware is GPL-3.0, because Kestrel is. The repeater list is separate and w
 
 ## Open
 
-- [x] What the first radio's ID screen says: `5RHNRF`, `V0.22`, `Factory` (2026-12-27)
-- [ ] The same for the second one
+- [x] What the radios' ID screens say: `5RHNRF`, `V0.22`, `Factory`, both (2026-12-27)
 - [ ] A copy of the factory firmware ([docs/STOCK-DUMP.md](docs/STOCK-DUMP.md))
 - [ ] All ideas: [docs/IDEAS.md](docs/IDEAS.md). **Not decided (Kara, 2026-12-26):** a radio
       the computer controls completely, voice and data included, like

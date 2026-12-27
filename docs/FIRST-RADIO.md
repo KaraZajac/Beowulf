@@ -6,8 +6,8 @@ Beowulf. **The second one stays as it is.**
 ## Before that day
 
 1. **Both radios: what's inside?** Turn it off, hold the key **8**, and turn it on. The first line has to say `5RHNRF`, with or without a B at the end. Anything else:
-   stop, Beowulf fits no other board. **The first one says `5RHNRF`, `V0.22`** (2026-12-27): that's the FD6818, and Beowulf fits it since that day. The second one: not known yet.
-2. The programming cable, both batteries full, antennas on.
+   stop, Beowulf fits no other board. **Done: both say `5RHNRF`, `V0.22`** (2026-12-27). That's the FD6818, and Beowulf fits it since that day.
+2. The programming cable (Kara has one), both batteries full, antennas on.
 3. Is there a ham or a GMRS license? Without one, step 7 waits.
 
 ## The day
@@ -22,8 +22,8 @@ Beowulf. **The second one stays as it is.**
 | 6 | Hands, eyes and ears | the list below | ready to use |
 | 7 | Talking | the list below | |
 
-**Up to step 1 nothing has changed.** Step 2 can't be taken back, and **it isn't needed any more**: an older factory firmware for this board is public. It would only get exactly V0.22, and only if both
-radios say the same. It would be worth doing because the missing 1 KB is in the second radio: with it the factory
+**Up to step 1 nothing has changed.** Step 2 can't be taken back, and **it isn't needed any more**: an older factory firmware for this board is public. It would only get exactly V0.22,
+which nobody has made public. Kara was told that it can be left out. It would be worth doing because the missing 1 KB is in the second radio: with it the factory
 firmware can be completed on any later day, and the second radio gets back what it gave ([how](STOCK-DUMP.md#4-two-radios-two-dumpers)). If Beowulf went on
 straight away, that chance would be gone. **Step 4 only if step 2 says that the first radio has given everything it has.** Beowulf wipes what's left.
 
@@ -72,6 +72,7 @@ Antenna on, low power, a free frequency, for a ham 446.000 for example, and the 
 |---|---|
 | You want the factory firmware back | For a radio that says `5RHNRF`: Baofeng's public V0.14 with `dumper/dump.py stock` ([how](STOCK-DUMP.md)). It works in the simulation; yours would be the first real one |
 | Step 1 finds nobody | Push the plug in, it takes some force. Is the radio on its normal screen? Otherwise k5njm's program, which has read a real one ([how](STOCK-DUMP.md#2-programming-cable)) |
+| Flash mode doesn't come up with orange and black held | Once more, with the big talk button held as well. That's how [somebody with this board](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues/2) got there |
 | Step 2 breaks off, or nothing arrives | The same command again, with the same radio. Never with the other one; the program refuses it, too |
 | Step 2 says `STOP HERE` | We stop. No Beowulf on this radio, and the other one stays as it is, until I know why |
 | Dark screen after step 4 | Hold both side buttons, turn it on, install again. If it stays dark: [N8-K5Plus](https://github.com/dhartmann1979/N8-Baofeng-K5Plus), its file for `NRF`, is known to run on a board with V0.22. (Kestrel is only for boards with a B.) The bootloader is never touched, so this always works |
