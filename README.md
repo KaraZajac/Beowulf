@@ -7,7 +7,7 @@ airports and weather stations around you, for the whole US and without a compute
 by itself which channel and code a friend's radio is on. It wanders through the bands and finds who's on the air, and asks for a new ZIP code when it seems to be
 somewhere else. It can watch two channels, talk hands-free, and lets the receiver sleep while nobody is on the air. It plays the FM stations around you, by name, until a call comes in,
 and wakes up when the weather station sends a storm warning. For hams it sends touch tones, and hears who's close enough to talk to without the repeater. Talking is behind a
-switch and the licenses. In an emergency one key, held and confirmed, sounds an alarm and opens every channel until the radio is turned off.
+switch and the licenses. In an emergency five quick taps on the flashlight's key, and a yes, sound an alarm and open every channel until the radio is turned off.
 The program that puts it on a radio works against a simulated one. **It hasn't been on a real radio.**
 
 - **The firmware:** [firmware/](firmware/README.md), how to build and test it

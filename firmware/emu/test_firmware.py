@@ -1497,13 +1497,12 @@ def random_keys(child, help=False):
     rnd = random.Random(int(os.environ.get("SEED", 1)) * 100 + child)
     keys = ["UP", "DOWN", "MENU", "MENU", "EXIT", "VM", "AB", "BAND", "SIDE1", "SIDE2", "PTT", "PTT", "PTT", "*", "#", *"0123456789"] + ["SIDE2"] * 3 * help
     if help:
-        r.hold("SIDE2")
+        call_for_help(r)
         r.tap("MENU")
     end, n, down = r.t_us + 15_000_000, 0, []
     while r.t_us < end:
         k, begin = rnd.choice(keys), r.t_us / 1e6
-        # The others only tap the light: held, it asks whether this is an emergency.
-        r.press(k, ms=rnd.choice((30, 60, 120, 1150) if help or k != "SIDE2" else (30, 60, 120)), after_ms=0)
+        r.press(k, ms=rnd.choice((30, 60, 120, 1150)), after_ms=0)
         if k == "PTT":
             if down and begin - down[-1][1] < 0.03:
                 begin = down.pop()[0]  # let go for a moment so short is a button that bounces: one press
@@ -1561,6 +1560,12 @@ def test_flashlight():
 BOATS_16 = 156_800_000
 
 
+def call_for_help(r):
+    """Five quick taps on the light's key."""
+    for _ in range(5):
+        r.press("SIDE2", ms=60, after_ms=120)
+
+
 def alarm(r, ms):
     """Light and alarm for so long, as a word in Morse code. They go together, and the tone is as loud as it gets."""
     until(r, lambda: r.speaker, 2_000)
@@ -1581,17 +1586,20 @@ def alarm(r, ms):
 
 
 def test_emergency():
-    """Side key 2 held, and then the green key: light and alarm say SOS."""
+    """Five quick taps on the light's key, and then the green key: light and alarm say SOS."""
     r = owned(0, memory=load_lists(calibrated()), group=7, at=(1, 1, 1, 1, 1, 16, 7, 3), hands_free=3, both=1, storm=1, zips=[98101])
     at(r, BOATS_16, "the boats' channel for distress")
     r.talk(200)
     r.run_ms(8_000)
     r.hold("*")
     r.hold("SIDE2")
+    locked = r.snap()
+    call_for_help(r)
     asks = r.snap()
+    assert asks != locked, "it doesn't ask"
     r.talk(200)
-    r.hold("SIDE2")
-    assert r.snap() == asks and not r.sent and not r.flashlight and not r.sounds, "it didn't ask, or didn't wait for the answer"
+    call_for_help(r)
+    assert r.snap() == asks and not r.sent and not r.flashlight and not r.sounds, "it didn't wait for the answer"
     r.press("MENU", ms=60, after_ms=30)
     at(r, 146_520_000, "where hams listen for calls")
     word = alarm(r, 18_000)
@@ -1609,10 +1617,10 @@ def test_talking_in_an_emergency():
     r = owned(0, memory=load_lists(calibrated()), group=7, zips=[98101])
     r.talk(200)
     same(r.sent, [], "transmissions, without asking")
-    r.hold("SIDE2")
+    call_for_help(r)
     r.tap("MENU", "UP", "UP")
     at(r, BOATS_16, "two up")
-    r.hold("SIDE2")
+    call_for_help(r)
     # Right into one of the alarm's sounds.
     until(r, lambda: r.speaker, 3_000)
     r.talk(300)
@@ -1641,7 +1649,7 @@ def test_talking_in_an_emergency():
 def test_somebody_answers_the_alarm():
     """The receiver is on between the sounds. As long as somebody talks, there's only them."""
     r = owned(0, memory=load_lists(calibrated()), on_air=[Voice(146_520_000, -90, every=1_000, lasts=6, at=9)])
-    r.hold("SIDE2")
+    call_for_help(r)
     r.press("MENU", ms=60, after_ms=30)
     r.run_ms(8_990 - r.t_us / 1_000)
     late = until(r, lambda: r.speaker and r.rf.regs[0x47] & 0x0F00 == 0x0100, 1_000)

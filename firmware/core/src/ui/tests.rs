@@ -61,6 +61,13 @@ impl Bench {
     fn hold(&mut self, k: Key) {
         self.ui.key(k, Press::Hold, &mut self.chip);
     }
+    /// Five quick taps on the light's key.
+    fn call_for_help(&mut self) {
+        for _ in 0..TAPS {
+            self.wait(150, &SILENCE);
+            self.tap(Key::Side2);
+        }
+    }
     fn wait(&mut self, ms: u32, st: &Status) {
         self.ui.tick(ms, st, &mut self.chip);
     }
@@ -1631,7 +1638,7 @@ fn anything(seed: u32) -> Vec<Screen> {
     b.ui.kept.storm = seed % 2 == 0;
     let mut keys = vec![Key::Up, Key::Down, Key::Menu, Key::Menu, Key::Menu, Key::Exit, Key::Band, Key::Band, Key::Ab, Key::Vfo, Key::Vfo, Key::Star, Key::Hash, Key::Hash, Key::Side1];
     if seed % 3 == 2 {
-        // Sooner or later this one starts the emergency mode, and it lasts.
+        // The light. Now and then this one calls for help, too, and that lasts.
         keys.extend([Key::Side2; 3]);
     }
     let (mut seen, mut talks, mut caught) = (Vec::new(), 0, 0);
@@ -1713,6 +1720,10 @@ fn anything(seed: u32) -> Vec<Screen> {
                     }
                 }
                 5 => b.hold(Key::Band),
+                0 if seed % 3 == 2 && random(8) == 0 => {
+                    b.call_for_help();
+                    b.keys("m");
+                }
                 0 => b.keys("mum"),
                 1 => b.hold(Key::Menu),
                 2 => {
@@ -2222,7 +2233,7 @@ fn alarm(b: &mut Bench, seconds: u32) -> Vec<(bool, u32)> {
     out.iter().map(|&(on, ms)| (on, (ms + 64) / 128)).collect()
 }
 
-/// Side key 2 held, and the green key: from then on the radio talks everywhere but to aircraft and among the FM stations, until it's turned off.
+/// Five quick taps on the light's key, and the green key: from then on the radio talks everywhere but to aircraft and among the FM stations, until it's turned off.
 #[test]
 fn emergency() {
     // Whoever it is, whatever the radio does by itself, even with locked keys.
@@ -2236,9 +2247,28 @@ fn emergency() {
     b.tap(Key::Side2);
     assert!(!b.ui.lamp());
     b.hold(Key::Star);
+    b.wait(EXPLAIN, &SILENCE);
+    // Nobody gets there by accident: not by holding the key, nor by playing with the light, nor when other keys come in between.
+    b.hold(Key::Side2);
+    assert_eq!((b.ui.notice(), b.ui.lamp()), (None, false));
+    for (pause, taps) in [(QUICK, 20), (100, 4)] {
+        b.wait(2_000, &SILENCE);
+        for _ in 0..taps {
+            b.tap(Key::Side2);
+            b.wait(pause, &SILENCE);
+        }
+        assert_eq!((b.ui.notice(), b.ui.lamp()), (None, false));
+    }
+    b.wait(2_000, &SILENCE);
+    for k in "ss7ss7ss7ss7ss".chars() {
+        b.tap(if k == 's' { Key::Side2 } else { Key::Digit(7) });
+        b.wait(100, &SILENCE);
+        assert_ne!(b.ui.notice(), Some(Notice::Emergency));
+    }
+    b.wait(EXPLAIN, &SILENCE);
     // It asks first. Every other key, or none, leaves everything as it was.
     for no in ["", "x", "u", "5", "o"] {
-        b.hold(Key::Side2);
+        b.call_for_help();
         assert_eq!((b.ui.notice(), b.ui.lamp()), (Some(Notice::Emergency), false));
         b.check(&SILENCE);
         b.keys(no);
@@ -2247,8 +2277,8 @@ fn emergency() {
     }
     // The light may be on already.
     b.tap(Key::Side2);
-    b.hold(Key::Side2);
-    assert!(b.ui.lamp());
+    b.wait(2_000, &SILENCE);
+    b.call_for_help();
     b.keys("m");
     assert!(b.ui.kept.owner.anywhere && !b.ui.locked);
     assert_eq!((b.at(), b.ui.screen), ((Group::Emergency, 1), Screen::Channel));
@@ -2257,19 +2287,19 @@ fn emergency() {
     let (s, o) = ([(true, 2), (false, 2), (true, 2), (false, 2), (true, 2)], [(true, 6), (false, 2), (true, 6), (false, 2), (true, 6)]);
     let sos = [&s[..], &[(false, 6)], &o, &[(false, 6)], &s, &[(false, 10)]].concat();
     assert_eq!(on[1..1 + 2 * sos.len()], sos.repeat(2));
-    // Any key ends it, and does its job. Held again, it begins again, wherever the radio is. The light's own key leaves it dark.
+    // Any key ends it, and does its job. Five more taps, and it begins again, wherever the radio is. The light's own key leaves it dark.
     for (key, to) in [("a", (Group::Weather, 1)), ("a", (Group::Emergency, 1)), ("u", (Group::Emergency, 2)), ("b3", (Group::Weather, 1)), ("m", (Group::Weather, 1))] {
         assert!(b.ui.alarm);
         b.keys(key);
         assert_eq!((b.ui.alarm, b.at()), (false, to), "{key}");
-        b.hold(Key::Side2);
+        b.call_for_help();
         assert_eq!(b.ui.screen, Screen::Channel);
         assert!(alarm(&mut b, 9).len() > 9, "{key}");
     }
     b.tap(Key::Side2);
     assert!(!b.ui.lamp() && !b.ui.alarm);
     // So does the talk button. The battery may be as good as empty.
-    b.hold(Key::Side2);
+    b.call_for_help();
     b.ui.talk(true, &Status { flat: true, ..SILENCE }, &mut b.chip);
     assert_eq!(b.ui.permit().map(|p| (p.hz(), p.power())), Some((162_550_000, Power::High)));
     b.check(&SILENCE);
@@ -2323,7 +2353,7 @@ fn no_music_in_an_emergency() {
     assert!(b.at().0 == station.0 && b.ui.music() != 0);
     b.wait(3_000, &SILENCE);
     let was = b.at();
-    b.hold(Key::Side2);
+    b.call_for_help();
     b.keys("m");
     assert_eq!(b.at(), (Group::Emergency, 1));
     alarm(&mut b, 9);
@@ -2331,7 +2361,7 @@ fn no_music_in_an_emergency() {
     b.keys("a");
     assert!(b.at() == was && b.ui.music() != 0);
     b.wait(3_000, &SILENCE);
-    b.hold(Key::Side2);
+    b.call_for_help();
     assert_eq!(b.at(), (Group::Family, 1));
     alarm(&mut b, 9);
     // A call has interrupted the music. It doesn't come back into the alarm.
@@ -2341,7 +2371,7 @@ fn no_music_in_an_emergency() {
         b.wait(100, &SPEECH);
     }
     assert!(b.ui.guest);
-    b.hold(Key::Side2);
+    b.call_for_help();
     alarm(&mut b, 20);
 }
 
@@ -2354,7 +2384,7 @@ fn emergency_without_lists() {
     ui.key(Key::Exit, Press::Tap, &mut chip);
     let mut b = Bench { ui, chip, p: Picture::new() };
     b.keys("9");
-    b.hold(Key::Side2);
+    b.call_for_help();
     b.keys("m");
     assert_eq!((b.at(), b.ui.screen), ((Group::Family, 1), Screen::Channel));
     assert!(alarm(&mut b, 9).len() > 9);

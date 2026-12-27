@@ -121,7 +121,7 @@ Tap and hold for every key are in the [picture](../design/keys.png). The idea: f
 | `*` | weather; in a scan, leave this channel out | key lock |
 | `#` | near me: the channels of this group as a list, nearest first; each is heard while you choose | scan |
 | Side key 1 | Busy view | open the squelch |
-| Side key 2 | flashlight | [emergency](#in-an-emergency): a loud alarm, and leave to talk everywhere |
+| Side key 2 | flashlight; five quick taps: [emergency](#in-an-emergency), a loud alarm and leave to talk everywhere | |
 | With the talk button down | touch tones: `0` to `9`, `*`, `#`, and green, up, down, red for A, B, C, D | the tone lasts as long as the key is down |
 
 **Touch tones** (DTMF) are how hams talk to a repeater's controller: switching it on, or linking it to another one far away. The tone goes out instead of the voice, at least a
@@ -142,10 +142,11 @@ Not together with hands-free.
 
 #### In an emergency
 
-Holding side key 2 asks first, on every screen and also with locked keys: "Loud alarm. Talk on any channel, only to save a life." The green key starts it.
+Five quick taps on side key 2, the flashlight's, on any screen and also with locked keys. The radio asks: "Loud alarm. Talk on any channel, only to save a life." The green key
+starts it. Holding the key would be too easy to do by accident (Kara, 2026-12-27); five taps are what many phones take as a call for help.
 
 - **The alarm:** the light on top and a loud tone say SOS. In between the radio listens, and as long as somebody talks there's only them. Any key ends it, or the talk
-  button; holding side key 2 again starts it again.
+  button; five more taps start it again.
 - **Talking:** on every channel and frequency the radio is capable of, with full power. "Emergency" stands at the top in orange on every screen, until the radio is turned off. It
   begins where hams listen for calls, 146.520. The arrows lead on to the rescue teams, boats 16 and the others.
 - **Not to aircraft,** 108 to 137 MHz: they only understand AM, and this radio can't send that. Nor among the FM stations, where nobody listens for calls.

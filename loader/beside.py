@@ -76,7 +76,7 @@ WALK = [
     ("trains 46", "4 6", 0.7),
     ("emergency", "BAND 8", 0.7, "chip"),
     ("its channels", "#", 0.6),
-    ("a question", "EXIT SIDE2!", 0.5),
+    ("a question", "EXIT SIDE2 SIDE2 SIDE2 SIDE2 SIDE2", 0.5),
     ("more groups", "EXIT BAND", 0.4),
     ("own channels", "9", 0.7),
     ("frequency mode", "EXIT! VFO", 0.6),

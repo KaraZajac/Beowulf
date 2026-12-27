@@ -127,8 +127,7 @@ fn main() {
         hold(&mut r, Side1);
         r.press(&[Band]).save("a0-groups", &QUIET).press(&[d(8), Hash]).save("a1-help-list", &QUIET).press(&[Band]).save("a2-help-page", &QUIET);
         r.press(&[Exit, Up, Up]).save("a3-boats-16", &VOICE).wait(3_000, &QUIET);
-        hold(&mut r, Side2);
-        r.save("a4-emergency", &QUIET).press(&[Menu]).save("a5-calling", &QUIET).press(&[Up]).talk(&QUIET).wait(4_000, &VOICE).save("a6-to-rescuers", &VOICE).let_go();
+        r.press(&[Side2; 5]).save("a4-emergency", &QUIET).press(&[Menu]).save("a5-calling", &QUIET).press(&[Up]).talk(&QUIET).wait(4_000, &VOICE).save("a6-to-rescuers", &VOICE).let_go();
         r.press(&[Menu]).save("a7-options", &QUIET).press(&[Exit, d(8)]).save("a8-anywhere", &QUIET);
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, ..Kept::NEW });
         for i in 0..5 {

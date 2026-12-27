@@ -284,6 +284,9 @@ const TOUCH: u32 = 100;
 const GAP: u32 = 60;
 /// The alarm, SOS: three short, three long, three short, and a pause. A bit is a quarter of a second, the last one comes first.
 const SOS: u32 = 0b0_0000_1010_1000_1110_1110_1110_0010_101;
+/// So many taps on the light's key are a call for help, if each comes so soon after the last one. One key that's held could be a pocket (Kara, 2026-12-27).
+const TAPS: u8 = 5;
+const QUICK: u32 = 700;
 /// The most bars of the busy view, and in frequency mode how many of them are left of the middle.
 const BARS: usize = 50;
 const LEFT: u32 = 24;
@@ -399,6 +402,9 @@ pub struct Ui {
     /// The light on top is on, and the alarm is.
     torch: bool,
     alarm: bool,
+    /// Quick taps on its key so far, and when the last one was.
+    taps: u8,
+    tapped: u32,
     /// It hears the others directly, on the frequency they talk to the repeater on.
     direct: bool,
     /// Touch tones, by their place: what the finger is on, what comes next, and what's being sent since or silent since.
@@ -466,6 +472,8 @@ impl Ui {
             guest: false,
             torch: false,
             alarm: false,
+            taps: 0,
+            tapped: 0,
             direct: false,
             finger: 0,
             soon: 0,
@@ -998,10 +1006,20 @@ impl Ui {
     pub fn key<M: Memory>(&mut self, key: Key, press: Press, m: &mut M) {
         // Any key ends the alarm.
         let alarm = core::mem::take(&mut self.alarm);
-        if (key, press) == (Key::Side2, Press::Tap) {
+        if key == Key::Side2 {
+            if press != Press::Tap {
+                return;
+            }
             self.torch = !self.torch && !alarm;
-            return;
+            self.taps = if self.now.wrapping_sub(self.tapped) < QUICK { self.taps + 1 } else { 1 };
+            self.tapped = self.now;
+            if self.taps < TAPS {
+                return;
+            }
+            // Dark while it asks. The alarm has a light of its own.
+            self.torch = false;
         }
+        self.taps = 0;
         if self.screen == Screen::Talking {
             if !self.by_voice {
                 // Fingers land on keys while talking.
@@ -1021,7 +1039,7 @@ impl Ui {
             return self.break_news();
         }
         if key == Key::Side2 {
-            // Held. Nobody has to unlock the keys first.
+            // Nobody has to unlock the keys first.
             return if self.kept.owner.anywhere { self.call_for_help(m) } else { self.tell(Notice::Emergency) };
         }
         if (key, press, self.notice()) == (Key::Menu, Press::Tap, Some(Notice::Emergency)) {

@@ -139,7 +139,7 @@ tbody th{font-weight:600;white-space:nowrap}
 </div>
 <button class="edge ptt" data-k="ptt" aria-label="Talk button: hold it down"><i></i></button>
 <button class="edge s1" data-k="side" aria-label="Upper side key: all channels at once"><i></i></button>
-<button class="edge s2" data-k="torch" aria-label="Lower side key: flashlight. Held: emergency"><i></i></button>
+<button class="edge s2" data-k="torch" aria-label="Lower side key: flashlight. Five quick taps: emergency"><i></i></button>
 </div>
 </div>
 <div class="more">
@@ -172,7 +172,7 @@ tbody th{font-weight:600;white-space:nowrap}
 <tr><th>Lime, 0</th><td>look for anybody on the air</td><td></td></tr>
 <tr><th>Left, big</th><td></td><td>talk</td></tr>
 <tr><th>Left, upper</th><td>all channels at once</td><td>hears everything, noise too</td></tr>
-<tr><th>Left, lower</th><td>flashlight</td><td>emergency: a loud alarm, and you can talk on any channel</td></tr>
+<tr><th>Left, lower</th><td colspan="2">flashlight; five quick taps in an emergency: a loud alarm, and you can talk on any channel</td></tr>
 <tr><th>Talk and 0 to 9</th><td>touch tones, for repeaters</td><td>longer ones</td></tr>
 </tbody>
 </table>
@@ -322,7 +322,7 @@ const TRIES=[
  ['Music, until a call comes',()=>[...home,['3',90,3300],['band'],['5'],['up'],['up']]],
  ['A storm warning',()=>[...home,['3'],...info()[10]&2?[]:[['menu',HOLD],['down'],['down'],['down'],['down'],['down'],['menu',90,900],['exit']],[()=>r.storm(),0,100]]],
  // The second time the radio doesn't ask any more: every channel is open until it's turned off.
- ['Call for help',()=>[['exit',HOLD,250],['band'],['8'],...info()[0]&64?[['torch',HOLD,7000]]:[['torch',HOLD,2600],['menu',90,7000]],['2',90,1700],[on=>on&&button(true),0,2600],[on=>on&&button(false),0,300],[()=>r.somebody_talks(),0,100]]],
+ ['Call for help',()=>[['exit',HOLD,250],['band'],['8'],...Array(4).fill(['torch',90,180]),...info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['2',90,1700],[on=>on&&button(true),0,2600],[on=>on&&button(false),0,300],[()=>r.somebody_talks(),0,100]]],
  // First it has to know what home is like.
  ['A long drive',()=>[['exit',HOLD,3200],[drives,0,300]]],
  ['Another language',()=>[['exit',HOLD,250],['menu',HOLD],['down'],['down'],['down'],['down'],['down'],['down'],['menu'],['exit']]]];

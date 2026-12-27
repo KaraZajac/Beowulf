@@ -31,7 +31,7 @@ def fits(s, f, w):
         raise SystemExit(f"doesn't fit: {s!r} {f.getlength(s):.0f} > {w}")
 
 
-def key(x, y, w, h, cap, tap, hold, face="#2c2c33", ink="#f4f4f7", printed=""):
+def key(x, y, w, h, cap, tap, hold, face="#2c2c33", ink="#f4f4f7", printed="", how="Hold: "):
     d.rounded_rectangle((x, y + 6, x + w, y + h + 6), 22, fill=rgb("#08080a"))
     d.rounded_rectangle((x, y, x + w, y + h), 22, fill=rgb(face))
     cx = x + 22
@@ -59,8 +59,8 @@ def key(x, y, w, h, cap, tap, hold, face="#2c2c33", ink="#f4f4f7", printed=""):
     fits(tap, TAP, w - 40)
     d.text((cx, y + 78), tap, font=TAP, fill=rgb("#ffffff" if dark else "text"))
     if hold:
-        fits("Hold: " + hold, HOLD, w - 40)
-        d.text((cx, y + 122), "Hold: " + hold, font=HOLD, fill=mix(face, "#ffffff", 0.78) if dark else rgb("subtext0"))
+        fits(how + hold, HOLD, w - 40)
+        d.text((cx, y + 122), how + hold, font=HOLD, fill=mix(face, "#ffffff", 0.78) if dark else rgb("subtext0"))
 
 
 d.text((60, 40), "What the keys do", font=HEAD, fill=rgb("text"))
@@ -69,7 +69,7 @@ h, y = 176, 196
 three = (W - 120 - 2 * GAP) // 3
 key(60, y, three, h, "Big side button", "Talk", "", "#3a3a43")
 key(60 + three + GAP, y, three, h, "Side key 1", "Busy view", "hear everything", "#3a3a43")
-key(60 + 2 * (three + GAP), y, three, h, "Side key 2", "Flashlight", "emergency", "#3a3a43")
+key(60 + 2 * (three + GAP), y, three, h, "Side key 2", "Flashlight", "emergency", "#3a3a43", how="Five quick taps: ")
 y += h + GAP + 6
 key(60, y, three, h, "VFO/MR", "Frequency mode", "hear directly", "#d9600f")
 key(60 + three + GAP, y, three, h, "A/B", "Last channel", "watch two", "#1c6fe0")
