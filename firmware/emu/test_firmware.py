@@ -1227,6 +1227,8 @@ def random_keys(child):
         k, begin = rnd.choice(keys), r.t_us / 1e6
         r.press(k, ms=rnd.choice((30, 60, 120, 1150)), after_ms=0)
         if k == "PTT":
+            if down and begin - down[-1][1] < 0.03:
+                begin = down.pop()[0]  # let go for a moment so short is a button that bounces: one press
             down.append((begin, r.t_us / 1e6))
         r.run_ms(rnd.choice((20, 60, 200)))
         n += 1
