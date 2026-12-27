@@ -1,10 +1,18 @@
 # The first real radio
 
-So far Beowulf has only run on simulated radios. This is the list for the day it's a real one: about an hour, and only when Kara says go. The first radio gets
-Beowulf. **The second one stays as it is.**
+**It was on 2026-12-27, and both radios run Beowulf 0.1.0 now.** Kara wanted the second one to have it on the same day.
 
-**Step 1 is done** (2026-12-27): both radios were copied, each of them twice, and [what they showed](HARDWARE.md#two-real-radios) is in the programs. The first radio should have a
-piece of tape on it. The installation was rehearsed in the simulation with both copies: it went through, channels and calibration stayed as they were, and nothing was sent.
+| | How it went |
+|---|---|
+| 1 ✓ | Both radios were copied, again and again. [What they showed](HARDWARE.md#two-real-radios) is in the programs |
+| 2 ✓ | Kara wanted the dump after all, from both radios: `V0.22` is complete, and has gone back on a real radio ([how](STOCK-DUMP.md)) |
+| 3 ✓ | The rehearsals with the real files passed. The bootloader is the one from the simulation |
+| 4 ✓ | Beowulf went on both at the first try, by the two small side keys. Each has its whole copy of the memory chip |
+| 5 ✓ | 52 of 55 screens are the same as in the emulator, dot by dot, and so is what the radio wrote down. In the busy view, noise looked like voices, at least at the computer's cable. And the FM radio showed what's in the next line |
+| 6 | Kara: weather, FM and everything else works. **Found at the cable: some strong FM stations stay silent.** Three of the first four had 17 to 24 of 24 bars, but the FM chip didn't call them stations, and Beowulf waits for that. **Open:** nothing heard from aircraft yet, and nobody knows whether anybody was talking. The bars with nothing but noise, without the cable. The storm alert. The rest of the list below wasn't asked about one by one |
+| 7 | Talking works. Nobody has measured it yet: frequency, width, tone |
+
+Below is the list as it was for that day.
 
 ## Before that day
 

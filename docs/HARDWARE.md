@@ -118,9 +118,19 @@ Kara's two, `5RHNRF` with `V0.22`, were copied on 2026-12-27 with `loader/beowul
   two more in every second copy, and nothing else had changed. Baofeng's V0.14 does the same in the emulator (`loader/stock.py`): two lines at every start, and it starts anew when a computer
   is done with it. **That list is how the loader tells two radios apart:** in a newer copy of the same radio it goes on where it stopped in the older one. No firmware but the factory's
   writes there, except that Radio-Mod and Kestrel erase it once.
+- **What it hands out at `0x8000` and `0x9000` isn't the raw memory** but the frequencies and settings that count now, laid out for Baofeng's program. The raw sectors are in the whole
+  copy that the loader makes once Beowulf runs. All the rest is as it stands in the chip.
+- **Their bootloader is the published one, byte for byte** (sha256 `e10de019...`), so what the simulation does with it is what they do: one block costs 1 KB, no more. Read protection is on (the
+  option bytes read `FF 00`). A program in the data block may read the whole flash all the same.
 - **With their calibration Beowulf sets the radio chip as Baofeng's V0.14 does,** both in the emulator: in all 36 states that `test_same_as_factory.py` compares, every register but the
   few that differ on purpose, which are listed there. The transmitter's strength is the same everywhere. The crystal's number (`0xF216`) is 9, a step up from the middle, so channel 5 is
   tuned 230 Hz higher.
+- **V0.22, their own version, differs from V0.14 only in how a voice sounds that's sent:** `0x44`, `0x45` and `0x74` are `935A`, `2EFF` and `FEF0` instead of `8F88`, `3201` and `FA02`, a little less at
+  300 Hz and at 3 kHz. It also writes the chip's own values into `0x54`, `0x55` and `0x75`, for what's heard. The processor's pins are set up the same.
+- **Asked over the cable while Beowulf runs,** the real chip gives back what was written to it, with two exceptions: `0x07` always reads 0, and in `0x33` the three bits `0700` are set, which are its
+  own.
+- **At the computer's cable it hears a lot of noise.** With nobody on the air `0x67` says -76 to -84 dBm on 2 m, -86 to -99 on 70 cm, -62 to -82 among the aircraft (half the number, less 160). How
+  much of that is the computer's, only a look without the cable can tell. On 130.000 MHz there's a steady signal, probably the radio's own: five times 26 MHz.
 
 ## Flash mode
 

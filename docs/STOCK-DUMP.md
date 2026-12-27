@@ -4,9 +4,10 @@ The goal is a complete copy of Baofeng's firmware, so that a radio can go back t
 copy is known for the FD6818B version (`5RHNRFB-YP07`, or `5RHNRF B` with `V0.07`).
 [Searched on 2026-12-25](#is-it-online): nothing public.
 
-**Status, 2026-12-27:** ways 1 and 2 are done with both of Kara's radios, and nothing was written to them. The rest
-has only run in the simulation. The tools got a second, independent review on 2026-12-26, and a guided program, `dumper/dump.py`,
-that keeps the two radios apart. Two radios make an exact copy possible. Try these in order; the first three only read.
+**Status, 2026-12-27: done, with way 4.** Both of Kara's radios (`5RHNRF`, `V0.22`) gave their part, and the complete file is in Kara's
+`~/beowulf-backup` as `Baofeng_UV-5RM_5RHNRF_V0.22.BF`. It isn't in this repository, because it's Baofeng's. Both radios were as before afterwards: the second one got its
+data block back, and the first one the complete V0.22. **So the way back has worked on a real radio.** Not tried on one yet: the way back from Beowulf, where the memory chip has to
+be put back, too.
 
 | | Way | Gets | Costs |
 |---|---|---|---|
@@ -23,7 +24,7 @@ python3 dumper/dump.py stock reference/Baofeng-UV-5RM-5RH-RE/factory_firmware/NR
 ```
 
 puts V0.14 on a radio that has Beowulf, and the memory chip back as it was before. That works in the simulation, with the bootloader's real code; on a real radio nobody has said yet that it does.
-V0.22 itself isn't public. Way 4 would get it, and that's the only reason for a dump now.
+V0.22 itself isn't public.
 
 ## 1. ID screen
 
@@ -170,7 +171,7 @@ python3 dump.py                                   # with the second radio, anoth
   radio before.
 - **The second radio** gives its part and gets the first one's data block back at once. Then it's as
   it was, every byte. If its part can't be read, it gets the data block back all the same.
-- The complete file is then `~/beowulf-backup/factory.BF`. Keep it private.
+- The complete file is then `~/beowulf-backup/factory.BF`. Give it a name that says what it is, and keep it private.
 
 **Putting the first radio back to stock:** `python3 dump.py stock ~/beowulf-backup/factory.BF`. If
 Beowulf is on it, this puts the memory chip back first: the factory firmware has its letters where
@@ -219,15 +220,12 @@ tools instead of our own code: 23 cases, among them all seven published firmware
 - amoxu's dumper, which ran on a real UV-5RM, uses the same pin, clock and speed, and read the
   bootloader, the data block and the option bytes the same way. The data block was intact afterwards.
 
-### Still open
+### What was open, and what two real radios said
 
-- **Is our bootloader the published one?** That comes from a 2023 BK4819 board. Ours gives the same
-  reply to a handshake, byte for byte, and six flashes of a real one with the same commands are
-  documented (k5njm), which is encouraging but not proof. If it erased everything first, the first
-  radio's firmware would be gone, and the second radio would still have all of it.
-- **Does a protected chip let code in the data block read the firmware?** The manual says so. Not
-  tried on a real one. If not, the second radio gets its data block back, and the missing 1 KB has to
-  be rebuilt:
+- **Is our bootloader the published one?** Yes, byte for byte, although that one comes from a 2023 BK4819 board. It erased 1 KB for the one block, and nothing else.
+- **Does a protected chip let code in the data block read the firmware?** Yes, as the manual says. Both radios are protected, and the second one gave all 64 KB.
+- **Is the data block the same in every radio?** The firmware can't change it: it has no code that unlocks the flash. And there's nothing in it from this chip or its calibration.
+- **Which keys?** The two small side keys are enough.
 
 ### With only one radio
 

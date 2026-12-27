@@ -1,7 +1,7 @@
 # The loader
 
-Puts Beowulf on the radio through a programming cable, and brings it up to date. **So far it has copied two real radios (2026-12-27); everything
-else has only met simulated ones.**
+Puts Beowulf on the radio through a programming cable, and brings it up to date. **It has put Beowulf on two real radios
+(2026-12-27).** Updates, channels from a file and `restore` have only met simulated ones so far.
 
 ```sh
 python3 beowulf.py install             # the firmware, the lists, languages and letters; also for updates
@@ -67,7 +67,7 @@ installs, updates, pulls the cable, cuts the power
 at bad moments, adds noise to the wire, says no, and brings the wrong radio. With `CHIRP` set to a copy of its source, CHIRP's own driver reads and
 writes the simulated radio, and 4,000 random channels go through it and the loader both ways.
 
-What only a real radio can show: whether its bootloader is like the published one, which came from an older board, and how good the cable is. Once its
+What only a real radio could show: its bootloader is the published one, byte for byte, although that came from an older board, and the cable is good. Once its
 bootloader is copied, the tests can run with it: `BOOTLOADER=bootloader.bin python3 test_loader.py`.
 
 ## A radio and its emulated twin

@@ -1,7 +1,7 @@
 # Beowulf: the plan
 
 Kara's go, 2026-12-26: "start building and emulating this firmware", planning first. **Steps 1 to 6 are built and run in the emulator**
-([firmware/](../firmware/README.md)). No radio has been touched.
+([firmware/](../firmware/README.md)). **Since 2026-12-27 it runs on both of Kara's radios** ([how that went](FIRST-RADIO.md)).
 
 ## What it is
 
@@ -331,7 +331,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6d ✓ | **Weather, aircraft, FM radio, boats, trains as groups of their own** (Kara, 2026-12-27) | done 2026-12-27; boats and trains fit the FCC's and the railroads' tables |
 | 6f ✓ | **The other radio chip.** Kara's radio says `5RHNRF`, not `5RHNRFB`: another chip inside. Beowulf asks which one it is and fits both ([hardware](HARDWARE.md#the-other-radio-chip-fd6818)) | done 2026-12-27; on ten channels every register is as Baofeng's own firmware for that board sets it, and what's different is on purpose |
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
-| 7 | **First radio.** ID screens and copies of both ✓ 2026-12-27, then the first flash, only when Kara says go. [The list for that day](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
+| 7 ✓ | **First radio.** Copies, the factory firmware out of both and back on one, then Beowulf, each step when Kara said go. [How it went, and what's open](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 8 | **Computer companion and AIOC** | see below |
 
 ## Computer companion, later

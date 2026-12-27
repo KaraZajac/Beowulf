@@ -10,7 +10,7 @@
 # What radios have given: that's their owner's, and the factory firmware is Baofeng's.
 /backup/
 beowulf-backup/
-factory*.BF
+*.BF
 flash_full.bin
 datablock.bin
 memory-chip-*.bin
