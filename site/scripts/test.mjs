@@ -65,6 +65,15 @@ const looks = Object.entries(SCREENS).map(([screen, viewport], i) => async () =>
       return [...new Set(found)].slice(0, 5);
     });
     check(`${name}: easy to read`, !poor.length, poor);
+    // A button whose text takes two lines keeps some room above and below it.
+    const tight = await p.evaluate(() => [...document.querySelectorAll("main .button,main .do,.pick span")].filter((b) => {
+      if (!b.checkVisibility()) return false;
+      const r = document.createRange();
+      r.selectNodeContents(b);
+      const t = r.getBoundingClientRect(), o = b.getBoundingClientRect();
+      return t.top - o.top < 4 || o.bottom - t.bottom < 4;
+    }).map((b) => b.textContent.trim().slice(0, 40)));
+    check(`${name}: buttons have room for their text`, !tight.length, tight);
     await shot(p, `${screen}${address.replace(/\W+/g, "-")}`, { fullPage: true });
     await p.context().close();
   }

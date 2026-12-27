@@ -59,7 +59,7 @@ button,input{font:inherit;color:inherit}
 .wide{max-width:calc(var(--wide) + 2*var(--side));margin-inline:auto;padding-inline:var(--side)}
 
 /* Buttons: dark on the lilac page, light on the dark one. */
-.button{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 20px;border:0;border-radius:13px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none;cursor:pointer;
+.button{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:9px 20px;line-height:1.3;border:0;border-radius:13px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none;cursor:pointer;
  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .button:hover{background:var(--soft)}
 .button.quiet{background:none;box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
