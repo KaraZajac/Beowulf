@@ -1,0 +1,95 @@
+# The first real radio
+
+So far every radio was simulated. This is the list for the day it's a real one: about an hour, and only when Kara says go. The first radio gets
+Beowulf. **The second one stays as it is.**
+
+## Before that day
+
+1. **Both radios: what's inside?** Turn it off, hold the key **8**, and turn it on. The first line has to say `5RHNRFB` or `5RHNRF B`. Anything else:
+   stop, Beowulf fits no other board.
+2. The programming cable, both batteries full, antennas on.
+3. Is there a ham or a GMRS license? Without one, step 7 waits.
+
+## The day
+
+| | What happens | What Kara does | The radio afterwards |
+|---|---|---|---|
+| 1 | Both radios are copied: channels, settings, calibration | plugs the cable in | unchanged |
+| 2 | The first radio hands out its factory firmware, all but 1 KB of it, and its bootloader | puts tape on it, and holds both small side buttons while turning it on | **no factory firmware any more**; it only wakes up in flash mode |
+| 3 | Rehearsals in the simulation with what it has given: step 4, and the second radio's part for later | nothing | the same |
+| 4 | Beowulf goes on it | the two buttons once more | runs Beowulf |
+| 5 | The same keys on the radio and in the emulator: 49 screens compared dot by dot, the radio chip's settings, and what was written down | nothing, three minutes | is set up for Seattle |
+| 6 | Hands, eyes and ears | the list below | ready to use |
+| 7 | Talking | the list below | |
+
+**Up to step 1 nothing has changed.** Step 2 can't be taken back. It's worth doing because the missing 1 KB is in the second radio: with it the factory
+firmware can be completed on any later day, and the second radio gets back what it gave ([how](STOCK-DUMP.md#4-two-radios-two-dumpers)). If Beowulf went on
+straight away, that chance would be gone. **Step 4 only if step 2 says that the first radio has given everything it has.** Beowulf wipes what's left.
+
+### 6. Hands, eyes and ears
+
+First turn it on with the **red key held**: all settings are new again.
+
+1. The picture is the right way round, light on black, the marked line light blue, the battery green. It looks like the one on the computer.
+2. Tick all three answers and type your ZIP code. Is what it finds near you right?
+3. Lime: groups. Green: options. Red: back. Orange: frequency. Blue: last channel. Arrows: next channel. `*`: weather. `#`: the list.
+4. `1` and `5`, quickly: channel 15. Hold `0`: squelch.
+5. The two small side keys: busy view and flashlight.
+6. `*`: is the weather station clear, and does the knob change how loud it is?
+7. Hold the first side key: noise. Again: quiet.
+8. Fifteen seconds without a key: the light goes out. Any key: it's back.
+9. Off and on: the same channel.
+10. The group "Heard", for five minutes: what does it find?
+11. With ordinary walkie-talkies, if there are any: green key, "Match a radio", and hold down talk on one of them right beside it.
+12. **The talk button: it has to say that talking is off, and the red light stays dark.**
+
+### 7. Talking, with a license
+
+Antenna on, low power, a free frequency, for a ham 446.000 for example, and the call sign. Five seconds are enough.
+
+1. The second radio hears it, still with its factory firmware. Does the voice sound natural, and as loud as others?
+2. Let go: it stops at once, and the green light may come on again.
+3. The SDR on Kara's computer can listen along and measure the frequency, the width and the tone.
+4. A repeater nearby: does it answer?
+
+## If something's wrong
+
+| What you see | What we do |
+|---|---|
+| Step 1 finds nobody | Push the plug in, it takes some force. Is the radio on its normal screen? Otherwise k5njm's program, which has read a real one ([how](STOCK-DUMP.md#2-programming-cable)) |
+| Step 2 breaks off, or nothing arrives | The same command again, with the same radio. Never with the other one; the program refuses it, too |
+| Step 2 says `STOP HERE` | We stop. No Beowulf on this radio, and the other one stays as it is, until I know why |
+| Dark screen after step 4 | Hold both side buttons, turn it on, install again. If it stays dark, [Kestrel](https://github.com/polystirenman/UV-5RM-Kestrel) goes on it: that's known to run on this board. The bootloader is never touched, so this always works |
+| A mirrored picture, wrong colours, a key that does something else | We fix the program and install again, a minute |
+| Nothing heard, or noise all the time | `beside.py` shows which setting of the radio chip is different |
+| It restarts by itself | Remember what you did last, and tell me |
+| It gets hot, or sends without the button | Battery off. Then we look for the reason in the simulation |
+
+## The commands
+
+From the project's folder, with the cable at `/dev/ttyUSB0`. `$PY` is a Python with `unicorn` and `capstone`, for the simulation; the programs that talk to a radio need nothing but Python.
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install unicorn capstone && PY=$PWD/.venv/bin/python
+
+# 1, each radio, turned on as usual
+python3 loader/beowulf.py backup
+
+# 2, the first radio, turned on as usual
+LLD=$PWD/firmware/.toolchain/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld
+(cd dumper && PATH=$LLD:$PATH make)
+python3 dumper/dump.py
+
+# 3
+GIVEN=$(echo ~/beowulf-backup/radio-*/firmware)
+BOOTLOADER=$GIVEN/bootloader.bin $PY loader/test_loader.py       # does Beowulf go on with this bootloader?
+$PY dumper/rehearse.py $GIVEN                                    # and is the second radio's part safe, for later?
+
+# 4, in flash mode again
+python3 loader/beowulf.py install
+
+# 5
+$PY loader/beside.py /dev/ttyUSB0 backup/beside
+```
+
+The second radio's part, on another day: `python3 dumper/dump.py` once more, with that radio at the cable.

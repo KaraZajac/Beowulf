@@ -1,0 +1,156 @@
+# Hardware and formats
+
+For the **FD6818B version** (ID screen `5RHNRFB-YP07`, or `5RHNRF B` with `V0.07`). Collected
+on 2026-12-25 from Kestrel's source at `010f67d`, the
+[teardown of this version](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE/issues/18) and
+[amoxu's notes](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE). Nothing here has been
+measured on our own radio yet.
+
+## Chips
+
+| Part | Chip | Notes |
+|---|---|---|
+| Processor | Artery AT32F421C8T7, marked `SYN2A-000` | Cortex-M4 at 120 MHz, no floating point unit, 64 KB flash, 16 KB RAM. Said to be read-protected; [not certain](STOCK-DUMP.md#3-debug-pins) |
+| Radio | FD6818B | Chip ID `0x4829`; BK4829 drivers work, FD6818 and BK4819 firmware doesn't |
+| FM broadcast | RDA5807 | Shares its data line with the radio chip |
+| Memory chip | XMC 25QH16C | 2 MB SPI flash: channels, settings, calibration, apps |
+| Display | ST7735-compatible | 160 × 128, RGB565 |
+
+The AT32F402 is said to fit the same pads, with 256 KB flash and 102 KB RAM. Nobody has
+confirmed that on this board.
+
+## Pins
+
+| Pin | Use |
+|---|---|
+| PA0, PA1 | Microphone level, battery voltage (ADC) |
+| PA2, PA3, PC13 | Radio chip clock, data, latch. PA3 is also the RDA5807's data line |
+| PC15 | RDA5807 clock |
+| PA4 | Display backlight, PWM on TMR14 |
+| PA5, PA6, PA7, PA8 | Memory chip: SPI1 clock, MISO, MOSI, chip select |
+| PB13, PB15, PB2, PB14, PB12 | Display: SPI2 clock, MOSI, chip select, data/command, reset |
+| PA9, PA10 | Serial TX and RX at the programming jack. **PA10 is also PTT** |
+| PA11 | Voice prompts (stock firmware) |
+| PA13, PA14 | Red TX and green RX light. **Also the SWD debug pins** |
+| PB3 to PB6, PB8 to PB11 | Keypad inputs, keypad outputs |
+| PA15 | Side key 2 (flashlight). Side key 1 is on the keypad, PB6 with no output driven |
+| PB7 | Speaker amplifier |
+| PB0, PF6, PF7 | Power switch, power latch, flashlight |
+| PA12 | Unused |
+| PB1, PC14 | Unknown |
+
+The radio chip switches the antenna path with its own GPIOs (register `0x33`): GPIO3 and
+GPIO4 to transmit below and above 300 MHz, GPIO5 and GPIO6 to receive.
+
+## Power and charging
+
+From the [5RM manual](https://www.miklor.com/5RM/DOC/5RM%20Manual.pdf) (section 2.7) and
+[Miklor's review](https://miklor.com/COM/Review_5RM.php), 2026-12-26. Not tried on our radios.
+
+- The USB-C port is on the back of the battery pack. It only charges; data goes through the side jack, so charging and
+  a computer cable should work at the same time.
+- The radio works while it charges, and can transmit once the battery has one bar. The manual still recommends turning
+  it off: with the radio on, the charger can't tell when the battery is full and the light never turns green.
+- Empty to full takes about 4 hours. Unplug within 6. Charge between 5 and 40 °C (40 to 105 °F).
+- The firmware gets no signal from the charger. Kestrel guesses it from a small step in the battery voltage.
+
+## Processor memory
+
+| Address | Size | Use |
+|---|---|---|
+| `0x08000000` | 4 KB | Bootloader (KDH). Flashing never overwrites it |
+| `0x08001000` | 60 KB | Firmware, in sectors of 1 KB that can be erased one by one |
+| `0x1FFFE400` | 4 KB | Factory data block, with some code in it. Erasing any of it erases all of it. Kestrel leaves it alone |
+| `0x20000000` | 464 bytes | Kestrel's variables |
+| `0x200001D0` | 8 KB | The running app |
+| `0x200021D0` | 7.5 KB | Stack. An app part of up to 12 KB may borrow from it |
+
+## Memory chip
+
+| Address | Use | Erased at the first start |
+|---|---|---|
+| `0x000000` | 1,000 channels of 32 bytes, then 16 band records | |
+| `0x008000` | VFOs | yes |
+| `0x009000` | Settings | yes |
+| `0x00A000` | DTMF contacts | yes |
+| `0x00B000` | "First start done" marker (`AURA`) | rewritten |
+| `0x00C000` | FM presets | yes |
+| `0x00D000` | Scratch, overwritten when a channel or contact is edited on the radio | |
+| `0x00E000` | Last used channel and mode | yes |
+| **`0x00F000`** | **Factory calibration: power, squelch, battery, crystal** | |
+| `0x010000` | Factory Chinese font; Kestrel's app slots 16 to 31 | |
+| `0x090000` | Blank from the factory | |
+| `0x0C0000` | Start-up logo, then voice prompts | |
+| `0x14C000` | App slots 0 to 8, 32 KB each | |
+| `0x194000` | App data, starting with the satellite list | |
+| `0x1B0000` | Kestrel's app slots 9 to 15 | |
+| `0x1E8000` | App data, to the end at `0x200000` | |
+
+A radio that already ran Radio-Mod or Kestrel has the marker, so its settings are kept.
+
+The usual stock backup (`radio_read.py`) reads `0x0000` to `0x803F`, `0x9000` to `0x903F`, `0xA000`
+to `0xA2BF` and `0xD000` to `0xD03F`, and nothing else. The factory firmware answers for all of
+`0x0000` to `0xFFFF`, though, calibration included (found by k5njm on a real `5RHNRFB-YP07`).
+
+## Flash mode
+
+Hold both small side buttons while turning the radio on; the screen stays black. Serial at
+115200 baud. It can't read the radio, only write.
+
+Frame: `AA`, command, argument, length (2 bytes), data, CRC-16/XMODEM (2 bytes), `EF`.
+Numbers are big-endian. A reply with argument `06` means OK.
+
+| Command | Meaning |
+|---|---|
+| `01` | Hello, with the data `BOOTLOADER` |
+| `04` | Number of 1,024-byte blocks to come |
+| `03` | One block; the argument is its number |
+| `05` | From here on, blocks go to the data block at `0x1FFFE400` |
+| `45` | Done, restart |
+
+Errors: `E1` command, `E2` order or length, `E3` flash write failed, `E5` unknown command.
+
+**`.BF` file:** a 16-byte header (number of regions, length of region 1, length of region 2,
+7 unused bytes), then the image in 1,024-byte blocks. The first two and last two blocks are
+plain. Of the others, block number mod 3 decides: 0 is plain, 1 is XORed with `KDHT`, 2 with
+`RBGI`. Bytes that are or would become `00` or `FF` stay as they are. There is no signature.
+
+## Programming port
+
+With the custom firmware running and the main screen showing: send `PROGRAMBF-5RH`, get `06`.
+Frame: `A6`, command, address (2), length (2), data, CRC-16/XMODEM (2), big-endian. The radio
+restarts after two seconds without data.
+
+| Command | Meaning |
+|---|---|
+| `R`, `W` | Read or write one record: channel, VFOs, settings, contact, FM presets |
+| `D` | Read 64 bytes anywhere in the memory chip; the address counts in 64-byte steps |
+| `A`, `a` | Erase an app slot, write 512 bytes of it |
+| `S` | Write the satellite list |
+| `E` | End and restart |
+
+No command can write to the calibration.
+
+## App file
+
+A `.app` file starts with `OVL1`, the interface hash (the CRC-32 of `firmware/abi/src/lib.rs`),
+the number of parts (1 to 4) and a 16-byte name. Then 20 bytes per part: offset, size, zeroed
+memory, entry point, CRC-32. Kestrel 2.0 and the current Radio-Mod share the hash `DEC616E9`
+and the load address, so each loads the other's apps. Whether an app then works depends on
+the functions below.
+
+### App functions that do nothing
+
+They keep their place in the table of 75 but were emptied to save space.
+
+| | Kestrel 2.0 | Radio-Mod |
+|---|---|---|
+| Drawing | `draw_line`, `draw_circle` | |
+| Sound | `tone_on`, `tone_off`, `read_mic_level` | `tone_off`, `read_mic_level` |
+| Receiver | `set_monitor`, `read_rf_gains`, `adjust_rf_gain`, `squelch_open` | `set_monitor`, `read_rf_gains`, `adjust_rf_gain` |
+| Frequency search | `freq_scan_enable`, `freq_scan_disable`, `check_freq_scan`, `tune_search_candidate` | |
+| VFO | `get_master_wide`, `save_master_subaudio` | |
+| Clock | | `utc_get`, `utc_set` |
+
+Kestrel's own apps do these jobs by writing the radio chip's registers themselves; the
+shared code for that is in `firmware/apps/kit.rs`.

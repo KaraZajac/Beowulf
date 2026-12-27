@@ -1,0 +1,259 @@
+//! The two-way radio as the rest of the program sees it: the radio chip, the speaker, the two lights and the talk button.
+//!
+//! The squelch and its timing come from UV-5RM-Kestrel (GPL-3.0), where they were tuned by ear on real radios.
+
+use at32f421_pac as pac;
+use beowulf_core::copying::{Answer, Probe};
+use beowulf_core::rules::Permit;
+use beowulf_core::ui::Tuning;
+use cortex_m::peripheral::SYST;
+
+use crate::board;
+use crate::drivers::fd6818b::{Fd6818, Sound};
+use crate::hal::adc::Adc;
+use crate::hal::debounce::Debouncer;
+use crate::hal::delay;
+
+const MICROPHONE: u8 = 0;
+const BATTERY: u8 = 1;
+
+/// How long the tone at the end of a transmission lasts, in milliseconds.
+const TAIL: u32 = 300;
+/// Polls (10 ms apart) before the speaker opens, and before it closes: a weak, fluttering signal rides through instead of cutting in and
+/// out.
+const OPEN: i8 = 2;
+const CLOSE: i8 = 10;
+/// After somebody's tail the speaker stays shut for this many polls. Otherwise it would open again on the rest of it.
+const HOLD: i8 = 20;
+/// How long the chip needs to know how strong a signal is, in milliseconds: narrow channels take longer (Kestrel).
+const SETTLE: u32 = 12;
+const SETTLE_WIDE: u32 = 4;
+/// Where it listens while it counts frequencies, below and above 300 MHz.
+const FRONTS: [u32; 2] = [145_000_000, 435_000_000];
+
+pub struct Radio<'a> {
+    chip: Fd6818<'a>,
+    gpioa: &'a pac::Gpioa,
+    gpiob: &'a pac::Gpiob,
+    adc: Adc<'a>,
+    button: Debouncer,
+    tuning: Tuning,
+    sending: bool,
+    /// The speaker is on.
+    voice: bool,
+    /// Counts up to a change of the speaker; below 0 it's the hold after a tail.
+    voice_count: i8,
+    /// Somebody is on the frequency, whatever their tone.
+    signal: bool,
+    signal_count: i8,
+    /// The question it's busy with instead of listening.
+    asked: Option<Probe>,
+}
+
+impl<'a> Radio<'a> {
+    pub fn new(chip: Fd6818<'a>, gpioa: &'a pac::Gpioa, gpiob: &'a pac::Gpiob, adc: &'a pac::Adc, tuning: Tuning) -> Self {
+        Radio {
+            chip,
+            gpioa,
+            gpiob,
+            adc: Adc::new(adc),
+            // A button already down when the radio is turned on counts only after it was let go.
+            button: Debouncer::new(board::read_ptt(gpioa)),
+            tuning,
+            sending: false,
+            voice: false,
+            voice_count: 0,
+            signal: false,
+            signal_count: 0,
+            asked: None,
+        }
+    }
+
+    /// Is it listening, and to this?
+    pub fn listens_to(&self, t: &Tuning) -> bool {
+        self.asked.is_none() && self.tuning == *t
+    }
+
+    /// Answers a question of the busy view or of the search for another radio's channel. In the meantime it listens to nothing;
+    /// `listen` ends it.
+    pub fn answer(&mut self, syst: &mut SYST, p: Probe) -> Answer {
+        let new = self.asked != Some(p);
+        if self.asked.is_none() {
+            self.quiet(syst);
+        }
+        self.asked = Some(p);
+        match p {
+            Probe::Level(t) => {
+                self.chip.glance(syst, t.hears, t.wide);
+                delay::ms(syst, if t.wide { SETTLE_WIDE } else { SETTLE });
+                self.tuning = t;
+                Answer::Level(self.dbm(syst))
+            }
+            Probe::Count { high } => {
+                if new {
+                    self.chip.glance(syst, FRONTS[high as usize], true);
+                    self.chip.count(syst, true);
+                }
+                Answer::Count(self.chip.counted(syst))
+            }
+            Probe::Tone { hz, least } => {
+                if new {
+                    self.chip.count(syst, false);
+                    self.chip.glance(syst, hz, true);
+                    self.chip.hunt_tone(syst);
+                    self.tuning.hears = hz;
+                    return Answer::Tone(None);
+                }
+                if self.dbm(syst) < least {
+                    return Answer::Gone;
+                }
+                Answer::Tone(self.chip.hunted(syst))
+            }
+        }
+    }
+
+    /// The speaker off, and nothing heard any more.
+    fn quiet(&mut self, syst: &mut SYST) {
+        self.speaker(false);
+        self.chip.sound(syst, Sound::Mute, self.tuning.wide);
+        self.voice = false;
+        self.voice_count = 0;
+        self.signal = false;
+        self.signal_count = 0;
+        board::set_rx_led(self.gpioa, false);
+    }
+
+    pub fn is_sending(&self) -> bool {
+        self.sending
+    }
+
+    pub fn hears_voice(&self) -> bool {
+        self.voice
+    }
+
+    pub fn hears_signal(&self) -> bool {
+        self.signal
+    }
+
+    /// Goes to a channel and listens.
+    pub fn listen(&mut self, syst: &mut SYST, t: Tuning) {
+        if matches!(self.asked, Some(Probe::Count { .. })) {
+            self.chip.count(syst, false);
+        }
+        self.asked = None;
+        self.tuning = t;
+        self.quiet(syst);
+        self.chip.listen(syst, &t);
+        self.sending = false;
+        board::set_tx_led(self.gpioa, false);
+    }
+
+    /// Transmits, on what the permit says. `drive` comes from the factory's power table.
+    pub fn send(&mut self, syst: &mut SYST, go: &Permit, drive: u8) {
+        self.speaker(false);
+        self.voice = false;
+        self.signal = false;
+        board::set_rx_led(self.gpioa, false);
+        board::set_tx_led(self.gpioa, true);
+        self.sending = true;
+        self.chip.transmit(syst, go, drive);
+    }
+
+    /// Ends a transmission politely and listens again.
+    pub fn stop_sending(&mut self, syst: &mut SYST) {
+        self.chip.tail(syst, true);
+        delay::ms(syst, TAIL);
+        self.chip.tail(syst, false);
+        self.listen(syst, self.tuning);
+    }
+
+    /// Nothing on the air and nothing in the speaker.
+    pub fn off(&mut self, syst: &mut SYST) {
+        self.speaker(false);
+        self.chip.off(syst);
+    }
+
+    /// Short tones on the speaker, hertz and milliseconds: a key was pressed, or something ended. Not while somebody is heard.
+    pub fn beep(&mut self, syst: &mut SYST, tones: &[(u16, u8)]) {
+        if self.voice || self.sending || self.asked.is_some() {
+            return;
+        }
+        for (i, &(hz, ms)) in tones.iter().enumerate() {
+            self.chip.beep(syst, hz as u32);
+            if i == 0 {
+                delay::ms(syst, 2);
+                self.speaker(true);
+            }
+            delay::ms(syst, ms as u32);
+        }
+        self.speaker(false);
+        self.chip.beep_off(syst);
+    }
+
+    /// Opens and closes the speaker. Every 10 ms.
+    pub fn poll(&mut self, syst: &mut SYST) {
+        let status = self.chip.status(syst);
+        if (self.voice || self.voice_count < 0) && Fd6818::tail_in(status) {
+            self.voice = false;
+            self.voice_count = -HOLD;
+            self.chip.sound(syst, Sound::Mute, self.tuning.wide);
+            self.speaker(false);
+            return;
+        }
+        let signal = Fd6818::sq_open_in(status);
+        if signal == self.signal {
+            self.signal_count = 0;
+        } else {
+            self.signal_count += 1;
+            if self.signal_count >= OPEN {
+                self.signal = signal;
+                self.signal_count = 0;
+            }
+        }
+        // At 0 the squelch never closes, whatever the chip thinks: it also listens for noise, and that would shut it.
+        let voice = (signal || self.tuning.squelch == 0) && self.chip.tone_in(status);
+        if voice == self.voice {
+            self.voice_count = 0;
+        } else {
+            self.voice_count += 1;
+            if self.voice_count >= if voice { OPEN } else { CLOSE } {
+                self.voice = voice;
+                self.voice_count = 0;
+                self.chip.sound(syst, if voice { Sound::Voice } else { Sound::Mute }, self.tuning.wide);
+                self.speaker(voice);
+            }
+        }
+        board::set_rx_led(self.gpioa, self.voice);
+    }
+
+    /// The signal in dBm: the chip's reading with Kestrel's correction for each band.
+    pub fn dbm(&mut self, syst: &mut SYST) -> i16 {
+        const BANDS: [(u16, i16); 6] = [(108, -5), (137, -6), (174, 0), (350, 6), (400, 3), (470, 4)];
+        let mhz = (self.tuning.hears / 1_000_000) as u16;
+        let fix = BANDS.iter().find(|b| mhz < b.0).map_or(9, |b| b.1);
+        self.chip.get_rssi(syst) as i16 + fix - 170
+    }
+
+    /// How loud the microphone is, 0 to 24. Only while sending: the speaker would disturb it. Speech reads some 50 to 180 of 255 (from
+    /// Kestrel's voice switch).
+    pub fn microphone(&mut self) -> u8 {
+        ((self.adc.read_channel(MICROPHONE) >> 4).saturating_sub(24) / 7).min(24) as u8
+    }
+
+    pub fn register(&mut self, syst: &mut SYST, r: u8) -> u16 {
+        self.chip.read_reg(syst, r)
+    }
+
+    pub fn battery(&mut self) -> u16 {
+        self.adc.read_channel(BATTERY)
+    }
+
+    /// The talk button: Some when it has just gone down or up. Not while bytes come in on its wire.
+    pub fn button(&mut self, bytes: bool) -> Option<bool> {
+        self.button.sample(board::read_ptt(self.gpioa) && !bytes)
+    }
+
+    fn speaker(&mut self, on: bool) {
+        board::set_speaker_switch(self.gpiob, on);
+    }
+}

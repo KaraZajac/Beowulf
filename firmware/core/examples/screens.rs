@@ -1,0 +1,161 @@
+//! Saves the screens as PNG files: cargo run --features picture --example screens -- FOLDER
+use beowulf_core::{channels::write_mine, codes, copying::Answer, kept::Kept, memory::Chip, picture::Picture, ui::*, words::Lang};
+
+const QUIET: Status = Status { audio: false, signal: false, dbm: -118, battery: 4, flat: false, voice: 0 };
+const VOICE: Status = Status { audio: true, signal: true, dbm: -79, battery: 3, flat: false, voice: 13 };
+
+/// A radio on the table: `press` its keys, `save` what it shows.
+struct Radio {
+    ui: Ui,
+    chip: Chip,
+    p: Picture,
+    dir: String,
+    lang: &'static str,
+}
+
+impl Radio {
+    fn new(dir: &str, lang: &'static str, kept: Kept) -> Radio {
+        let mut chip = Chip::blank();
+        write_mine(&mut chip.bytes, 1, "Long Lake", 448_375_000, Some(443_375_000), (0, 770), 0, 4);
+        write_mine(&mut chip.bytes, 7, "County Works", 155_700_000, None, (0, 0), 0, 4);
+        write_mine(&mut chip.bytes, 12, "", 446_006_250, Some(446_006_250), (1, 1), 0, 4);
+        chip.load_lists();
+        let spanish = beowulf_core::words::file("Español", beowulf_core::words::SPANISH);
+        chip.bytes[beowulf_core::words::LANGUAGES as usize..][..spanish.len()].copy_from_slice(&spanish);
+        let mut ui = Ui::start(kept, &mut chip);
+        ui.speak(if lang == "en" { Lang::ENGLISH } else { Lang::SPANISH });
+        ui.settle(&mut chip);
+        Radio { ui, chip, p: Picture::new(), dir: dir.into(), lang }
+    }
+
+    fn press(&mut self, keys: &[Key]) -> &mut Self {
+        for &k in keys {
+            self.ui.key(k, Press::Tap, &mut self.chip);
+        }
+        self
+    }
+
+    fn wait(&mut self, ms: u32, st: &Status) -> &mut Self {
+        self.ui.tick(ms, st, &mut self.chip);
+        self
+    }
+
+    fn talk(&mut self, st: &Status) -> &mut Self {
+        self.ui.talk(true, st, &mut self.chip);
+        self
+    }
+
+    fn let_go(&mut self) -> &mut Self {
+        self.ui.talk(false, &QUIET, &mut self.chip);
+        self
+    }
+
+    fn save(&mut self, name: &str, st: &Status) -> &mut Self {
+        self.ui.draw(&mut self.p, st, &mut self.chip);
+        self.p.png(&format!("{}/{}-{name}.png", self.dir, self.lang), 3).unwrap();
+        self
+    }
+}
+
+/// What the emulated radio shows on channel 5 with nobody on the air, as raw dots, for emu/test_firmware.py.
+fn for_the_emulator(path: &str, lang: &'static str) {
+    let mut r = Radio::new(".", lang, Kept { set_up: true, ..Kept::NEW });
+    r.press(&[Key::Digit(5)]);
+    r.ui.draw(&mut r.p, &Status { dbm: -130, ..QUIET }, &mut r.chip);
+    std::fs::write(path, r.p.dots.iter().flat_map(|d| d.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
+}
+
+fn main() {
+    let dir = std::env::args().nth(1).unwrap_or(".".into());
+    if dir == "--raw" {
+        for_the_emulator(&std::env::args().nth(2).unwrap(), "en");
+        return for_the_emulator(&std::env::args().nth(3).unwrap(), "es");
+    }
+    let d = |n| Key::Digit(n);
+    use Key::*;
+    for lang in ["en", "es"] {
+        // The first start.
+        let mut r = Radio::new(&dir, lang, Kept::NEW);
+        r.press(&[Menu]).save("50-uses", &QUIET).press(&[Down, Menu, Down, Menu]).save("51-uses-all", &QUIET).press(&[Band]).save("52-zip", &QUIET);
+        r.press(&[d(9), d(8), d(1)]).save("53-zip-typing", &QUIET).press(&[d(0), d(1)]).save("54-zip-found", &QUIET);
+        r.press(&[d(9), d(8), d(0), d(0), d(0)]).save("55-zip-nearest", &QUIET).press(&[d(2), d(2), d(0), d(3), d(0)]).save("56-zip-unknown", &QUIET);
+        r.press(&[d(9), d(8), d(1), d(0), d(1), Menu]).save("57-found", &QUIET).press(&[Menu]).save("58-licenses", &QUIET).press(&[Down, Menu, Band]).save("59-start", &QUIET);
+        r.press(&[Band, d(2)]).save("60-repeater", &QUIET).wait(100, &VOICE).save("61-repeater-heard", &VOICE).press(&[Hash]).save("62-near-me", &QUIET);
+        r.press(&[Down, Down]).wait(10, &VOICE).save("63-near-me-hearing", &VOICE).press(&[Down, Down, Down]).save("64-near-me-page", &QUIET).press(&[Menu]).talk(&QUIET);
+        r.save("65-repeater-talking", &VOICE).let_go().press(&[Star]).save("66-weather", &QUIET).press(&[Hash, Hash]).save("67-listen-list", &QUIET).press(&[Down, Menu]).save("68-aircraft", &QUIET);
+        r.press(&[Band, d(1), Hash]).save("69-family-list", &QUIET).press(&[Exit]);
+        r.ui.key(Band, Press::Hold, &mut r.chip);
+        r.save("70-places", &QUIET).press(&[Down, d(9)]).save("71-place-zip", &QUIET).press(&[Exit, Exit, Exit]);
+        r.ui.refuse(Notice::NoLists);
+        r.save("72-no-lists", &QUIET);
+        // Every day.
+        let me = beowulf_core::rules::Owner { gmrs: true, ham: true, family_talk: true };
+        let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, owner: me, zips: [98101, 0, 0, 0, 0], ..Kept::NEW });
+        let hold = |r: &mut Radio, k| r.ui.key(k, Press::Hold, &mut r.chip);
+        r.press(&[Exit, Vfo]).save("80-frequency", &QUIET).press(&[d(1), d(4), d(6), d(9)]).save("81-typing", &QUIET).press(&[d(6), d(0)]).save("82-known", &VOICE);
+        r.press(&[Menu]).save("83-options", &QUIET).press(&[Down, Menu]).save("84-tone", &QUIET).press(&[d(8), d(8), d(5), Menu]);
+        r.press(&[Menu, Down, Down, Down, Down, Down]).save("85-options-2", &QUIET).press(&[Down, Down, Menu]).save("86-kept", &QUIET).press(&[Exit]);
+        r.press(&[d(1), d(2), d(0), d(1), d(0), d(0)]).save("87-air", &QUIET).press(&[Band, d(1), d(7)]);
+        // The busy view: somebody on 7 and 15, and a little on 20.
+        r.press(&[Side1]);
+        for i in 0..44 {
+            let on = |n: usize| i % 22 == n - 1;
+            r.ui.probe(&mut r.chip);
+            r.ui.answer(Answer::Level(if on(7) { -62 } else if on(15) { -91 } else if on(20) { -108 } else { -126 + (i as i16 * 7 % 5) }), 12);
+        }
+        r.save("88-busy", &QUIET).press(&[Down]).save("89-busy-moved", &QUIET).press(&[Exit]);
+        hold(&mut r, Up);
+        r.save("90-scanning", &QUIET).wait(100, &QUIET).wait(10, &VOICE).save("91-stopped", &VOICE).press(&[Menu]);
+        // Matching a radio on channel 5 with code 12.
+        r.press(&[d(5), Menu, Down, Down, Down, Down, Down, Menu]).save("92-match", &QUIET);
+        for _ in 0..3 {
+            r.ui.answer(Answer::Count(Some(462_662_700)), 200);
+        }
+        r.save("93-match-tone", &QUIET);
+        for _ in 0..3 {
+            r.ui.answer(Answer::Tone(Some(codes::Tone::Ctcss(1000))), 10);
+        }
+        r.save("94-matched", &QUIET).press(&[Menu]).save("95-using-it", &VOICE);
+        hold(&mut r, Menu);
+        r.save("96-settings", &QUIET).press(&[Up, Menu]).save("97-about", &QUIET).press(&[Exit, Exit]);
+        hold(&mut r, Star);
+        r.save("98-locked", &QUIET);
+        hold(&mut r, Star);
+        hold(&mut r, Side1);
+        r.save("99-open", &VOICE);
+        let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, ..Kept::NEW });
+        for i in 0..5 {
+            r.save(&format!("00-start{i}"), &QUIET).wait(230, &QUIET);
+        }
+        r.press(&[d(5)]).save("01-channel", &QUIET);
+        r.talk(&QUIET).save("02-talk-off", &QUIET).let_go();
+        r.press(&[Menu]).save("03-family-talk", &QUIET).press(&[Menu]);
+        r.press(&[Menu]).save("04-options", &QUIET);
+        r.press(&[Menu, d(1)]).save("05-code-typing", &QUIET).press(&[d(2)]).wait(1_000, &QUIET).save("06-code", &VOICE);
+        r.press(&[Menu]).wait(100, &VOICE).save("07-hearing", &VOICE);
+        r.talk(&QUIET).wait(7_000, &VOICE).save("08-talking", &VOICE).wait(105_500, &VOICE).save("09-talking-end", &VOICE);
+        r.wait(8_000, &VOICE).save("10-times-up", &QUIET).let_go().press(&[Exit]);
+        r.press(&[d(2), d(1)]).save("11-two-digits", &Status { audio: false, ..VOICE });
+        r.press(&[Menu, Menu, d(1), d(2), d(1)]).save("12-code-digital", &QUIET).press(&[Menu]).save("13-digital", &QUIET);
+        r.press(&[Band]).save("14-groups", &QUIET).press(&[d(2)]).save("15-ham", &QUIET);
+        r.talk(&QUIET).save("16-needs-ham", &QUIET).let_go().press(&[Menu, Down, Menu]).save("17-licenses", &QUIET);
+        r.press(&[Exit]).talk(&QUIET).wait(65_000, &VOICE).save("18-ham-talking", &VOICE).let_go();
+        r.press(&[Menu]).save("19-ham-options", &QUIET).press(&[Down, Down, Menu, d(7)]).save("20-squelch", &QUIET).press(&[Menu]);
+        r.press(&[Band, d(3)]).save("21-weather", &VOICE);
+        for i in 0..7 {
+            r.press(&[Up]);
+            if i == 6 {
+                r.save("22-aircraft", &QUIET).talk(&QUIET).save("23-aircraft-talk", &QUIET).let_go();
+            }
+        }
+        r.press(&[Exit, Band, d(4)]).save("24-mine", &QUIET).press(&[Up, Up]).save("25-mine-no-name", &QUIET);
+        r.press(&[d(1)]).save("26-mine-typing", &QUIET).wait(1_000, &QUIET).talk(&Status { flat: true, ..QUIET }).save("27-flat", &Status { battery: 0, ..QUIET }).let_go();
+        r.press(&[Exit, Band, d(1), Band, Up, Up]).save("28-groups-again", &QUIET).press(&[Exit]);
+        r.press(&[Menu, Down, Down, Menu, Menu, Exit]).save("29-options-gmrs", &QUIET).press(&[Exit, d(2), d(9)]).save("30-repeater", &QUIET);
+        r.talk(&QUIET).wait(3_000, &VOICE).save("31-repeater-talking", &VOICE).let_go();
+        r.ui.refuse(Notice::NoPowerTable);
+        r.save("32-no-table", &QUIET);
+        r.ui.refuse(Notice::Empty);
+        r.save("33-empty", &QUIET);
+    }
+}

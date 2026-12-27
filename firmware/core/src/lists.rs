@@ -1,0 +1,374 @@
+//! What's near a place: the ZIP codes, ham repeaters, airports and weather stations of a whole country, as `lists/build.py` packs them into
+//! the memory chip. The format is described in docs/LISTS.md.
+//!
+//! The processor has no floating point, so positions are whole numbers, in 1/256 degree (about a quarter mile).
+
+use crate::codes::{self, Tone};
+use crate::memory::{checksum, Memory};
+use crate::rules::usual_shift;
+
+/// Where the pack lies: in place of the factory's Chinese font and the blank after it.
+pub const AT: u32 = 0x01_0000;
+pub const ROOM: u32 = 672 * 1024;
+
+/// A place on the map, counted from 17 degrees north and 181 west.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Spot {
+    pub y: i32,
+    pub x: i32,
+}
+
+/// A ZIP code the list knows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Zip {
+    pub code: u32,
+    pub state: [u8; 2],
+    pub spot: Spot,
+}
+
+/// Something near a place.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Near {
+    /// Its record, counted from the start of the pack.
+    pub at: u32,
+    /// In 1/4096 degree of latitude, about 30 yards.
+    pub far: u16,
+    /// North, northeast and so on clockwise, 0 to 7.
+    pub way: u8,
+}
+
+impl Near {
+    pub const NOTHING: Near = Near { at: 0, far: 0, way: 0 };
+
+    /// Rounded; 0 is less than half a mile.
+    pub fn miles(&self) -> u32 {
+        // A degree is 69.09 miles.
+        (self.far as u32 * 1_105 + 32_768) >> 16
+    }
+}
+
+/// So many records are looked at in one search, twice what the busiest place needs. Damaged lists could have it search for minutes.
+const PATIENCE: u32 = 4_000;
+
+/// Miles in 1/256 degree.
+pub const fn units(miles: i32) -> i32 {
+    miles * 65_536 / 17_687
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(usize)]
+pub enum List {
+    Repeaters = 1,
+    Airports,
+    Weather,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Repeater {
+    pub hears: u32,
+    /// 0 if its shift is an odd one the list doesn't know.
+    pub talks: u32,
+    pub tone: Tone,
+    pub call: [u8; 6],
+    pub town: [u8; 16],
+}
+
+/// What an airport's channel is for, in the order they're kept.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Air {
+    Tower,
+    /// Where there's no tower the pilots tell each other.
+    Traffic,
+    Approach,
+    Weather,
+    Ground,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Station {
+    /// 1 to 7, the usual number of a weather channel.
+    pub channel: u8,
+    pub town: [u8; 16],
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Lists {
+    /// ZIP codes, then the three lists of `List`.
+    starts: [u32; 4],
+    /// When the sources were read: year, month and day as one number.
+    pub date: u32,
+}
+
+const LETTERS: &[u8; 64] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'";
+const CALL: &[u8; 37] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+/// The cosine of 17 to 73 degrees, 32,768 for 1: a degree of longitude is that much shorter than one of latitude.
+const COSINE: [u16; 57] = [
+    31336, 31164, 30983, 30792, 30591, 30382, 30163, 29935, 29698, 29451, 29197, 28932, 28660, 28378, 28088, 27789, 27482, 27166, 26842, 26510, 26170, 25822, 25466,
+    25102, 24730, 24351, 23965, 23571, 23170, 22763, 22348, 21926, 21498, 21063, 20622, 20174, 19720, 19261, 18795, 18324, 17847, 17364, 16877, 16384, 15886, 15384,
+    14876, 14365, 13848, 13328, 12803, 12275, 11743, 11207, 10668, 10126, 9580,
+];
+
+fn cosine(y: i32) -> i32 {
+    let y = y.clamp(0, 55 * 256);
+    let (i, part) = ((y >> 8) as usize, y & 255);
+    (COSINE[i] as i32 * (256 - part) + COSINE[i + 1] as i32 * part) >> 8
+}
+
+fn root(n: u32) -> u32 {
+    let (mut r, mut bit, mut n) = (0, 1 << 30, n);
+    while bit > n {
+        bit >>= 2;
+    }
+    while bit != 0 {
+        if n >= r + bit {
+            n -= r + bit;
+            r = (r >> 1) + bit;
+        } else {
+            r >>= 1;
+        }
+        bit >>= 2;
+    }
+    r
+}
+
+fn way(dy: i32, dx: i32) -> u8 {
+    let (a, b) = (dy.abs(), dx.abs());
+    // The tangent of 22.5 degrees is 53/128.
+    match (dy >= 0, dx >= 0) {
+        (north, _) if b * 128 <= a * 53 => 4 * !north as u8,
+        (_, east) if a * 128 <= b * 53 => 2 + 4 * !east as u8,
+        (true, true) => 1,
+        (false, true) => 3,
+        (false, false) => 5,
+        (true, false) => 7,
+    }
+}
+
+fn text(b: &[u8]) -> [u8; 16] {
+    core::array::from_fn(|i| {
+        // Four letters in three bytes.
+        let three = &b[i / 4 * 3..];
+        let v = (three[0] as u32) << 16 | (three[1] as u32) << 8 | three[2] as u32;
+        LETTERS[(v >> (18 - i % 4 * 6)) as usize & 63]
+    })
+}
+
+impl Lists {
+    /// The pack in the memory chip, if there's one this firmware can read.
+    pub fn open<M: Memory>(m: &mut M) -> Option<Lists> {
+        let mut b = [0; 64];
+        m.read(AT, &mut b);
+        let word = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
+        if &b[..5] != b"BEOL\x01" || checksum(&b[..62]) != u16::from_le_bytes([b[62], b[63]]) || word(28) > ROOM {
+            return None;
+        }
+        Some(Lists { starts: [word(36), word(40), word(44), word(48)], date: word(24) })
+    }
+
+    fn read<M: Memory, const N: usize>(&self, m: &mut M, at: u32) -> [u8; N] {
+        let mut b = [0; N];
+        m.read(AT + at.min(ROOM - N as u32), &mut b);
+        b
+    }
+
+    /// A ZIP code, or the nearest number the list has: codes of post office boxes and single buildings aren't places. None if there are no
+    /// codes with these first three digits.
+    pub fn zip<M: Memory>(&self, m: &mut M, code: u32) -> Option<Zip> {
+        let (area, n, start) = (code / 100, code % 100, self.starts[0]);
+        if area > 999 {
+            return None;
+        }
+        // Ten bytes for each area: the middle, how many codes come before it, how rough its positions are, the state.
+        let e: [u8; 10] = self.read(m, start + area * 10);
+        let word = |i: usize| u16::from_le_bytes([e[i], e[i + 1]]) as i32;
+        // Then one bit for each code there could be.
+        let first = area * 100;
+        let bits: [u8; 14] = self.read(m, start + 10_000 + first / 8);
+        let known = |k: u32| bits[((first % 8 + k) / 8) as usize] >> ((first + k) % 8) & 1 != 0;
+        let n = (0..100).find_map(|d| [n.wrapping_sub(d), n + d].into_iter().find(|&k| k < 100 && known(k)))?;
+        let before = (0..n).filter(|&k| known(k)).count() as u32;
+        let p: [u8; 2] = self.read(m, start + 10_000 + 12_501 + (word(4) as u32 + before) * 2);
+        let step = 1 << (e[6] & 7);
+        // Only damaged lists have places off the map.
+        let on_the_map = |middle: i32, by: u8, most: i32| (middle + by as i8 as i32 * step).clamp(0, most * 256);
+        Some(Zip { code: first + n, state: [e[7], e[8]], spot: Spot { y: on_the_map(word(0), p[0], 55), x: on_the_map(word(2), p[1], 127) } })
+    }
+
+    /// Fills `out` with what's nearest within `reach`, the nearest first, and says how many there are.
+    pub fn near<M: Memory>(&self, m: &mut M, list: List, here: Spot, reach: i32, out: &mut [Near]) -> usize {
+        let start = self.starts[list as usize];
+        let squares = u16::from_le_bytes(self.read(m, start)) as u32;
+        // Five bytes for each square of one degree that has anything in it: its number, and where its records begin.
+        let square = |m: &mut M, i: u32| -> (i32, u32) {
+            let b: [u8; 5] = self.read(m, start + 2 + i * 5);
+            (u16::from_le_bytes([b[0], b[1]]) as i32, u32::from_le_bytes([b[2], b[3], b[4], 0]))
+        };
+        // Degrees of longitude are shortest where it's farthest north.
+        let wide = reach * 32_768 / cosine(here.y + reach) + 1;
+        let mut found = 0;
+        let mut patience = PATIENCE;
+        for row in (here.y - reach).max(0) >> 8..=(here.y + reach) >> 8 {
+            let from = row << 7 | ((here.x - wide).max(0) >> 8).min(127);
+            let to = row << 7 | ((here.x + wide) >> 8).min(127);
+            // The first square of this row in reach, then the ones after it.
+            let (mut i, mut end) = (0, squares);
+            while i < end {
+                let middle = (i + end) / 2;
+                if square(m, middle).0 < from {
+                    i = middle + 1;
+                } else {
+                    end = middle;
+                }
+            }
+            while i < squares {
+                let (number, mut at) = square(m, i);
+                if number > to {
+                    break;
+                }
+                i += 1;
+                if number < from {
+                    continue;
+                }
+                let last = square(m, i).1;
+                let corner = Spot { y: row << 8, x: (number & 127) << 8 };
+                while at < last {
+                    if patience == 0 {
+                        return found;
+                    }
+                    patience -= 1;
+                    let b: [u8; 6] = self.read(m, start + at);
+                    // From here on in 1/4096 degree.
+                    let dy = corner.y + b[0] as i32 - here.y;
+                    let dx = ((corner.x + b[1] as i32 - here.x) * cosine(here.y + dy / 2)) >> 11;
+                    let dy = dy << 4;
+                    let far = dy * dy + dx * dx;
+                    if far <= (reach * reach) << 8 {
+                        let new = Near { at: start + at, far: root(far as u32) as u16, way: way(dy, dx) };
+                        found = insert(out, found, new);
+                    }
+                    at += match list {
+                        List::Repeaters => 21,
+                        List::Airports => 18 + b[5] as u32 * 2,
+                        List::Weather => 19,
+                    };
+                }
+            }
+        }
+        found
+    }
+
+    pub fn repeater<M: Memory>(&self, m: &mut M, at: u32) -> Repeater {
+        let b: [u8; 21] = self.read(m, at);
+        let v = u16::from_le_bytes([b[2], b[3]]);
+        // Steps of 2.5 kHz, counted through the three ham bands.
+        let step = (v & 0x3FFF) as u32;
+        let base = match step {
+            0..=1_599 => 144_000_000,
+            1_600..=2_799 => 222_000_000 - 1_600 * 2_500,
+            _ => 420_000_000 - 2_800 * 2_500,
+        };
+        let hears = base + step * 2_500;
+        let shift = usual_shift(hears);
+        let mut call = u32::from_le_bytes([b[5], b[6], b[7], b[8]]);
+        let mut letters = [b' '; 6];
+        for c in letters.iter_mut().rev() {
+            *c = CALL[(call % 37) as usize];
+            call /= 37;
+        }
+        Repeater {
+            hears,
+            talks: match v >> 14 {
+                0 => hears,
+                1 => hears - shift,
+                2 => hears + shift,
+                _ => 0,
+            },
+            tone: codes::numbered(b[4]),
+            call: letters,
+            town: text(&b[9..]),
+        }
+    }
+
+    /// An airport's name and how many channels it has.
+    pub fn airport<M: Memory>(&self, m: &mut M, at: u32) -> ([u8; 16], u8) {
+        let b: [u8; 18] = self.read(m, at);
+        (text(&b[6..]), b[5])
+    }
+
+    /// One of its channels: hertz, and what it's for.
+    pub fn airport_channel<M: Memory>(&self, m: &mut M, at: u32, i: u8) -> (u32, Air) {
+        let v = u16::from_le_bytes(self.read(m, at + 18 + i as u32 * 2));
+        let what = [Air::Tower, Air::Traffic, Air::Approach, Air::Weather, Air::Ground];
+        (118_000_000 + (v & 0x3FF) as u32 * 25_000, what[(v >> 10) as usize % 5])
+    }
+
+    pub fn station<M: Memory>(&self, m: &mut M, at: u32) -> Station {
+        let b: [u8; 19] = self.read(m, at);
+        Station { channel: b[2].clamp(1, 7), town: text(&b[7..]) }
+    }
+}
+
+/// Puts one more into a list that's sorted by distance, if it's nearer than the last or there's room.
+fn insert(out: &mut [Near], found: usize, new: Near) -> usize {
+    let mut i = found.min(out.len());
+    if i == out.len() && (i == 0 || out[i - 1].far <= new.far) {
+        return i;
+    }
+    let count = (found + 1).min(out.len());
+    i = i.min(out.len() - 1);
+    while i > 0 && out[i - 1].far > new.far {
+        out[i] = out[i - 1];
+        i -= 1;
+    }
+    out[i] = new;
+    count
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roots_and_cosines() {
+        for n in (0..70_000).chain((0..60_000u32).map(|k| k * 71_567)) {
+            let r = root(n) as u64;
+            assert!(r * r <= n as u64 && (r + 1) * (r + 1) > n as u64, "{n}: {r}");
+        }
+        for y in 0..55 * 256 {
+            let real = ((17.0 + y as f64 / 256.0).to_radians().cos() * 32_768.0) as i32;
+            assert!((cosine(y) - real).abs() < 8, "{y}: {} {real}", cosine(y));
+        }
+        assert_eq!((units(75), Near { far: 4_446, ..Near::NOTHING }.miles(), Near { far: 29, ..Near::NOTHING }.miles()), (277, 75, 0));
+    }
+
+    #[test]
+    fn the_compass() {
+        for d in 0..3_600 {
+            let a = d as f64 / 10.0;
+            let (dy, dx) = ((a.to_radians().cos() * 10_000.0) as i32, (a.to_radians().sin() * 10_000.0) as i32);
+            let right = ((a + 22.5) / 45.0) as u8 % 8;
+            let edge = ((a + 22.5) / 45.0).fract();
+            assert!(way(dy, dx) == right || !(0.005..0.995).contains(&edge), "{a} degrees: {} instead of {right}", way(dy, dx));
+        }
+    }
+
+    #[test]
+    fn keeps_the_nearest() {
+        let mut out = [Near::NOTHING; 5];
+        let mut n = 0;
+        for far in [9, 3, 7, 7, 1, 8, 2, 20, 4] {
+            n = insert(&mut out, n, Near { far, ..Near::NOTHING });
+        }
+        assert_eq!((n, out.map(|o| o.far)), (5, [1, 2, 3, 4, 7]));
+        assert_eq!(insert(&mut [], 0, Near::NOTHING), 0);
+    }
+
+    #[test]
+    fn nothing_there() {
+        let mut m = crate::memory::Chip::blank();
+        assert_eq!(Lists::open(&mut m), None);
+        m.bytes[AT as usize..AT as usize + 5].copy_from_slice(b"BEOL\x01");
+        assert_eq!(Lists::open(&mut m), None, "a header without its checksum");
+    }
+}

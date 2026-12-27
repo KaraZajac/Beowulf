@@ -1,0 +1,31 @@
+[workspace]
+members = ["core"]
+
+[package]
+name = "beowulf"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Firmware for the Baofeng UV-5RM (AT32F421, FD6818B). The radio part comes from UV-5RM-Kestrel."
+
+[[bin]]
+name = "beowulf"
+test = false
+bench = false
+
+[dependencies]
+cortex-m = "0.7"
+cortex-m-rt = { version = "0.7", features = ["device"] }
+at32f421-pac = { path = "at32f421-pac", features = ["rt"] }
+beowulf-core = { path = "core" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+debug = true
+panic = "abort"
+
+# The tests paint millions of dots.
+[profile.test]
+opt-level = 2

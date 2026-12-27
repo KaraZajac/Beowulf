@@ -1,0 +1,277 @@
+# Beowulf: the plan
+
+Kara's go, 2026-12-26: "start building and emulating this firmware", planning first. **Steps 1 to 6 are built and run in the emulator**
+([firmware/](../firmware/README.md)). No radio has been touched.
+
+## What it is
+
+Firmware for the Baofeng UV-5RM that an average person enjoys: simple enough for a newbie, right for an old hat who just wants a
+radio to work. You type a ZIP code and the radio sets itself up.
+
+**Rules we build by**
+
+1. One channel at a time. The second one is there for those who look for it, off by default.
+2. Names and channel numbers first, frequencies and tones second.
+3. A key does the same thing everywhere. The red key always leads back.
+4. Nothing the owner entered is ever overwritten by a list.
+5. When something doesn't work, the screen says why.
+6. It receives from the first second. No animation, menu or list may stand in the way of the radio.
+
+**Left out on purpose:** the ghost, the codex, games, big pictures.
+
+## Decided
+
+| What | Kara said |
+|---|---|
+| FRS and GMRS channels with their codes are built in | 2026-12-26 |
+| Talking on FRS and GMRS is off until the owner switches it on, after one plain sentence about the rule | 2026-12-26 |
+| Outside the loaded area the radio asks before it loads new channels | 2026-12-26 |
+| Busy view is in the first version | 2026-12-26 |
+| A short turn-on animation is welcome, nothing that takes much space | 2026-12-26 |
+| RepeaterBook's list should be in it | 2026-12-26, see [the list](#the-repeater-list) |
+| Radio firmware first, computer program later | 2026-12-26 |
+| Beowulf is free and open source | 2026-12-26 |
+| A free and open repeater list of our own, rather than somebody else's | 2026-12-26 |
+| Packs to download for a region, perhaps languages too | 2026-12-26 |
+| Built on Kestrel, so Beowulf is GPL-3.0 (see [inside the radio](#inside-the-radio)) | 2026-12-26, "start building" |
+| The name: Beowulf | 2026-12-26 |
+
+**Open**
+
+- [ ] License for the open repeater list; CC0 proposed.
+- [ ] Optional, the open list doesn't need them: the emails to [RepeaterBook](REPEATERBOOK-REQUEST.md) and
+  [Feedline Labs](feedline-email.txt). Kara sends them, or not.
+- [ ] What both radios' ID screens say. Needed before the first flash, not before.
+
+## How it works
+
+[All screens](img/screens.png) as the firmware paints them, with Seattle as the example, [turning on](../design/turning-on.gif) and [the keys](../design/keys.png). To press
+on: [the page](../page/README.md).
+
+### The first start
+
+1. **What's it for?** Family and friends, ham radio, just listening. Any of them. What isn't ticked stays hidden and can be switched on
+   later.
+2. **Where are you?** Five digits. Red key deletes, green key accepts. Asked only for ham radio or listening: family channels are the same
+   everywhere.
+3. **Found near you:** how many of each and the nearest one, to see that it's the right place.
+4. **Which licenses do you have?** GMRS, ham, both or none.
+
+So a family has two questions, and a ham four. Every step can be skipped, and holding the red key skips all of them: family channels and
+no talking. The radio listens all the while, and the talk button works.
+
+### The five groups
+
+| Group | What's in it | Loaded by |
+|---|---|---|
+| **Family** | FRS and GMRS 1 to 22, and the 8 GMRS repeater pairs | always there |
+| **Ham** | repeaters nearest first, the calling channels 146.520 and 446.000 | place |
+| **Listen** | weather, aircraft, trains, boats, MURS, nearest first | place |
+| **Mine** | whatever the owner keeps, and all channels written by CHIRP | the owner |
+| **Heard** | who's on the air, on whatever frequency, in a list or not. Only for people who ticked ham radio or listening | radio sense |
+
+**Radio sense** has two halves.
+
+- **Heard:** entering the empty group starts it, holding an arrow there starts it again. The receiver looks at 3,210 frequencies between 118 and 470 MHz, 5 ms each, so
+  a round takes some 17 seconds. Where something stands out of the noise it stops, finds the exact frequency and the tone, and plays it for up to 8
+  seconds. It remembers 16 finds until the radio is turned off. "Keep in Mine" keeps one for good. A repeater's shift is the band's usual one, or the list's.
+- **Somewhere new?** Every four minutes, while nothing else goes on, it reads the seven weather channels, which takes a twentieth of a second. It learns what they're
+  like at each of the owner's places. When that no longer fits three times in a row it asks for a new ZIP code, or "Back again? Home" if another
+  place fits. Red means no, and it learns. **How sure that is,** worked out with the real stations and a model of their range: at home one or two spots in a hundred
+  seem strange; far away two of three are noticed at the first spot, and every other spot is another chance. Many large cities have their main station
+  on the same channel, 162.550. FM broadcast stations would tell far more (100 channels, the radio has a chip for them), but need a driver and a list from the FCC. Later.
+
+### The keys
+
+Tap and hold for every key are in the [picture](../design/keys.png). The idea: five coloured or marked keys, five jobs.
+
+| Key | Tap | Hold |
+|---|---|---|
+| Lime, `BAND` | groups | places |
+| Green, `MENU` | what you can do here | settings |
+| Red, `EXIT` | back | everything back to normal |
+| Orange, `VFO/MR` | frequency mode and back | |
+| Blue, `A/B` | last channel | |
+| Up, down | next channel | scan the group |
+| 1 to 9, 0 | channel number; in frequency mode, type | what's printed on the key in blue: step, power, width, backlight, beep, talk limit, squelch. Not yet: saver, VOX, watch two (3, 4, 7) |
+| `*` | weather; in a scan, leave this channel out | key lock |
+| `#` | near me: the channels of this group as a list, nearest first; each is heard while you choose | scan |
+| Side key 1 | Busy view | open the squelch |
+| Side key 2 | flashlight | |
+
+"Everything back to normal" stops scanning and frequency mode, turns the key lock and an open squelch off, and returns to the last channel
+of the last group. It doesn't delete anything.
+
+### The screens
+
+| Screen | What it does |
+|---|---|
+| Channel | the home screen. Family shows a big number and the code, the others a name, with frequency, shift and tone small. Green edge while hearing, red while talking |
+| Groups, Places, Near me | lists. Near me has four channels a page with distance, direction, frequency and what it's for, and a green mark where somebody was heard. Five places: home, work, weekend, vacation, on the way |
+| Busy view | one bar per channel of the group, refreshed in turn; go to the one that's talking |
+| Options here | the green key: code, power, licenses, squelch, match a radio, keep in Mine, change it |
+| Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
+| Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
+| Scan | 90 ms a channel; stops when someone talks, goes on two seconds after |
+| Talking is off | says which kind of channel it is, and that you can listen |
+| Settings | light, key beep, talk limit, language, set up again, about |
+
+### Turning on
+
+A wave runs across and leaves the name. One second, drawn by calculation, so it needs a few hundred bytes and no picture. The receiver
+starts first, and any key ends it.
+
+## The lists
+
+Whole US, packed: **412 KB**. The format, the numbers and what's left out: [LISTS.md](LISTS.md).
+
+| List | Source | Free to include |
+|---|---|---|
+| ZIP codes | Census Bureau | yes, public domain |
+| Aircraft | FAA, new every 28 days | yes, public domain |
+| Weather stations | National Weather Service | yes, public domain |
+| Family, MURS, trains, boats | fixed channel plans | yes |
+| Repeaters | see below | |
+
+The lists are sorted into squares of one degree. The radio looks up the ZIP code, reads the squares around it and keeps the nearest 40
+repeaters, 16 airports and 4 weather stations in its working memory. That takes the memory chip 5 to 35 ms, so it simply does it again
+at every start. The owner's channels are elsewhere and aren't touched.
+
+### The repeater list
+
+**The goal stays: the whole US in the radio, no computer needed (Kara, 2026-12-26).** There's room for it. The question is whose list.
+Looked up on 2026-12-26:
+
+| List | US repeaters | May it come inside the radio? |
+|---|---|---|
+| [HearHam](https://hearham.com/repeaters) | 10,075 usable, 8,888 after removing doubles and internet nodes; uneven: Washington 496, California 1,724, some states a few dozen | **yes**, "free to use in your application", offline too |
+| [Feedline Labs](https://developer.feedlinelabs.com/), once the Amateur Repeater Directory | not known, needs a free key | not without asking: "no resale or bulk redistribution". Its data is meant for radios and apps, and loading what's near one place looks allowed |
+| [RepeaterBook](https://www.repeaterbook.com/wiki/doku.php?id=api) | the most complete one I know of | not without written permission |
+| [Open Repeater](https://www.openrepeater.org) | about none; 1,821 entries, most of them Australian | yes, given away (CC0) |
+| [OpenRepeaterDB](https://github.com/OpenRepeaterDB/OpenRepeaterDB) | 12 entries in all | yes, with conditions (CC BY-SA) |
+
+**Our own open list (Kara, 2026-12-26).** Rules and entries: [lists/](../lists/README.md).
+
+1. **Start:** HearHam's 8,888, allowed. ✓ In the pack since 2026-12-26, with our own five.
+2. **Clubs and owners:** their own pages, read one by one, each entry with its source and date. A tool collects candidates, a person looks
+   at them before they go in.
+3. **Coordinators:** the regional councils have the official lists. The one we looked at has a directory but forbids copying without
+   written permission, so we ask them.
+4. **The radios:** radio sense reports what it hears, if the owner agrees. That's what the other open lists don't have, and why they stay
+   small: OpenRepeaterDB has 12 entries.
+5. **Give back:** what we find goes to HearHam too. One good free list is better than five thin ones.
+
+Owners can always add their own RepeaterBook export to their own radio.
+
+### Packs
+
+One firmware for everybody, tested once. What differs comes as a pack that the loader puts into the memory chip:
+
+- **Region:** the lists for the US fit as a whole, so there's one US pack. Other countries get their own, with their channel plans (PMR446
+  instead of FRS and GMRS in Europe) and their rules about who may talk where.
+- **Language:** all words on the screen live in one table (`firmware/core/src/words.rs`), with the room each has. English is in the program;
+  every other language is a file of some 3 KB in the memory chip, read when the radio starts, so it costs the program nothing. ✓ Spanish is there and fits
+  on every screen; a native speaker should look at it. Languages with many characters, such as Chinese, need a large font and come later.
+
+## Who may talk where
+
+One function decides, and every transmission goes through it. The owner ticks the licenses they have, GMRS and ham; some have both.
+
+| Owner | Talks |
+|---|---|
+| no license | nowhere, until they switch family radio on; then channels 1 to 22, narrow and on low power |
+| GMRS | the same switch, because the UV-5RM isn't certified for GMRS or FRS either. Then also the 8 repeater channels, and more power and width where the rules allow it: medium on 1 to 7, high on 15 to 22 |
+| ham | 144 to 148, 222 to 225, 420 to 450 MHz, at any power |
+
+Low power is about 2 W on this radio (measured by Kestrel's author), which is still more than the half watt of channels 8 to 14. No transmission is longer than two
+minutes. The radio refuses with an empty battery, and when the factory's power table is missing: a blank table would mean full power.
+
+Never, whatever is set: aircraft, weather, boats, trains, public safety, anything else outside those bands. The first version has no
+"unlock everything".
+
+## Inside the radio
+
+**Base: Kestrel 2.0.** Its radio part (tuning, tones, transmitting, squelch, AM, battery, calibration) runs on real radios, and I can
+rebuild it byte for byte. Writing that part again would take long and couldn't be tested without a radio. Its licence is GPL-3.0, so
+Beowulf's will be too. The lists and the loader are separate and can have another licence.
+
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288. Beowulf after step 6: **60,508**, with everything the first version should have. The
+0.9 KB left are for what a real radio teaches us. Packing the English words would free some 650 more. Of the 16 KB of working memory it uses 10, 4 of
+them for the words of another language, and 15 while a computer works on it.
+
+So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more
+to go wrong. **The next big feature needs it, though,** or something has to go.
+Kestrel's 24 apps can be rebuilt for Beowulf as extras later; Spectrum first.
+
+**The memory chip, 2,048 KB:**
+
+| From | Size | Use |
+|---|---|---|
+| `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", the loader or CHIRP |
+| `0x010000` | 672 KB | the lists, 412 KB of them; today the factory's Chinese font and empty space |
+| `0x0B8000` | 32 KB | languages, up to 8 |
+| `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
+| `0x14C000` | 720 KB | Beowulf's own. The first 16 KB hold what the owner set: record after record, the newest counts, so a power cut costs the last change at most. The rest is free |
+
+The font is gone after that, so going back to the factory firmware needs a backup of the whole chip. The chip can only be copied with
+our firmware already running, so the loader makes that copy first and refuses to write the lists without it.
+
+**The cable.** Beowulf answers its loader in frames with checksums (`firmware/core/src/cable.rs`), and CHIRP in the factory's language. While a computer
+works on it the radio does nothing else and shows how far the work is; four seconds after the last word it starts anew. Data comes in on the
+talk button's wire. Tried in the emulator: a steady stream of bytes looks like a pressed button, so the button doesn't count while bytes
+arrive. Turning the radio on with the red key held makes all settings new, whatever is in the chip.
+
+## Emulator and tests
+
+Kestrel has an emulator that runs the real firmware file: processor, memory chip, display, keys, radio chip registers. On top of it Beowulf has:
+
+- **Stations on the air:** a script says who talks when, on which frequency, how strong, with which tone.
+- **A transmit log:** every transmission with its frequency, width, power, tone and length.
+- **Power cuts:** the power goes at every moment of a write.
+- **Real time:** what the display's wire, the memory chip and, for some tests, the processor itself take. And a processor that sleeps the way the manual says. Before
+  that the emulator hid two faults that a real radio would have had: it would have stood still for 6.5 seconds now and then, because a wake-up call got
+  lost, and quick keys would have been missed while a new picture was painted. Both are repaired, and changing the screen got a third faster.
+
+- **A page to press it on:** the firmware's own screen code, built for the browser, with a made-up band around it ([page/](../page/README.md)). Kara can try
+  each step on a phone.
+
+Tests that must always pass (all of them run now, by `firmware/check.sh` and `loader/test_loader.py`):
+
+1. Every frequency the chip can tune, in 2.5 kHz steps, with every license setting: it only transmits where the table above says so.
+2. Every screen: no text cut off or overlapping, for the longest names in the lists.
+3. Random keys for hours: no crash, and holding red always leads home.
+4. 1,000 random ZIP codes: the radio finds the same nearest stations as a plain calculation on the computer. All 100,000 numbers a ZIP code can be give the right place, or the nearest one.
+5. A power cut at any point leaves a radio that starts. So does anything else in the memory chip: noise, or lists that are half gone.
+6. The radio chip gets the same settings as from Kestrel for the same channel.
+
+## Steps
+
+Each step ends with something to look at, in the emulator. No radio is touched before step 7.
+
+| | Step | Done when |
+|---|---|---|
+| 1 ✓ | **Base.** Our own copy of Kestrel, builds by one command, all words in one table, turn-on animation, empty channel screen | done 2026-12-26 |
+| 2 ✓ | **Family radio.** Channel screen, keys, groups, codes, who may talk where, talking, licenses, the owner's own channels from CHIRP | done 2026-12-26; tests 1 and 6 pass |
+| 3 ✓ | **Set up by ZIP code.** Packed lists, near me, places, languages as packs | done 2026-12-26; test 4 passes |
+| 4 ✓ | **Every day.** Busy view, scan, options, match a radio, frequency mode, settings | done 2026-12-26; tests 2, 3 and 6 pass |
+| 5 ✓ | **Loader.** A program that installs the firmware, copies the memory chip, writes the lists, and takes a CHIRP file with RepeaterBook's repeaters ([loader/](../loader/README.md)) | done 2026-12-26; test 5 passes |
+| 6 ✓ | **Radio sense.** Finds what's on the air, and shift and tone; notices being somewhere else and asks | done 2026-12-26; it finds scripted stations that are in no list, and a drive to another city |
+| 7 | **First radio.** ID screens, copies, then the first flash, only when Kara says go. [The list for that day](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
+| 8 | **Computer companion and AIOC** | see below |
+
+## Computer companion, later
+
+The firmware has the door for it since step 5: over the cable a computer can press keys, copy the screen and read the radio chip's registers, while the
+radio goes on working. `loader/beside.py` uses it to compare a radio with the emulator. With the programming cable that's enough for control, lists and messages. Voice needs the AIOC, because received sound never reaches the processor.
+Open question there: someone reported a 5RM that didn't answer through an AIOC
+([issue 142](https://github.com/skuep/AIOC/issues/142)). We try it when Kara has one.
+
+## What could go wrong
+
+| Risk | What we do |
+|---|---|
+| Kara's radios are another version | read the ID screens before step 7; the screens and lists would move to another base, the radio part wouldn't |
+| Something works in the emulator and not in the radio | the radio part stays Kestrel's; `loader/beside.py` presses the same keys on both and compares every dot; step 7 goes one function at a time |
+| RepeaterBook and Feedline say no | the free list, the loader and radio sense stay |
+| It doesn't fit | rarely used screens are loaded from the memory chip, as Kestrel does with apps |
+| Tone reading is slow or wrong on weak signals | matching is done side by side, where the signal is strong; a code can always be typed |

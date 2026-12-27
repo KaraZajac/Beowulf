@@ -1,0 +1,67 @@
+"""Turns the four pixel fonts in design/fonts into bitmaps for the radio: core/src/fonts.rs.
+
+    python3 firmware/tools/make_fonts.py        (needs Pillow)
+
+Each font is rendered at the size where one font pixel is one dot. All are under the SIL Open Font License 1.1:
+Departure Mono (Helena Zhang), Jersey 10, 15 and 20 (The Soft Type Project Authors), Silkscreen (The Silkscreen Project Authors).
+"""
+import pathlib
+
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = pathlib.Path(__file__).resolve().parent
+FONTS = HERE.parents[1] / "design" / "fonts"
+OUT = HERE.parent / "core" / "src" / "fonts.rs"
+ASCII = "".join(map(chr, range(32, 127)))
+EXTRA = "áéíóúüñ¿¡°"  # Spanish, and degrees. No capital Ñ: it would make every line two dots taller.
+SETS = [
+    ("BODY", "DepartureMono.otf", 11, ASCII + EXTRA, "Text."),
+    ("HEAD", "Jersey10.ttf", 1400 / 75, ASCII + EXTRA, "Headings and list entries."),
+    ("NAME", "Jersey15.ttf", 27, ASCII + EXTRA, "Names of channels."),
+    ("BIG", "Jersey20.ttf", 34, "0123456789.-_BEOWULF", "Frequencies, channel numbers and the name when turning on."),
+]
+
+
+def glyph(font, ch, width):
+    im = Image.new("1", (width + 40, 80))
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    d.text((20, 50), ch, font=font, fill=1, anchor="ls")
+    return im
+
+
+out = ["//! The fonts, as bitmaps. Made by firmware/tools/make_fonts.py from design/fonts (SIL Open Font License 1.1); don't edit.", "",
+       "use crate::font::Font;", ""]
+total = 0
+for name, file, size, chars, what in SETS:
+    font = ImageFont.truetype(str(FONTS / file), size)
+    ims, widths, top, bottom = [], [], 99, -99
+    for ch in chars:
+        w = round(font.getlength(ch))
+        im = glyph(font, ch, w)
+        box = im.getbbox()
+        if box:
+            assert box[0] >= 20 and box[2] <= 20 + w, (name, ch, "sticks out of its cell")
+            top, bottom = min(top, box[1] - 50), max(bottom, box[3] - 50)
+        ims.append(im)
+        widths.append(w)
+    # Most rows repeat the one above. A 1 says so; a 0 is followed by a new row. Above the first row is an empty one.
+    h, bits = bottom - top, []
+    for im, w in zip(ims, widths):
+        px = im.load()
+        above = [False] * w
+        for y in range(h):
+            row = [px[20 + x, 50 + top + y] > 0 for x in range(w)]
+            bits += [True] if row == above else [False, *row]
+            above = row
+    bits += [False] * (-len(bits) % 8)
+    data = bytes(sum(b << (7 - k) for k, b in enumerate(bits[i:i + 8])) for i in range(0, len(bits), 8))
+    total += len(data) + len(widths)
+    full = chars.startswith(ASCII)
+    rows = lambda v, k: "".join("        " + ", ".join(map(str, v[i:i + k])) + ",\n" for i in range(0, len(v), k))
+    out += [f"/// {what} {file.split('.')[0]}, {h} rows.", f"pub static {name}: Font = Font {{", f"    rows: {h},", f"    ascent: {-top},",
+            f"    chars: {repr(chars[len(ASCII):] if full else chars).replace(chr(39), chr(34))},", f"    ascii: {str(full).lower()},",
+            "    widths: &[\n" + rows(widths, 32) + "    ],", "    bits: &[\n" + rows(list(data), 24) + "    ],", "};", ""]
+    print(f"{name:5} {len(chars):3} letters, {h:2} rows, {len(data) + len(widths):5} bytes")
+OUT.write_text("\n".join(out))
+print("together", total, "bytes")

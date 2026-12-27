@@ -1,0 +1,397 @@
+//! Beowulf: firmware for the Baofeng UV-5RM.
+//!
+//! What the radio shows and what its keys do is in `core/`. This program is the hardware around it: it starts the chips, feeds keys,
+//! time and signals to the screens, and sets the radio chip to what the screens ask for. `board`, `device`, `drivers` and `hal` come
+//! from UV-5RM-Kestrel, as does the way the chips are started below.
+#![no_std]
+#![no_main]
+#![allow(linker_messages)]
+
+mod battery;
+mod board;
+mod cable;
+mod drivers;
+mod hal;
+mod keys;
+mod memory;
+mod radio;
+mod watchdog;
+
+use at32f421_pac as pac;
+use beowulf_core::cable::{seal, Got, Reader, GAUGE, HELLO, KEY, SCREEN};
+use beowulf_core::kept::Kept;
+use beowulf_core::memory::Keeper;
+use beowulf_core::ui::{Key, Notice, Press, Screen, Status, Ui};
+use beowulf_core::words::{self, Lang};
+use cortex_m_rt::entry;
+
+use drivers::fd6818b::Fd6818;
+use drivers::norflash::NorFlash;
+use drivers::st7735::{copied, St7735};
+use hal::clock::{self, SCLK_HZ};
+use hal::uptime;
+use radio::Radio;
+
+/// One round of the main loop, in tenths of a millisecond. In between the processor sleeps.
+const ROUND: u32 = 50;
+/// So many rounds between two looks at the squelch (10 ms), two pictures (30 ms), two readings of the signal (120 ms) and of the battery
+/// (a quarter second).
+const SQUELCH: u32 = 2;
+const PICTURE: u32 = 6;
+const SIGNAL: u32 = 24;
+const BATTERY: u32 = 50;
+/// Before anything is known about a channel. The signal is below the first step of the meter.
+const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 4, flat: false, voice: 0 };
+
+/// The words of the language the owner chose, unless it's English.
+static mut WORDS: [u8; words::ROOM] = [0; words::ROOM];
+
+fn delay_ms(ms: u32) {
+    cortex_m::asm::delay(ms * (SCLK_HZ / 1_000));
+}
+
+#[entry]
+fn main() -> ! {
+    let dp = unsafe { pac::Peripherals::steal() };
+    let mut cp = cortex_m::Peripherals::take().unwrap();
+    start_chips(&dp, &mut cp);
+    let syst = &mut cp.SYST;
+
+    let mut lcd = St7735::new(&dp.gpiob, &dp.spi2);
+    lcd.init(syst);
+
+    // Resets the radio chip first of all: after a crash its transmitter could still be on.
+    let mut chip = Fd6818::new(&dp.gpioa, &dp.gpioc);
+    chip.init(syst);
+    let mut nor = NorFlash::new(&dp.gpioa, &dp.spi1);
+    memory::calibrate(&mut nor, &mut chip);
+    chip.set_audio_response(syst);
+
+    let held = keys::start();
+    let (mut keeper, kept) = Keeper::open(&mut nor);
+    // Turned on with the red key held: all settings are new again. For somebody who can't read the language it's set to, for example.
+    let kept = kept.filter(|_| held != Some(Key::Exit));
+    let mut ui = Ui::start(kept.map_or(Kept::NEW, |b| Kept::read(&b)), &mut nor);
+
+    let mut radio = Radio::new(chip, &dp.gpioa, &dp.gpiob, &dp.adc, ui.tuning());
+    // The radio listens from here on, before the first picture.
+    radio.listen(syst, ui.tuning());
+    // Read once, here, and never written again, so nobody holds words that change.
+    if let Some(l) = Lang::load(&mut nor, ui.kept.lang, unsafe { &mut *core::ptr::addr_of_mut!(WORDS) }) {
+        ui.speak(l);
+    }
+    ui.settle(&mut nor);
+
+    let mut battery = battery::Battery::new(memory::battery(&mut nor), radio.battery());
+    let mut status = Status { battery: battery.bars(), flat: battery.flat(), ..NOTHING };
+    ui.draw(&mut lcd, &status, &mut nor);
+    board::set_lcd_backlight(&dp.gpioa, true, 0);
+    board::init_flashlight_pin(&dp.gpiof);
+    let mut flashlight = false;
+    let mut port = cable::Port::new(&dp.usart1, &dp.dma1);
+    let (mut reader, mut frame, mut silent) = (Reader::NEW, [0; 32], 0u8);
+    watchdog::start(&dp.wdt);
+
+    let mut last = uptime::now32();
+    let mut left = 0; // tenths of a millisecond not yet handed on
+    // The light stays on for as long as the owner likes after the last key or voice.
+    let light = |ui: &Ui| ui.light() as u32 * 1_000;
+    let mut dark = light(&ui);
+    let mut round: u32 = 0;
+    // When the last question was answered.
+    let mut told = last;
+    loop {
+        watchdog::feed(&dp.wdt);
+        if board::read_power_key(&dp.gpiob) {
+            delay_ms(50);
+            if board::read_power_key(&dp.gpiob) {
+                radio.off(syst);
+                keeper.save(&mut nor, &ui.kept.write());
+                board::set_power_latch(&dp.gpiof, false);
+                loop {
+                    cortex_m::asm::wfi();
+                }
+            }
+        }
+
+        // Time first: `status` still belongs to the channel the radio is on. After a key it may not.
+        let now = uptime::now32();
+        left += now.wrapping_sub(last);
+        last = now;
+        let ms = left / 10;
+        left %= 10;
+        ui.tick(ms, &status, &mut nor);
+
+        keys::look();
+        while let Some((key, press)) = keys::next() {
+            dark = light(&ui);
+            if (key, press) == (Key::Side2, Press::Tap) {
+                flashlight = !flashlight;
+                board::set_flashlight(&dp.gpiof, flashlight);
+                continue;
+            }
+            ui.key(key, press, &mut nor);
+            if ui.kept.beep && press == Press::Tap {
+                radio.beep(syst, &[(1_200, 25)]);
+            }
+        }
+        if ui.wants_restart() && ui.screen() != Screen::Settings {
+            // Another language: it's loaded at the start.
+            keeper.save(&mut nor, &ui.kept.write());
+            cortex_m::peripheral::SCB::sys_reset();
+        }
+        // What a computer says. Looking at the radio and pressing its keys goes on beside everything else, the rest takes the radio over.
+        let mut bytes = false;
+        while let Some(b) = port.next() {
+            bytes = true;
+            let got = reader.feed(&mut frame, b);
+            match got {
+                Got::Nothing => {}
+                Got::Garbled => port.again(&mut frame),
+                Got::Frame(_) if frame[1] == HELLO => port.hello(&mut frame, nor.id(), &status),
+                Got::Frame(_) if matches!(frame[1], KEY | SCREEN | GAUGE) => {
+                    let what = frame[1];
+                    let mut data = 0;
+                    if what == KEY {
+                        ui.key(keys::key(frame[3]), if frame[2] == 0 { Press::Tap } else { Press::Hold }, &mut nor);
+                        dark = light(&ui);
+                    }
+                    if what == GAUGE {
+                        let v = if frame[3] < 128 { radio.register(syst, frame[3]) } else { radio.battery() };
+                        frame[6..8].copy_from_slice(&v.to_be_bytes());
+                        data = 2;
+                    }
+                    let n = seal(&mut frame, what, data);
+                    port.send(&frame[..n]);
+                    if what == SCREEN {
+                        ui.repaint();
+                        copied(|| ui.draw(&mut lcd, &status, &mut nor));
+                    }
+                }
+                _ => {
+                    radio.off(syst);
+                    keeper.save(&mut nor, &ui.kept.write());
+                    board::set_lcd_backlight(&dp.gpioa, true, 0);
+                    cable::serve(&mut port, &frame, got, &mut nor, &mut ui, &mut lcd, &status, &dp)
+                }
+            }
+        }
+        silent = if bytes { 0 } else { silent.saturating_add(1) };
+        if silent == 6 {
+            reader.silence();
+        }
+        if let Some(down) = radio.button(bytes) {
+            dark = light(&ui);
+            ui.talk(down, &status, &mut nor);
+        }
+
+        // The transmitter follows the permit: on with it, off without it, in every round of this loop.
+        let mut elsewhere = false;
+        match (ui.permit(), radio.is_sending()) {
+            (Some(go), false) => match memory::drive(&mut nor, go.hz(), go.power()) {
+                Some(drive) => {
+                    radio.send(syst, &go, drive);
+                    elsewhere = true;
+                }
+                None => ui.refuse(Notice::NoPowerTable),
+            },
+            (None, true) => {
+                radio.stop_sending(syst);
+                if ui.notice() == Some(Notice::TimesUp) {
+                    radio.beep(syst, &[(1_000, 80), (600, 80)]);
+                }
+                elsewhere = true;
+            }
+            _ => {}
+        }
+        // The keys and the time may have moved to another channel: follow, and forget what was heard on the old one.
+        // Unless somebody has a question for the receiver first.
+        let asked = if radio.is_sending() { None } else { ui.probe(&mut nor) };
+        if let Some(p) = asked {
+            let a = radio.answer(syst, p);
+            ui.answer(a, uptime::now32().wrapping_sub(told) / 10);
+            told = uptime::now32();
+            // Radio sense also looks for where it is, now and then, and that's nobody's business.
+            if ui.screen() != Screen::Channel {
+                dark = light(&ui);
+            }
+            elsewhere = true;
+        } else {
+            told = now;
+            let wanted = ui.tuning();
+            if !radio.is_sending() && !radio.listens_to(&wanted) {
+                radio.listen(syst, wanted);
+                elsewhere = true;
+            }
+        }
+        if elsewhere {
+            status = Status { battery: status.battery, flat: status.flat, ..NOTHING };
+        }
+
+        if radio.is_sending() {
+            dark = light(&ui);
+            if round % 12 == 0 {
+                status.voice = radio.microphone();
+            }
+        } else if asked.is_none() && round % SQUELCH == 0 {
+            radio.poll(syst);
+            status.audio = radio.hears_voice();
+            status.signal = radio.hears_signal();
+            if status.somebody() {
+                dark = light(&ui);
+            }
+            // Eight times a second is plenty for the meter, and every change of the screen can be heard a little.
+            if round % SIGNAL == 0 {
+                status.dbm = radio.dbm(syst);
+            }
+        }
+        if round % BATTERY == 0 {
+            battery.reading(radio.battery(), radio.is_sending());
+            status.battery = battery.bars();
+            status.flat = battery.flat();
+            if !radio.is_sending() && !status.somebody() {
+                keeper.look(&mut nor, &ui.kept.write());
+            }
+        }
+        if round % PICTURE == 0 {
+            ui.draw(&mut lcd, &status, &mut nor);
+        }
+        dark = dark.saturating_sub(ms);
+        board::set_lcd_backlight(&dp.gpioa, dark > 0 || ui.light() == 0, 0);
+
+        round = round.wrapping_add(1);
+        uptime::sleep(ROUND.saturating_sub(uptime::now32().wrapping_sub(now)).max(1) as u16);
+    }
+}
+
+/// Clocks, pins and buses, in Kestrel's order.
+fn start_chips(dp: &pac::Peripherals, cp: &mut cortex_m::Peripherals) {
+    cp.SYST.disable_interrupt();
+    cp.SYST.disable_counter();
+    // Whatever the bootloader left switched on.
+    let nvic = unsafe { &*cortex_m::peripheral::NVIC::PTR };
+    for r in nvic.icer.iter().chain(nvic.icpr.iter()) {
+        unsafe { r.write(0xFFFF_FFFF) };
+    }
+    unsafe { cp.SCB.vtor.write(0x0800_1000) };
+
+    // First of all the radio keeps its own power on.
+    dp.crm.ahben().modify(|_, w| w.gpiofen().set_bit());
+    let _ = dp.crm.ahben().read();
+    board::init_power_latch_pin(&dp.gpiof);
+    board::set_power_latch(&dp.gpiof, true);
+
+    clock::configure_system_clock(&dp.crm, &dp.flash);
+    dp.crm.ahben().modify(|_, w| w.gpioaen().set_bit().gpioben().set_bit().gpiocen().set_bit());
+    dp.crm.apb2en().modify(|_, w| w.usart1en().set_bit().spi1en().set_bit().adcen().set_bit());
+    dp.crm.apb1en().modify(|_, w| w.spi2en().set_bit().tmr14en().set_bit().tmr3en().set_bit());
+    dp.crm.ahben().modify(|_, w| w.dmaen().set_bit());
+    let _ = dp.crm.ahben().read();
+
+    // Microphone level and battery voltage.
+    dp.gpioa.cfgr().modify(|_, w| unsafe { w.iomc0().bits(0b11).iomc1().bits(0b11) });
+    dp.gpioa.pull().modify(|_, w| unsafe { w.pull0().bits(0b00).pull1().bits(0b00) });
+
+    uptime::init();
+    board::init_backlight_pwm(&dp.gpioa);
+    board::init_power_key_pin(&dp.gpiob);
+    board::init_ptt_rxd_pin(&dp.gpioa);
+    board::init_txd_pin(&dp.gpioa);
+    board::init_tx_rx_led_pins(&dp.gpioa);
+    board::set_tx_led(&dp.gpioa, false);
+    board::set_rx_led(&dp.gpioa, false);
+    board::init_speaker_switch_pin(&dp.gpiob);
+    board::set_speaker_switch(&dp.gpiob, false);
+    board::init_fd6818_pins(&dp.gpioa, &dp.gpioc);
+    // The FM chip shares a wire with the radio chip and has to let go of it.
+    board::init_rda5807_scl_pin(&dp.gpioc);
+
+    // The memory chip: about 3.4 MHz, slow enough for any of them.
+    board::init_norflash_pins(&dp.gpioa);
+    dp.spi1.ctrl2().write(|w| w.mdiv3().clear_bit());
+    dp.spi1.ctrl1().write(|w| unsafe {
+        w.msten().set_bit().clkpha().clear_bit().clkpol().clear_bit().mdiv2_0().bits(0b100).ltf().clear_bit().swcsen().set_bit().swcsil().set_bit().fbn().clear_bit().spien().set_bit()
+    });
+
+    // The display.
+    board::init_lcd_control_pins(&dp.gpiob);
+    board::init_lcd_backlight_pin(&dp.gpioa);
+    dp.spi2.ctrl1().write(|w| unsafe { w.msten().set_bit().mdiv2_0().bits(2).swcsen().set_bit().swcsil().set_bit() });
+    dp.spi2.ctrl1().modify(|_, w| w.spien().set_bit());
+
+    board::init_keypad_pins(&dp.gpiob);
+    board::init_side_key2_pin(&dp.gpioa);
+}
+
+// Plain copies, clears and fills instead of the compiler's fast ones: 1.4 KB less, and ours are small (from Kestrel). Volatile, so the
+// compiler doesn't turn the loops back into calls to themselves.
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memcpy(d: *mut u8, s: *const u8, n: usize) {
+    for i in 0..n {
+        core::ptr::write_volatile(d.add(i), core::ptr::read_volatile(s.add(i)));
+    }
+}
+
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memcpy4(d: *mut u8, s: *const u8, n: usize) {
+    __aeabi_memcpy(d, s, n)
+}
+
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memset(d: *mut u8, n: usize, c: i32) {
+    for i in 0..n {
+        core::ptr::write_volatile(d.add(i), c as u8);
+    }
+}
+
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memset4(d: *mut u8, n: usize, c: i32) {
+    __aeabi_memset(d, n, c)
+}
+
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memclr(d: *mut u8, n: usize) {
+    __aeabi_memset(d, n, 0)
+}
+
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memclr4(d: *mut u8, n: usize) {
+    __aeabi_memset(d, n, 0)
+}
+
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memclr8(d: *mut u8, n: usize) {
+    __aeabi_memset(d, n, 0)
+}
+
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memcpy8(d: *mut u8, s: *const u8, n: usize) {
+    __aeabi_memcpy(d, s, n)
+}
+
+/// The two may overlap: from the end that isn't written over first.
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memmove(d: *mut u8, s: *const u8, n: usize) {
+    if (d as usize) <= s as usize {
+        return __aeabi_memcpy(d, s, n);
+    }
+    for i in (0..n).rev() {
+        core::ptr::write_volatile(d.add(i), core::ptr::read_volatile(s.add(i)));
+    }
+}
+
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memmove4(d: *mut u8, s: *const u8, n: usize) {
+    __aeabi_memmove(d, s, n)
+}
+
+#[no_mangle]
+unsafe extern "C" fn __aeabi_memmove8(d: *mut u8, s: *const u8, n: usize) {
+    __aeabi_memmove(d, s, n)
+}
+
+/// A crash restarts the radio. Standing still could leave a transmitter on with nobody to switch it off; the restart switches it off.
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    cortex_m::peripheral::SCB::sys_reset()
+}

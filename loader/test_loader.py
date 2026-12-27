@@ -1,0 +1,635 @@
+#!/usr/bin/env python3
+"""Tests of the loader with a whole simulated radio (simulated.py): the real bootloader's code and the real firmware file.
+
+  python3 test_loader.py [NAME ...]        needs unicorn (pip install unicorn), and firmware/build and lists/us.pack
+
+Every test runs in a process of its own. CHIRP=/path/to/its/source also tries CHIRP itself on a radio with Beowulf.
+"""
+import json
+import os
+import pathlib
+import random
+import subprocess
+import sys
+import time
+
+import beowulf
+import testrun
+from simulated import PROJECT, Beowulf, Body, Boot, Dead, Factory, Owner, emulated, factory_chip
+
+CALIBRATION = slice(0xF000, 0x1_0000)
+OURS = 0x14_C000  # from here on Beowulf keeps what the owner set
+SMALL = PROJECT / "firmware/core/tests/seattle.pack"
+YES = [("What does the first line say", "5RHNRF B"), ("NO WAY BACK", "yes")]
+
+
+class Few(beowulf.Files):
+    """The same files with a small list, so most tests take seconds."""
+
+    def lists(self):
+        b = SMALL.read_bytes()
+        return b.ljust(-(-len(b) // 4096) * 4096, b"\xff")
+
+
+class Table:
+    """A radio on a table, a cable, the loader and its owner. The next evening everything's still there but the loader."""
+
+    def __init__(self, program="factory", says=YES, files=None, obeys=True, **body):
+        self.body = Body(program, **body)
+        self.body.run(1_500)
+        self.backups = pathlib.Path(testrun.folder())
+        self.files, self.says, self.obeys = files or Few(), says, obeys
+        self.before = bytes(self.body.nor)
+        self.again()
+
+    def again(self):
+        self.owner = Owner(self.body, self.says, self.obeys)
+        self.loader = beowulf.Loader(self.body, self.owner, self.files, self.backups)
+        return self.loader
+
+    def trouble(self, what):
+        try:
+            what()
+        except beowulf.Trouble as e:
+            return str(e)
+        raise AssertionError("it says everything went well\n" + self.owner.text)
+
+    def copies(self, pattern):
+        return sorted(self.backups.glob(f"radio-*/{pattern}"))
+
+
+def same(got, want, what):
+    if got != want:
+        raise AssertionError(f"{what}: {str(got)[:300]}, should be {str(want)[:300]}")
+
+
+def installed(t, lists=None):
+    """Everything is where it belongs, nothing else has changed, and the radio works."""
+    b, image = t.body, t.files.program()
+    b.run(3_000)
+    nor, flash = bytes(b.nor), bytes(b.chip.flash)
+    same(flash[0x1000:0x1000 + len(image)] == image, True, "the firmware in the flash")
+    same(flash[:0x1000] == Body_bootloader(), True, "the bootloader, untouched")
+    same(bytes(b.chip.info) == b.block, True, "the factory's data block, untouched")
+    lists = lists or t.files.lists()
+    same(nor[0x1_0000:0x1_0000 + len(lists)] == lists, True, "the lists")
+    same(nor[0xB_8000:0xC_0000] == t.files.languages(), True, "the languages")
+    same(nor[:0x1_0000] == t.before[:0x1_0000], True, "channels, settings and calibration, untouched")
+    same(nor[0xC_0000:0x14_C000] == t.before[0xC_0000:0x14_C000], True, "the factory's voices, untouched")
+    assert isinstance(b.state, Beowulf), "Beowulf doesn't run"
+    r = b.state.r
+    ready(r)
+    r.tap("5")
+    same(round(r.mhz, 4), 462.6625, "channel 5")
+    assert r.stack_used() < 0x4000 - 0x1000 - 256, f"the stack used {r.stack_used()} bytes"
+
+
+def Body_bootloader():
+    from simulated import BOOTLOADER
+    return BOOTLOADER.ljust(0x1000, b"\xff")
+
+
+def ready(r):
+    """Past the animation and the first questions, to a channel. Family radio and the owner's own channels are the two groups then."""
+    r.tap("EXIT")
+    r.hold("EXIT")
+
+
+# --- the way it should go ---
+
+def test_from_the_shop():
+    """A radio from the shop: everything is copied, then replaced, and nothing is written before the copy is complete."""
+    t = Table(nor=factory_chip(full=True))
+    t.loader.install()
+    installed(t)
+    raw, = t.copies("factory-*.bin")
+    wire = raw.read_bytes()
+    same(len(wire), 0x1_0000, "bytes copied from the factory firmware")
+    same(beowulf.unveiled(wire[:0xF000]) + wire[0xF000:] == t.before[:0x1_0000], True, "that copy")
+    about, = t.copies("factory-*.json")
+    assert "5RH" in json.loads(about.read_text())["texts"][1]
+    whole, = t.copies("memory-chip-*.bin")
+    same(whole.read_bytes()[:OURS] == t.before[:OURS], True, "the copy of the memory chip")
+    same(raw.parent, whole.parent, "one folder for one radio")
+    # In this order: the copy, the board, the warning, the buttons.
+    text = t.owner.text
+    order = [text.index(x) for x in ("copy what can be copied", "Kept in", "What does the first line say", "NO WAY BACK", "hold both small buttons", "is on the radio", "Done.")]
+    assert order == sorted(order), text
+    return f"{t.body.ms / 60_000:.1f} minutes on a real radio"
+
+
+def test_the_whole_country():
+    """With the real lists, 412 KB."""
+    t = Table("beowulf", files=beowulf.Files())
+    began = t.body.ms
+    t.loader.install()
+    took = t.body.ms - began
+    installed(t)
+    return f"{took / 60_000:.1f} minutes on a real radio, most of it for the copy"
+
+
+def test_again_changes_nothing():
+    t = Table()
+    t.loader.install()
+    t.body.run(2_000)
+    t.body.log.clear()
+    before, erased = bytes(t.body.nor), t.body.state.r.nor.erased
+    t.again().install()
+    assert "has this Beowulf already" in t.owner.text and "up to date" in t.owner.text, t.owner.text
+    same(bytes(t.body.nor) == before, True, "the memory chip")
+    assert not any("both" in what for what, _ in t.body.log), "it wanted flash mode"
+    same(len(t.copies("*")), 3, "copies")
+
+
+def older():
+    """Another Beowulf: the same one with another number on it."""
+    b = beowulf.Files().program()
+    assert b.count(b"0.1.0") == 1
+    return b.replace(b"0.1.0", b"0.0.9")
+
+
+def test_update_without_buttons():
+    """From one Beowulf to the next: no buttons to hold, and what the owner set stays."""
+    t = Table(older(), says=[], obeys=False)
+    t.body.old = older()
+    t.body.turn_on()
+    t.body.run(1_500)
+    r = t.body.state.r
+    ready(r)
+    r.tap("7")
+    r.run_ms(5_000)
+    kept = bytes(t.body.nor[0x14_C000:0x15_0000])
+    assert kept.strip(b"\xff"), "nothing saved"
+    t.loader.install()
+    assert "both small buttons" not in t.owner.text, t.owner.text
+    installed(t)
+    same(bytes(t.body.nor[0x14_C000:0x14_C080]) == kept[:128], True, "what the owner set")
+
+
+def test_update_with_buttons():
+    """A bootloader that doesn't know the message for that: the owner is asked to hold the buttons."""
+    t = Table(older(), says=[])
+    t.body.old, t.body.deaf_at_start = older(), True
+    t.body.turn_on()
+    t.body.run(1_500)
+    t.loader.install()
+    assert "both small buttons" in t.owner.text
+    installed(t)
+
+
+def test_from_kestrel():
+    t = Table("kestrel", says=[])
+    t.loader.install()
+    installed(t)
+    same(any(c.read_bytes() == t.before for c in t.copies("memory-chip-*.bin")), True, "the copy of the memory chip")
+
+
+# --- the owner says no, or has the wrong radio ---
+
+def nothing_changed(t):
+    t.body.run(3_000)
+    same(bytes(t.body.nor) == t.before, True, "the memory chip")
+    same(bytes(t.body.chip.flash[0x1000:0x1000 + len(t.body.factory)]) == t.body.factory, True, "the factory firmware")
+    assert isinstance(t.body.state, Factory), "the factory firmware doesn't run"
+
+
+def test_no():
+    t = Table(says=[YES[0], ("NO WAY BACK", "no")])
+    assert "Nothing was changed" in t.trouble(t.loader.install)
+    nothing_changed(t)
+    same(len(t.copies("factory-*.bin")), 1, "the copy is there anyway")
+
+
+def test_another_radio_inside():
+    for said in ("5RHBK", "5RHNRF", "5RHNRF V0.13", "UV-5R", ""):
+        t = Table(says=[("What does the first line say", said), ("NO WAY BACK", "yes")])
+        assert "Nothing was changed" in t.trouble(t.loader.install), said
+        nothing_changed(t)
+
+
+def test_no_calibration():
+    """A radio whose calibration can't be read stays as it is."""
+    m = factory_chip()
+    m[CALIBRATION] = b"\xff" * 0x1000
+    t = Table(nor=m)
+    assert "calibration" in t.trouble(t.loader.install)
+    nothing_changed(t)
+
+
+def test_buttons_never_held():
+    t = Table(obeys=False)
+    assert "didn't come up in flash mode" in t.trouble(t.loader.install)
+    nothing_changed(t)
+
+
+def test_nobody_there():
+    t = Table()
+    t.body.turn_off()
+    assert "doesn't answer" in t.trouble(t.loader.install)
+    t.body.turn_on()
+    t.body.run(1_500)
+    nothing_changed(t)
+
+
+def test_plug_not_all_the_way_in():
+    t = Table()
+    t.body.half_plugged = True
+    assert "all the way into the radio" in t.trouble(t.loader.install)
+    t.body.half_plugged = False
+    nothing_changed(t)
+
+
+def test_flash_mode_without_a_copy():
+    t = Table(says=[("go on", "no")])
+    t.body.turn_on(buttons=True)
+    t.body.run(1_500)
+    assert "Nothing was changed" in t.trouble(t.loader.install)
+    assert "turn it off and on normally" in t.owner.text
+    t.body.turn_on()
+    t.body.run(1_500)
+    nothing_changed(t)
+
+
+# --- the power goes, or the cable ---
+
+def cut_while(what, share, cable=False):
+    """The power goes, or the cable comes out, when `share` of a part of the work is done."""
+    t = Table()
+
+    def progress(name, done, plain=t.owner.progress):
+        plain(name, done)
+        if name.startswith(what) and done >= share and not t.cut:
+            t.cut = True
+            t.body.later(0.03, (lambda: setattr(t.body, "unplugged", True)) if cable else t.body.cut_power)
+    t.cut, t.owner.progress = False, progress
+    said = t.trouble(t.loader.install)
+    assert t.cut, "it never came to that"
+    t.body.unplugged = False
+    return t, said
+
+
+def then_again(t):
+    """Whatever has happened: the same program again, and everything is fine."""
+    t.body.run(4_000)
+    t.again()
+    t.owner.says = YES + [("go on", "go on")]
+    t.loader.install()
+    installed(t)
+    same([c.read_bytes()[:OURS] == t.before[:OURS] for c in t.copies("memory-chip-*.bin")], [True], "one copy of the memory chip, as it was")
+
+
+def test_power_cut_while_flashing_early():
+    t, _ = cut_while("Installing", 0.05)
+    t.body.run(3_000)
+    assert isinstance(t.body.state, (Dead, Boot)), "half a firmware runs"
+    # The owner finds the way back into flash mode by themselves.
+    t.body.turn_on(buttons=True)
+    then_again(t)
+
+
+def test_power_cut_while_flashing_late():
+    t, _ = cut_while("Installing", 0.9)
+    t.body.run(3_000)
+    assert isinstance(t.body.state, Dead), "half a firmware runs"
+    t.body.turn_on(buttons=True)
+    then_again(t)
+
+
+def lists_cut(share, cable=False):
+    """In the middle of the lists: the radio starts, says it has none, and works. Then again."""
+    t, _ = cut_while("Writing the lists", share, cable)
+    t.body.run(6_000)
+    assert isinstance(t.body.state, Beowulf), "the radio doesn't start"
+    r = t.body.state.r
+    ready(r)
+    r.tap("9")
+    same(round(r.mhz, 4), 467.5875, "it's on channel 9")
+    head = bytes(t.body.nor[0x1_0000:0x1_0040])
+    whole = bytes(t.body.nor[0x1_0000:0x1_0000 + len(t.files.lists())]) == t.files.lists()
+    assert whole or head[:5] != b"BEOL\x01", "half of the lists look like whole ones"
+    then_again(t)
+
+
+def test_power_cut_at_the_first_list():
+    lists_cut(0.01)
+
+
+def test_power_cut_in_the_lists():
+    lists_cut(0.5)
+
+
+def test_power_cut_at_the_last_list():
+    lists_cut(0.9)
+
+
+def test_cable_out_in_the_lists():
+    lists_cut(0.4, cable=True)
+
+
+def test_cable_out_while_copying():
+    t, _ = cut_while("Copying channels", 0.5, cable=True)
+    nothing_changed(t)
+    then_again(t)
+
+
+def test_a_bad_cable():
+    """One byte in 6,000 arrives wrong, one in 10,000 not at all."""
+    t = Table("beowulf", says=[])
+    rnd = random.Random(3)
+
+    def damage(b):
+        out = bytearray()
+        for x in b:
+            r = rnd.random()
+            if r < 1 / 10_000:
+                continue
+            out.append(x ^ 1 << rnd.randrange(8) if r < 1 / 10_000 + 1 / 6_000 else x)
+        return bytes(out)
+    t.body.damage = damage
+    t.loader.install()
+    t.body.damage = None
+    installed(t)
+    whole, = t.copies("memory-chip-*.bin")
+    same(whole.read_bytes()[:OURS] == t.before[:OURS], True, "the copy of the memory chip")
+
+
+def test_a_bad_cable_while_flashing():
+    """One byte in 3,000 is wrong, one in 6,000 is missing, in both directions: every third block has to be sent again, and some were taken although their answer
+    got lost."""
+    t = Table()
+    rnd = random.Random(5)
+    counts = {"hurt": 0}
+
+    def damage(b):
+        if not isinstance(t.body.state, Boot):
+            return b
+        out = bytearray()
+        for x in b:
+            r = rnd.random()
+            if r < 1 / 6_000:
+                counts["hurt"] += 1
+                continue
+            counts["hurt"] += r < 1 / 2_000
+            out.append(x ^ 1 << rnd.randrange(8) if r < 1 / 2_000 else x)
+        return bytes(out)
+    t.body.damage = damage
+    t.loader.install()
+    t.body.damage = None
+    installed(t)
+    assert counts["hurt"] > 10, counts
+    return f"{counts['hurt']} disturbed bytes"
+
+
+# --- channels ---
+
+CSV = """Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,Mode,TStep,Skip,Comment,URCALL,RPT1CALL,RPT2CALL,DVCODE
+1,WM9W,146.760000,-,0.600000,Tone,107.2,107.2,023,NN,FM,5.00,,Chicago,,,,
+2,W9SAR,442.725000,+,5.000000,TSQL,114.8,114.8,023,NN,FM,5.00,S,,,,,
+3,Digital,443.000000,+,5.000000,,88.5,88.5,023,NN,DV,5.00,,,,,,
+4,Too low,29.600000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,
+"""
+
+
+def test_channels_of_a_file():
+    t = Table("beowulf", says=[])
+    f = t.backups / "mine.csv"
+    f.write_text(CSV)
+    t.loader.add_channels(f)
+    assert "2 channels added" in t.owner.text and "Digital" in t.owner.text and "Too low" in t.owner.text, t.owner.text
+    nor = bytes(t.body.nor)
+    same(nor[:22 * 32] == t.before[:22 * 32] and nor[24 * 32:OURS] == t.before[24 * 32:OURS], True, "everything else on the chip")
+    t.body.run(1_500)
+    r = t.body.state.r
+    ready(r)
+    r.tap("BAND", "2", "2", "3")
+    r.run_ms(1_500)
+    same(round(r.mhz, 3), 146.76, "Mine 23 is the first of them")
+    # Again: they're there already. And back into a file.
+    t.again().add_channels(f)
+    assert "0 channels added to Mine, 2 were there already" in t.owner.text, t.owner.text
+    t.body.run(1_500)
+    t.again().save_channels(t.backups / "out.csv")
+    lines = (t.backups / "out.csv").read_text().splitlines()
+    same((len(lines), lines[23].split(",")[:7]), (25, ["23", "WM9W", "146.760000", "-", "0.600000", "Tone", "107.2"]), "the file")
+    # The tables from before are kept.
+    same(len(t.copies("channels-*.csv")), 1, "copies of the channels as they were")
+
+
+def test_a_picture_of_the_screen():
+    """Dot for dot what's on the display, on one screen after the other, while the radio goes on working. And what its chips say."""
+    t = Table("beowulf", says=[])
+    b = t.body
+    ready(b.state.r)
+    radio = t.loader.radio
+    assert t.loader.who() == "beowulf"
+    sizes = []
+    for keys in ([], ["5"], ["MENU"], ["DOWN", "MENU"], ["EXIT", "BAND"], ["EXIT", "SIDE1"], ["EXIT", "BAND", "2"], ["#"]):
+        for k in keys:
+            radio.key(k)
+            b.run(150)
+        b.run(300)
+        # Nothing on the air: the meter stands still.
+        began = b.ms
+        dots = radio.picture()
+        sizes.append(b.ms - began)
+        b.run(100)
+        same(dots == b.state.r.lcd.fb, True, f"the picture after {keys}")
+    assert not b.state.r.sent
+    registers, battery = radio.gauges()
+    same((registers[0], registers[0x38] | registers[0x39] << 16, battery), (0x4829, round(b.state.r.mhz * 1e5), 2600), "chip, frequency and battery")
+    # Seen through the program.
+    t.again().screen(t.backups / "screen.png")
+    same((t.backups / "screen.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n", "a picture file")
+    return f"{min(sizes) / 1000:.1f} to {max(sizes) / 1000:.1f} s for one"
+
+
+def test_only_copying():
+    """Whatever is on the radio: it gives away what it can, and nothing changes."""
+    for program, pattern, n in (("factory", "factory-*.bin", 0x1_0000), ("kestrel", "memory-chip-*.bin", 0x20_0000)):
+        t = Table(program, says=[])
+        t.loader.backup()
+        nothing_changed(t)
+        copy, = t.copies(pattern)
+        b = copy.read_bytes()
+        same((len(b), b[CALIBRATION] == t.before[CALIBRATION]), (n, True), "the copy")
+    t.body.turn_on(buttons=True)
+    t.body.run(1_500)
+    assert "Turn it off and on normally" in t.trouble(t.loader.backup)
+
+
+def test_the_first_greeting_gets_lost():
+    """Noise on the wire just before, or a radio that's still starting: the loader asks again."""
+    for noise in (b"PR", b"xxPROGRAMB"):
+        t = Table(says=[])
+        t.body.state.hear(noise)
+        same(t.loader.who(), "factory", f"after {noise}")
+        t.loader.copy_factory()
+        nothing_changed(t)
+
+
+def real_factory(version):
+    """The same with Baofeng's own code on the other end: it's recognized, and what it hands out is what's in its memory chip."""
+    from stock import Stock
+    r = Stock(version, factory_chip())
+    r.power_cycle()
+    r.run(3_000)
+    loader = beowulf.Loader(r, None, None, testrun.folder())
+    same(loader.who(), "factory", "who is there")
+    r.speed = r.ANSWERING
+    f = beowulf.Factory(r)
+    f.open()
+    same([len(a) for a in f.about], [16, 15, 1], "how much it says about itself")
+    for at in [*range(0, 0x8000, 0xA00), 0xC000, 0xD000, *range(0xF000, 0x1_0000, 0x100)]:
+        wire, chip = f.read(at), bytes(r.nor.mem[at:at + 64])
+        same(wire if at >= 0xF000 else beowulf.unveiled(wire), chip, f"{at:#x}")
+    assert not r.faults, r.faults
+
+
+def test_real_factory_firmware_nrf_v013():
+    real_factory("5RH_NRF_V0.13_231121")
+
+
+def test_real_factory_firmware_bk_v014():
+    real_factory("5RH_BK_V0.14_231123")
+
+
+class Worn(Body):
+    """When its firmware starts for the second time, a bit in the memory chip has turned over, and the radio chip doesn't take one of its settings."""
+    starts = 0
+
+    def start_program(self):
+        super().start_program()
+        self.starts += 1
+        if self.starts == 2:
+            self.nor[20] ^= 1
+            chip = self.state.r.rf
+            plain = chip.read
+            chip.read = lambda a: 0x1234 if a == 0x43 else plain(a)
+
+
+def beside_its_twin(body, steps):
+    import beside
+    body.run(1_500)
+    beside.FIRST, beside.WALK = steps, [("family 1", "EXIT! BAND 1 1", 1.8, "chip"), ("own channels", "EXIT! BAND UP MENU", 0.7)]
+    return beside.beside(body, testrun.folder(), person=Owner(body))
+
+
+def test_beside_its_twin():
+    """beside.py on a radio that's fine, somewhere else: a tired battery, and somebody talks now and then."""
+    import beside
+    nor = factory_chip()
+    nor[0x1_0000:0x1_0000 + len(SMALL.read_bytes())] = SMALL.read_bytes()
+    air = [emulated.Voice(462_562_500, -80, every=9, lasts=5), emulated.Voice(405_000_000, -90)]
+    same(beside_its_twin(Body("beowulf", nor=nor, battery_adc=2400, on_air=air), beside.FIRST[1:]), [], "differences")
+
+
+def test_beside_its_twin_and_not_fine():
+    found = beside_its_twin(Worn("beowulf"), [])
+    same([f.split(":")[0] for f in found], ["family 1", "own channels", "sectors that nobody may write have changed"], "\n".join(found))
+    assert "register 43 is 1234" in found[0] and "dots differ" in found[1] and "[0]" in found[2], found
+
+
+def test_put_back():
+    """Everything back to how it was before the lists."""
+    t = Table("beowulf", says=[("Type yes", "yes")])
+    t.loader.install()
+    f = t.backups / "mine.csv"
+    f.write_text(CSV)
+    t.body.run(1_500)
+    t.again().add_channels(f)
+    t.body.run(1_500)
+    whole, = t.copies("memory-chip-*.bin")
+    t.again().restore(whole)
+    t.body.run(1_500)
+    same(bytes(t.body.nor[:0x14_C000]) == t.before[:0x14_C000], True, "the memory chip")
+    # Another radio's copy is refused.
+    other = bytearray(t.before)
+    other[0xF000] ^= 1
+    (t.backups / "other.bin").write_bytes(other)
+    t.again()
+    assert "from another radio" in t.trouble(lambda: t.loader.restore(t.backups / "other.bin"))
+
+
+# --- other programs ---
+
+def test_chirp():
+    """CHIRP's own driver reads the radio, changes channels and writes them, as if it were any Baofeng 5RM."""
+    if not os.environ.get("CHIRP"):
+        return "skipped: CHIRP isn't set"
+    sys.path.insert(0, os.environ["CHIRP"])
+    import builtins
+    builtins._ = str
+    from chirp.drivers import baofeng_uv17Pro as driver
+    t = Table("beowulf", says=[])
+
+    class Pipe:
+        timeout = 0.25
+
+        def write(self, b):
+            t.body.write(b)
+
+        def read(self, n):
+            return t.body.read(n, self.timeout)
+
+        def reset_input_buffer(self):
+            t.body.clear()
+
+        def log(self, _):
+            pass
+    r = driver.BF5RM(Pipe())
+    r.status_fn = lambda s: None
+    r.sync_in()
+    same([r.get_memory(n).name for n in (1, 22)], ["CH-001", "CH-022"], "channels CHIRP sees")
+    m = r.get_memory(1)
+    m.number, m.name, m.freq, m.duplex, m.offset, m.tmode, m.rtone = 200, "FROM CHIRP", 146_910_000, "-", 600_000, "Tone", 77.0
+    r.set_memory(m)
+    r.erase_memory(3)
+    t.body.run(5_000)  # the radio has restarted
+    assert isinstance(t.body.state, Beowulf)
+    r.sync_out()
+    t.body.run(5_000)
+    nor = bytes(t.body.nor)
+    changed = {i // 32 + 1 for i in range(OURS) if nor[i] != t.before[i]}
+    same(changed, {3, 200}, "channels that changed, and nothing else on the chip")
+    s = t.body.state.r
+    ready(s)
+    s.tap("BAND", "2", "2", "0", "0")
+    s.run_ms(1_500)
+    same(round(s.mhz, 3), 146.91, "the new channel")
+
+
+def test_through_a_real_port():
+    """The program as it's started from the command line, through a serial port of the operating system. Real time, so only a short talk."""
+    import pty
+    import select
+    import threading
+    import tty
+    t = Table("beowulf", says=[])
+    ours, theirs = pty.openpty()
+    tty.setraw(ours)
+    name, over = os.ttyname(theirs), False
+
+    def cable():
+        began, start = time.monotonic(), t.body.ms
+        while not over:
+            if select.select([ours], [], [], 0)[0]:
+                t.body.write(os.read(ours, 4096))
+            t.body.run(2)
+            if t.body.out:
+                os.write(ours, bytes(t.body.out))
+                t.body.out.clear()
+            ahead = (t.body.ms - start) / 1000 - (time.monotonic() - began)
+            if ahead > 0:
+                time.sleep(ahead)
+    th = threading.Thread(target=cable)
+    th.start()
+    try:
+        p = subprocess.run([sys.executable, str(PROJECT / "loader/beowulf.py"), "check", "--port", name], capture_output=True, text=True, timeout=60)
+    finally:
+        over = True
+        th.join()
+    assert p.returncode == 0 and "Beowulf 0." in p.stdout and "22 channels" in p.stdout, p.stdout + p.stderr
+
+
+if __name__ == "__main__":
+    testrun.main(globals(), __file__, ("the_whole", "a_bad", "real_factory", "beside", "from_kestrel", "power", "cable", "another", "put_back", "from_the_shop"))

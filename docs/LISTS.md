@@ -1,0 +1,46 @@
+# The lists in the radio
+
+`lists/build.py` packs ZIP codes, ham repeaters, airports and weather stations of the whole United States into one file, `lists/us.pack`,
+**412 KB**. It goes into the memory chip at `0x010000`, where the factory keeps a Chinese font. The radio reads it as it is, nothing is
+unpacked. `firmware/core/src/lists.rs` reads it.
+
+| List | Entries | From | Allowed |
+|---|---|---|---|
+| ZIP codes | 33,780 | Census Bureau, gazetteer 2024 | public domain |
+| Ham repeaters | 8,893 | [HearHam](https://hearham.com) 8,888, [our own list](../lists/README.md) 5 | "free to use and free to use in your application" |
+| Airports | 5,078 with 11,030 channels | FAA, every 28 days | public domain |
+| Weather stations | 1,031 | National Weather Service | public domain |
+
+**Left out of HearHam's list:** other countries, digital only, off the air, other bands, and 949 entries without a shift: nearly all of them are
+internet nodes, not repeaters. A repeater with an unusual shift is in, but only to listen: a wrong shift would transmit where it shouldn't.
+**Left out of the FAA's:** private strips, helipads, clearance and company channels.
+
+**Checked** for every one of the 100,000 numbers a ZIP code can be, and for the surroundings of 1,000 random ZIP codes, against a plain
+calculation with the plain tables: the same stations, frequencies, distances and directions (`firmware/core/tests/lists.rs`).
+
+## Format, version 1
+
+It may take 672 KB; after it, from `0x0B8000`, come the languages.
+
+Numbers have the low byte first. Positions are in 1/256 degree (0.27 miles), counted from 17° north and 181° west.
+
+**Header, 64 bytes:** `BEOL`, the version (1), how many lists (4), 2 spare bytes, a name (16 letters), the sources' date as `yyyymmdd` (4 bytes),
+the length of the whole file (4), CRC-32 of everything after the header (4), where the four lists begin (4 bytes each), spare bytes, CRC-16
+of the header (2). Offsets count from the start of the file.
+
+**ZIP codes.** First 1,000 entries of 10 bytes, one for each first three digits: the area's middle (2 + 2 bytes), how many ZIP codes come
+before it (2), how coarse its positions are (1), the state (2 letters), a spare byte. Then one bit for each of the 100,000 numbers. Then two signed bytes
+for each ZIP code that exists: how far north and east of the middle it is, times 2 to the power of the coarseness.
+
+**The other three** begin with how many squares of one degree have anything in them (2 bytes), and 5 bytes for each: its number, `row * 128 + column` (2),
+and where its records begin, counted from the start of this list (3). One more entry, `FFFF`, ends the table. The records are sorted by square. The
+first two bytes of each say where in the square it is.
+
+| Record | Bytes after the position |
+|---|---|
+| Repeater, 21 bytes | step of 2.5 kHz through 144 to 148, 222 to 225 and 420 to 450 MHz (14 bits) and the shift (2 bits: none, down, up, unusual); tone (1); call sign (4); town (12) |
+| Airport, 18 + 2 for each channel | identifier (3), number of channels (1), name (12); each channel: steps of 25 kHz from 118 MHz (10 bits), what it's for (3 bits: tower, traffic, approach, weather, ground) |
+| Weather station, 19 bytes | channel 1 to 7 (1), call sign (4), town (12) |
+
+Names have 16 letters of 6 bits each: space, `A` to `Z`, `a` to `z`, `0` to `9`, `'`. Call signs are numbers to the base 37. A tone is its number among the
+privacy codes, 1 to 121, then come the 12 tones and 22 digital codes that have none (`numbered` in `firmware/core/src/codes.rs`).

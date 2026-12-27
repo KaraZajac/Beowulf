@@ -1,0 +1,678 @@
+"""The emulated radio for Beowulf: Kestrel's emulator (screen_emu.py) plus what our tests need.
+
+    from radio import Radio, Voice, calibrated
+    r = Radio(on_air=[Voice(462_712_500, -75, tone=1000)])      # someone talks on family channel 7 with 100.0 Hz under the voice
+    r.run_ms(2000); r.press("7"); r.save_png("seven.png")
+    r.sent          # every transmission: when, how long, frequency, width, power, tone
+
+It runs the real firmware file, build/beowulf.bin. Nothing here talks to a real radio.
+"""
+import collections
+import dataclasses
+import pathlib
+import re
+import sys
+
+from unicorn import UC_HOOK_BLOCK
+from unicorn.arm_const import UC_ARM_REG_R4, UC_ARM_REG_R5
+from unicorn.unicorn_py3 import unicorn as binding
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import screen_emu as base  # noqa: E402
+
+IMAGE = pathlib.Path(__file__).resolve().parents[1] / "build" / "beowulf.bin"
+FACTORY = slice(0, 0x14_C000)          # nothing of ours belongs in here
+CALIBRATION = slice(0xF000, 0x10000)
+base.NOR_SIZE = 0x20_0000              # 2 MB, as in the radio
+base.KEYS.update(PTT=None, POWER=None)
+
+# Registers of the radio chip.
+STATE, POWER_STAGE, ANTENNA, SUBTONE, SUBTONE_HZ, DCS, WIDTH, COUNTER = 0x30, 0x36, 0x33, 0x51, 0x07, 0x08, 0x43, 0x32
+ANY_TONE = 0x0033  # in SUBTONE: look for one, instead of checking for a certain one
+
+
+def digital(code):
+    """The 23 bits a digital code is sent as: its nine bits, 100, and eleven more that let a receiver find mistakes (a Golay code).
+    023 is 0x763813."""
+    v = int(code[:3], 8) | 0x800
+    w = v
+    for _ in range(12):
+        w <<= 1
+        if w & 0x1000:
+            w ^= 0x08EA
+    return v | (w & 0xFFE) << 11
+
+
+@dataclasses.dataclass
+class Voice:
+    """Somebody on the air. `tone`: None, tenths of a hertz, or "023" / "023i" for a digital code."""
+    hz: int
+    dbm: float
+    tone: object = None
+    every: float = 0  # seconds; 0 is all the time
+    lasts: float = 0
+    at: float = 0
+    half: int = 6_000  # family channels are 12.5 kHz wide: heard on its own channel only
+
+    def on(self, now):
+        return not self.every or (now - self.at) % self.every < self.lasts
+
+
+@dataclasses.dataclass
+class Sent:
+    """One transmission. `drive` is what the output stage may draw, as the factory's table has it."""
+    at: float
+    hz: int
+    wide: bool
+    drive: int
+    tone: object
+    path: str
+    seconds: float = 0
+
+
+class Registers(dict):
+    """The radio chip's registers. Tones are written to the same register twice, so the first one has to be caught here."""
+
+    def __init__(self, chip):
+        super().__init__()
+        self.chip = chip
+
+    def __setitem__(self, reg, value):
+        super().__setitem__(reg, value)
+        if reg == SUBTONE_HZ and not value & 0xE000:
+            self.chip.tone_word = value
+        if reg == DCS:
+            self.chip.dcs_word[value >> 15] = value & 0xFFF
+        if reg in (STATE, POWER_STAGE, ANTENNA):
+            self.chip.changed()
+        if reg == STATE and value & 1 and self.chip.tuned[-1:] != [self.chip.freq_hz()]:
+            self.chip.tuned.append(self.chip.freq_hz())
+            self.chip.tuned_at.append(self.chip.radio.t_us / 1000)
+        if reg == COUNTER and value & 1:
+            self.chip.counts_since = self.chip.radio.t_us
+        if reg == SUBTONE and value == ANY_TONE:
+            self.chip.hunts_since = self.chip.radio.t_us
+
+
+class Chip(base.Rf):
+    """Kestrel's radio chip, with tones on the air and an eye on the transmitter."""
+
+    def __init__(self, radio, on_air):
+        super().__init__()
+        self.radio, self.voices, self.tone_word, self.dcs_word, self.sending = radio, list(on_air), 0, [0, 0], None
+        self.counts_since = self.hunts_since = 0
+        self.tuned, self.tuned_at = [], []  # every frequency it has listened to, and when, in milliseconds
+        self.regs = Registers(self)
+
+    def subtone(self):
+        """What the tone generator and detector are set to."""
+        kind = self.regs.get(SUBTONE, 0)
+        if not kind & 0x8000:
+            return None
+        if kind & 0x1000:
+            return round(self.tone_word * 100_000 / 206_489)
+        return f"{self.dcs_word[0] & 0x1FF:03o}" + ("i" if kind & 0x2000 else "")
+
+    def loudest(self):
+        here, now = self.freq_hz(), self.radio.t_us / 1e6
+        near = [v for v in self.voices if v.on(now) and abs(v.hz - here) <= v.half]
+        return max(near, key=lambda v: v.dbm, default=None)
+
+    def dbm(self):
+        self.reads += 1
+        v = self.loudest()
+        return v.dbm if v else -128 + self.reads * 7919 % 5
+
+    def counted(self):
+        """The frequency counter: a fifth of a second after it was started it has counted the strongest signal on this side of 300 MHz, if
+        that's from next door. Otherwise it has counted noise."""
+        now = self.radio.t_us
+        if not self.regs.get(COUNTER, 0) & 1 or now - self.counts_since < 200_000:
+            return None
+        high = self.freq_hz() > 300_000_000
+        near = [v for v in self.voices if v.on(now / 1e6) and v.dbm > -60 and (v.hz > 300_000_000) == high]
+        self.reads += 1
+        if near:
+            return max(near, key=lambda v: v.dbm).hz // 10 + self.reads * 7919 % 31 - 15
+        return 1_000_000 + self.reads * 7_654_321 % 50_000_000
+
+    def read(self, a):
+        if a in (0x0D, 0x0E):
+            n = self.counted()
+            return 0x8000 * (a == 0x0D) if n is None else n >> 16 if a == 0x0D else n & 0xFFFF
+        if a in (0x68, 0x69, 0x6A):
+            # The tone detector, a quarter of a second after it was told to look for any.
+            v = self.loudest() if self.regs.get(SUBTONE) == ANY_TONE and self.radio.t_us - self.hunts_since > 250_000 else None
+            if a == 0x68:
+                return round(v.tone * 2.038) if v and isinstance(v.tone, int) else 0x8000
+            if not v or not isinstance(v.tone, str):
+                return 0x8000
+            # The code goes round and round, so it's caught at any point.
+            w, turn = digital(v.tone), v.hz // 100 % 23
+            w = (w << turn | w >> (23 - turn)) & 0x7F_FFFF
+            return w >> 12 if a == 0x69 else w & 0xFFF
+        if a != 0x0C:
+            return super().read(a)
+        v = self.loudest()
+        if not v or v.dbm <= -112 or not self.regs.get(STATE, 0) & 1:
+            return 0
+        want, match = self.subtone(), False
+        if isinstance(want, int) and isinstance(v.tone, int):
+            match = abs(want - v.tone) <= v.tone * 0.006
+        elif isinstance(want, str):
+            match = want == v.tone
+        return 2 | (0x400 if isinstance(want, int) else 0x8000 if want and want[-1] == "i" else 0x4000) * match
+
+    def changed(self):
+        """Transmitting: the state says so and the output stage is on. Either going off ends it."""
+        on = bool(self.regs.get(STATE, 0) & 2) and bool(self.regs.get(POWER_STAGE, 0) & 0x80)
+        now, r = self.radio.t_us / 1e6, self.regs
+        if on and not self.sending:
+            self.sending = Sent(now, self.freq_hz(), r.get(WIDTH) == 0x3028, r[POWER_STAGE] >> 8, self.subtone(), "")
+            self.radio.sent.append(self.sending)
+        if on:
+            self.sending.path = {0x08: "VHF", 0x10: "UHF"}.get(r.get(ANTENNA, 0) & 0x18, "none")
+        elif self.sending:
+            self.sending.seconds = round(now - self.sending.at, 2)
+            self.sending = None
+        if r.get(STATE, 0) & 1 and self.radio.first_rx is None:
+            self.radio.first_rx = self.radio.t_us / 1000
+
+
+def calibrated():
+    """A memory chip with a factory calibration, so the radio may talk. Low, medium and high each have their own numbers, and so has each
+    part of a band. The numbers are made up."""
+    m = bytearray(b"\xff" * base.NOR_SIZE)
+    for table, first in ((0xF080, 40), (0xF040, 100), (0xF000, 160)):
+        for i in range(48):
+            m[table + i] = first + i
+    m[0xF0C0:0xF0CA] = bytes([0, 89, 91, 93, 95, 97, 99, 102, 105, 107])
+    m[0xF0D0:0xF0DA] = bytes([0, 87, 89, 91, 93, 95, 97, 99, 102, 105])
+    m[0xF0E0:0xF120] = bytes([4] * 12 + [0] * 52)
+    m[0xF200:0xF206] = bytes([128, 132, 138, 148, 160, 185])
+    m[0xF210:0xF21B] = bytes([20, 70, 60, 25, 25, 8, 8, 0, 0, 0, 0])
+    return m
+
+
+LISTS = pathlib.Path(__file__).resolve().parents[2] / "lists" / "us.pack"
+
+
+def load_lists(memory):
+    """Puts the lists of the whole country where the loader will. Without them, the small pack of the core's tests: what's around Seattle."""
+    pack = (LISTS if LISTS.exists() else pathlib.Path(__file__).resolve().parents[1] / "core" / "tests" / "seattle.pack").read_bytes()
+    memory[0x1_0000:0x1_0000 + len(pack)] = pack
+    return memory
+
+
+def load_language(memory, slot, file):
+    at = 0xB_8000 + (slot - 1) * 4096
+    memory[at:at + len(file)] = file
+    return memory
+
+
+def write_channel(memory, n, name, hears, talks=None, tones=(0, 0), power=0, flags=4):
+    """A channel of the owner's, where CHIRP puts it."""
+    def bcd(hz):
+        return bytes(int(f"{hz // 10:08d}"[i:i + 2], 16) for i in (6, 4, 2, 0))
+    memory[(n - 1) * 32:n * 32] = (bcd(hears) + (bcd(talks) if talks else b"\xff" * 4) + tones[0].to_bytes(2, "little") + tones[1].to_bytes(2, "little")
+                                   + bytes([0, 0, power, flags]) + b"\xff" * 4 + name.encode().ljust(12, b"\xff"))
+
+
+class Nor(base.Nor):
+    """The memory chip, stricter than Kestrel's: it wants leave before every change, takes its time, and hears nothing meanwhile (XMC 25QH16C)."""
+    ERASE, WRITE = 45_000, 700  # microseconds, typical
+
+    def __init__(self, data, radio):
+        super().__init__(data)
+        self.radio, self.leave, self.ready, self.ignored, self.erased = radio, False, 0, 0, 0
+
+    def transfer(self, byte):
+        n, r = len(self.buf), self.radio
+        r.nor_bytes += 1
+        r.t_us += 8 / 3.75  # the bus has 3.75 million bits a second
+        if n > 4 and self.buf[0] == 0x03 and r.t_us >= self.ready:
+            # Reading on, by far the most frequent.
+            self.buf.append(byte)
+            return self.mem[(self.from_here + n - 4) % base.NOR_SIZE]
+        out = super().transfer(byte)
+        if n == 4:
+            self.from_here = self._addr()
+        if self.buf[0] == 0x05:
+            return 0x03 if self.radio.t_us < self.ready else 0x02 * self.leave
+        if self.radio.t_us < self.ready:
+            return 0xFF
+        return (0x20, 0x40, 0x15)[n - 1] if self.buf[0] == 0x9F and 0 < n < 4 else out
+
+    def _finish(self):
+        c = self.buf[0] if self.buf else 0x05
+        if c == 0x05:
+            return
+        if self.radio.t_us < self.ready or c in (0x02, 0x20) and not self.leave:
+            self.ignored += 1
+            return
+        self.leave = c == 0x06
+        if c in (0x02, 0x20):
+            super()._finish()
+            self.erased += c == 0x20
+            self.ready = self.radio.t_us + (self.WRITE if c == 0x02 else self.ERASE)
+
+
+class Cable:
+    """The serial port, set up as the firmware sets it up: a byte only gets through if the pins, the clocks, the speed and the memory channel are
+    right, as in the manual (RM_AT32F421, chapters 4, 6, 9 and 12). Its receiving wire is the talk button's, too."""
+    BYTE = 10 * 1e6 / 115_200  # microseconds
+    CONTROL, COUNT, FROM, TO = 0x4002_0030, 0x4002_0034, 0x4002_0038, 0x4002_003C
+    DATA = 0x4001_3804
+
+    def __init__(self, radio):
+        self.radio, self.coming, self.said, self.lost, self.last, self.size = radio, collections.deque(), bytearray(), 0, 0, 0
+        self.checked = {}  # whether it works in either direction, until something about its setup changes
+
+    def works(self, receiving):
+        if receiving not in self.checked:
+            self.checked[receiving] = self.set_up(receiving)
+        return self.checked[receiving]
+
+    def set_up(self, receiving):
+        r = self.radio.regs
+        pin, on = (10, 0x2004) if receiving else (9, 0x2008)
+        speed = 120e6 / (r.get(0x4001_3808, 0) or 1)
+        port = r.get(0x4001_380C, 0) & on == on and abs(speed / 115_200 - 1) < 0.02
+        pins = r.get(0x4800_0000, 0) >> 2 * pin & 3 == 2 and r.get(0x4800_0024, 0) >> 4 * (pin - 8) & 15 == 1
+        clocks = r.get(0x4002_1018, 0) >> 14 & 1 and r.get(0x4002_1014, 0) >> 17 & 1
+        # Bytes from the port to the memory, one place after the other, round and round, and the channel is on.
+        channel = r.get(0x4002_1014, 0) & 1 and r.get(0x4001_3814, 0) & 0x40 and r.get(self.CONTROL, 0) & 0x4FF1 == 0xA1 and r.get(self.FROM) == self.DATA
+        return bool(port and pins and clocks and (channel or not receiving))
+
+    def send(self, data):
+        """The computer sends this now, or right after what it's still sending."""
+        for b in data:
+            self.last = max(self.last, self.radio.t_us) + self.BYTE
+            self.coming.append((self.last, b))
+
+    def pressed(self):
+        """A talk button that goes down looks like a byte of zeros."""
+        self.coming.clear()
+        self.last = self.radio.t_us + self.BYTE
+        self.coming.append((self.last, 0))
+
+    def level(self):
+        """What the wire is at, as the pin sees it."""
+        now = self.radio.t_us
+        for end, b in self.coming:
+            if now < end:
+                bit = int((now - end + self.BYTE) / self.BYTE * 10)
+                return 1 if bit < 0 or bit == 9 else 0 if bit == 0 else b >> (bit - 1) & 1
+        return 1
+
+    def arrive(self):
+        """Bytes that are here by now lie in the memory."""
+        now, r = self.radio.t_us, self.radio.regs
+        while self.coming and self.coming[0][0] <= now:
+            b = self.coming.popleft()[1]
+            if self.radio.key == "PTT" and b:
+                continue  # the button holds the wire down
+            if not self.works(True):
+                self.lost += 1
+                continue
+            left = r[self.COUNT]
+            self.radio.uc.mem_write(r[self.TO] + self.size - left, bytes([b]))
+            r[self.COUNT] = left - 1 or self.size
+        return r.get(self.COUNT, 0)
+
+    def said_byte(self, b):
+        if self.works(False):
+            self.said.append(b)
+        self.radio.t_us += self.BYTE
+
+
+def quick(*args, processor=base.Uc):
+    """Unicorn hands every access to a register through four functions of its own, and the firmware makes a hundred thousand a second. This
+    processor takes the short way."""
+    uc = processor(*args)
+
+    def failed(e):
+        uc._hook_exception = uc._hook_exception or e
+        uc.emu_stop()
+        return 0
+
+    def mmio_map(address, size, read_cb, read_ud, write_cb, write_ud):
+        def read(_, off, n, key):
+            try:
+                return read_cb(uc, off, n, read_ud)
+            except BaseException as e:
+                return failed(e)
+
+        def write(_, off, n, value, key):
+            try:
+                write_cb(uc, off, n, value, write_ud)
+            except BaseException as e:
+                failed(e)
+        calls = binding.MMIO_READ_CFUNC(read), binding.MMIO_WRITE_CFUNC(write)
+        status = binding.uclib.uc_mmio_map(uc._uch, address, size, calls[0], None, calls[1], None)
+        if status:
+            raise base.UcError(status)
+        uc._mmio_callbacks[address, address + size] = calls
+    uc.mmio_map = mmio_map
+    return uc
+
+
+base.Uc = quick
+
+
+class Sleep:
+    """How the processor sleeps (WFE) and what wakes it, as in the manuals (RM_AT32F421 14.3, ARMv7-M B1.5.17). When timer 3 reaches its compare value it
+    raises a flag; the flag asks for an interrupt; and only a *new* request wakes the processor. If the flag or the old request is cleared at the wrong moment,
+    the call is lost, and the processor sleeps until the timer has gone round, 6.5 seconds."""
+    TICK = 100  # microseconds
+    FLAGS, COUNTER, COMPARE = 0x4000_0410, 0x4000_0424, 0x4000_0434
+    CLEAR, REQUEST = 0xE000_E280, 1 << 16
+    LONGEST = 100_000
+
+    def __init__(self, radio):
+        self.radio, self.seen, self.flag, self.request, self.call = radio, 0, False, False, False
+        self.count, self.blind = 0, False  # what the firmware last read from the counter, and whether it has cleared something since
+
+    def due(self):
+        """The tick of the next match after the last look."""
+        return self.seen + 1 + (self.radio.regs.get(self.COMPARE, 0) - self.seen - 1) % 0x1_0000
+
+    def look(self):
+        """What has happened by now."""
+        now = int(self.radio.t_us // self.TICK)
+        if self.due() <= now:
+            self.flag = True
+            self.ask()
+        self.seen = now
+
+    def ask(self):
+        if self.radio.regs.get(0x4000_040C, 0) & 2 and not self.request:
+            self.request = True
+            self.call = bool(self.radio.regs.get(0xE000_ED10, 0) & 0x10)
+
+    def counter(self):
+        self.count, self.blind = int(self.radio.t_us // self.TICK), False
+        return self.count & 0xFFFF
+
+    def written(self, addr, value):
+        self.look()
+        self.blind |= addr != self.COMPARE
+        if addr == self.FLAGS and not value & 2:
+            self.flag = False
+        if addr == self.CLEAR and value & self.REQUEST:
+            # As long as the flag is up the request comes right back, and whether that counts as a new one isn't written anywhere.
+            self.request = self.flag
+
+    def rest(self):
+        """The processor sleeps. False: something else has to happen first, and then it sleeps on."""
+        r = self.radio
+        self.look()
+        if self.blind and (self.due() - self.count) % 0x1_0000 <= 1:
+            raise RuntimeError("the wake-up call can get lost: the clock ticks right after it was looked at, and what the tick raised is cleared")
+        if not self.call:
+            until = self.due() * self.TICK
+            if until - r.t_us > self.LONGEST:
+                raise RuntimeError(f"the processor would sleep for {(until - r.t_us) / 1e6:.1f} s: its wake-up call was lost")
+            r.t_us = min(max(r.until, r.t_us + 1), until)
+            self.look()
+        if self.call:
+            self.call = False
+            return True
+        return False
+
+
+class Radio(base.Radio):
+    def __init__(self, nor=None, on_air=(), battery_adc=2600, image=IMAGE, holding=None, works=False):
+        """`works`: the processor's own work takes time, too, two cycles an instruction. That makes everything three times slower here, and in the radio
+        it's a few percent, so it's only for the tests that need it."""
+        self.lcd_busy = 0.0
+        self.sent, self.first_rx, self.first_dot, self.until = [], None, None, 0
+        self.fed, self.hungry = None, 0  # when the watchdog was last fed, and the longest wait between two times
+        self.mic, self.bounce, self.waiting = 0x40, 0, False
+        self.cable = Cable(self)
+        self.sleep = Sleep(self)
+        self.sounds = []  # every time the speaker was on: from, to, in milliseconds
+        super().__init__(str(image), nor=nor, battery_adc=battery_adc)
+        self.key = holding
+        self.rf = Chip(self, on_air)
+        self.uc.mem_write(base.RAM_BASE, b"\xa5" * 0x4000)
+        self.uc.mem_map(0x1FFF_F000, 0x1000)
+        self.uc.mem_write(0x1FFF_F7E8, bytes(range(0xB1, 0xBD)))  # the processor's own number
+        plain = self.lcd.data
+
+        def data(d):
+            if self.lcd.cmd == 0x2C:
+                self.first_dot, self.lcd.data = self.t_us / 1000, plain
+            plain(d)
+        self.lcd.data = data
+        self.nor, self.nor_bytes = Nor(nor, self), 0
+        self.read_at_once()
+        if works:
+            def work(_uc, _at, size, _):
+                self.t_us += size / 2.6 * 2 / 120
+            self.uc.hook_add(UC_HOOK_BLOCK, work)
+
+    def read_at_once(self):
+        """The firmware reads the memory chip byte by byte, in one small loop. It asks for the first byte itself, the rest of them come at once, with
+        the time they take on the bus. If the compiler ever makes that loop another way, it just isn't found, and all go one by one."""
+        loop = list(re.finditer(rb"[\x00-\xff]\xb1\x00\x20....\x05\xf8\x01\x0b\x01\x3c", self.image, re.DOTALL))
+        if len(loop) != 1:
+            return
+        nor = self.nor
+
+        def rest(uc, *_):
+            n = uc.reg_read(UC_ARM_REG_R4)
+            if n < 2 or len(nor.buf) < 5 or nor.buf[0] != 0x03 or self.t_us < nor.ready:
+                return
+            to, at = uc.reg_read(UC_ARM_REG_R5), nor.from_here + len(nor.buf) - 4
+            if at + n > base.NOR_SIZE:
+                return
+            uc.mem_write(to, bytes(nor.mem[at:at + n]))
+            nor.buf += bytes(n)
+            self.nor_bytes += n
+            self.t_us += n * (8 / 3.75 + 4 * self.ACCESS)
+            uc.reg_write(UC_ARM_REG_R4, 0)
+            uc.reg_write(UC_ARM_REG_R5, to + n)
+        at = base.IMAGE_BASE + loop[0].start()
+        self.uc.hook_add(base.UC_HOOK_CODE, rest, begin=at, end=at)
+
+    # Kestrel's emulator runs in blocks that can be a fifth of a second long when the firmware rests. Ours stops on time.
+    def hook_idle(self, addr):
+        off = addr - base.IMAGE_BASE
+        for_good = self.image[off:off + 2] == b"\x30\xbf"  # WFI, once the radio is turned off
+
+        def rest(uc, a, size, _):
+            if for_good:
+                self.t_us += 100
+            elif not self.sleep.rest():
+                a -= 2  # it's still asleep
+            uc.reg_write(base.UC_ARM_REG_PC, (a + 2) | 1)
+            if self.t_us >= self.until:
+                uc.emu_stop()
+        self.uc.hook_add(base.UC_HOOK_CODE, rest, begin=addr, end=addr)
+
+    def run_ms(self, ms):
+        self.until = self.t_us + ms * 1000
+        while self.t_us < self.until:
+            # With the speaker on the firmware doesn't rest, it waits by looking at the clock. Small steps, or that runs past the end.
+            try:
+                self.uc.emu_start(self.pc | 1, 0xFFFF_FFFF, count=500 if self.speaker else 100_000)
+            except base.UcError as e:
+                raise RuntimeError(f"stopped at {self.uc.reg_read(base.UC_ARM_REG_PC):#010x}: {e}") from None
+            self.pc = self.uc.reg_read(base.UC_ARM_REG_PC)
+
+    def _gpio_idt(self, port):
+        # A bouncing contact: for the first `bounce` ms after a change it reads now one way, now the other.
+        if self.bounce and self.t_us < self.bounce and int(self.t_us / 700) % 2:
+            key, self.key = self.key, None
+            v = super()._gpio_idt(port)
+            self.key = key
+            return v
+        v = super()._gpio_idt(port)
+        if port == "A" and self.cable.coming and not self.cable.level():
+            v &= ~(1 << 10)
+        return v | 1 if port == "B" and self.key == "POWER" else v
+
+    @property
+    def key(self):
+        return self._key
+
+    @key.setter
+    def key(self, k):
+        if k == "PTT" and getattr(self, "_key", None) != "PTT":
+            self.cable.pressed()
+        self._key = k
+
+    # Nearly all accesses are bytes for the display and to and from the memory chip: those come first. Each takes a moment. A byte for the display takes
+    # half a microsecond on its way, at 15 million bits a second, and while one is on its way the next can wait: a whole screen is 22 ms.
+    ACCESS, DOT = 0.05, 8 / 15  # microseconds
+
+    def _reader(self, base):
+        read, access = self._read, self.ACCESS
+
+        def of(_uc, off, size, _d):
+            self.t_us += access
+            if off == 0x3808:
+                return 2
+            if off == 0x1_3008:
+                return 3 if self.nor_rx_full else 2
+            if off == 0x1_300C:
+                self.nor_rx_full = False
+                return self.nor_rx
+            return read(base + off)
+        return of if base == 0x4000_0000 else lambda _uc, off, size, _d: read(base + off)
+
+    def _writer(self, base):
+        lcd, pins, write, access, dot = self.lcd, self.odt, self._write, self.ACCESS, self.DOT
+
+        def to(_uc, off, size, value, _d):
+            self.t_us += access
+            if off == 0x380C:
+                self.t_us = max(self.t_us, self.lcd_busy - dot)
+                self.lcd_busy = max(self.t_us, self.lcd_busy) + dot
+                if not pins["B"] & 4:
+                    (lcd.data if pins["B"] & 0x4000 else lcd.command)(value & 0xFF)
+            elif off == 0x1_300C:
+                self.nor_rx, self.nor_rx_full = self.nor.transfer(value & 0xFF), True
+            else:
+                write(base + off, value)
+        return to if base == 0x4000_0000 else lambda _uc, off, size, value, _d: write(base + off, value)
+
+    def _read(self, addr):
+        if addr == Sleep.COUNTER:
+            # With the speaker on the firmware doesn't sleep, it looks at this all the time. That goes in bigger steps here.
+            self.t_us += 30 * self.speaker
+            return self.sleep.counter()
+        if addr == Sleep.FLAGS:
+            self.sleep.look()
+            return 2 * self.sleep.flag
+        if addr == Cable.COUNT:
+            return self.cable.arrive()
+        if addr == 0x4001_244C and self.regs.get(0x4001_2434, 0) & 0x1F == 0:
+            return self.mic
+        return super()._read(addr)
+
+    def _write(self, addr, value):
+        if addr == 0x4000_3000 and value == 0xAAAA:
+            if self.fed is not None:
+                self.hungry = max(self.hungry, self.t_us - self.fed)
+            self.fed = self.t_us
+        if addr == Cable.DATA:
+            self.cable.said_byte(value & 0xFF)
+        elif 0x4001_3800 <= addr < 0x4001_3820 or 0x4002_0000 <= addr < 0x4002_1020 or addr in (0x4800_0000, 0x4800_0024):
+            self.cable.checked.clear()
+        if addr == Cable.COUNT:
+            self.cable.size = value
+        if addr in (Sleep.FLAGS, Sleep.COMPARE):
+            self.sleep.written(addr, value)
+        super()._write(addr, value)
+
+    # A whole picture, never half a drawing: the one on the display while the firmware looks at its keys, which it does between two drawings.
+    def _set_odt(self, port, new):
+        if port == "B" and self.want_snap and (self.odt["B"] ^ new) & 0xF00:
+            self.snap_fb, self.want_snap = list(self.lcd.fb), False
+        if port == "B" and (self.odt["B"] ^ new) & 0x80:
+            if new & 0x80:
+                self.sounds.append([self.t_us / 1000, None])
+            elif self.sounds:
+                self.sounds[-1][1] = self.t_us / 1000
+        super()._set_odt(port, new)
+
+    def snap(self):
+        self.want_snap, self.snap_fb = True, None
+        end = self.t_us + 500_000
+        while self.snap_fb is None and self.t_us < end:
+            self.run_ms(1)
+        self.want_snap = False
+        return self.snap_fb or list(self.lcd.fb)
+
+    # The processor's delay timer. Kestrel's emulator lets a period pass at every look at it, and a wait looks twice.
+    def _scs_write(self, off, value):
+        if off == 0x280:
+            self.sleep.written(Sleep.CLEAR, value)
+        if off == 0x018 or off == 0x010 and value & 1 and not self.syst_csr & 1:
+            self.waiting = True
+        super()._scs_write(off, value)
+
+    def _scs_read(self, off):
+        if off != 0x010 or not self.syst_csr & 1:
+            return super()._scs_read(off)
+        if not self.waiting:
+            return self.syst_csr
+        self.waiting = False
+        return super()._scs_read(off)
+
+    @property
+    def nor_ms(self):
+        """How long the memory chip's bus has been busy, in milliseconds."""
+        return self.nor_bytes * 8 / 3750
+
+    @property
+    def speaker(self):
+        return bool(self.odt["B"] >> 7 & 1)
+
+    @property
+    def powered(self):
+        """The radio holds its own power on with this pin."""
+        return bool(self.odt["F"] >> 6 & 1)
+
+    @property
+    def flashlight(self):
+        return bool(self.odt["F"] >> 7 & 1)
+
+    @property
+    def light(self):
+        """The display's own light."""
+        return bool(self.odt["A"] >> 4 & 1)
+
+    @property
+    def lights(self):
+        """The red and the green one."""
+        return bool(self.odt["A"] >> 13 & 1), bool(self.odt["A"] >> 14 & 1)
+
+    @property
+    def mhz(self):
+        return self.rf.freq_hz() / 1e6
+
+    def tap(self, *keys, after_ms=60):
+        """Quick fingers."""
+        for k in keys:
+            self.press(k, ms=60, after_ms=after_ms)
+
+    def hold(self, key, after_ms=60):
+        self.press(key, ms=1150, after_ms=after_ms)
+
+    def talk(self, ms, after_ms=500):
+        self.press("PTT", ms=ms, after_ms=after_ms)
+
+    def turn_off(self):
+        self.press("POWER", ms=200, after_ms=50)
+        return bytes(self.nor.mem)
+
+    def stack_used(self):
+        """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. The first 4 KB hold the words of a language."""
+        ram = bytes(self.uc.mem_read(base.RAM_BASE, 0x4000))
+        low = 0x1000
+        while low < 0x4000 and ram[low:low + 16] == b"\xa5" * 16:
+            low += 16
+        return 0x4000 - low

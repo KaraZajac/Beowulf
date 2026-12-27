@@ -1,0 +1,1396 @@
+use super::*;
+use crate::channels::{write_mine, Name};
+use crate::family;
+use crate::kept::Uses;
+use crate::lists::Air;
+use crate::memory::Chip;
+use crate::paint::{H, W};
+use crate::picture::Picture;
+use crate::rules::Owner;
+use crate::typing::WAIT;
+
+const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0 };
+const SPEECH: Status = Status { audio: true, signal: true, dbm: -80, voice: 9, ..SILENCE };
+const EVERYTHING: Owner = Owner { gmrs: true, ham: true, family_talk: true };
+
+/// A radio on the table.
+struct Bench {
+    ui: Ui,
+    chip: Chip,
+    p: Picture,
+}
+
+/// A radio whose first questions were answered some time ago.
+const USED: Kept = Kept { set_up: true, uses: Uses::ALL, ..Kept::NEW };
+
+fn bench(kept: Kept) -> Bench {
+    let mut chip = Chip::blank();
+    chip.load_lists();
+    write_mine(&mut chip.bytes, 1, "Long Lake", 448_375_000, Some(443_375_000), (0, 770), 0, 4);
+    write_mine(&mut chip.bytes, 7, "WWWWWWWWWWWW", 155_700_000, None, (0, 0), 0, 4);
+    write_mine(&mut chip.bytes, 12, "", 446_006_250, Some(446_006_250), (106, 106), 1, 4);
+    write_mine(&mut chip.bytes, 1_000, "@@@@ mmmmmmm", 224_100_000, Some(222_500_000), (2503, 2503), 2, 4);
+    let mut ui = Ui::start(kept, &mut chip);
+    ui.settle(&mut chip);
+    ui.key(Key::Exit, Press::Tap, &mut chip);
+    Bench { ui, chip, p: Picture::new() }
+}
+
+impl Bench {
+    fn tap(&mut self, k: Key) {
+        self.ui.key(k, Press::Tap, &mut self.chip);
+    }
+    fn keys(&mut self, s: &str) {
+        for ch in s.chars() {
+            self.tap(match ch {
+                '0'..='9' => Key::Digit(ch as u8 - b'0'),
+                'm' => Key::Menu,
+                'x' => Key::Exit,
+                'u' => Key::Up,
+                'd' => Key::Down,
+                'b' => Key::Band,
+                'a' => Key::Ab,
+                '#' => Key::Hash,
+                '*' => Key::Star,
+                'o' => Key::Vfo,
+                's' => Key::Side1,
+                _ => panic!(),
+            });
+        }
+    }
+    fn hold(&mut self, k: Key) {
+        self.ui.key(k, Press::Hold, &mut self.chip);
+    }
+    fn wait(&mut self, ms: u32, st: &Status) {
+        self.ui.tick(ms, st, &mut self.chip);
+    }
+    fn talk(&mut self, down: bool) {
+        self.ui.talk(down, &SILENCE, &mut self.chip);
+    }
+    fn at(&self) -> (Group, u16) {
+        let p = self.ui.kept.here();
+        (p.group, p.n)
+    }
+
+    /// Painting part by part must give the same picture as painting everything new.
+    fn check(&mut self, st: &Status) {
+        self.ui.draw(&mut self.p, st, &mut self.chip);
+        let mut fresh = Picture::new();
+        self.ui.draw_fresh(&mut fresh, st, &mut self.chip);
+        for y in 0..H {
+            for x in 0..W {
+                assert_eq!(self.p.at(x, y), fresh.at(x, y), "old paint at {x}, {y} on {:?}, {:?}", self.ui.screen, self.ui.kept);
+                assert_ne!(fresh.at(x, y), Picture::NOTHING, "nothing painted at {x}, {y} on {:?}", self.ui.screen);
+            }
+        }
+    }
+}
+
+// --- the picture ---
+
+/// While a computer works on the radio, whatever was on the screen before.
+#[test]
+fn a_computer_at_the_cable() {
+    for before in [Key::Exit, Key::Menu, Key::Band, Key::Hash] {
+        let mut b = bench(USED);
+        b.tap(before);
+        b.check(&SILENCE);
+        for done in [0, 1, 50, 99, 100] {
+            b.ui.cable(done);
+            b.check(&SILENCE);
+        }
+    }
+}
+
+#[test]
+fn every_family_channel_and_code() {
+    for lang in [Lang::ENGLISH, Lang::SPANISH] {
+        let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+        b.ui.speak(lang);
+        for n in 1..=30u8 {
+            for code in [0, 1, 12, 38, 100, 121] {
+                b.ui.kept.codes[n as usize - 1] = code;
+                b.ui.tune(Place { group: Group::Family, n: n as u16 }, &mut b.chip);
+                for st in [SILENCE, SPEECH, Status { audio: false, ..SPEECH }, Status { dbm: 0, battery: 0, ..SPEECH }, Status { dbm: -200, battery: 1, ..SILENCE }] {
+                    b.wait(10, &st);
+                    b.check(&st);
+                }
+                b.talk(true);
+                b.check(&SPEECH);
+                b.talk(false);
+            }
+        }
+    }
+}
+
+#[test]
+fn every_other_channel() {
+    for lang in [Lang::ENGLISH, Lang::SPANISH] {
+        let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+        b.ui.speak(lang);
+        for g in [Group::Ham, Group::Listen, Group::Mine] {
+            b.ui.enter(g, &mut b.chip);
+            assert_eq!(b.at().0, g);
+            for _ in 0..b.ui.book.last(g, true).min(80) {
+                b.check(&SPEECH);
+                b.keys("m");
+                b.check(&SPEECH);
+                b.keys("x");
+                b.talk(true);
+                b.check(&SPEECH);
+                b.talk(false);
+                b.keys("xu");
+            }
+        }
+    }
+}
+
+#[test]
+fn every_number_of_a_setting() {
+    for lang in [Lang::ENGLISH, Lang::SPANISH] {
+        // The squelch is the last line but one.
+        for (keys, most) in [("mm", 121), ("muum", 9), ("omdm", 260)] {
+            let mut b = bench(Kept { ..USED });
+            b.ui.speak(lang);
+            b.keys(keys);
+            for _ in 0..=most + 1 {
+                b.check(&SILENCE);
+                b.keys("u");
+            }
+            b.keys("1");
+            b.check(&SPEECH);
+            b.keys("x");
+            b.check(&SPEECH);
+        }
+    }
+}
+
+#[test]
+fn every_notice() {
+    use Use::*;
+    let all = [Family, GmrsRepeater, Ham, Aircraft, Weather, Boats, Trains, Murs, Other].map(|u| Notice::NoTalking(Why::OnlyListening(u)));
+    let some = [Notice::NoTalking(Why::FamilyOff), Notice::NoTalking(Why::NeedsGmrs), Notice::NoTalking(Why::NeedsHam), Notice::TimesUp, Notice::Flat, Notice::NoPowerTable, Notice::Empty, Notice::NoLists, Notice::Locked, Notice::Kept(1_000), Notice::Full];
+    for lang in [Lang::ENGLISH, Lang::SPANISH] {
+        let mut b = bench(Kept { ..USED });
+        b.ui.speak(lang);
+        for n in all.into_iter().chain(some) {
+            b.ui.refuse(n);
+            b.check(&SILENCE);
+        }
+    }
+}
+
+#[test]
+fn the_animation_ends_by_itself_or_with_a_voice() {
+    let mut chip = Chip::blank();
+    let mut b = Bench { ui: Ui::start(USED, &mut chip), chip, p: Picture::new() };
+    let mut pictures = 0;
+    while b.ui.screen == Screen::Start {
+        b.check(&SILENCE);
+        b.wait(33, &SILENCE);
+        pictures += 1;
+    }
+    assert!((30..60).contains(&pictures), "{pictures} pictures");
+    b.check(&SILENCE);
+    let mut ui = Ui::start(USED, &mut b.chip);
+    ui.tick(100, &SPEECH, &mut b.chip);
+    assert_eq!(ui.screen, Screen::Channel);
+}
+
+/// A quiet radio leaves its display alone.
+#[test]
+fn nothing_changes_nothing_is_sent() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    for keys in ["", "b", "xm", "m", "xddm", "xxb2", "m", "xb3", "xb4", "#", "x*#", "xo", "m", "ddddddm"] {
+        b.keys(keys);
+        b.wait(33, &SPEECH);
+        b.ui.draw(&mut b.p, &SPEECH, &mut b.chip);
+        b.p.sent = 0;
+        for _ in 0..100 {
+            b.wait(33, &SPEECH);
+            b.ui.draw(&mut b.p, &SPEECH, &mut b.chip);
+        }
+        assert_eq!(b.p.sent, 0, "after {keys:?} on {:?}", b.ui.screen);
+    }
+    b.keys("x");
+    b.ui.draw(&mut b.p, &SPEECH, &mut b.chip);
+    b.p.sent = 0;
+    b.ui.draw(&mut b.p, &Status { dbm: SPEECH.dbm + 3, ..SPEECH }, &mut b.chip);
+    assert_eq!(b.p.sent, 27, "one step of the meter is 27 dots");
+}
+
+// --- the keys ---
+
+#[test]
+fn typing_a_channel() {
+    let mut b = bench(USED);
+    b.keys("5");
+    assert_eq!(b.at().1, 5);
+    b.keys("1");
+    assert_eq!(b.at().1, 5, "waits for a second digit");
+    b.keys("4");
+    assert_eq!(b.at().1, 14);
+    b.keys("2");
+    b.wait(WAIT, &SILENCE);
+    assert_eq!(b.at().1, 2, "or takes the one");
+    b.keys("29");
+    assert_eq!(b.at().1, 2, "there is no channel 29");
+    b.keys("0");
+    assert_eq!(b.at().1, 2);
+    b.keys("1x");
+    b.wait(WAIT * 2, &SILENCE);
+    assert_eq!(b.at().1, 2, "red takes the digit back");
+    // Among the owner's own channels, which have gaps.
+    b.keys("b4");
+    assert_eq!(b.at(), (Group::Mine, 1));
+    b.keys("1000");
+    assert_eq!(b.at(), (Group::Mine, 1_000));
+    b.keys("13");
+    b.wait(WAIT, &SILENCE);
+    assert_eq!(b.at(), (Group::Mine, 1_000), "13 is empty");
+}
+
+#[test]
+fn the_arrows_go_round() {
+    let mut b = bench(USED);
+    b.keys("d");
+    assert_eq!(b.at().1, 22);
+    for n in 1..=22 {
+        b.keys("u");
+        assert_eq!((b.at().1, b.ui.tuning().hears), (n, family::hears(n as u8)));
+    }
+    b.keys("b4d");
+    assert_eq!((b.at().1, b.ui.tuning().hears), (1_000, 224_100_000));
+}
+
+#[test]
+fn groups_remember_their_channel() {
+    let mut b = bench(USED);
+    b.keys("7b3uub1");
+    assert_eq!(b.at(), (Group::Family, 7));
+    b.keys("b3");
+    assert_eq!((b.at(), b.ui.tuning().hears, b.ui.tuning().am), ((Group::Listen, 3), 162_475_000, false));
+    b.keys("8");
+    assert!(b.ui.tuning().am && b.ui.tuning().hears == 121_500_000);
+    // The lime key again and again goes down the list.
+    b.keys("bbm");
+    assert_eq!(b.at(), (Group::Mine, 1));
+    // Without channels of its own the group says so.
+    let mut chip = Chip::blank();
+    let mut ui = Ui::start(USED, &mut chip);
+    ui.settle(&mut chip);
+    for k in [Key::Band, Key::Digit(4)] {
+        ui.key(k, Press::Tap, &mut chip);
+    }
+    assert_eq!((ui.notice(), ui.kept.group), (Some(Notice::Empty), Group::Family));
+}
+
+#[test]
+fn the_blue_key_goes_back_and_forth() {
+    let mut b = bench(USED);
+    b.keys("5");
+    b.wait(STAYED, &SILENCE);
+    // Turned past 6 to 9.
+    b.keys("uuuu");
+    b.wait(STAYED, &SILENCE);
+    b.keys("a");
+    assert_eq!(b.at().1, 5);
+    b.keys("a");
+    assert_eq!(b.at().1, 9);
+    b.keys("b2");
+    b.keys("a");
+    assert_eq!(b.at(), (Group::Family, 9));
+    b.keys("a");
+    assert_eq!(b.at(), (Group::Ham, 1));
+    // Typed channels count at once.
+    b.keys("b154");
+    b.keys("a");
+    assert_eq!(b.at(), (Group::Family, 5));
+}
+
+#[test]
+fn choosing_a_code() {
+    let mut b = bench(USED);
+    b.keys("5mm");
+    assert_eq!(b.ui.screen, Screen::Code);
+    // Heard while choosing, kept only with the green key.
+    b.keys("12");
+    b.wait(WAIT, &SILENCE);
+    assert_eq!(b.ui.tuning().tone, codes::tone(12));
+    b.keys("u");
+    assert_eq!(b.ui.tuning().tone, codes::tone(13));
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.ui.tuning().tone, b.ui.kept.codes[4]), (Screen::Options, Tone::None, 0));
+    // A digit on the line opens it, green keeps what is typed so far.
+    b.keys("12m");
+    assert_eq!((b.ui.screen, b.ui.tuning().tone, b.ui.kept.codes[4]), (Screen::Channel, codes::tone(12), 12));
+    b.keys("u");
+    assert_eq!(b.ui.tuning().tone, Tone::None, "the other channels have their own code");
+    b.keys("mmd");
+    assert_eq!(b.ui.tuning().tone, codes::tone(121), "down from none");
+    // The talk button takes it as chosen.
+    b.ui.kept.owner.family_talk = true;
+    b.talk(true);
+    assert_eq!((b.ui.permit().unwrap().tone(), b.ui.kept.codes[5]), (codes::tone(121), 121));
+}
+
+/// Digits typed on the channel screen mustn't turn up in a setting.
+#[test]
+fn half_a_number_is_forgotten() {
+    let mut b = bench(USED);
+    b.keys("b433mmm");
+    assert_eq!((b.ui.kept.squelch, b.ui.screen), (3, Screen::Channel));
+    b.wait(WAIT, &SILENCE);
+    assert_eq!(b.at(), (Group::Mine, 1));
+}
+
+#[test]
+fn choosing_the_squelch() {
+    let mut b = bench(USED);
+    b.keys("muum0");
+    assert_eq!((b.ui.tuning().squelch, b.ui.kept.squelch), (0, 3));
+    b.keys("x");
+    assert_eq!(b.ui.tuning().squelch, 3);
+    b.keys("m7m");
+    assert_eq!((b.ui.tuning().squelch, b.ui.kept.squelch, b.ui.screen), (7, 7, Screen::Channel));
+}
+
+#[test]
+fn power_only_where_the_rules_leave_a_choice() {
+    let has = |b: &Bench| {
+        let (rows, n) = b.ui.rows();
+        rows[..n as usize].contains(&Row::Power)
+    };
+    let mut b = bench(USED);
+    assert!(!has(&b), "talking is off");
+    b.ui.kept.owner.family_talk = true;
+    assert!(!has(&b), "family radio without a license is low");
+    b.ui.kept.owner.gmrs = true;
+    assert!(has(&b));
+    let power = |b: &mut Bench| {
+        b.talk(true);
+        let p = b.ui.permit().unwrap().power();
+        b.talk(false);
+        p
+    };
+    // Channel 1: up to medium. Channel 15: up to high. Channel 8: always low.
+    b.keys("mdm");
+    assert_eq!(power(&mut b), Power::Mid);
+    b.keys("mdm");
+    assert_eq!(power(&mut b), Power::Low);
+    b.keys("15");
+    for p in [Power::Mid, Power::High, Power::Low, Power::Mid, Power::High] {
+        b.keys("mdm");
+        assert_eq!(power(&mut b), p);
+    }
+    b.keys("8");
+    assert_eq!((has(&b), power(&mut b)), (false, Power::Low));
+    b.keys("1");
+    b.wait(WAIT, &SILENCE);
+    assert_eq!(power(&mut b), Power::Mid);
+}
+
+// --- talking ---
+
+#[test]
+fn talking_is_off_until_the_owner_says_so() {
+    for k in 0..4 {
+        for n in 1..=22 {
+            let mut b = bench(Kept { owner: Owner { gmrs: k & 1 != 0, ham: k & 2 != 0, family_talk: false }, ..USED });
+            b.ui.tune(Place { group: Group::Family, n }, &mut b.chip);
+            b.talk(true);
+            assert_eq!((b.ui.permit(), b.ui.notice()), (None, Some(Notice::NoTalking(Why::FamilyOff))));
+            b.talk(false);
+            // Green opens the question, red leads back without a change.
+            b.keys("m");
+            assert_eq!(b.ui.screen, Screen::FamilyTalk);
+            b.keys("x");
+            assert!(!b.ui.kept.owner.family_talk && b.ui.screen == Screen::Channel);
+            b.talk(true);
+            b.talk(false);
+            b.keys("mm");
+            b.talk(true);
+            assert_eq!(b.ui.permit().map(|p| p.hz()), Some(family::talks(n as u8)));
+            b.talk(false);
+            assert_eq!((b.ui.permit(), b.ui.screen), (None, Screen::Channel));
+        }
+    }
+}
+
+#[test]
+fn a_ham_ticks_the_license_once() {
+    let mut b = bench(USED);
+    b.keys("b2");
+    b.talk(true);
+    assert_eq!(b.ui.notice(), Some(Notice::NoTalking(Why::NeedsHam)));
+    b.talk(false);
+    b.keys("mdmx");
+    b.talk(true);
+    let p = b.ui.permit().unwrap();
+    assert_eq!((p.hz(), p.wide(), p.power(), p.tone()), (146_520_000, true, Power::High, Tone::None));
+    b.talk(false);
+    // Through a repeater of their own: 5 MHz lower, with its tone.
+    b.keys("b4");
+    b.talk(true);
+    let p = b.ui.permit().unwrap();
+    assert_eq!((p.hz(), p.tone()), (443_375_000, Tone::Ctcss(770)));
+    b.talk(false);
+    b.keys("7");
+    b.wait(WAIT, &SILENCE);
+    b.talk(true);
+    assert_eq!((b.ui.permit(), b.ui.notice()), (None, Some(Notice::NoTalking(Why::OnlyListening(Use::Other)))));
+}
+
+#[test]
+fn losing_the_license_leaves_the_repeater() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.keys("25");
+    assert_eq!((b.at().1, b.ui.tuning().hears), (25, 462_600_000));
+    b.keys("mdddmmx");
+    assert_eq!((b.at(), b.ui.kept.owner.gmrs, b.ui.tuning().hears), ((Group::Family, 1), false, family::hears(1)));
+}
+
+#[test]
+fn a_transmission_ends_after_two_minutes() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.talk(true);
+    b.wait(b.ui.limit() - 1, &SILENCE);
+    assert!(b.ui.permit().is_some());
+    b.wait(1, &SILENCE);
+    assert_eq!((b.ui.permit(), b.ui.notice()), (None, Some(Notice::TimesUp)));
+    // Holding on doesn't help, nor does a key.
+    b.wait(600_000, &SILENCE);
+    assert_eq!((b.ui.permit(), b.ui.notice()), (None, Some(Notice::TimesUp)));
+    b.keys("5");
+    assert_eq!(b.ui.permit(), None);
+    b.talk(false);
+    b.talk(true);
+    assert!(b.ui.permit().is_some());
+}
+
+#[test]
+fn not_with_an_empty_battery() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.ui.talk(true, &Status { flat: true, ..SILENCE }, &mut b.chip);
+    assert_eq!((b.ui.permit(), b.ui.notice()), (None, Some(Notice::Flat)));
+}
+
+#[test]
+fn keys_do_nothing_while_talking() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.talk(true);
+    let (was, before) = (b.ui.permit(), b.ui.kept);
+    b.keys("u5mbxa12");
+    b.hold(Key::Exit);
+    assert!(b.ui.permit() == was && b.ui.kept == before);
+}
+
+#[test]
+fn it_explains_and_goes_back() {
+    let mut b = bench(USED);
+    b.talk(true);
+    b.wait(60_000, &SILENCE);
+    assert!(b.ui.notice().is_some(), "stays while the button is down");
+    b.talk(false);
+    b.wait(OFFER, &SILENCE);
+    assert_eq!(b.ui.screen, Screen::Channel);
+}
+
+// --- memory ---
+
+/// Waiting for a second digit ends in the middle of a voice: it was on the old channel.
+#[test]
+fn heard_belongs_to_the_channel_it_was_heard_on() {
+    let mut b = bench(USED);
+    b.keys("71");
+    b.wait(WAIT, &SPEECH);
+    assert_eq!(b.at().1, 1);
+    let key = |n| Place { group: Group::Family, n }.key();
+    assert!(b.ui.heard.at(key(7)).is_some() && b.ui.heard.at(key(1)).is_none());
+    // Counts up, and the picture with it.
+    for _ in 0..130 {
+        b.wait(60_000, &SILENCE);
+        b.check(&SILENCE);
+    }
+}
+
+#[test]
+fn heard_keeps_the_latest_forty() {
+    let mut h = Heard { list: [(0, 0); 40] };
+    for i in 1..=60 {
+        h.mark(i, i);
+        h.mark(i, i);
+    }
+    for i in 1..=60 {
+        assert_eq!(h.at(i), (i > 20).then_some(i));
+    }
+}
+
+#[test]
+fn it_starts_where_it_stopped() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    for keys in ["17", "b2u", "b3uuu", "b4u", "b125"] {
+        b.keys(keys);
+        b.wait(WAIT, &SILENCE);
+        let again = Ui::start(Kept::read(&b.ui.kept.write()), &mut b.chip);
+        assert_eq!((again.kept, again.tuning()), (b.ui.kept, b.ui.tuning()), "{keys}");
+    }
+    // The channel isn't there any more: family channel 1, which always is.
+    b.keys("b4");
+    let kept = b.ui.kept;
+    let mut blank = Chip::blank();
+    assert_eq!((Ui::start(kept, &mut blank).kept.here(), Ui::start(kept, &mut blank).tuning().hears), (Place::FIRST, family::hears(1)));
+    let gone = Kept { owner: Owner::NEW, group: Group::Family, at: [30, 1, 1, 1, 1, 1], ..kept };
+    assert_eq!(Ui::start(gone, &mut blank).kept.here(), Place::FIRST);
+}
+
+// --- where you are ---
+
+/// The first start: a family radio is two questions away from use.
+#[test]
+fn the_first_questions_for_a_family() {
+    let mut b = bench(Kept::NEW);
+    assert_eq!((b.ui.screen, b.ui.asking), (Screen::Uses, true), "a key ends the animation, then it asks");
+    b.check(&SILENCE);
+    b.keys("b");
+    assert_eq!(b.ui.screen, Screen::Licenses, "family radio needs no place");
+    b.keys("b");
+    assert_eq!((b.ui.screen, b.at(), b.ui.asking, b.ui.kept.set_up), (Screen::Channel, (Group::Family, 1), false, true));
+    assert_eq!(b.ui.kept.owner, Owner::NEW);
+    // Only family radio and the owner's own channels are in sight.
+    b.keys("b");
+    let (groups, n) = b.ui.groups();
+    assert_eq!(groups[..n], [Group::Family, Group::Mine]);
+    // It asks only once.
+    let mut again = Ui::start(Kept::read(&b.ui.kept.write()), &mut b.chip);
+    again.key(Key::Exit, Press::Tap, &mut b.chip);
+    assert_eq!(again.screen, Screen::Channel);
+}
+
+#[test]
+fn the_first_questions_for_a_ham() {
+    let mut b = bench(Kept::NEW);
+    // Not family, but ham radio and listening.
+    b.keys("mdmdmb");
+    assert_eq!(b.ui.screen, Screen::Zip);
+    for d in "98101".chars() {
+        assert_eq!(b.ui.zip, None);
+        b.keys(&d.to_string());
+        b.check(&SILENCE);
+    }
+    assert_eq!(b.ui.zip.map(|z| (z.code, z.state)), Some((98101, *b"WA")));
+    b.keys("m");
+    assert_eq!(b.ui.screen, Screen::Found);
+    b.check(&SILENCE);
+    // Not there? Red goes back to the code, which can be changed.
+    b.keys("xx");
+    assert_eq!((b.ui.screen, b.ui.digits, b.ui.code), (Screen::Zip, 4, 9810));
+    b.keys("1mm");
+    assert_eq!((b.ui.screen, b.ui.row), (Screen::Licenses, 1), "ham is the line that matters");
+    b.keys("mb");
+    assert_eq!((b.ui.screen, b.at(), b.ui.kept.owner), (Screen::Channel, (Group::Ham, 4), Owner { ham: true, ..Owner::NEW }), "the nearest repeater");
+    assert!(b.ui.here.near.is_some() && b.ui.here.call[0] != b' ');
+    // And it can talk to it right away.
+    b.talk(true);
+    let p = b.ui.permit().unwrap();
+    assert!(p.hz() != b.ui.here.hears && p.tone() == b.ui.here.sends);
+}
+
+#[test]
+fn the_first_questions_can_be_skipped() {
+    // All of them, by holding the red key.
+    let mut b = bench(Kept::NEW);
+    b.keys("dmb98");
+    b.hold(Key::Exit);
+    assert_eq!((b.ui.screen, b.at(), b.ui.kept.set_up), (Screen::Channel, (Group::Family, 1), true));
+    // Or only the place.
+    let mut b = bench(Kept::NEW);
+    b.keys("mddmbm");
+    assert_eq!((b.ui.screen, b.at(), b.ui.kept.zip()), (Screen::Channel, (Group::Listen, 1), None));
+    assert_eq!(b.ui.here.name, Name::Word(Word::Weather, 1));
+    // The talk button works in the middle of it, and the questions come back at the next start.
+    let mut b = bench(Kept::NEW);
+    b.talk(true);
+    assert_eq!(b.ui.notice(), Some(Notice::NoTalking(Why::FamilyOff)));
+    b.talk(false);
+    b.wait(OFFER, &SILENCE);
+    assert_eq!((b.ui.screen, b.ui.kept.set_up), (Screen::Channel, false));
+}
+
+/// Without lists it doesn't ask for a ZIP code it can't look up.
+#[test]
+fn the_first_questions_without_lists() {
+    let mut chip = Chip::blank();
+    let mut ui = Ui::start(Kept::NEW, &mut chip);
+    ui.settle(&mut chip);
+    for k in [Key::Exit, Key::Down, Key::Menu, Key::Band] {
+        ui.key(k, Press::Tap, &mut chip);
+    }
+    assert_eq!(ui.screen, Screen::Licenses);
+    ui.key(Key::Band, Press::Tap, &mut chip);
+    ui.key(Key::Band, Press::Hold, &mut chip);
+    assert_eq!(ui.notice(), Some(Notice::NoLists));
+}
+
+#[test]
+fn typing_a_zip_code() {
+    let mut b = bench(Kept { set_up: false, uses: Uses::ALL, ..USED });
+    b.keys("b60601");
+    assert_eq!((b.ui.zip, b.ui.screen), (None, Screen::Zip), "not on this small list");
+    b.keys("m");
+    assert_eq!(b.ui.screen, Screen::Zip, "green does nothing with it");
+    b.check(&SILENCE);
+    // A sixth digit begins anew. 98399 isn't a place: the nearest number is.
+    b.keys("98399");
+    b.check(&SILENCE);
+    assert!(b.ui.zip.is_some_and(|z| z.code != 98399 && z.code / 100 == 983));
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.ui.kept.zip()), (Screen::Found, Some(98399)));
+    b.keys("xxxxxxx");
+    assert_eq!(b.ui.screen, Screen::Uses, "red deletes, then leads back");
+}
+
+#[test]
+fn places() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], ..USED });
+    b.keys("b2#dddddm");
+    let far = b.at();
+    b.hold(Key::Band);
+    assert_eq!((b.ui.screen, b.ui.row), (Screen::Places, 0));
+    b.check(&SILENCE);
+    // Work has no ZIP code yet: green asks for it.
+    b.keys("dm");
+    assert_eq!((b.ui.screen, b.ui.slot, b.ui.digits), (Screen::Zip, 1, 0));
+    b.keys("98040m");
+    b.check(&SILENCE);
+    assert_eq!((b.ui.screen, b.ui.kept.place, b.ui.kept.zips[1]), (Screen::Found, 1, 98040));
+    b.keys("m");
+    assert_eq!((b.at(), b.ui.screen), ((Group::Ham, 4), Screen::Channel), "the numbers mean other stations now, so it opens at the nearest");
+    let there = b.ui.here;
+    // Back home.
+    b.hold(Key::Band);
+    b.keys("umm");
+    assert_eq!((b.ui.kept.place, b.at()), (0, (Group::Ham, 4)));
+    assert!(b.ui.here != there && far.1 > 4);
+    // Typing over a place changes it.
+    b.hold(Key::Band);
+    b.keys("dddd9");
+    assert_eq!((b.ui.screen, b.ui.slot, b.ui.code), (Screen::Zip, 4, 9));
+}
+
+#[test]
+fn the_list_lets_you_hear_what_you_choose() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], owner: EVERYTHING, ..USED });
+    b.keys("b2#");
+    assert_eq!((b.ui.screen, b.ui.rank), (Screen::List, 0));
+    let count = b.ui.book.last(Group::Ham, true);
+    for i in 0..count {
+        b.check(&SILENCE);
+        let p = Place { group: Group::Ham, n: i + 1 };
+        assert_eq!(b.ui.tuning().hears, b.ui.book.at(&mut b.chip, p, &b.ui.kept).unwrap().hears);
+        assert_eq!(b.at().1, 1, "still only looking");
+        b.keys("d");
+    }
+    assert_eq!(b.ui.rank, 0, "round and round");
+    // What's heard counts for the station it's heard on.
+    b.keys("ddd");
+    b.wait(10, &SPEECH);
+    b.check(&SPEECH);
+    assert!(b.ui.heard.at(Place { group: Group::Ham, n: 4 }.key()).is_some() && b.ui.heard.at(Place { group: Group::Ham, n: 1 }.key()).is_none());
+    // Red forgets the choice, green takes it, and so does the talk button.
+    b.keys("x");
+    assert_eq!((b.at().1, b.ui.tuning().hears), (1, 146_520_000));
+    b.keys("#uum");
+    assert_eq!(b.at().1, count - 1);
+    b.keys("#u");
+    b.talk(true);
+    assert_eq!((b.at().1, b.ui.permit().map(|p| p.hz())), (count - 2, Some(b.ui.here.talks).filter(|&t| t != 0)));
+    b.talk(false);
+    // # again turns a page, and from the last one goes to the top.
+    b.keys("b1#");
+    let mut pages = Vec::new();
+    for _ in 0..9 {
+        pages.push(b.ui.rank);
+        b.keys("#");
+    }
+    assert_eq!(pages, [0, 4, 8, 12, 16, 20, 24, 28, 0]);
+    // The owner's own channels, with their gaps.
+    b.keys("xb4#ddd");
+    b.check(&SILENCE);
+    assert_eq!((b.ui.pick.n, b.ui.rank), (1_000, 3));
+    // A number goes straight to a channel, as everywhere.
+    b.keys("b19");
+    assert_eq!((b.ui.screen, b.at()), (Screen::Channel, (Group::Family, 9)));
+}
+
+#[test]
+fn the_star_finds_the_weather() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], ..USED });
+    let mut heard = Vec::new();
+    for _ in 0..b.ui.book.weather() {
+        b.keys("*");
+        assert!(b.ui.here.what == Some(Word::Forecast) && b.at().0 == Group::Listen);
+        heard.push(b.ui.tuning().hears);
+    }
+    b.keys("*");
+    assert_eq!(b.ui.tuning().hears, heard[0], "round and round");
+    b.keys("a");
+    assert_eq!(b.at().0, Group::Listen);
+    // Without a place: the seven weather channels.
+    let mut b = bench(USED);
+    b.keys("**");
+    assert_eq!((b.ui.tuning().hears, b.ui.book.weather()), (162_400_000, 7));
+}
+
+#[test]
+fn aircraft_say_what_they_are() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], ..USED });
+    b.keys("b3");
+    let mut kinds = Vec::new();
+    for _ in 0..b.ui.book.last(Group::Listen, false) {
+        if b.ui.here.am && b.ui.here.near.is_some() {
+            kinds.push(b.ui.here.what.unwrap());
+        }
+        b.keys("u");
+    }
+    assert!([Word::Tower, Word::Traffic, Word::Approach, Word::AirWeather].iter().all(|k| kinds.contains(k)), "{kinds:?}, {:?}", Air::Tower);
+}
+
+// --- every day ---
+
+#[test]
+fn dialing_a_frequency() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], owner: EVERYTHING, ..USED });
+    b.keys("7o");
+    assert_eq!((b.at().0, b.ui.tuning().hears), (Group::Vfo, 146_520_000));
+    for d in "1469".chars() {
+        b.keys(&d.to_string());
+        b.check(&SILENCE);
+    }
+    assert_eq!(b.ui.tuning().hears, 146_520_000, "not before it's finished");
+    b.keys("60");
+    b.check(&SPEECH);
+    // The lists know that repeater: shift, tone and name are there.
+    let v = b.ui.kept.vfo;
+    assert_eq!((v.hz, v.shift, codes::sorted(v.tone), b.ui.here.name), (146_960_000, Shift::Down, Tone::Ctcss(1035), Name::Own(*b"Seattle         ")));
+    b.talk(true);
+    let p = b.ui.permit().unwrap();
+    assert_eq!((p.hz(), p.tone(), p.wide(), p.power()), (146_360_000, Tone::Ctcss(1035), true, Power::High));
+    b.talk(false);
+    // One it doesn't know gets the usual shift of the band, and no tone.
+    b.keys("147330");
+    assert_eq!((b.ui.kept.vfo.shift, b.ui.kept.vfo.tone, b.ui.here.talks), (Shift::Up, 0, 147_930_000));
+    // A family channel has half a kilohertz at its end, is narrow, and keeps the rules of family radio.
+    b.keys("462562");
+    assert_eq!((b.ui.tuning().hears, b.ui.tuning().wide), (462_562_500, false));
+    b.talk(true);
+    assert_eq!(b.ui.permit().map(|p| (p.hz(), p.wide(), p.power())), Some((462_562_500, false, Power::Mid)));
+    b.talk(false);
+    b.keys("120100");
+    assert!(b.ui.tuning().am);
+    b.talk(true);
+    assert_eq!(b.ui.notice(), Some(Notice::NoTalking(Why::OnlyListening(Use::Aircraft))));
+    b.talk(false);
+    // Breaking off: zeros after the megahertz, or nothing at all.
+    b.keys("x1465");
+    b.wait(2_000, &SILENCE);
+    assert_eq!(b.ui.tuning().hears, 146_500_000);
+    b.keys("15");
+    b.wait(2_000, &SILENCE);
+    b.keys("999999000001");
+    assert_eq!(b.ui.tuning().hears, 146_500_000, "out of reach");
+    // The arrows go along the grid of the step, and around the ends.
+    b.keys("u");
+    assert_eq!(b.ui.tuning().hears, 146_505_000);
+    b.ui.kept.vfo.step = 7;
+    b.keys("ud");
+    assert_eq!(b.ui.tuning().hears, 146_500_000);
+    b.ui.kept.vfo.hz = LOWEST;
+    b.keys("d");
+    assert_eq!(b.ui.tuning().hears, HIGHEST);
+    b.keys("u");
+    assert_eq!(b.ui.tuning().hears, LOWEST);
+    // Orange again: back where it was.
+    b.keys("o");
+    assert_eq!(b.at(), (Group::Family, 7));
+}
+
+#[test]
+fn setting_up_a_frequency() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.keys("o146520");
+    b.keys("m");
+    assert_eq!(b.ui.rows().0[..5], [Row::Shift, Row::Tone, Row::Width, Row::Step, Row::Power]);
+    // Shift round and round; tone typed as 88.5; narrow; 6.25 kHz steps; medium power.
+    b.keys("mmm");
+    assert_eq!(b.ui.here.talks, 146_520_000);
+    b.keys("md885m");
+    assert_eq!((b.ui.screen, b.ui.here.talks, b.ui.here.sends), (Screen::Channel, 145_920_000, Tone::Ctcss(885)));
+    b.keys("mddmdmdmm");
+    let v = b.ui.kept.vfo;
+    assert_eq!((v.wide, STEPS[v.step as usize], v.power), (false, 6_250, Power::Mid));
+    // Outside the ham bands there's no shift to choose, and no power without leave to talk.
+    b.keys("x155700m");
+    let (rows, n) = b.ui.rows();
+    assert!(!rows[..n as usize].contains(&Row::Shift) && !rows[..n as usize].contains(&Row::Power));
+}
+
+#[test]
+fn keeping_a_channel() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], owner: EVERYTHING, ..USED });
+    b.keys("b2");
+    let here = b.ui.here;
+    b.keys("muum");
+    assert_eq!(b.ui.notice(), Some(Notice::Kept(2)), "the first place that was never used");
+    b.check(&SILENCE);
+    b.keys("xb4u");
+    assert_eq!((b.at(), b.ui.here.hears, b.ui.here.talks, b.ui.here.sends), ((Group::Mine, 2), here.hears, here.talks, here.sends));
+    // Change it: the same channel in frequency mode, where everything can be set.
+    b.keys("mum");
+    assert_eq!((b.at().0, b.ui.here.hears, b.ui.here.talks, b.ui.here.sends), (Group::Vfo, here.hears, here.talks, here.sends));
+    b.keys("o");
+    assert_eq!(b.at(), (Group::Mine, 2), "orange leads back");
+    // An aircraft channel keeps its name and stays silent.
+    b.keys("*uuu");
+    let air = b.ui.here;
+    b.keys("mdm");
+    let Some(Notice::Kept(n)) = b.ui.notice() else { panic!("{:?}", b.ui.screen) };
+    b.keys("xb4");
+    b.keys(&format!("{n:03}"));
+    b.wait(WAIT, &SILENCE);
+    assert_eq!((b.at().1, b.ui.here.hears, b.ui.here.am, b.ui.here.talks), (n, air.hears, true, 0));
+}
+
+#[test]
+fn scanning() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.keys("5");
+    b.hold(Key::Up);
+    let mut seen = vec![b.ui.on().n];
+    let mut steps = 0;
+    while seen.len() < 24 {
+        b.wait(10, &SILENCE);
+        b.check(&SILENCE);
+        steps += 1;
+        if *seen.last().unwrap() != b.ui.on().n {
+            seen.push(b.ui.on().n);
+            assert_eq!(b.ui.tuning().hears, family::hears(b.ui.on().n as u8));
+        }
+    }
+    assert!(seen[..22] == [&(6..=22).collect::<Vec<_>>()[..], &[1, 2, 3, 4, 5]].concat(), "{seen:?}");
+    assert!((200..=220).contains(&steps), "{} ms a channel", steps * 10 / 23);
+    assert_eq!(b.at(), (Group::Family, 5), "only looking");
+    // It stays while somebody talks and two seconds after.
+    let n = b.ui.on().n;
+    for _ in 0..500 {
+        b.wait(10, &SPEECH);
+    }
+    b.check(&SPEECH);
+    b.wait(GRACE - 10, &SILENCE);
+    assert_eq!(b.ui.on().n, n);
+    b.wait(10, &SILENCE);
+    assert_eq!(b.ui.on().n, n + 1);
+    // Somebody with another code: it waits a moment for the code, then goes on.
+    let others = Status { audio: false, ..SPEECH };
+    b.wait(TONE_WAIT - 10, &others);
+    assert_eq!(b.ui.on().n, n + 1);
+    b.wait(10, &others);
+    assert_eq!(b.ui.on().n, n + 2);
+    // Red: back to 5. Green: stay here.
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.at().1, b.ui.tuning().hears), (Screen::Channel, 5, family::hears(5)));
+    b.hold(Key::Down);
+    assert_eq!(b.ui.on().n, 4);
+    b.wait(10, &SPEECH);
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.at().1), (Screen::Channel, 4));
+    // The star leaves one out, and talking answers on the channel it stopped on.
+    b.hold(Key::Down);
+    b.keys("*x5");
+    b.hold(Key::Down);
+    b.wait(HOP, &SILENCE);
+    assert_eq!(b.ui.on().n, 2, "3 was left out");
+    b.talk(true);
+    assert_eq!((b.ui.permit().map(|p| p.hz()), b.at().1), (Some(family::talks(2)), 2));
+}
+
+#[test]
+fn a_scan_passes_what_never_goes_quiet() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], ..USED });
+    b.keys("b3");
+    b.hold(Key::Hash);
+    for _ in 0..80 {
+        assert!(!b.ui.here.never_quiet(), "{:?}", b.ui.here);
+        b.wait(HOP, &SILENCE);
+    }
+    // Channels CHIRP marked with a skip are left out.
+    write_mine(&mut b.chip.bytes, 5, "Skip me", 155_000_000, None, (0, 0), 0, 0);
+    b.ui.settle(&mut b.chip);
+    b.keys("xb4");
+    b.hold(Key::Hash);
+    for _ in 0..10 {
+        assert_ne!(b.ui.on().n, 5);
+        b.wait(HOP, &SILENCE);
+    }
+    // In frequency mode it stays in the band.
+    b.keys("xo147990");
+    b.hold(Key::Up);
+    for _ in 0..200 {
+        b.wait(HOP, &SILENCE);
+    }
+    assert_eq!(b.ui.tuning().hears, 147_990_000 + 201 * 5_000);
+    b.ui.kept.vfo.hz = 173_995_000;
+    b.wait(HOP, &SILENCE);
+    assert_eq!(b.ui.tuning().hears, 137_000_000);
+    b.keys("x");
+    assert_eq!(b.ui.tuning().hears, 147_990_000, "red leads back to where it began");
+}
+
+/// Answers the busy view as if these were on the air.
+fn sweep(b: &mut Bench, rounds: usize, air: &[(u32, i16)]) {
+    for _ in 0..rounds * b.ui.bars() as usize {
+        let Some(Probe::Level(t)) = b.ui.probe(&mut b.chip) else { panic!("no question on {:?}", b.ui.screen) };
+        let dbm = air.iter().find(|a| a.0 == t.hears).map_or(-126, |a| a.1);
+        b.ui.answer(Answer::Level(dbm), 12);
+    }
+}
+
+#[test]
+fn the_busy_view() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], ..USED });
+    b.keys("3s");
+    b.check(&SILENCE);
+    sweep(&mut b, 1, &[(family::hears(7), -70), (family::hears(15), -50), (family::hears(20), -120)]);
+    b.check(&SILENCE);
+    assert_eq!(b.ui.rank, 14, "the mark is on the strongest");
+    b.keys("u");
+    sweep(&mut b, 2, &[(family::hears(7), -70)]);
+    b.check(&SILENCE);
+    assert_eq!((b.ui.rank, b.ui.levels[6], b.ui.levels[14]), (15, -70, -126), "the owner has moved it");
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.at()), (Screen::Channel, (Group::Family, 16)));
+    // Red and the side key lead back, and nothing else changes.
+    b.keys("s");
+    sweep(&mut b, 1, &[(family::hears(2), -60)]);
+    b.keys("s");
+    assert_eq!((b.at().1, b.ui.probe(&mut b.chip)), (16, None));
+    // The other groups, and in frequency mode what's around.
+    for keys in ["b2s", "b3s", "b4s"] {
+        b.keys(keys);
+        sweep(&mut b, 2, &[]);
+        b.check(&SILENCE);
+        b.keys("x");
+    }
+    b.keys("o146520s");
+    sweep(&mut b, 1, &[(146_580_000, -66)]);
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!((b.at().0, b.ui.tuning().hears), (Group::Vfo, 146_580_000));
+    b.ui.kept.vfo.hz = LOWEST;
+    b.keys("s");
+    assert!(b.ui.probe(&mut b.chip).is_some());
+}
+
+#[test]
+fn matching_a_radio() {
+    let answer = |b: &mut Bench, hz: u32, tone: Tone| {
+        while let Some(Probe::Count { high }) = b.ui.probe(&mut b.chip) {
+            b.ui.answer(Answer::Count(Some(hz).filter(|&hz| high == (hz > 300_000_000))), 200);
+        }
+        b.check(&SILENCE);
+        for _ in 0..if tone == Tone::None { 300 } else { 3 } {
+            b.ui.answer(Answer::Tone(Some(tone).filter(|&t| t != Tone::None)), 10);
+        }
+        b.check(&SILENCE);
+    };
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    // The last line of the family options.
+    b.keys("5mum");
+    assert_eq!((b.ui.screen, b.ui.probe(&mut b.chip)), (Screen::Match, Some(Probe::Count { high: true })));
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!(b.ui.screen, Screen::Match, "nothing to use yet");
+    answer(&mut b, 462_712_400, Tone::Ctcss(1000));
+    b.keys("m");
+    assert_eq!((b.at(), b.ui.kept.codes[6], b.ui.tuning().tone, b.ui.kept.codes[4]), ((Group::Family, 7), 12, Tone::Ctcss(1000), 0));
+    // A friend without a code.
+    b.keys("mum");
+    answer(&mut b, 462_662_500, Tone::None);
+    b.keys("m");
+    assert_eq!((b.at().1, b.ui.kept.codes[4]), (5, 0));
+    // One on a repeater channel: 467.550 is where the repeater listens.
+    b.keys("mum");
+    answer(&mut b, 467_600_000, Tone::Ctcss(1413));
+    b.keys("m");
+    assert_eq!((b.at().1, b.ui.kept.codes[24]), (25, 22));
+    // A tone that no family radio has a number for still works, and shows itself.
+    b.keys("mum");
+    answer(&mut b, 462_562_500, Tone::Ctcss(693));
+    b.keys("m");
+    b.check(&SILENCE);
+    assert_eq!((b.at().1, b.ui.tuning().tone), (1, Tone::Ctcss(693)));
+    // Any other radio ends up in frequency mode.
+    b.keys("mum");
+    answer(&mut b, 146_550_300, Tone::Ctcss(670));
+    b.keys("m");
+    assert_eq!((b.at().0, b.ui.here.hears, b.ui.here.talks, b.ui.here.sends), (Group::Vfo, 146_550_000, 146_550_000, Tone::Ctcss(670)));
+}
+
+#[test]
+fn radio_sense() {
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+    b.keys("7b");
+    b.check(&SILENCE);
+    // Nothing found yet: it goes and looks at once.
+    b.keys("5");
+    b.check(&SILENCE);
+    assert_eq!((b.ui.screen, b.ui.wanders()), (Screen::Scan, true));
+    somebody_on_the_air(&mut b, 146_595_000);
+    b.wait(10, &SILENCE);
+    b.wait(10, &SPEECH);
+    b.check(&SPEECH);
+    assert_eq!((b.ui.wanders(), b.ui.tuning().hears, b.ui.tuning().tone), (false, 146_595_000, Tone::None));
+    // It stays while they talk, but not for ever, and doesn't stop there again.
+    b.wait(ENOUGH - 100, &SPEECH);
+    assert!(!b.ui.wanders());
+    b.wait(100, &SPEECH);
+    assert!(b.ui.wanders());
+    somebody_on_the_air(&mut b, 146_595_000);
+    assert!(b.ui.wanders(), "the same again");
+    // Something the squelch doesn't open for is nobody.
+    somebody_on_the_air(&mut b, 155_700_000);
+    b.wait(10, &SILENCE);
+    assert_eq!((b.ui.wanders(), b.ui.book.count(Group::Caught, false)), (false, 2));
+    b.wait(SURE, &SILENCE);
+    assert_eq!((b.ui.wanders(), b.ui.book.count(Group::Caught, false)), (true, 1));
+    // A repeater of the lists, by name, with the shift it takes to talk there.
+    let r = b.ui.book.at(&mut b.chip, Place { group: Group::Ham, n: 4 }, &b.ui.kept).unwrap();
+    somebody_on_the_air(&mut b, r.hears);
+    b.wait(10, &SPEECH);
+    assert_eq!((b.ui.here.hears, b.ui.here.talks, b.ui.here.name), (r.hears, r.talks, r.name));
+    b.check(&SPEECH);
+    // Green stays, and it's a channel like any other. Its options can keep it for good.
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.at()), (Screen::Channel, (Group::Caught, 2)));
+    b.keys("1");
+    assert_eq!(b.ui.tuning().hears, 146_595_000);
+    b.check(&SILENCE);
+    b.keys("mdm");
+    assert_eq!(b.ui.notice(), Some(Notice::Kept(2)));
+    // One that no list knows: the shift is the band's, the tone is the one that was heard.
+    b.keys("xb5");
+    b.hold(Key::Up);
+    somebody_on_the_air(&mut b, 442_962_500);
+    b.wait(10, &SPEECH);
+    b.wait(10, &SPEECH);
+    b.talk(true);
+    let p = b.ui.permit().unwrap();
+    assert_eq!((p.hz(), p.tone()), (447_962_500, Tone::Ctcss(1148)));
+    b.talk(false);
+    // The talk button while it's looking: back to the last channel, and nothing is sent.
+    b.hold(Key::Up);
+    assert!(b.ui.wanders());
+    b.talk(true);
+    assert_eq!((b.ui.permit().is_none(), b.ui.screen, b.at()), (true, Screen::Channel, (Group::Caught, 3)));
+    b.talk(false);
+    b.talk(true);
+    assert!(b.ui.permit().is_some());
+}
+
+#[test]
+fn somewhere_else() {
+    // How the seven weather channels read in three areas.
+    const HOME: [i16; 7] = [-70, -84, -118, -118, -95, -118, -118];
+    const TOWN: [i16; 7] = [-118, -110, -118, -72, -118, -90, -118];
+    const COAST: [i16; 7] = [-118, -118, -75, -118, -118, -118, -83];
+    let mut b = bench(Kept { zips: [98101, 98040, 0, 0, 0], ..USED });
+    /// Some time goes by, with whatever the radio wants to know.
+    fn pass(b: &mut Bench, seconds: u32, area: &[i16; 7]) -> u32 {
+        let mut reads = 0;
+        for _ in 0..seconds * 10 {
+            b.wait(100, &SILENCE);
+            while let Some(Probe::Level(t)) = b.ui.probe(&mut b.chip) {
+                let i = (0..7).find(|&i| channels::weather(i) == t.hears).unwrap();
+                b.ui.answer(Answer::Level(area[i as usize]), 6);
+                reads += 1;
+            }
+        }
+        reads
+    }
+    // Turned on at home for the first time: it learns what that's like, and looks again every four minutes.
+    assert_eq!((pass(&mut b, 60, &HOME), b.ui.screen), (7, Screen::Channel));
+    assert_eq!(b.ui.kept.areas, [0x3008F, UNKNOWN, UNKNOWN, UNKNOWN, UNKNOWN]);
+    assert_eq!(pass(&mut b, 3_600, &HOME), 15 * 7);
+    // While somebody talks it doesn't look at all.
+    b.ui.check = b.ui.now;
+    b.wait(100, &SPEECH);
+    assert_eq!(b.ui.probe(&mut b.chip), None);
+    pass(&mut b, 1, &HOME);
+    // A long drive later. The light is out: it waits until somebody presses a key, and that key does nothing else.
+    pass(&mut b, 300, &TOWN);
+    assert_eq!(b.ui.screen, Screen::Channel);
+    b.keys("7");
+    b.check(&SILENCE);
+    assert_eq!((b.ui.notice(), b.at().1), (Some(Notice::Elsewhere), 1));
+    // Green: which ZIP code? It's for the place called "on the way".
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.ui.slot), (Screen::Zip, 4));
+    b.keys("98104m");
+    assert_eq!((b.ui.screen, b.ui.kept.place, b.ui.kept.zips[4]), (Screen::Found, 4, 98104));
+    b.keys("m");
+    pass(&mut b, 400, &TOWN);
+    assert_eq!((b.ui.kept.areas[4], b.ui.notice()), (sense::area(&TOWN).unwrap(), None));
+    // Home again: that one it knows. With the light on it says so by itself.
+    pass(&mut b, 240, &HOME);
+    b.keys("5");
+    assert_eq!((b.ui.notice(), b.at().1), (Some(Notice::BackAgain(0)), 1));
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.ui.kept.place), (Screen::Found, 0));
+    b.keys("m");
+    // Red: it's the same place, only something about it has changed. It learns that, and doesn't ask again.
+    pass(&mut b, 10, &HOME);
+    pass(&mut b, 260, &COAST);
+    b.keys("5");
+    assert_eq!(b.ui.notice(), Some(Notice::Elsewhere));
+    b.keys("x");
+    assert_eq!(b.ui.screen, Screen::Channel);
+    pass(&mut b, 900, &COAST);
+    assert_eq!((b.ui.kept.areas[0], b.ui.news, b.ui.screen), (sense::area(&COAST).unwrap(), None, Screen::Channel));
+    // Nobody answers: it has asked, and that's it.
+    pass(&mut b, 260, &TOWN);
+    b.keys("5");
+    pass(&mut b, 900, &TOWN);
+    assert_eq!((b.ui.news, b.ui.screen, b.at().1), (None, Screen::Channel, 1));
+    // The owner looks at another place from home: no questions about that.
+    b.hold(Key::Band);
+    b.keys("dmm");
+    assert_eq!(b.ui.kept.place, 1);
+    b.ui.kept.areas[1] = sense::area(&COAST).unwrap();
+    pass(&mut b, 900, &TOWN);
+    assert_eq!((b.ui.news, b.ui.screen), (None, Screen::Channel));
+    // Without a ZIP code there's nothing to compare.
+    let mut b = bench(USED);
+    assert_eq!(pass(&mut b, 600, &HOME), 0);
+}
+
+#[test]
+fn settings() {
+    let mut b = bench(USED);
+    b.hold(Key::Menu);
+    assert_eq!(b.ui.screen, Screen::Settings);
+    b.check(&SILENCE);
+    b.keys("mdmdm");
+    b.check(&SILENCE);
+    assert_eq!((b.ui.light(), b.ui.kept.beep, b.ui.limit()), (30, true, 180_000));
+    // No other language in this chip, so there's no line for it.
+    let (rows, n) = b.ui.rows();
+    assert_eq!(rows[..n as usize], [Row::Light, Row::Beep, Row::Limit, Row::Questions, Row::About]);
+    b.keys("um");
+    assert!(!b.ui.kept.beep);
+    b.keys("uum");
+    b.check(&SILENCE);
+    assert_eq!(b.ui.screen, Screen::About);
+    b.keys("xum");
+    assert_eq!((b.ui.screen, b.ui.asking), (Screen::Uses, true));
+    // With Spanish in it: round and round, and the radio has to start anew.
+    let f = words::file("Español", words::SPANISH);
+    b.chip.bytes[words::LANGUAGES as usize..][..f.len()].copy_from_slice(&f);
+    b.hold(Key::Exit);
+    b.ui.settle(&mut b.chip);
+    b.hold(Key::Menu);
+    b.keys("ddd");
+    b.check(&SILENCE);
+    assert!(!b.ui.wants_restart());
+    b.keys("m");
+    b.check(&SILENCE);
+    assert_eq!((b.ui.kept.lang, b.ui.wants_restart()), (1, true));
+    b.keys("m");
+    assert_eq!(b.ui.kept.lang, 0);
+}
+
+#[test]
+fn the_blue_labels() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    for (d, screen, row) in [(2, Screen::Options, Row::Power), (6, Screen::Settings, Row::Light), (8, Screen::Settings, Row::Beep), (9, Screen::Settings, Row::Limit)] {
+        b.hold(Key::Digit(d));
+        assert_eq!((b.ui.screen, b.ui.rows().0[b.ui.row as usize]), (screen, row), "{d}");
+        b.keys("x");
+    }
+    b.hold(Key::Digit(0));
+    assert_eq!(b.ui.screen, Screen::Squelch);
+    b.keys("5m");
+    assert_eq!(b.ui.kept.squelch, 5);
+    // Step and width belong to frequency mode.
+    b.hold(Key::Digit(1));
+    assert_eq!(b.ui.screen, Screen::Channel);
+    b.keys("o");
+    b.hold(Key::Digit(1));
+    assert_eq!(b.ui.rows().0[b.ui.row as usize], Row::Step);
+}
+
+#[test]
+fn locked_keys_and_an_open_squelch() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.keys("5");
+    b.hold(Key::Star);
+    b.check(&SILENCE);
+    for k in ["7", "u", "m", "b", "x", "#"] {
+        b.keys(k);
+        assert_eq!((b.at().1, b.ui.notice()), (5, Some(Notice::Locked)));
+    }
+    b.hold(Key::Exit);
+    b.wait(EXPLAIN, &SILENCE);
+    assert_eq!((b.ui.screen, b.ui.locked), (Screen::Channel, true));
+    b.talk(true);
+    assert!(b.ui.permit().is_some(), "talking works");
+    b.talk(false);
+    b.hold(Key::Star);
+    b.keys("7");
+    assert_eq!(b.at().1, 7);
+    // Side key 1 held: everything is heard until it's held again, or the red key is.
+    b.ui.kept.codes[6] = 12;
+    b.keys("d7");
+    b.hold(Key::Side1);
+    assert_eq!((b.ui.tuning().squelch, b.ui.tuning().tone), (0, Tone::None));
+    b.check(&SPEECH);
+    // Nothing but noise is nobody.
+    let noise = Status { signal: false, ..SPEECH };
+    b.wait(60_000, &noise);
+    b.check(&noise);
+    assert_eq!(b.ui.heard.at(b.ui.on().key()), None);
+    b.hold(Key::Exit);
+    assert_eq!((b.ui.tuning().squelch, b.ui.tuning().tone), (3, codes::tone(12)));
+    // Squelch 0 does the same for good. A scan needs one that closes.
+    b.ui.kept.squelch = 0;
+    b.check(&noise);
+    b.hold(Key::Up);
+    assert_eq!(b.ui.tuning().squelch, 1);
+}
+
+// --- everything at once ---
+
+/// Radio sense goes on until it stops at this station.
+fn somebody_on_the_air(b: &mut Bench, hz: u32) {
+    for _ in 0..8_000 {
+        let Some(p) = b.ui.probe(&mut b.chip) else { break };
+        let a = match p {
+            Probe::Level(t) => Answer::Level(-60 - (t.hears.abs_diff(hz) / 300).min(62) as i16),
+            Probe::Tone { .. } => Answer::Tone(Some(Tone::Ctcss(1148))),
+            Probe::Count { .. } => panic!(),
+        };
+        b.ui.answer(a, 6);
+        b.wait(6, &SILENCE);
+    }
+}
+
+/// Somebody who presses anything at any time. Whatever they do: the picture is right, the radio transmits only with the rules' leave, on
+/// the channel it shows, while the button is down, and the red key held always leads home.
+fn anything(seed: u32) -> Vec<Screen> {
+    let mut x = seed;
+    let mut random = |n: u32| {
+        x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (x >> 8) % n
+    };
+    let mut b = bench(Kept { zips: [98101, 0, 98040, 0, 0], set_up: seed % 2 == 0, owner: if seed > 2 { EVERYTHING } else { Owner::NEW }, ..USED });
+    b.ui.speak(if seed % 2 == 0 { Lang::ENGLISH } else { Lang::SPANISH });
+    let keys = [Key::Up, Key::Down, Key::Menu, Key::Menu, Key::Menu, Key::Exit, Key::Band, Key::Band, Key::Ab, Key::Vfo, Key::Vfo, Key::Star, Key::Hash, Key::Hash, Key::Side1];
+    let (mut seen, mut talks, mut caught) = (Vec::new(), 0, 0);
+    for _ in 0..8_000 {
+        let st = [SILENCE, SILENCE, SPEECH, Status { audio: false, ..SPEECH }, Status { flat: random(4) == 0, battery: 0, ..SILENCE }][random(5) as usize];
+        match random(12) {
+            0..=6 => {
+                let i = random(keys.len() as u32 + 8) as usize;
+                let k = keys.get(i).copied().unwrap_or(Key::Digit(random(10) as u8));
+                b.ui.key(k, [Press::Tap, Press::Tap, Press::Tap, Press::Hold, Press::Repeat][random(5) as usize], &mut b.chip);
+            }
+            7 | 8 => b.ui.talk(random(2) == 0, &st, &mut b.chip),
+            9 => b.wait([10, 300, 1_100, 7_000, 61_000][random(5) as usize], &st),
+            _ => b.wait(33, &st),
+        }
+        if b.ui.wanders() && random(2) == 0 {
+            let hz = b.ui.rover.hz + random(9) * 1_000_000 + 7_500;
+            somebody_on_the_air(&mut b, hz);
+            if b.ui.screen == Screen::Scan && random(3) > 0 {
+                b.wait(33, &SPEECH);
+            }
+        }
+        // Whoever asks gets an answer.
+        if let Some(p) = b.ui.probe(&mut b.chip) {
+            let a = match p {
+                Probe::Level(_) => Answer::Level(-130 + random(90) as i16),
+                Probe::Count { .. } => Answer::Count(Some(462_550_000 + random(2) * 12_500).filter(|_| random(3) > 0)),
+                Probe::Tone { .. } => Answer::Tone(Some(codes::sorted(random(3) as u16 * 90)).filter(|&t| t != Tone::None)),
+            };
+            b.ui.answer(a, 200);
+        }
+        b.check(&st);
+        if !seen.contains(&b.ui.screen) {
+            seen.push(b.ui.screen);
+        }
+        if let Some(p) = b.ui.permit() {
+            talks += 1;
+            let here = b.ui.book.at(&mut b.chip, b.ui.on(), &b.ui.kept).unwrap();
+            assert!(b.ui.held && b.ui.screen == Screen::Talking && p.hz() == here.talks && p.tone() == here.sends);
+            assert_eq!(Ok(p), rules::permit(here.talks, here.wide, here.power, here.sends, &b.ui.kept.owner));
+            assert!(b.ui.now.wrapping_sub(b.ui.since) < b.ui.limit());
+        }
+        // Some screens are far from the beginning: somebody goes there now and then.
+        if b.ui.screen == Screen::Channel && !b.ui.locked && random(20) == 0 {
+            match random(6) {
+                4 => b.keys("b5"),
+                5 => b.hold(Key::Band),
+                0 => b.keys("mum"),
+                1 => b.hold(Key::Menu),
+                2 => {
+                    b.hold(Key::Menu);
+                    b.keys("um");
+                }
+                _ => b.keys("s"),
+            }
+        }
+        // Locked keys stay locked for good if nobody knows the trick.
+        if b.ui.locked && random(8) == 0 {
+            b.hold(Key::Star);
+        }
+        if !b.ui.wanders() {
+            let hears = b.ui.book.at(&mut b.chip, b.ui.on(), &b.ui.kept).unwrap().hears;
+            assert_eq!(b.ui.tuning().hears, hears, "the radio is where the screen says");
+        }
+        // What radio sense has found is gone when the radio is turned off.
+        let mut kept = b.ui.kept;
+        kept.at[Group::Caught as usize] = 1;
+        for g in [&mut kept.group, &mut kept.last.group, &mut kept.left] {
+            if *g == Group::Caught {
+                *g = Group::Family;
+            }
+        }
+        if b.ui.kept.last.group == Group::Caught {
+            kept.last = Place::FIRST;
+        }
+        assert_eq!(Kept::read(&kept.write()), kept);
+        caught = caught.max(b.ui.book.count(Group::Caught, false));
+        if b.ui.screen == Screen::Zip && random(2) == 0 {
+            // Somebody who knows where they are.
+            b.keys(["98101", "98040", "98399", "60601"][random(4) as usize]);
+        }
+        if random(40) == 0 && b.ui.screen != Screen::Talking && !b.ui.locked {
+            b.hold(Key::Exit);
+            assert_eq!(b.ui.screen, Screen::Channel);
+        }
+    }
+    assert!(seed < 3 || talks > 30, "talked only {talks} times");
+    assert!(caught >= 3, "radio sense found only {caught}");
+    seen
+}
+
+/// Six of them, and together they must have come to every screen.
+#[test]
+fn anything_at_any_time() {
+    let everybody: Vec<_> = (1..=6).map(|seed| std::thread::spawn(move || anything(seed))).collect();
+    let seen: Vec<Screen> = everybody.into_iter().flat_map(|t| t.join().unwrap()).collect();
+    let all = [Screen::Channel, Screen::Talking, Screen::Groups, Screen::Options, Screen::Code, Screen::Squelch, Screen::Tone, Screen::Licenses, Screen::FamilyTalk, Screen::List, Screen::Uses,
+        Screen::Zip, Screen::Found, Screen::Places, Screen::Scan, Screen::Busy, Screen::Match, Screen::Settings, Screen::About, Screen::Notice];
+    let missing: Vec<_> = all.iter().filter(|s| !seen.contains(s)).collect();
+    assert!(missing.is_empty(), "nobody saw {missing:?}");
+}

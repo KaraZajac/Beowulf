@@ -1,0 +1,53 @@
+//! Little pictures of the radio's own keys, in their colours, for the bottom line.
+
+use crate::font::{write, Side};
+use crate::fonts::BODY;
+use crate::paint::{fill, rgb, stamp, Canvas, Color, BAR, INK, SOFT};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Cap {
+    UpDown,
+    /// Green, opens to the right.
+    Menu,
+    /// Red, opens to the left.
+    Exit,
+    /// Lime.
+    Band,
+    /// No key here.
+    None,
+}
+
+const WIDE: i16 = 16;
+const TALL: i16 = 11;
+const DARK: Color = rgb(0x45475a);
+
+const UP_DOWN: [u16; 5] = [0b0000000000000000, 0b0001000001111100, 0b0011100000111000, 0b0111110000010000, 0b0000000000000000];
+const MENU: [u16; 6] = [0b110111111100, 0b110111111100, 0b110000000000, 0b110000000000, 0b111111111100, 0b111111111100];
+const EXIT: [u16; 6] = [0b001111111011, 0b001111111011, 0b000000000011, 0b000000000011, 0b001111111111, 0b001111111111];
+const BAND: [u16; 7] = [0b11100111, 0b10000001, 0b00000000, 0b11111111, 0b00000000, 0b10000001, 0b11100111];
+
+/// Draws one with its left edge at `x`, returns its right edge.
+fn cap<C: Canvas>(c: &mut C, k: Cap, x: i16, y: i16) -> i16 {
+    let face = if k == Cap::Band { rgb(0x8fce2b) } else { DARK };
+    fill(c, x + 1, y, WIDE - 2, TALL, face);
+    fill(c, x, y + 1, 1, TALL - 2, face);
+    fill(c, x + WIDE - 1, y + 1, 1, TALL - 2, face);
+    match k {
+        Cap::UpDown => stamp(c, x, y + 3, 16, &UP_DOWN, INK, face),
+        Cap::Menu => stamp(c, x + 2, y + 3, 12, &MENU, rgb(0x3ddc5b), face),
+        Cap::Exit => stamp(c, x + 2, y + 3, 12, &EXIT, rgb(0xff4343), face),
+        Cap::Band => stamp(c, x + 4, y + 2, 8, &BAND, rgb(0xffffff), face),
+        Cap::None => {}
+    }
+    x + WIDE
+}
+
+/// The bottom line: up to three keys and what they do here.
+pub fn line<C: Canvas>(c: &mut C, keys: &[(Cap, &str)]) {
+    fill(c, 0, 113, 160, 15, BAR);
+    let mut x = 5;
+    for &(k, what) in keys.iter().filter(|k| k.0 != Cap::None) {
+        x = cap(c, k, x, 115) + 5;
+        x = write(c, &BODY, what, x, 124, Side::Left, 1, SOFT, BAR) + 8;
+    }
+}

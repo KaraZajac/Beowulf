@@ -1,0 +1,68 @@
+# The firmware
+
+Beowulf for the Baofeng UV-5RM with the FD6818B radio chip. What it is and where it's going: [the plan](../docs/PLAN.md).
+**It has only run in the emulator so far, never on a radio.**
+
+## Build and test
+
+```sh
+./build.sh          # makes build/beowulf.bin; the first run downloads Rust 1.100.1 into .toolchain/, about 1 GB, nothing outside this folder
+./check.sh          # builds and runs every test, about 90 seconds; needs Python with unicorn (pip install unicorn)
+./check.sh voice    # only the emulator tests with "voice" in their name
+```
+
+`PYTHON=/path/to/python ./check.sh` uses another Python.
+
+## What's where
+
+| Folder | What's in it |
+|---|---|
+| `core/` | Everything that isn't hardware: channels, codes, who may talk where, words, screens, keys, what's remembered. Runs and is tested on any computer |
+| `src/` | The hardware around it. `main.rs` starts the chips and connects them to the screens |
+| `emu/` | The emulated radio that runs the real firmware file, the tests with it, and `film.py`, which makes GIFs of it |
+| `at32f421-pac/` | Names for the processor's registers |
+
+Three places everything goes through:
+
+- **Talking:** `core/src/rules.rs` hands out a permit, and `transmit` in `src/drivers/fd6818b.rs` is the only code that switches the
+  transmitter on. It doesn't work without a permit.
+- **The memory chip:** `src/memory.rs` is the only code that writes to it, and only from `0x14C000` on. The factory's settings and
+  calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there.
+  A computer at the cable may write channels, lists and languages, and nothing else (`may_write` in `core/src/cable.rs`).
+- **The keys:** `look` in `src/keys.rs` reads them. Everything that takes longer than a few milliseconds calls it in between, or a quick finger is missed.
+- **The cable:** its receiving wire is the talk button's, too. `button` in `src/radio.rs` doesn't believe the button while bytes arrive; without
+  that, data can switch the transmitter on, and the tests show it.
+- **Words:** all of them are in `core/src/words.rs`, English and Spanish side by side. English is built in, the others become files for the
+  memory chip.
+
+The lists of repeaters, airports and weather stations come from [lists/](../lists), their format is in [docs/LISTS.md](../docs/LISTS.md). The tests
+of the lists need `python3 lists/build.py --get` once; without it they are skipped.
+
+## What the tests check
+
+- **In the core:** every frequency from 18 to 1300 MHz with every kind of owner; every screen in both languages, painted bit by bit and
+  compared with the same screen painted at once; six people who press anything at any time, 48,000 steps; a power cut at every moment of saving; every ZIP code, and what's near 1,000 of them,
+  against a plain calculation.
+- **In the emulated radio:** it listens before it paints; twelve keys a second, and none is lost; every channel and all 121 codes; every transmission's frequency, width, power and
+  tone; the two-minute limit, a stuck button, an empty battery, a missing power table; the first start in four places, with
+  the lists of the whole country; scanning, the busy view, frequency mode; finding out what another radio is set to; stations that are in no list; a drive
+  to another city; random keys; noise, zeros and
+  text on the cable; a memory chip full of garbage.
+- **Against Kestrel:** both firmwares get the same channel, and every register of the radio chip must be the same, listening and talking.
+
+The emulated radio takes the time a real one takes: for the display's wire, the memory chip and waiting, and with `works=True` for the processor's own work, too.
+It sleeps as the manual says, and stops the test when a wake-up call could get lost.
+
+What an emulator can't show: sound, range, heat, and how the keys feel. For the rest, [`loader/beside.py`](../loader/README.md) compares a real radio with it.
+
+## Whose work this is
+
+GPL-3.0, see [LICENSE](LICENSE). Built on [UV-5RM-Kestrel](https://github.com/polystirenman/UV-5RM-Kestrel) 2.0 (GPL-3.0), which grew from
+[UV-5RM-Radio-Mod](https://github.com/jakegarrett13-afk/UV-5RM-Radio-Mod) and
+[bf-5rh-firmware-open](https://github.com/sophiel-meow/bf-5rh-firmware-open). From Kestrel: `at32f421-pac/`, `src/board`,
+`src/drivers`, `src/hal`, how the keys are read, the way the chips are started, the squelch's timing, what the factory's calibration bytes mean,
+`tools/elf2bin.py` and `emu/screen_emu.py`. The radio chip's driver is cut down and rearranged, the rest is as it was or nearly so.
+Everything else was written for Beowulf.
+
+The fonts are Departure Mono by Helena Zhang, Jersey by the Soft Type Project Authors and Silkscreen by the Silkscreen Project Authors, all
+under the SIL Open Font License 1.1. The files and licenses are in [design/fonts](../design/fonts).

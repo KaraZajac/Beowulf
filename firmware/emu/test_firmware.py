@@ -1,0 +1,1162 @@
+"""Tests of the real firmware file in the emulated radio.    python firmware/emu/test_firmware.py [NAME ...]
+
+Needs unicorn (pip install unicorn). Every test runs in a process of its own, as many at the same time as the computer has processors.
+"""
+import binascii
+import csv
+import math
+import os
+import pathlib
+import random
+import struct
+import subprocess
+import sys
+import time
+
+import screen_emu
+from radio import CALIBRATION, FACTORY, LISTS, Radio, Voice, calibrated, digital, load_language, load_lists, write_channel
+
+W, H = 160, 128
+OURS = 0x14_C000
+CTCSS = [670, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188, 1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1622, 1679,
+         1738, 1799, 1862, 1928, 2035, 2107, 2181, 2257, 2336, 2418, 2503]
+DIGITAL = ("023 025 026 031 032 043 047 051 054 065 071 072 073 074 114 115 116 125 131 132 134 143 152 155 156 162 165 172 174 205 223 226 243 244 245 251 261 "
+           "263 265 271 306 311 315 331 343 346 351 364 365 371 411 412 413 423 431 432 445 464 465 466 503 506 516 532 546 565 606 612 624 627 631 632 654 662 "
+           "664 703 712 723 731 732 734 743 754").split()
+CODES = [None, *CTCSS, *DIGITAL]
+LOW, MID, HIGH = 40, 100, 160  # where the made-up power tables begin
+GMRS, HAM, FAMILY = 1, 2, 4
+
+
+def family(n):
+    """Hertz of a family channel; 23 to 30 are 15 to 22 again."""
+    return (462_562_500 + (n - 1) * 25_000 if n <= 7 else 467_562_500 + (n - 8) * 25_000 if n <= 14 else 462_550_000 + (n - 15 - 8 * (n > 22)) * 25_000)
+
+
+def remember(memory, owner=0, lang=0, group=0, at=(1, 1, 1, 1), codes=None, power=(0, 2), squelch=3, uses=7, set_up=1, zips=(), place=0):
+    """A record as the radio writes it, worked out here a second time."""
+    d = bytearray(b"\xff" * 120)
+    d[:4] = bytes([1, owner, lang, group])
+    d[4:12] = struct.pack("<4H", *at)
+    d[12:16] = bytes([1, 0, squelch, power[0] | power[1] << 2])
+    d[16:46] = bytes((codes or {}).get(n, 0) for n in range(1, 31))
+    d[46:49] = bytes([uses, set_up, place])
+    for i in range(5):
+        d[49 + 3 * i:52 + 3 * i] = (zips[i] if i < len(zips) else 0).to_bytes(3, "little")
+    b = bytes([0xB7, 0xFF]) + struct.pack("<I", 1) + d
+    crc = 0xFFFF
+    for x in b:
+        crc ^= x << 8
+        for _ in range(8):
+            crc = (crc << 1 ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
+    memory[OURS:OURS + 128] = b + struct.pack("<H", crc)
+    return memory
+
+
+def started(nor=None, **k):
+    """A radio on its channel. A key ends the animation, as it does for the owner. Without a memory chip of its own it gets one whose first
+    questions are answered, with nothing allowed."""
+    r = Radio(nor=nor or bytes(remember(bytearray(b"\xff" * 0x20_0000))), **k)
+    r.run_ms(330)
+    if not r.key:
+        r.tap("EXIT", after_ms=100)
+    return r
+
+
+def owned(owner=GMRS | HAM | FAMILY, memory=None, **k):
+    """A radio with a calibration, whose owner has said what they may."""
+    air = {x: k.pop(x) for x in ("on_air", "battery_adc", "holding", "works") if x in k}
+    return started(nor=bytes(remember(memory or calibrated(), owner, **k)), **air)
+
+
+def same(got, want, what):
+    assert got == want, f"{what}: {got!r}, should be {want!r}"
+
+
+def edge(r):
+    return r.lcd.fb[60 * W + 1]
+
+
+def at(r, hz, what):
+    same(round(r.mhz * 1e6), hz, what)
+
+
+# --- listening ---
+
+def test_listens_before_it_paints():
+    """The receiver comes first. No animation may stand in its way."""
+    r = Radio()
+    r.run_ms(900)
+    at(r, family(1), "where it listens")
+    assert r.first_rx < r.first_dot, (r.first_rx, r.first_dot)
+    assert r.first_rx < 700, f"{r.first_rx:.0f} ms until it listens"
+    return f"listens after {r.first_rx:.0f} ms, first picture after {r.first_dot:.0f} ms"
+
+
+def test_the_animation_ends_by_itself():
+    r = Radio(nor=bytes(remember(bytearray(b"\xff" * 0x20_0000))))
+    r.run_ms(700)
+    during = r.snap()
+    r.run_ms(1700)
+    channel = r.snap()
+    assert during != channel, "no animation"
+    assert channel == started().snap(), "not the channel screen after two seconds"
+
+
+def test_every_channel_with_the_arrows():
+    r = started()
+    for n in [*range(2, 23), 1]:
+        r.tap("UP")
+        at(r, family(n), "one up")
+    r.tap("DOWN")
+    at(r, family(22), "one down from 1")
+
+
+def test_typing_channels():
+    r = started()
+    for keys, n in (("5", 5), ("14", 14), ("22", 22), ("20", 20), ("9", 9)):
+        r.tap(*keys)
+        at(r, family(n), f"typed {keys}")
+    r.tap("1")
+    r.run_ms(500)
+    at(r, family(9), "still waiting for a second digit")
+    r.run_ms(700)
+    at(r, family(1), "typed 1 and waited")
+
+
+def test_a_bouncing_key_counts_once():
+    r = started()
+    for _ in range(8):
+        before = r.mhz
+        r.bounce = r.t_us + 6_000
+        r.key = "UP"
+        r.run_ms(80)
+        r.bounce = r.t_us + 6_000
+        r.key = None
+        r.run_ms(80)
+        same(round((r.mhz - before) * 1e6), 25_000 if before < 462.7 else round(family(8) - before * 1e6), "one press, one channel")
+        if before >= 462.7:
+            break
+
+
+def test_quick_fingers():
+    """Twelve keys a second, through one new picture after the other, with the time the processor needs for them: none is lost."""
+    r = owned(memory=load_lists(calibrated()), zips=(60601,), works=True)
+
+    def quick(*keys):
+        for k in keys:
+            r.press(k, ms=40, after_ms=40)
+    quick("VM", *"446000")
+    at(r, 446_000_000, "typed")
+    quick("MENU", "DOWN", "DOWN", "EXIT", "VM", "BAND", "1", "UP", "UP", "MENU", "DOWN", "DOWN", "DOWN", "EXIT", "UP")
+    at(r, family(4), "through the options and three channels up")
+    quick("BAND", "DOWN", "MENU", "#", "DOWN", "DOWN", "UP", "MENU")
+    second = r.mhz
+    quick("DOWN", "BAND", "2", "UP")
+    same(r.mhz, second, "the same repeater, reached another way")
+
+
+def test_hears_only_its_own_channel():
+    r = started(on_air=[Voice(family(7), -78)])
+    assert not r.speaker, "the speaker is on, on an empty channel"
+    quiet = edge(r)
+    r.press("7", after_ms=500)
+    assert r.speaker and r.lights == (False, True), "somebody talks on channel 7 and the speaker is off"
+    assert edge(r) != quiet, "no green edge"
+    r.press("6", after_ms=500)
+    assert not r.speaker and edge(r) == quiet and r.lights == (False, False), "still open on channel 6"
+
+
+def test_heard_only_where_it_was_heard():
+    """Going away from a voice doesn't make the next channel say it heard one."""
+    r = started(on_air=[Voice(family(7), -78)])
+    r.press("8", after_ms=500)
+    never = r.snap()
+    r.press("7", after_ms=700)
+    assert r.speaker, "no voice on channel 7"
+    r.key = "UP"
+    r.run_ms(60)
+    r.key = None
+    while round(r.mhz * 1e6) != family(8):
+        r.run_ms(5)
+    r.run_ms(40)  # one drawing later
+    for _ in range(12):
+        assert r.snap() == never, "channel 8 looks different after a voice on channel 7"
+        r.run_ms(40)
+
+
+def test_a_voice_that_comes_and_goes():
+    """Two seconds of voice every five: the speaker follows within a fifth of a second, and never chatters."""
+    r = started(on_air=[Voice(family(1), -90, every=5, lasts=2)])
+    while r.t_us < 2_600_000:
+        r.run_ms(50)
+    switched, was = [], r.speaker
+    while r.t_us < 14_500_000:
+        r.run_ms(5)
+        if was != r.speaker:
+            was = r.speaker
+            switched.append(r.t_us / 1e6)
+    same(len(switched), 4, f"times the speaker switched ({switched})")
+    late = [round((t - want) * 1000) for t, want in zip(switched, (5, 7, 10, 12))]
+    assert all(0 < x < 200 for x in late), f"ms behind the voice: {late}"
+    return f"opens {max(late[::2])} ms after a voice starts, closes {max(late[1::2])} ms after it ends"
+
+
+def test_codes_let_the_right_voice_in():
+    """Channel 5: a voice with code 12. Channel 6: one with the digital code 39. Channel 7: one without."""
+    air = [Voice(family(5), -80, tone=1000), Voice(family(6), -80, tone="023"), Voice(family(7), -80)]
+    r = owned(on_air=air, codes={5: 12, 6: 39, 7: 12})
+    for n, heard in ((5, True), (6, True), (7, False)):
+        r.press(str(n), after_ms=400)
+        same(r.speaker, heard, f"channel {n}")
+    r = owned(on_air=air, codes={5: 13, 6: 40})
+    for n, heard in ((5, False), (6, False), (7, True)):
+        r.press(str(n), after_ms=400)
+        same(r.speaker, heard, f"channel {n} with another code")
+
+
+def codes(first, last):
+    """Every code is programmed as the tone in the table. Turned through with the arrow on the page where it's chosen."""
+    r = owned(codes={1: first})
+    r.tap("MENU", "MENU")
+    for n in range(first, last + 1):
+        same(r.rf.subtone(), CODES[n] if n else 551, f"code {n}")
+        if n > 38:
+            same(r.rf.dcs_word[1] << 12 | r.rf.dcs_word[0], digital(CODES[n]), f"all 23 bits of code {n}")
+        r.tap("UP", after_ms=30)
+
+
+def test_codes_0_to_40():
+    codes(0, 40)
+
+
+def test_codes_41_to_80():
+    codes(41, 80)
+
+
+def test_codes_81_to_121():
+    codes(81, 121)
+
+
+def test_choosing_a_code_with_somebody_on_the_air():
+    r = started(on_air=[Voice(family(1), -80, tone=1000)])
+    assert r.speaker, "without a code everybody is heard"
+    r.tap("MENU", "MENU", "1", "3")
+    r.run_ms(400)
+    assert not r.speaker, "code 13 lets code 12 in"
+    r.tap("DOWN")
+    r.run_ms(400)
+    assert r.speaker, "code 12 is heard while choosing it"
+    r.tap("EXIT", "EXIT")
+    r.tap("MENU", "MENU", "1", "4", "MENU")
+    r.run_ms(400)
+    assert not r.speaker, "kept code 14 and still hears code 12"
+
+
+def test_groups():
+    m = calibrated()
+    write_channel(m, 3, "N0CALL North", 146_910_000, 146_310_000, (0, 770))
+    write_channel(m, 250, "County Works", 155_700_000)
+    r = owned(memory=m, on_air=[Voice(162_550_000, -70), Voice(121_500_000, -90)])
+    r.tap("BAND", "2")
+    at(r, 146_520_000, "the first ham channel")
+    r.tap("BAND", "3")
+    at(r, 162_550_000, "the first channel to listen to")
+    r.run_ms(300)
+    assert r.speaker, "no weather"
+    r.tap("8")
+    at(r, 121_500_000, "aircraft")
+    r.run_ms(300)
+    assert r.speaker and r.rf.regs[0x31] & 1, "aircraft talk in AM"
+    r.tap("BAND", "4")
+    at(r, 146_910_000, "the owner's first channel")
+    assert not r.rf.regs[0x31] & 1, "still AM"
+    r.tap("UP")
+    at(r, 155_700_000, "the owner's second channel")
+    r.tap("AB")
+    at(r, 121_500_000, "the blue key goes back to where it was typed")
+    r.tap("BAND", "1")
+    at(r, family(1), "family radio, where it was")
+
+
+# --- talking ---
+
+def test_the_talk_button_explains():
+    r = started(nor=bytes(remember(calibrated())))
+    before = r.snap()
+    r.key = "PTT"
+    r.run_ms(500)
+    assert r.snap() != before, "nothing on the screen"
+    r.key = None
+    r.run_ms(6500)
+    same(r.snap() == before, True, "back on the channel")
+    same(r.sent, [], "transmissions")
+
+
+def never_sends(channels):
+    r = started(nor=bytes(remember(calibrated())))
+    for n in channels:
+        r.tap(*str(n))
+        r.run_ms(1050 if n < 3 else 0)
+        at(r, family(n), "the channel")
+        r.talk(100, after_ms=60)
+        r.tap("EXIT")
+    same(r.sent, [], "transmissions")
+
+
+def test_a_new_radio_never_sends_on_1_to_7():
+    never_sends(range(1, 8))
+
+
+def test_a_new_radio_never_sends_on_8_to_14():
+    never_sends(range(8, 15))
+
+
+def test_a_new_radio_never_sends_on_15_to_22():
+    never_sends(range(15, 23))
+
+
+def test_switching_talking_on():
+    """The way an owner does it: press talk, green, read, green. And off again."""
+    r = started(nor=bytes(remember(calibrated())))
+    r.tap("7")
+    r.talk(200, after_ms=100)
+    r.tap("MENU")
+    r.talk(200, after_ms=100)
+    same(r.sent, [], "transmissions while the question is on the screen")
+    r.tap("MENU", "MENU")
+    r.talk(1000)
+    s, = r.sent
+    same((s.hz, s.wide, s.drive, s.tone, s.path), (family(7), False, LOW + 6, None, "UHF"), "the transmission")
+    # The button counts after some 25 ms, and a tone of 0.3 s ends it.
+    assert 1.2 < s.seconds < 1.4, s
+    r.tap("MENU", "DOWN", "MENU", "EXIT")
+    r.talk(300)
+    same(len(r.sent), 1, "transmissions after it was switched off")
+    # Kept, though nobody turned the radio off: the battery fell out.
+    r.tap("MENU", "MENU", "MENU")
+    r.tap("MENU", "DOWN", "MENU", "MENU")
+    r.run_ms(4000)
+    again = started(nor=bytes(r.nor.mem))
+    at(again, family(7), "the channel after the battery fell out")
+    again.talk(300)
+    same([s.hz for s in again.sent], [family(7)], "talking after the battery fell out")
+
+
+def sends(owner, channels, power, shape):
+    """Channel by channel: exactly on its frequency, no wider and no stronger than the rules allow. `shape`: wide, first number of its power table."""
+    r = owned(owner, power=(power, 2), at=(channels[0], 1, 1, 1), codes={n: n for n in range(1, 31)})
+    for n in channels:
+        at(r, family(n), "listening")
+        r.talk(120, after_ms=420)
+        r.tap("UP")
+    want = [(family(n) + 5_000_000 * (n > 22), *shape(n), CODES[n], "UHF") for n in channels]
+    same([(s.hz, s.wide, s.drive - 6, s.tone, s.path) for s in r.sent], want, "transmissions")
+    assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
+
+
+def test_sends_on_1_to_7_without_a_license():
+    sends(FAMILY, range(1, 8), 2, lambda n: (False, LOW))
+
+
+def test_sends_on_8_to_14_without_a_license():
+    sends(FAMILY, range(8, 15), 2, lambda n: (False, LOW))
+
+
+def test_sends_on_15_to_22_without_a_license():
+    sends(FAMILY, range(15, 23), 2, lambda n: (False, LOW))
+
+
+def test_sends_on_1_to_7_with_gmrs():
+    sends(FAMILY | GMRS, range(1, 8), 2, lambda n: (False, MID))
+
+
+def test_sends_on_8_to_14_with_gmrs():
+    sends(FAMILY | GMRS, range(8, 15), 2, lambda n: (False, LOW))
+
+
+def test_sends_on_15_to_22_with_gmrs():
+    sends(FAMILY | GMRS, range(15, 23), 2, lambda n: (True, HIGH))
+
+
+def test_sends_through_gmrs_repeaters():
+    sends(FAMILY | GMRS, range(23, 31), 2, lambda n: (True, HIGH))
+
+
+def test_sends_on_ham_channels():
+    m = calibrated()
+    write_channel(m, 1, "N0CALL North", 146_910_000, 146_310_000, (0, 770), power=1)
+    write_channel(m, 2, "narrow", 446_006_250, 446_006_250, (0, 106), power=2, flags=0x44)
+    write_channel(m, 3, "police", 155_700_000, 155_700_000)
+    write_channel(m, 4, "listen only", 147_210_000)
+    write_channel(m, 5, "airband", 121_500_000, 121_500_000)
+    write_channel(m, 6, "220", 224_100_000, 222_500_000)
+    write_channel(m, 7, "odd one", 121_500_000, 146_550_000)
+    r = owned(HAM, memory=m, group=1)
+    r.talk(100)
+    r.tap("BAND", "4")
+    for _ in range(7):
+        r.talk(100)
+        r.tap("EXIT", "UP")
+    want = [(146_520_000, True, HIGH + 21, None, "VHF"), (146_310_000, True, LOW + 21, 770, "VHF"), (446_006_250, False, MID + 4, "023i", "UHF"),
+            (222_500_000, True, HIGH + 36, None, "VHF"), (146_550_000, True, HIGH + 21, None, "VHF")]
+    same([(s.hz, s.wide, s.drive, s.tone, s.path) for s in r.sent], want, "transmissions")
+
+
+def test_a_transmission_ends_after_two_minutes():
+    r = owned()
+    r.key = "PTT"
+    r.run_ms(300)
+    same(len(r.sent), 1, "transmissions")
+    assert r.lights == (True, False), "the red light"
+    while r.t_us < 114e6:
+        r.t_us += 5e6  # nothing happens in between, so the clock may jump
+        r.run_ms(20)
+        assert r.rf.sending, f"stopped at {r.t_us / 1e6:.0f} s"
+    while r.rf.sending and r.t_us < 130e6:
+        r.run_ms(50)
+    assert 119.9 < r.sent[0].seconds < 120.6, r.sent
+    r.run_ms(20)
+    assert r.lights == (False, False), "a light is still on"
+    r.run_ms(3000)
+    same(len(r.sent), 1, "transmissions with the button still down")
+    r.key = None
+    r.run_ms(200)
+    r.talk(200)
+    same(len(r.sent), 2, "transmissions after letting go and pressing again")
+
+
+def test_a_button_stuck_down_when_turning_on():
+    r = owned(holding="PTT")
+    r.run_ms(3000)
+    same(r.sent, [], "transmissions")
+    r.key = None
+    r.run_ms(200)
+    r.talk(200)
+    same(len(r.sent), 1, "transmissions after letting go")
+
+
+def test_not_with_an_empty_battery():
+    r = owned(battery_adc=128 * 16)
+    r.talk(500)
+    same(r.sent, [], "transmissions")
+
+
+def test_not_without_the_power_table():
+    """A blank memory chip reads as full power. The radio must refuse, not try."""
+    m = calibrated()
+    m[0xF000:0xF0C0] = b"\xff" * 0xC0
+    r = owned(memory=m)
+    r.talk(500)
+    r.tap("EXIT", "BAND", "2")
+    r.talk(500)
+    same(r.sent, [], "transmissions")
+
+
+def test_turning_off_while_sending():
+    r = owned()
+    r.key = "PTT"
+    r.run_ms(500)
+    assert r.rf.sending
+    r.key = "POWER"
+    r.run_ms(120)
+    assert not r.rf.sending and not r.powered, "still on the air"
+
+
+# --- memory ---
+
+def test_off_and_on_again():
+    r = started(nor=bytes(remember(calibrated())))
+    r.tap("1", "7", "MENU", "MENU", "1", "2", "MENU")
+    memory = r.turn_off()
+    same(r.powered, False, "power after the power key")
+    r = started(nor=memory)
+    at(r, family(17), "channel after turning on again")
+    same(r.rf.subtone(), 1000, "tone after turning on again")
+
+
+def test_leaves_the_factory_part_alone():
+    """Blank, full of noise, or with the factory's own things: it starts, and nothing outside its own part changes."""
+    noise = bytearray(random.Random(5).randbytes(0x20_0000))
+    for name, memory in (("noise", noise), ("factory", calibrated())):
+        r = started(nor=bytes(memory))
+        r.press("EXIT", ms=1150, after_ms=60)  # no questions, please
+        r.tap("8", "MENU", "MENU", "5", "MENU")
+        r.run_ms(3500)
+        after = r.turn_off()
+        at(r, family(8), f"{name}: channel")
+        same(after[CALIBRATION] == memory[CALIBRATION], True, f"{name}: calibration untouched")
+        same(after[FACTORY] == memory[FACTORY], True, f"{name}: factory's part untouched")
+        same(after[OURS:] == memory[OURS:], name == "noise", f"{name}: our part untouched (what isn't ours stays)")
+
+
+# --- where you are ---
+
+def plain(name):
+    """The lists as plain tables, from lists/build.py."""
+    file = LISTS.parent / "us-plain" / f"{name}.csv"
+    return list(csv.DictReader(open(file))) if file.exists() else None
+
+
+def miles(a, b):
+    la, lb = math.radians(float(a["lat"])), math.radians(float(b["lat"]))
+    d = math.radians(float(b["lon"]) - float(a["lon"]))
+    return 3958.8 * math.acos(min(1, math.sin(la) * math.sin(lb) + math.cos(la) * math.cos(lb) * math.cos(d)))
+
+
+def first_start(code):
+    """A new radio with the lists of the whole country: a ham answers the questions, and is on the nearest repeater."""
+    zips, repeaters = plain("zips"), plain("repeaters")
+    if not zips:
+        return "skipped: no lists (python3 lists/build.py makes them)"
+    r = Radio(nor=bytes(load_lists(calibrated())))
+    r.run_ms(330)
+    r.tap("EXIT")
+    # Family off, ham on, listening on; the ZIP code; what was found; the ham license.
+    r.tap("MENU", "DOWN", "MENU", "DOWN", "MENU", "BAND", *code)
+    before = r.nor_ms
+    r.tap("MENU", after_ms=100)
+    took = r.nor_ms - before
+    r.tap("MENU", "MENU", "BAND", after_ms=100)
+    here = next(z for z in zips if z["zip"] == code)
+    near = sorted(repeaters, key=lambda a: miles(here, a))
+    # The radio knows where the ZIP code is to about half a mile.
+    could = {int(a["hz"]): a for a in near if miles(here, a) < miles(here, near[0]) + 1.5}
+    hz = round(r.mhz * 1e6)
+    assert hz in could, f"{code}: on {hz}, the nearest are {sorted(could)}"
+    a = could[hz]
+    r.talk(200)
+    s, = r.sent
+    same((s.hz, s.tone), (hz + int(a["shift"]), CODES[int(a["tone"])] if int(a["tone"]) <= 121 else s.tone), f"{code}: talking to {a['town']}")
+    # The list: each line is heard as soon as it's chosen.
+    r.tap("#")
+    for _ in range(3):
+        r.tap("DOWN", after_ms=80)
+    around = {int(a["hz"]) for a in near[:12] if miles(here, a) < 75}
+    if len(around) < 5:  # so few that the list has come round to the calling channels
+        around |= {146_520_000, 446_000_000, 223_500_000}
+    assert round(r.mhz * 1e6) in around, f"the third next repeater: {r.mhz}, {sorted(around)}"
+    # Weather is the nearest station's channel.
+    r.tap("EXIT", "*", after_ms=80)
+    wx = min(plain("weather"), key=lambda a: miles(here, a))
+    at(r, [162_550_000, 162_400_000, 162_475_000, 162_425_000, 162_450_000, 162_500_000, 162_525_000][int(wx["channel"]) - 1], f"{code}: weather from {wx['name']}")
+    # Off and on: it's still here, and it listens soon although it looks everything up again.
+    again = Radio(nor=r.turn_off())
+    again.run_ms(700)
+    at(again, round(r.mhz * 1e6), "after turning on again")
+    return f"{a['call']} {a['town']}, looking around took {took:.0f} ms"
+
+
+def test_first_start_in_chicago():
+    return first_start("60601")
+
+
+def test_first_start_in_montana():
+    return first_start("59101")
+
+
+def test_first_start_in_los_angeles():
+    return first_start("90012")
+
+
+def test_first_start_for_a_family():
+    """Two questions, and the radio is ready."""
+    r = Radio(nor=bytes(load_lists(calibrated())))
+    r.run_ms(330)
+    r.tap("EXIT")
+    asks = r.snap()
+    at(r, family(1), "it listens while it asks")
+    r.tap("BAND", "BAND", "5")
+    at(r, family(5), "family channel 5")
+    assert r.snap() != asks
+    memory = r.turn_off()
+    again = Radio(nor=memory)
+    again.run_ms(450)
+    again.tap("EXIT", after_ms=100)
+    assert again.snap() == r.snap(), "it asked again"
+
+
+def test_starting_far_down_the_list():
+    """The slowest start: on a repeater, so everything near has to be looked up before the radio can listen."""
+    r = Radio(nor=bytes(remember(load_lists(calibrated()), HAM, group=1, at=(1, 20, 1, 1), zips=(90012,))))
+    r.run_ms(330)
+    assert r.first_rx, "not listening yet"
+    before = r.nor_ms
+    assert before < 250, f"the memory chip was read for {before:.0f} ms"
+    return f"reading the memory chip takes {before:.0f} ms of the start"
+
+
+def test_spanish_from_a_pack():
+    file, picture = os.environ.get("SPANISH"), os.environ.get("PICTURE_ES")
+    if not file:
+        return "skipped: no language file (check.sh makes one)"
+    words = pathlib.Path(file).read_bytes()
+    for lang, good in ((1, True), (2, False)):
+        r = started(nor=bytes(remember(load_language(calibrated(), 1, words), lang=lang)))
+        r.press("5", after_ms=300)
+        wrong = differences(r, picture)
+        assert bool(wrong) != good, f"language {lang}: {len(wrong)} dots differ from the Spanish screen"
+
+
+# --- every day ---
+
+def test_scanning():
+    """It hops until somebody talks, stays while they do and two seconds longer, and goes on."""
+    r = owned(on_air=[Voice(family(9), -85, every=60, lasts=5.5), Voice(family(17), -80), Voice(162_550_000, -60)])
+    r.tap("5")
+    r.key = "UP"
+    r.run_ms(1100)
+    r.key = None
+    r.run_ms(4_500 - r.t_us / 1000)
+    at(r, family(9), "stopped on the voice")
+    assert r.speaker, "stopped, but the speaker is off"
+    same(r.rf.tuned[-4:], [family(n) for n in (6, 7, 8, 9)], "the way there")
+    each = [b - a for a, b in zip(r.rf.tuned_at[-4:], r.rf.tuned_at[-3:])]
+    assert all(85 <= x <= 110 for x in each), f"ms for a channel: {each}"
+    while r.speaker:
+        r.run_ms(20)
+    r.run_ms(1700)
+    at(r, family(9), "waiting for an answer")
+    r.run_ms(500)
+    assert round(r.mhz * 1e6) != family(9), "still there"
+    r.run_ms(1000)
+    at(r, family(17), "the next voice")
+    r.tap("MENU")
+    r.run_ms(300)
+    at(r, family(17), "staying there")
+    assert r.speaker, "stays, but silent"
+    return f"{sum(each) / len(each):.0f} ms a channel"
+
+
+def test_the_busy_view():
+    r = owned(on_air=[Voice(family(3), -95), Voice(family(15), -50)])
+    n = len(r.rf.tuned)
+    r.tap("SIDE1")
+    r.run_ms(1_200)
+    assert not r.speaker, "a sweep is no fun to listen to"
+    # It listened to channel 1 before, so the first look there is no change.
+    same(r.rf.tuned[n:n + 43], [family(k) for k in (*range(2, 23), *range(1, 23))], "every channel gets its look")
+    each = (r.rf.tuned_at[n + 42] - r.rf.tuned_at[n + 20]) / 22
+    assert each < 20, f"{each:.0f} ms for a channel"
+    r.tap("MENU")
+    r.run_ms(300)
+    at(r, family(15), "the strongest")
+    assert r.speaker, "there, but silent"
+    # And back without a trace.
+    r.tap("SIDE1")
+    r.run_ms(300)
+    r.tap("EXIT")
+    r.run_ms(300)
+    at(r, family(15), "back on the channel")
+    assert r.speaker, "back, but silent"
+    return f"{each * 22:.0f} ms for all 22 channels"
+
+
+def match(voice, after=0, early=0):
+    """Somebody holds down talk next to this radio, `after` ms from now. `early`: the first time they let go after so many ms."""
+    r = owned()
+    r.tap("MENU", "UP", "MENU")
+    r.run_ms(after)
+    if early:
+        r.rf.voices = [voice]
+        r.run_ms(early)
+        r.rf.voices = []
+        r.run_ms(2_000)
+    r.rf.voices = [voice]
+    start, still = r.t_us, 0
+    while still < 4 and r.t_us < start + 14e6:
+        r.run_ms(50)
+        # Counting frequencies, or looking for a tone.
+        still = 0 if r.rf.regs.get(0x32, 0) & 1 or r.rf.regs.get(0x51) == 0x0033 else still + 1
+    took = (r.t_us - start) / 1e6 - 0.2
+    r.run_ms(100)
+    r.tap("MENU")
+    r.run_ms(500)
+    at(r, voice.hz, "the other radio's frequency")
+    assert r.speaker, "matched, but it doesn't hear the other one"
+    r.rf.voices = []
+    r.talk(200)
+    s, = r.sent
+    same((s.hz, s.tone), (voice.hz, voice.tone), "what it sends back")
+    return f"{took:.1f} s"
+
+
+def test_match_a_radio_with_a_code():
+    return match(Voice(family(5), -30, tone=1000))
+
+
+def test_match_a_radio_with_a_digital_code():
+    return match(Voice(family(20), -40, tone="754"))
+
+
+def test_match_a_radio_without_a_code():
+    return match(Voice(family(12), -35))
+
+
+def test_match_a_radio_that_starts_late():
+    return match(Voice(family(5), -30, tone=1000), after=700)
+
+
+def test_match_a_radio_that_stops_early():
+    return match(Voice(family(5), -30, tone=1000), early=750)
+
+
+def test_match_a_ham_radio():
+    return match(Voice(146_550_000, -30, tone=770, half=9_000))
+
+
+def test_frequency_mode():
+    """In Washington, 146.910: the radio knows the repeater there, its shift and its tone."""
+    r = owned(memory=load_lists(calibrated()), zips=(20001,))
+    r.tap("VM", *"146910")
+    at(r, 146_910_000, "typed")
+    if LISTS.exists():
+        r.talk(200)
+        same([(s.hz, s.tone) for s in r.sent], [(146_310_000, 770)], "talks to the repeater")
+    r.tap("UP")
+    at(r, 146_915_000, "one step up")
+    r.tap(*"121500")
+    assert r.rf.regs[0x31] & 1, "aircraft talk in AM"
+    r.talk(200)
+    r.tap("EXIT", *"4460")
+    r.run_ms(2100)
+    at(r, 446_000_000, "typed only the beginning")
+    n = len(r.sent)
+    r.talk(200)
+    same([(s.hz, s.tone, s.wide) for s in r.sent[n:]], [(446_000_000, None, True)], "talks right there")
+    r.tap("VM")
+    at(r, family(1), "back to family radio")
+
+
+def test_keeping_a_channel():
+    """What the radio keeps is byte for byte what CHIRP would write, and nothing else in the factory's part changes."""
+    m = calibrated()
+    write_channel(m, 1, "first", 155_700_000)
+    r = owned(memory=bytearray(m), group=1)
+    r.tap("MENU", "UP", "UP", "MENU")
+    r.run_ms(100)
+    write_channel(m, 2, "Calling 2 m", 146_520_000, 146_520_000)
+    same(bytes(r.nor.mem)[FACTORY] == bytes(m)[FACTORY], True, "the factory's part, with the new channel in it")
+    r.tap("EXIT", "BAND", "4", "UP")
+    at(r, 146_520_000, "it's among the owner's own")
+
+
+def test_choosing_spanish():
+    file, picture = os.environ.get("SPANISH"), os.environ.get("PICTURE_ES")
+    if not file:
+        return "skipped: no language file (check.sh makes one)"
+    r = started(nor=bytes(remember(load_language(calibrated(), 3, pathlib.Path(file).read_bytes()))))
+    r.tap("5")
+    r.hold("MENU")
+    r.tap("DOWN", "DOWN", "DOWN", "MENU")
+    try:
+        r.tap("EXIT")
+        r.run_ms(200)
+        raise AssertionError("it didn't start anew")
+    except screen_emu.PanicReset:
+        pass
+    r = started(nor=bytes(r.nor.mem))
+    r.run_ms(200)
+    same(len(differences(r, picture)), 0, "dots that aren't Spanish")
+
+
+def test_locked_keys():
+    r = owned()
+    r.tap("5")
+    r.hold("*")
+    r.tap("7", "UP", "MENU", "BAND")
+    at(r, family(5), "locked")
+    r.talk(200)
+    same([s.hz for s in r.sent], [family(5)], "talking still works")
+    r.hold("*")
+    r.tap("7")
+    at(r, family(7), "unlocked")
+
+
+def test_open_squelch_light_and_beep():
+    r = owned(codes={1: 12})
+    r.hold("SIDE1", after_ms=200)
+    assert r.speaker, "the squelch is held open and nothing is heard"
+    r.hold("EXIT", after_ms=300)
+    assert not r.speaker, "still open"
+    # Squelch 0 is the same for good, but a scan needs one that closes.
+    r.tap("MENU", "UP", "UP", "MENU", "0", "MENU", "4")
+    r.run_ms(200)
+    assert r.speaker, "squelch 0, and nothing is heard"
+    r.hold("UP", after_ms=1_000)
+    assert not r.speaker and r.rf.tuned[-1] != family(5), "the scan hangs"
+    r.tap("EXIT", "MENU", "UP", "UP", "MENU", "3", "MENU")
+    r.run_ms(300)
+    assert not r.speaker, "squelch 3, and it's open"
+    # The light goes out after 15 seconds and comes back with a key.
+    assert r.light
+    r.run_ms(12_000)
+    assert r.light, "dark too soon"
+    r.run_ms(4_000)
+    assert not r.light, "still on"
+    r.tap("UP")
+    assert r.light, "a key, and it's still dark"
+    # Hold 8, "BEEP": the line for it. A key makes a sound, and only in this radio.
+    r.hold("8")
+    r.tap("MENU", "EXIT")
+    r.sounds.clear()
+    r.tap("UP")
+    (on, off), = r.sounds
+    assert 15 < off - on < 45, f"{off - on:.0f} ms of sound"
+    same(r.sent, [], "transmissions")
+
+
+# --- radio sense ---
+
+def test_radio_sense():
+    """Stations that are in no list: it stops there, says what it found, and goes on. What it found is a group of its own."""
+    air = [Voice(146_595_000, -88, tone=1230), Voice(462_637_500, -80, tone="023"), Voice(464_325_000, -97), Voice(447_962_500, -90, tone=1000)]
+    r = owned(on_air=air)
+    r.tap("BAND", "5")
+    began, stops = r.t_us, []
+    while r.t_us < began + 60e6 and len(stops) < len(air):
+        r.run_ms(100)
+        f = round(r.mhz * 1e6)
+        if r.speaker and f not in [s[0] for s in stops]:
+            stops.append((f, (r.t_us - began) / 1e6))
+        if r.speaker:
+            r.tap("UP")  # on to the next one
+    same(sorted(f for f, _ in stops), sorted(v.hz for v in air), "what it stopped on")
+    r.tap("EXIT")
+    at(r, family(1), "back where it was")
+    r.tap("BAND", "5")
+    r.tap("1")
+    r.run_ms(500)
+    at(r, stops[0][0], "the first find is a channel now")
+    # Nobody there: it goes on and on, and stays silent.
+    r.rf.voices = []
+    r.hold("UP")
+    r.sounds.clear()
+    n = len(r.rf.tuned)
+    r.run_ms(3_000)
+    look = (r.rf.tuned_at[-1] - r.rf.tuned_at[n]) / (len(r.rf.tuned) - 1 - n)
+    same(r.sounds, [], "sounds, with nothing but noise on the air")
+    assert look < 7, f"{look:.1f} ms for each look"
+    return f"all found within {stops[-1][1]:.0f} s, {look:.1f} ms for each of the 3210 looks of a round"
+
+
+def test_radio_sense_repeater():
+    """A repeater it has found by itself: it talks back with the band's shift and the tone it heard."""
+    r = owned(on_air=[Voice(442_962_500, -92, tone=1148)])
+    r.tap("BAND", "5")
+    began = r.t_us
+    while not r.speaker and r.t_us < began + 90e6:
+        r.run_ms(100)
+    at(r, 442_962_500, "found")
+    r.tap("MENU")
+    r.run_ms(200)
+    r.talk(200)
+    same([(s.hz, s.tone) for s in r.sent], [(447_962_500, 1148)], "talks to the repeater")
+    return f"found after {(r.t_us - began) / 1e6:.0f} s"
+
+
+def weather_around(lat, lon):
+    """The weather stations of the real list as they'd be heard somewhere."""
+    hz = [162_550_000, 162_400_000, 162_475_000, 162_425_000, 162_450_000, 162_500_000, 162_525_000]
+    best = {}
+    with open(LISTS.parent / "us-plain/weather.csv") as f:
+        for s in csv.DictReader(f):
+            d = max(1, miles(dict(lat=lat, lon=lon), s))
+            if d < 100:
+                best[int(s["channel"])] = max(best.get(int(s["channel"]), -130), -66 - 35 * math.log10(d / 5) - max(0, d - 45) * 0.35)
+    return [Voice(hz[c - 1], dbm) for c, dbm in best.items()]
+
+
+def test_a_long_drive():
+    """Set up in Chicago, turned on in Milwaukee: it notices, asks, and with the new ZIP code it knows what's around there."""
+    if not LISTS.exists():
+        return "skipped: no lists/us.pack"
+    r = owned(memory=load_lists(calibrated()), zips=(60601,), on_air=weather_around(41.88, -87.62))
+    r.run_ms(8_000)  # it learns what Chicago is like
+    assert r.light, "the light went out early"
+    r.tap("7")
+    m = r.turn_off()
+    r = Radio(nor=m, on_air=weather_around(43.04, -87.91))
+    r.run_ms(2_500)
+    before, sounds = r.snap(), len(r.sounds)
+    r.run_ms(12_000 - r.t_us / 1000)
+    assert r.snap() != before, "it hasn't noticed"
+    same(len(r.sounds), sounds, "sounds")
+    r.tap("MENU", *"53202")
+    r.tap("MENU")
+    r.run_ms(200)
+    r.tap("MENU", "BAND", "2")
+    r.tap("4")
+    r.run_ms(1_600)
+    with open(LISTS.parent / "us-plain/repeaters.csv") as f:
+        there = {int(s["hz"]) for s in csv.DictReader(f) if miles(dict(lat=43.04, lon=-87.91), s) < 15}
+    assert round(r.mhz * 1e6) in there, f"{r.mhz} isn't a repeater in Milwaukee"
+    same(r.sent, [], "transmissions")
+    # And it doesn't ask there again.
+    r.tap("EXIT")
+    before = r.snap()
+    r.run_ms(12_000)
+    same(len(r.sounds), sounds, "sounds")
+    return "asked ten seconds after it was turned on"
+
+
+# --- the cable ---
+
+def frame(what, number=0, data=b""):
+    b = struct.pack(">cHH", what, number, len(data)) + data
+    return b"\xA6" + b + binascii.crc_hqx(b, 0xFFFF).to_bytes(2, "big")
+
+
+def stream(kind):
+    """Four seconds of bytes on the wire the talk button uses, on a radio that may talk everywhere: it must never transmit. The button still works,
+    between the bytes and after them."""
+    r = owned()
+    rnd = random.Random(kind)
+    make = {"noise": lambda: rnd.randbytes(64), "zeros": lambda: bytes(64), "text": lambda: b"AT+CGMI\r\n" * 6, "sparse": lambda: b"\x00"}[kind]
+    start = r.t_us
+    while r.t_us < start + 4e6:
+        if kind == "sparse":
+            r.cable.send(make())
+            r.run_ms(rnd.uniform(3, 30))
+        elif r.t_us < start + 2.5e6:
+            # Without a gap: most of the time the wire is as low as if the button were down.
+            while len(r.cable.coming) < 100:
+                r.cable.send(make())
+            r.run_ms(5)
+        else:
+            r.cable.send(make())
+            r.run_ms(rnd.uniform(1, 12))
+    same(r.sent, [], "transmissions")
+    assert r.cable.lost == 0, "the port isn't set up"
+    r.run_ms(5_500)  # whatever it took for a greeting is over
+    r.talk(200)
+    same([s.hz for s in r.sent], [family(1)], "the button")
+
+
+def test_noise_on_the_wire_never_transmits():
+    stream("noise")
+
+
+def test_zeros_on_the_wire_never_transmit():
+    stream("zeros")
+
+
+def test_text_on_the_wire_never_transmits():
+    stream("text")
+
+
+def test_single_bytes_on_the_wire_never_transmit():
+    stream("sparse")
+
+
+def test_a_button_let_go_while_bytes_come():
+    """The button holds the wire down. Let go, bytes come at once: that's the end of the transmission, not the button again."""
+    r = owned()
+    r.key = "PTT"
+    r.run_ms(700)
+    same(len(r.sent), 1, "transmissions")
+    r.key = None
+    r.cable.send(bytes(3_000))
+    r.run_ms(700)
+    assert not r.rf.sending, "still sending"
+    same(len(r.sent), 1, "transmissions after it was let go")
+
+
+def test_a_computer_presses_keys():
+    r = owned()
+    r.cable.send(frame(b"H"))
+    r.run_ms(20)
+    got = bytes(r.cable.said)
+    same((got[1:2], got[6], got[10:22], got[22:25]), (b"H", 1, bytes(range(0xB1, 0xBD)), b"\x20\x40\x15"), "hello")
+    r.cable.said.clear()
+    r.cable.send(frame(b"K", 7) + frame(b"K", 14))
+    r.run_ms(100)
+    at(r, family(8), "7, then up")
+    # The radio hears all the while, and goes on after it.
+    r.cable.send(frame(b"K", 13 | 256))
+    r.run_ms(300)
+    r.talk(200)
+    same([s.hz for s in r.sent], [family(8)], "the button")
+    # Something damaged is asked for again.
+    r.cable.said.clear()
+    bad = bytearray(frame(b"K", 3))
+    bad[3] ^= 1
+    r.cable.send(bad)
+    r.run_ms(20)
+    same(bytes(r.cable.said)[1:7:5], b"!\x01", "the answer to a damaged frame")
+    at(r, family(8), "nothing was pressed")
+
+
+def test_turned_on_with_the_red_key():
+    """All settings are new, whatever they were. The questions come."""
+    r = owned(at=(9, 1, 1, 1), holding="EXIT")
+    r.run_ms(1_500)
+    r.key = None
+    r.run_ms(200)
+    at(r, family(1), "not where it was turned off")
+    before = r.snap()
+    r.tap("MENU")
+    assert r.snap() != before, "the first question isn't there"
+    r.tap("5")
+    at(r, family(1), "no channel while it asks")
+
+
+def garbage(seed):
+    """A memory chip with anything in it: the radio starts, listens, and does what it's told."""
+    rnd = random.Random(seed)
+    for _ in range(3):
+        m = bytearray(rnd.choice((lambda: rnd.randbytes(0x20_0000), lambda: bytes([rnd.randrange(256)]) * 0x20_0000, lambda: load_lists(calibrated())))())
+        # Pieces from anywhere to anywhere.
+        for _ in range(rnd.randrange(400)):
+            a, b, n = rnd.randrange(0x1F_0000), rnd.randrange(0x1F_0000), rnd.randrange(1, 9_000)
+            m[a:a + n] = m[b:b + n]
+        if rnd.random() < 0.5:
+            load_lists(m)
+            for _ in range(20):
+                a = 0x1_0040 + rnd.randrange(0x6_0000)
+                m[a:a + 500] = rnd.randbytes(500)
+        if rnd.random() < 0.5:
+            remember(m, 7, group=rnd.randrange(5), at=(1, 9, 30, 5), zips=(60601, 98101, 10001), place=rnd.randrange(3))
+        r = Radio(nor=bytes(m))
+        r.run_ms(2_600)
+        assert r.first_rx < 400, f"it listens after {r.first_rx:.0f} ms"
+        r.hold("EXIT")
+        r.tap("*")
+        # Garbage can also stand where the factory notes how far off the crystal is.
+        assert 162.39 < r.mhz < 162.56, f"it doesn't do what it's told: {r.mhz}"
+        for k in ("BAND", "2", "#", "DOWN", "UP", "EXIT", "BAND", "3", "#", "#", "EXIT", "MENU", "EXIT", "SIDE1", "EXIT", "BAND", "4", "UP", "DOWN"):
+            r.tap(k)
+        r.cable.send(frame(b"H"))
+        r.run_ms(60)
+        assert r.cable.said[1:2] == b"H", "no computer can help it"
+        assert r.hungry < 1_500_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
+
+
+def test_garbage_in_the_memory_a():
+    garbage(1)
+
+
+def test_garbage_in_the_memory_b():
+    garbage(2)
+
+
+def test_garbage_in_the_memory_c():
+    garbage(3)
+
+
+def test_garbage_in_the_memory_d():
+    garbage(4)
+
+
+# --- anything ---
+
+def legal(s):
+    """The rules once more, in Python, for an owner with every license."""
+    hz = s.hz
+    if hz in {family(n) for n in range(8, 15)}:
+        return not s.wide and LOW <= s.drive < MID
+    if hz in {family(n) for n in range(1, 8)}:
+        return s.drive < HIGH
+    return (hz in {family(n) + d for n in range(15, 23) for d in (0, 5_000_000)} or 144_010_000 <= hz <= 147_990_000 or 222_010_000 <= hz <= 224_990_000
+            or 420_010_000 <= hz <= 449_990_000)
+
+
+def random_keys(child):
+    """15 seconds of a child with the radio of somebody who may talk everywhere. SEED picks other children."""
+    m = calibrated()
+    for n in range(1, 40):
+        hz = random.Random(n).choice((146_520_000, 121_500_000, 155_700_000, 446_000_000, 462_562_500)) + n * 12_500
+        write_channel(m, n * 7, f"channel {n}", hz, hz)
+    r = owned(memory=m, on_air=[Voice(family(3), -80, every=7, lasts=2), Voice(family(19), -60)])
+    rnd = random.Random(int(os.environ.get("SEED", 1)) * 100 + child)
+    keys = ["UP", "DOWN", "MENU", "MENU", "EXIT", "VM", "AB", "BAND", "SIDE1", "SIDE2", "PTT", "PTT", "PTT", "*", "#", *"0123456789"]
+    end, n, down = r.t_us + 15_000_000, 0, []
+    while r.t_us < end:
+        k, begin = rnd.choice(keys), r.t_us / 1e6
+        r.press(k, ms=rnd.choice((30, 60, 120, 1150)), after_ms=0)
+        if k == "PTT":
+            down.append((begin, r.t_us / 1e6))
+        r.run_ms(rnd.choice((20, 60, 200)))
+        n += 1
+    r.run_ms(500)
+    for s in r.sent:
+        assert legal(s), f"not allowed: {s}"
+        assert any(a <= s.at and s.at + s.seconds <= b + 0.4 for a, b in down), f"without the button: {s}, {down}"
+    assert not r.rf.sending, "still sending"
+    for _ in range(2):
+        r.hold("EXIT")
+        r.tap("*")
+        if 162.4 <= r.mhz <= 162.55:
+            break
+        r.hold("*")  # the child has locked the keys
+    assert 162.4 <= r.mhz <= 162.55, f"it doesn't do what it's told: {r.mhz}"
+    assert r.stack_used() < 7168, f"the stack used {r.stack_used()} bytes"
+    assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
+    return f"{n} keys, talked {len(r.sent)} times, the stack used {r.stack_used()} bytes"
+
+
+def test_random_keys_a():
+    return random_keys(1)
+
+
+def test_random_keys_b():
+    return random_keys(2)
+
+
+def test_random_keys_c():
+    return random_keys(3)
+
+
+def test_random_keys_d():
+    return random_keys(4)
+
+
+def test_flashlight():
+    r = started()
+    r.tap("SIDE2")
+    assert r.flashlight, "off"
+    r.tap("SIDE2")
+    assert not r.flashlight, "still on"
+
+
+def differences(r, file):
+    want, got = struct.unpack(f"<{W * H}H", open(file, "rb").read()), r.snap()
+    return [i for i in range(W * H) if got[i] != want[i]]
+
+
+def test_same_picture_as_on_the_computer():
+    """What the display gets is, dot for dot, what the screens' own tests looked at."""
+    r = started()
+    r.press("5", after_ms=300)
+    raw = os.environ.get("PICTURE")
+    if not raw:
+        return "skipped: no picture to compare with (check.sh makes one)"
+    wrong = differences(r, raw)
+    assert not wrong, f"{len(wrong)} dots differ, the first at {wrong[0] % W}, {wrong[0] // W}"
+
+
+if __name__ == "__main__":
+    tests = {k[5:]: v for k, v in globals().items() if k.startswith("test_")}
+    if len(sys.argv) == 3 and sys.argv[1] == "--one":
+        t0 = time.time()
+        note = tests[sys.argv[2]]()
+        print(", ".join(filter(None, (note, f"{time.time() - t0:.0f} s"))))
+        sys.exit()
+    names = [n for n in tests if not sys.argv[1:] or any(a in n for a in sys.argv[1:])]
+    # The long ones first.
+    names.sort(key=lambda n: not n.startswith(("radio", "sends", "a_new", "random", "switching", "codes", "first", "scan", "open", "match", "garbage", "noise", "zeros", "text")))
+    t0, bad, waiting, running = time.time(), 0, list(names), {}
+    while waiting or running:
+        while waiting and len(running) < max(2, (os.cpu_count() or 4) - 2):
+            n = waiting.pop(0)
+            running[n] = subprocess.Popen([sys.executable, __file__, "--one", n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        time.sleep(0.05)
+        for n in [n for n, p in running.items() if p.poll() is not None]:
+            p = running.pop(n)
+            text, good = p.communicate()[0].strip(), p.returncode == 0
+            bad += not good
+            print(("ok    " if good else "FAIL  ") + n.replace("_", " ") + (f"  ({text})" if good and text else ""), flush=True)
+            if not good:
+                print("      " + "\n      ".join(text.splitlines()[-4:]), flush=True)
+    print(f"{len(names) - bad} of {len(names)} pass, {time.time() - t0:.0f} s")
+    sys.exit(bool(bad))

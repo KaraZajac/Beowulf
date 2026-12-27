@@ -1,0 +1,22 @@
+To: support@feedlinelabs.com
+Subject: Can your repeater list go inside a free, open source radio firmware?
+
+Hi,
+
+I'm building Beowulf, free and open source firmware for the Baofeng UV-5RM. You type your ZIP code on the radio, and it sets up the repeaters near you, with no computer and no internet. It isn't commercial, and nothing has been released yet.
+
+Your developer page says the Radio calls are built for radios, and also that bulk redistribution isn't allowed. So I'd like to ask before I do anything:
+
+1. May a compact list of US repeaters come inside the firmware? It needs only location, frequency, shift, tone and call sign. To be upfront: the firmware is open source, so anyone could read the list out of the file.
+
+2. If not, may Beowulf's loader, a small program on the user's own computer, use your API to put the repeaters near one place into that user's radio, and leave them there?
+
+Either way Beowulf would say "Data from Feedline Labs" and show the date of the data, and the loader would link to you.
+
+I'd like to give something back, too. The radio can hear which repeaters are really on the air and which tones they use. If the owner agrees, the loader could send you that as corrections.
+
+Thanks for keeping radio data open.
+
+[Your name]
+[Your call sign, if you have one]
+[Your email address]

@@ -1,0 +1,80 @@
+# The loader
+
+Puts Beowulf on the radio through a programming cable, and brings it up to date. **It has only met simulated radios so far.**
+
+```sh
+python3 beowulf.py install             # the firmware, the lists, the languages; also for updates
+python3 beowulf.py check               # what's on the radio
+python3 beowulf.py channels FILE.csv   # adds channels from a CHIRP or RepeaterBook file to "Mine"
+python3 beowulf.py save FILE.csv       # writes the channels in "Mine" to such a file
+python3 beowulf.py backup              # copies everything the radio gives away, whichever firmware it has, and changes nothing
+python3 beowulf.py restore FILE        # puts back what was where the lists are now, and the channels
+python3 beowulf.py screen FILE.png     # a picture of the radio's screen
+```
+
+Linux and macOS need nothing but Python 3.9 or later. Windows also needs `pip install pyserial`. The cable is the one for Baofeng radios with
+the two-pin plug (K1); the USB-C port on the battery only charges.
+
+## What `install` does, in this order
+
+1. **Copies what the factory firmware gives away:** channels, settings and the calibration, which the factory measured on this very radio. If the
+   calibration doesn't look right in the copy, it stops.
+2. **Asks what the radio's own screen says** (hold 8 while turning it on). Beowulf fits only `5RHNRFB`; on any other board it would neither hear nor
+   talk.
+3. **Asks for a yes.** The factory firmware can't be put back: nobody has a copy. With two radios you can make one
+   first ([STOCK-DUMP.md](../docs/STOCK-DUMP.md)).
+4. **Installs the firmware** and checks it on the radio.
+5. **Copies the whole memory chip,** checks the copy, and compares the calibration with the one from before.
+6. **Writes the lists and languages,** only what's new, and checks them.
+
+An update needs no questions and usually no buttons: the radio restarts into flash mode by itself.
+
+Copies go to `beowulf-backup` in the home folder, in a folder for each radio, named after its calibration. Nothing there is ever overwritten.
+
+## If something goes wrong
+
+Start it again. The part of the radio that takes in a firmware is never touched, so an interrupted installation can always be finished: hold both small
+buttons on the side while turning the radio on. If only the lists were interrupted, the radio works without them.
+
+| It says | Usually |
+|---|---|
+| The computer hears only itself | the plug isn't all the way in; it takes some force |
+| The radio doesn't answer | it's off, or not on its normal screen |
+| I may not use /dev/ttyUSB0 | Linux wants permission; the message has the command |
+
+A cable that makes the radio transmit as soon as it's plugged in is made for another radio. Unplug it.
+
+## CHIRP
+
+A radio with Beowulf speaks the factory's language, too. In [CHIRP](https://chirpmyradio.com) it's a **Baofeng 5RM**: download, edit, upload. The channels are
+the ones in "Mine". CHIRP's pages for the factory's settings have no effect: Beowulf keeps its own.
+
+## Tests
+
+```sh
+python3 test_loader.py                 # about a minute; needs unicorn (pip install unicorn)
+CHIRP=/path/to/chirp python3 test_channels.py
+```
+
+`simulated.py` is a whole radio: the real code of the published bootloader, the real firmware file, and a stand-in for the factory firmware that answers as
+a real 5RHNRFB-YP07 did ([k5njm's notes](https://github.com/k5njm/uv-5rm-research)). For two tests Baofeng's own code runs instead (`stock.py`). It showed that the
+stand-in had been too kind: the real one goes into its computer mode at the letters `PR`, and then wants exactly the rest of its greeting. `test_loader.py`
+installs, updates, pulls the cable, cuts the power
+at bad moments, adds noise to the wire, says no, and brings the wrong radio. With `CHIRP` set to a copy of its source, CHIRP's own driver reads and
+writes the simulated radio, and 4,000 random channels go through it and the loader both ways.
+
+What only a real radio can show: whether its bootloader is like the published one, which came from an older board, and how good the cable is. Once its
+bootloader is copied, the tests can run with it: `BOOTLOADER=bootloader.bin python3 test_loader.py`.
+
+## A radio and its emulated twin
+
+```sh
+python3 beside.py /dev/ttyUSB0 FOLDER      # needs unicorn, and a radio with the Beowulf from firmware/build
+```
+
+`beside.py` copies the radio's memory chip into an emulated one, presses the same keys on both, and compares 49 screens dot by dot, the radio chip's
+registers and what was written down. What shows what's going on around the radio, such as the strength of a signal, it leaves out: a second twin hears a voice
+everywhere, and where the two twins differ nothing is compared. FOLDER gets a picture of every screen with the differences in pink. It can't make the
+radio transmit: the talk button isn't among the keys a computer can press.
+
+How the radio and the loader talk is described in [`firmware/core/src/cable.rs`](../firmware/core/src/cable.rs).

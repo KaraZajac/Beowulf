@@ -1,0 +1,1086 @@
+#!/usr/bin/env python3
+"""Puts Beowulf on a Baofeng UV-5RM, through its programming cable.
+
+  beowulf.py install             the firmware, the lists of repeaters and airports, the languages. Also brings a radio up to date.
+                                 Before anything changes, it copies everything that can be copied
+  beowulf.py check               what's on the radio
+  beowulf.py channels FILE.csv   adds channels from a CHIRP or RepeaterBook file to "Mine"
+  beowulf.py save FILE.csv       writes the channels in "Mine" to such a file
+  beowulf.py backup              copies everything the radio's firmware gives away, whichever it is, and changes nothing
+  beowulf.py restore FILE        puts the channels, and what was where the lists are now, back from such a copy
+  beowulf.py screen FILE.png     a picture of the radio's screen
+
+Linux and macOS need nothing but Python 3.9 or later. Windows also needs pyserial: pip install pyserial
+What it can't do is put the factory firmware back: nobody has a copy of it. See docs/STOCK-DUMP.md.
+
+This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
+"""
+import argparse
+import binascii
+import csv
+import datetime
+import glob
+import hashlib
+import json
+import os
+import pathlib
+import struct
+import sys
+import time
+import zlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+CHIP = 0x20_0000
+SECTOR = 4_096
+CHANNELS = 32_000
+CALIBRATION = 0xF000
+LISTS, LISTS_ROOM = 0x1_0000, 672 * 1024
+LANGUAGES, SLOTS = 0xB_8000, 8
+LISTS_END = 0xC_0000
+PROGRAM_ROOM = 61_440
+ACK = b"\x06"
+
+
+class Trouble(Exception):
+    """Something the owner has to know, in words for them."""
+
+
+class Stopped(Trouble):
+    """The owner said no."""
+
+
+class Gone(Trouble):
+    """The cable isn't there any more."""
+
+
+class HalfPlugged(Trouble):
+    def __init__(self):
+        super().__init__("The computer hears only itself. Push the cable's plug all the way into the radio,\n"
+                         "it takes some force, and try again.")
+
+
+# --- the cable ---
+
+class Port:
+    """A serial port at 115,200 baud, with what every Linux and Mac has."""
+
+    def __init__(self, name):
+        import fcntl
+        import termios
+        self.termios = termios
+        try:
+            self.fd = os.open(name, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        except PermissionError:
+            raise Trouble(f"I may not use {name}. On Linux this lets you, until the cable is unplugged:\n"
+                          f"    sudo setfacl -m u:{os.environ.get('USER', 'YOU')}:rw {name}\n"
+                          "To make it last, add yourself to the group dialout (Fedora, Debian,\n"
+                          "Ubuntu) or uucp (Arch) and log in again.") from None
+        except OSError as e:
+            raise Trouble(f"{name} can't be opened: {e.strerror}. Is the cable plugged in?") from None
+        try:
+            fcntl.ioctl(self.fd, termios.TIOCEXCL)
+            a = termios.tcgetattr(self.fd)
+            a[0] = a[1] = a[3] = 0
+            a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+            a[4] = a[5] = termios.B115200
+            a[6][termios.VMIN] = a[6][termios.VTIME] = 0
+            termios.tcsetattr(self.fd, termios.TCSANOW, a)
+        except (OSError, termios.error) as e:
+            raise Trouble(f"{name} isn't a serial port I can use: {e}") from None
+
+    def write(self, data):
+        import select
+        data = memoryview(bytes(data))
+        while data:
+            select.select([], [self.fd], [], 2)
+            try:
+                data = data[os.write(self.fd, data):]
+            except BlockingIOError:
+                pass
+            except OSError as e:
+                raise Gone(f"The cable is gone: {e.strerror}") from None
+
+    def read(self, n, seconds):
+        """Up to n bytes, whatever has come when the time is over."""
+        import select
+        out, end = bytearray(), time.monotonic() + seconds
+        while len(out) < n:
+            left = end - time.monotonic()
+            if left <= 0 or not select.select([self.fd], [], [], left)[0]:
+                break
+            try:
+                got = os.read(self.fd, n - len(out))
+            except BlockingIOError:
+                continue
+            except OSError as e:
+                raise Gone(f"The cable is gone: {e.strerror}") from None
+            if not got:
+                raise Gone("The cable is gone.")
+            out += got
+        return bytes(out)
+
+    def clear(self):
+        self.termios.tcflush(self.fd, self.termios.TCIFLUSH)
+
+    def wait(self, seconds):
+        time.sleep(seconds)
+
+    def clock(self):
+        return time.monotonic()
+
+    def close(self):
+        os.close(self.fd)
+
+
+class WindowsPort(Port):
+    def __init__(self, name):
+        try:
+            import serial
+        except ImportError:
+            raise Trouble("Windows needs pyserial for this: pip install pyserial") from None
+        try:
+            self.port = serial.Serial(name, 115_200, timeout=0)
+        except serial.SerialException as e:
+            raise Trouble(f"{name} can't be opened: {e}") from None
+
+    def write(self, data):
+        self.port.write(data)
+
+    def read(self, n, seconds):
+        self.port.timeout = seconds
+        return self.port.read(n)
+
+    def clear(self):
+        self.port.reset_input_buffer()
+
+    def close(self):
+        self.port.close()
+
+
+def ports():
+    """The serial ports with something plugged into USB."""
+    if os.name == "nt":
+        from serial.tools import list_ports
+        return [p.device for p in list_ports.comports()]
+    return sorted(p for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/cu.usb*", "/dev/cu.wch*", "/dev/cu.SLAB*") for p in glob.glob(pattern))
+
+
+def open_port(name=None):
+    """The cable, if there's just one, or the one with that name."""
+    if not name:
+        found = ports()
+        if not found:
+            raise Trouble("I see no cable. Plug it into the computer. If it's in, this computer may lack a driver for it.")
+        name = found[0]
+        if len(found) > 1:
+            raise Trouble("There's more than one cable: " + ", ".join(found) + ".\nWhich one is it? Add for example --port " + found[0])
+    return (WindowsPort if os.name == "nt" else Port)(name)
+
+
+# --- talking to Beowulf ---
+
+class Hello:
+    """What a radio with Beowulf says about itself."""
+
+    def __init__(self, b):
+        self.language, self.version = b[0], ".".join(map(str, b[1:4]))
+        self.number, self.chip, self.battery = b[4:16].hex().upper(), b[16:19], b[19]
+
+
+class Beowulf:
+    """The radio while Beowulf runs on it. The frames are described in firmware/core/src/cable.rs."""
+    WHY = {2: "The radio refused that.", 3: "The radio's memory chip doesn't take what is written to it. It may be worn out."}
+
+    def __init__(self, port):
+        self.port = port
+
+    def hear(self, seconds):
+        """The next whole frame: what, number, data. None: nothing came, or it was damaged."""
+        end = self.port.clock() + seconds
+        while (left := end - self.port.clock()) > 0:
+            if self.port.read(1, left) != b"\xA6":
+                continue
+            head = self.port.read(5, 0.3)
+            if len(head) < 5:
+                return None
+            what, number, n = struct.unpack(">cHH", head)
+            rest = self.port.read(n + 2, 0.3 + n / 8_000)
+            if len(rest) < n + 2 or binascii.crc_hqx(head + rest[:-2], 0xFFFF) != int.from_bytes(rest[-2:], "big"):
+                return None
+            return what, number, rest[:-2]
+        return None
+
+    def ask(self, what, number=0, data=b"", seconds=1.0, times=12):
+        """`times`: how often it's asked while no answer comes. When the radio says that the question arrived damaged, it's always asked again."""
+        body = struct.pack(">cHH", what, number, len(data)) + data
+        frame = b"\xA6" + body + binascii.crc_hqx(body, 0xFFFF).to_bytes(2, "big")
+        for _ in range(12):
+            self.port.clear()
+            self.port.write(frame)
+            got = self.hear(seconds)
+            if not got:
+                times -= 1
+                if times == 0:
+                    break
+                continue
+            if got[0] == b"!" and got[2] == b"\x01":
+                continue
+            if got[0] == b"!":
+                raise Trouble(self.WHY.get(got[2][0], f"The radio says no ({got[2].hex()})."))
+            if got[:2] == (what, number):
+                return got[2]
+        raise Trouble("The radio doesn't answer any more. Is it still on, and the plug all the way in?\n"
+                      "Nothing is lost: just start this program again.")
+
+    def hello(self, times=2):
+        try:
+            got = self.ask(b"H", seconds=0.4, times=times)
+        except Gone:
+            raise
+        except Trouble:
+            return None
+        if not got:
+            raise HalfPlugged  # that's what we asked, not an answer
+        return Hello(got)
+
+    def read(self, at, n):
+        return self.ask(b"R", at // 64, struct.pack(">H", n))
+
+    def sums(self, at, sectors):
+        """CRC-32 of each sector from `at` on."""
+        out = []
+        while len(out) < sectors:
+            n = min(64, sectors - len(out))
+            got = self.ask(b"C", (at + len(out) * SECTOR) // 64, struct.pack(">H", n), seconds=2)
+            out += struct.unpack(f">{n}I", got)
+        return out
+
+    def write(self, at, data):
+        self.ask(b"W", at // 64, data, seconds=2)
+
+    def percent(self, n):
+        self.ask(b"P", int(n))
+
+    def program(self, kb):
+        """CRC-32 of the first so many KB of the program."""
+        return int.from_bytes(self.ask(b"F", kb), "big")
+
+    def key(self, name, held=False):
+        """Presses a key: a digit, or one of * # MENU EXIT UP DOWN VFO AB BAND SIDE1 SIDE2."""
+        names = [*"0123456789", "*", "#", "MENU", "EXIT", "UP", "DOWN", "VFO", "AB", "BAND", "SIDE1", "SIDE2"]
+        self.ask(b"K", names.index(name) | held << 8, times=1)
+
+    def picture(self):
+        """What's on the radio's screen: 160 times 128 dots, five bits red, six green, five blue. None if something got lost on the way."""
+        self.ask(b"S")
+        dots, total = [None] * 160 * 128, 0
+        while True:
+            b = self.port.read(1, 1.0)
+            if not b:
+                return None
+            if b == b"\xff":
+                return dots if self.port.read(2, 0.5) == (total & 0xFFFF).to_bytes(2, "big") and None not in dots else None
+            b += self.port.read(3, 0.5)
+            if len(b) < 4 or not b[2] or not b[3] or b[0] + b[2] > 160 or b[1] + b[3] > 128:
+                return None
+            total += sum(b)
+            x, y, w, h = b
+            n = 0
+            while n < w * h:
+                run = self.port.read(3, 0.5)
+                if len(run) < 3 or n + run[0] > w * h or not run[0]:
+                    return None
+                total += sum(run)
+                for _ in range(run[0]):
+                    dots[(y + n // w) * 160 + x + n % w] = run[1] << 8 | run[2]
+                    n += 1
+
+    def gauges(self):
+        """All 128 registers of the radio chip, and the battery as it's measured."""
+        *registers, battery = (int.from_bytes(self.ask(b"G", n), "big") for n in range(129))
+        return registers, battery
+
+    def restart(self):
+        try:
+            self.ask(b"E", seconds=2, times=2)
+        except Trouble:
+            pass  # it has restarted already
+
+
+# --- talking to the bootloader ---
+
+def packet(command, argument=0, data=b""):
+    body = bytes([command, argument]) + len(data).to_bytes(2, "big") + data
+    return b"\xAA" + body + binascii.crc_hqx(body, 0).to_bytes(2, "big") + b"\xEF"
+
+
+# Sent in the first moments after the power comes on, it keeps the radio in flash mode.
+STAY = packet(0x42)
+
+
+def scrambled(image):
+    """The bootloader takes the file in blocks of 1 KB. The first two and last two are plain, of the others two in three have a simple veil."""
+    n, out = -(-len(image) // 1024), bytearray()
+    for i in range(n):
+        block = image[i * 1024:(i + 1) * 1024].ljust(1024, b"\0")
+        if 2 <= i < n - 2 and i % 3:
+            key = b"KDHT" if i % 3 == 1 else b"RBGI"
+            block = bytes(b if b in (0, 255, key[j % 4], key[j % 4] ^ 255) else b ^ key[j % 4] for j, b in enumerate(block))
+        out += block
+    return bytes(out)
+
+
+class Bootloader:
+    # Its answer has the command again, and then how it went. This is how the published bootloader's own code does it; E3 was never seen.
+    DONE, DAMAGED, ORDER, FAILED, UNEXPECTED = 6, 0xE1, 0xE2, 0xE3, 0xE5
+    ERRORS = {ORDER: "a block was out of order", FAILED: "the processor's memory didn't take a block", UNEXPECTED: "it didn't expect that"}
+
+    def __init__(self, port):
+        self.port = port
+
+    def ask(self, command, argument=0, data=b"", seconds=2.0, times=5):
+        """True: done. False: no answer, `times` times. As long as the radio says that something arrived damaged, it gets it again."""
+        heard = lost = False
+        for _ in range(30):
+            self.port.clear()
+            self.port.write(packet(command, argument, data))
+            answer, end = None, self.port.clock() + seconds
+            while answer is None and (left := end - self.port.clock()) > 0:
+                if self.port.read(1, left) != b"\xAA":
+                    continue
+                got = self.port.read(7, 0.3)
+                if len(got) < 7 or binascii.crc_hqx(got[:4], 0) != int.from_bytes(got[4:6], "big"):
+                    break
+                if got[0] == command:
+                    answer = got[1]
+            # When an answer got lost, the same thing once more is out of order: it has been done already.
+            if answer == self.DONE or lost and answer in (self.ORDER, self.UNEXPECTED):
+                return True
+            heard, lost = heard or answer is not None, lost or answer is None
+            if answer not in (None, self.DAMAGED):
+                raise Trouble(f"The radio's bootloader says no: {self.ERRORS.get(answer, hex(answer))}.")
+            times -= answer is None
+            if times == 0:
+                break
+        if heard:
+            raise Trouble("What I send arrives damaged at the radio, again and again. Is the plug all the way in?")
+        return False
+
+    def there(self, seconds=0.4, times=1):
+        try:
+            return self.ask(1, 0, b"BOOTLOADER", seconds, times)
+        except Gone:
+            raise
+        except Trouble:
+            return False
+
+
+# --- talking to the factory firmware, and to Kestrel ---
+
+class Factory:
+    """The factory firmware's own language, the way CHIRP speaks it."""
+    GREETING = b"PROGRAMBFNORMALU"
+    THEN = [(b"F", 16), (b"M", 15), (b"SEND!\x05\x0D\x01\x01\x01\x04\x11\x08\x05\x0D\x0D\x01\x11\x0F\x09\x12\x09\x10\x04\x00", 1)]
+
+    def __init__(self, port):
+        self.port, self.about = port, []
+
+    def there(self):
+        self.port.clear()
+        self.port.write(self.GREETING)
+        got = self.port.read(1, 0.6)
+        if got == b"P":
+            raise HalfPlugged
+        return got == ACK
+
+    def open(self):
+        for words, n in self.THEN:
+            self.port.write(words)
+            got = self.port.read(n, 0.6)
+            if len(got) < n:
+                raise Trouble("The radio stopped answering in the middle. Turn it off and on, push the plug all the way in, and try again.")
+            self.about.append(got)
+
+    def read(self, at):
+        """64 bytes as they come over the cable. Channels and settings wear a veil, the calibration doesn't."""
+        for _ in range(4):
+            self.port.clear()
+            self.port.write(struct.pack(">cHB", b"R", at, 64))
+            got = self.port.read(68, 1.0)
+            if len(got) == 68 and got[1:4] == struct.pack(">HB", at, 64):
+                return got[4:]
+        raise Trouble("The radio stopped answering in the middle. Turn it off and on, push the plug all the way in, and try again.")
+
+
+def unveiled(b):
+    return bytes(x if k == 32 or x in (0, 255, k, k ^ 255) else x ^ k for x, k in zip(b, b"CO 7" * (len(b) // 4 + 1)))
+
+
+class Kestrel:
+    """Kestrel and Radio-Mod can read their memory chip out in pieces of 64 bytes."""
+
+    def __init__(self, port):
+        self.port = port
+
+    def there(self):
+        self.port.clear()
+        self.port.write(b"PROGRAMBF-5RH")
+        return self.port.read(1, 0.6) == ACK
+
+    def read(self, at):
+        body = struct.pack(">cHH", b"D", at // 64, 0)
+        for _ in range(5):
+            self.port.clear()
+            self.port.write(b"\xA6" + body + binascii.crc_hqx(body, 0).to_bytes(2, "big"))
+            got = self.port.read(72, 1.0)
+            if len(got) == 72 and binascii.crc_hqx(got[1:70], 0) == int.from_bytes(got[70:], "big"):
+                return got[6:70]
+        raise Trouble("The radio stopped answering in the middle.")
+
+
+# --- the person in front of the radio ---
+
+class Person:
+    """Tells and asks in the terminal."""
+
+    def __init__(self):
+        self.last, self.began = None, 0
+
+    def say(self, text=""):
+        self.end_line()
+        print(text, flush=True)
+
+    def ask(self, text):
+        self.end_line()
+        try:
+            return input(text + " ").strip()
+        except EOFError:
+            raise Stopped("Nobody there to answer. Nothing was changed.") from None
+
+    def progress(self, what, done):
+        """`done` from 0 to 1."""
+        now = time.monotonic()
+        if self.last is None or self.last[0] != what:
+            self.began = now
+        if self.last == (what, round(done * 100)):
+            return
+        self.last = what, round(done * 100)
+        left = (now - self.began) * (1 - done) / done if done > 0.03 else None
+        more = "" if left is None or done >= 1 else f"  {left // 60 + 1:.0f} min left" if left > 90 else f"  {left:.0f} s left"
+        full, empty = "█·" if "utf" in (sys.stdout.encoding or "").lower() else "#."
+        n = round(done * 20)
+        print("\r" + f"  {what:42} {full * n}{empty * (20 - n)} {done:4.0%}{more}".ljust(84), end="" if done < 1 else "\n", flush=True)
+        if done >= 1:
+            self.last = None
+
+    def end_line(self):
+        if self.last is not None:
+            print(flush=True)
+            self.last = None
+
+
+# --- channels ---
+
+def bcd(hz):
+    s = f"{hz // 10:08d}"
+    return bytes(int(s[i:i + 2], 16) for i in (6, 4, 2, 0))
+
+
+def from_bcd(b):
+    s = b[::-1].hex()
+    return int(s) * 10 if s.isdigit() else None
+
+
+def tone_word(kind, value, inverted):
+    """How the factory keeps a tone: tenths of a hertz, or the place of the digital code in its list, and further on for an inverted one."""
+    if kind == "Tone":
+        return round(float(value) * 10)
+    if kind == "DTCS":
+        return DIGITAL.index(int(value)) + 1 + (len(DIGITAL) if inverted else 0)
+    return 0
+
+
+# The digital codes in the order in which the factory numbers them.
+DIGITAL = [23, 25, 26, 31, 32, 36, 43, 47, 51, 53, 54, 65, 71, 72, 73, 74, 114, 115, 116, 122, 125, 131, 132, 134, 143, 145, 152, 155, 156, 162, 165, 172, 174, 205, 212, 223,
+           225, 226, 243, 244, 245, 246, 251, 252, 255, 261, 263, 265, 266, 271, 274, 306, 311, 315, 325, 331, 332, 343, 346, 351, 356, 364, 365, 371, 411, 412, 413, 423, 431,
+           432, 445, 446, 452, 454, 455, 462, 464, 465, 466, 503, 506, 516, 523, 526, 532, 546, 565, 606, 612, 624, 627, 631, 632, 645, 654, 662, 664, 703, 712, 723, 731, 732,
+           734, 743, 754]
+
+
+def tone_of(word):
+    """The other way round: kind, value, inverted."""
+    if word in (0, 0xFFFF):
+        return "", None, False
+    if word >= 600:
+        return "Tone", word / 10, False
+    if 1 <= word <= 2 * len(DIGITAL):
+        return "DTCS", DIGITAL[(word - 1) % len(DIGITAL)], word > len(DIGITAL)
+    return "", None, False
+
+
+def from_row(row):
+    """A line of a CHIRP file as the radio keeps it, 32 bytes. Raises ValueError with the reason if it can't be."""
+    get = lambda name, usual="": (row.get(name) or usual).strip()
+    hears = round(float(get("Frequency")) * 1_000_000)
+    if not any(a <= hears < b for a, b in ((108_000_000, 174_000_000), (200_000_000, 260_000_000), (350_000_000, 390_000_000), (400_000_000, 520_000_000))):
+        raise ValueError(f"{hears / 1e6:.4f} MHz is out of this radio's range")
+    mode = get("Mode", "FM").upper()
+    if mode not in ("FM", "NFM", "AM", "NAM", "AUTO"):
+        raise ValueError(f"{mode} is digital, or something else this radio can't do")
+    duplex, offset = get("Duplex"), round(float(get("Offset", "0")) * 1_000_000)
+    talks = {"": hears, "+": hears + offset, "-": hears - offset, "split": offset, "off": 0}.get(duplex.lower())
+    if talks is None:
+        raise ValueError(f"I don't know the duplex {duplex!r}")
+    digital, polarity = get("DtcsCode", "023"), get("DtcsPolarity", "NN").ljust(2, "N")
+    sent = "Tone", get("rToneFreq", "88.5"), False
+    wanted = "Tone", get("cToneFreq", "88.5"), False
+    code = "DTCS", digital, polarity[0] == "R"
+    code_wanted = "DTCS", get("RxDtcsCode", digital), polarity[1] == "R"
+    none = "", None, False
+    kind = get("Tone")
+    if kind == "Cross":
+        first, _, second = get("CrossMode", "Tone->Tone").partition("->")
+        sends, wants = {"Tone": sent, "DTCS": code}.get(first, none), {"Tone": wanted, "DTCS": code_wanted}.get(second, none)
+    else:
+        sends, wants = {"Tone": (sent, none), "TSQL": (("Tone", wanted[1], False), wanted), "DTCS": (code, ("DTCS", digital, polarity[1] == "R"))}.get(kind, (none, none))
+    try:
+        words = [tone_word(*t) for t in (wants, sends)]
+    except ValueError:
+        raise ValueError(f"no radio has the digital code {digital}") from None
+    watts = "".join(c for c in get("Power") if c.isdigit() or c == ".")
+    level = 0 if not watts else 1 if float(watts) <= 2 else 2 if float(watts) <= 5 else 0
+    name = "".join(c if 32 <= ord(c) < 127 else "?" for c in get("Name"))[:12]
+    flags = (mode == "NFM") << 6 | ("S" not in get("Skip").upper()) << 2
+    return (bcd(hears) + (bcd(talks) if talks else b"\xff" * 4) + struct.pack("<HH", *words) + bytes([0, 0, level, flags]) + b"\xff" * 4
+            + name.encode().ljust(12, b"\xff"))
+
+
+def to_row(number, b):
+    """A channel of the radio as a line of a CHIRP file, or None if the place is empty."""
+    hears, talks = from_bcd(b[:4]), from_bcd(b[4:8])
+    if not hears or not 18e6 <= hears <= 620e6:
+        return None
+    if not talks or b[15] & 0x80:
+        duplex, offset = "off", 0
+    elif talks == hears:
+        duplex, offset = "", 0
+    elif abs(talks - hears) <= 70e6:
+        duplex, offset = "+" if talks > hears else "-", abs(talks - hears)
+    else:
+        duplex, offset = "split", talks
+    wants, sends = (tone_of(int.from_bytes(b[i:i + 2], "little")) for i in (8, 10))
+    row = dict(Location=number, Name=b[20:32].split(b"\xff")[0].split(b"\0")[0].decode("ascii", "replace").strip(), Frequency=f"{hears / 1e6:.6f}", Duplex=duplex,
+               Offset=f"{offset / 1e6:.6f}", Tone="", rToneFreq="88.5", cToneFreq="88.5", DtcsCode="023", DtcsPolarity="NN", RxDtcsCode="023", CrossMode="Tone->Tone",
+               Mode="AM" if 108e6 <= hears < 137e6 else "NFM" if b[15] & 0x40 else "FM", TStep="5.00", Skip="" if b[15] & 4 else "S",
+               Power={1: "1.0W", 2: "5.0W"}.get(b[14], "8.0W"), Comment="")
+    for (kind, value, inverted), tone, code, place in ((sends, "rToneFreq", "DtcsCode", 0), (wants, "cToneFreq", "RxDtcsCode", 1)):
+        if kind == "Tone":
+            row[tone] = f"{value:.1f}"
+        elif kind == "DTCS":
+            row[code] = f"{value:03d}"
+            row["DtcsPolarity"] = row["DtcsPolarity"][:place] + "NR"[inverted] + row["DtcsPolarity"][place + 1:]
+    if (sends[0], wants[0]) == ("Tone", ""):
+        row["Tone"] = "Tone"
+    elif sends[0] == wants[0] == "Tone" and sends[1] == wants[1]:
+        row["Tone"], row["rToneFreq"] = "TSQL", row["cToneFreq"]
+    elif sends[0] == wants[0] == "DTCS" and sends[1] == wants[1]:
+        row["Tone"] = "DTCS"
+    elif sends[0] or wants[0]:
+        row["Tone"], row["CrossMode"] = "Cross", f"{sends[0]}->{wants[0]}"
+    return row
+
+
+def read_file(path):
+    """The lines of a CHIRP file as the radio keeps them, and a list of those that don't fit: name and reason."""
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    if not rows or "Frequency" not in rows[0]:
+        raise Trouble(f"{path} isn't a CHIRP file: it has no column named Frequency.\nIn RepeaterBook choose the export for CHIRP; in CHIRP use File, Export, to a .csv file.")
+    good, bad = [], []
+    for i, row in enumerate(rows, 2):
+        try:
+            good.append(from_row(row))
+        except (ValueError, TypeError) as e:
+            bad.append((row.get("Name") or f"line {i}", str(e)))
+    return good, bad
+
+
+# --- the work ---
+
+def crc(b):
+    return zlib.crc32(b)
+
+
+def sectors(b):
+    return [b[i:i + SECTOR] for i in range(0, len(b), SECTOR)]
+
+
+class Files:
+    """What goes on the radio: beside this program in a release, in their own folders in the project."""
+
+    def __init__(self, folder=None):
+        self.folder = pathlib.Path(folder) if folder else None
+
+    def find(self, name, *elsewhere):
+        places = [self.folder / name] if self.folder else [HERE / name, *(HERE.parent / e for e in elsewhere)]
+        for p in places:
+            if p.exists():
+                return p.read_bytes()
+        raise Trouble(f"{name} is missing. It should be in {places[0].parent}.")
+
+    def program(self):
+        b = self.find("beowulf.bin", "firmware/build/beowulf.bin")
+        stack, start = struct.unpack("<II", b[:8])
+        if not (b"BEOWULF" in b and len(b) <= PROGRAM_ROOM and 0x2000_0000 < stack <= 0x2000_4000 and 0x0800_1000 < start < 0x0801_0000 and start & 1):
+            raise Trouble("beowulf.bin isn't Beowulf's firmware. Nothing was changed.")
+        return b.ljust(-(-len(b) // 1024) * 1024, b"\0")
+
+    def lists(self):
+        b = self.find("us.pack", "lists/us.pack")
+        if b[:5] != b"BEOL\x01" or len(b) > LISTS_ROOM or int.from_bytes(b[28:32], "little") != len(b) or int.from_bytes(b[32:36], "little") != crc(b[64:]):
+            raise Trouble("us.pack is damaged. Nothing was changed.")
+        return b.ljust(-(-len(b) // SECTOR) * SECTOR, b"\xff")
+
+    def languages(self):
+        """The languages, a sector each."""
+        b = self.find("es.lang", "firmware/build/es.lang")
+        if b[:4] != b"BEOW" or len(b) > SECTOR:
+            raise Trouble("es.lang is damaged. Nothing was changed.")
+        return b.ljust(SECTOR, b"\xff").ljust(SLOTS * SECTOR, b"\xff")
+
+
+class Loader:
+    def __init__(self, port, person, files, backups):
+        self.port, self.person, self.files, self.backups = port, person, files, pathlib.Path(backups)
+        self.radio, self.boot = Beowulf(port), Bootloader(port)
+
+    # What's there?
+
+    def who(self):
+        """beowulf, flash (the bootloader), kestrel, factory or nobody."""
+        self.hello = self.radio.hello()
+        if self.hello:
+            return "beowulf"
+        if self.boot.there():
+            return "flash"
+        # The factory firmware goes into its computer mode at the letters PR and then wants the rest of its own greeting, or two seconds of silence. So
+        # Kestrel, whose greeting begins the same way, comes last. Kestrel doesn't mind.
+        if Factory(self.port).there():
+            return "factory"
+        self.port.wait(0.1)
+        if Kestrel(self.port).there():
+            return "kestrel"
+        # It may have been starting, or have heard something else just before. After the silence it listens again.
+        self.port.wait(2.3)
+        return "factory" if Factory(self.port).there() else "nobody"
+
+    NOBODY = ("The radio doesn't answer. Three things to check:\n"
+              "  - It's on, and shows its normal screen.\n"
+              "  - The plug is all the way in. It takes some force, and there must be no gap.\n"
+              "  - It's a programming cable for Baofeng. If the radio starts sending (red light)\n"
+              "    when you plug it in, unplug it: that's a cable for another radio.")
+
+    # Copies.
+
+    def folder(self, calibration):
+        """One for each radio. What the factory measured on it is different on every one, and every firmware can read it."""
+        f = self.backups / f"radio-{hashlib.sha256(calibration).hexdigest()[:8]}"
+        f.mkdir(parents=True, exist_ok=True)
+        return f
+
+    @staticmethod
+    def keep(path, data):
+        """Writes a file whole or not at all, and never over another one."""
+        n, to = 1, path
+        while to.exists():
+            if to.read_bytes() == data:
+                return to
+            n += 1
+            to = path.with_name(f"{path.stem}-{n}{path.suffix}")
+        part = to.with_name(to.name + ".part")
+        with open(part, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        part.rename(to)
+        return to
+
+    @staticmethod
+    def today():
+        return datetime.date.today().isoformat()
+
+    def check_calibration(self, b):
+        # How much current the transmitter may draw: three tables, high, medium and low, each with a byte for every part of 400 to 520 and 136 to 174 MHz.
+        used = [b[table + i] for table in (0, 0x40, 0x80) for i in (*range(12), *range(0x12, 0x1E))]
+        if sum(x in (0, 0xFF) for x in used) > len(used) // 4:
+            raise Trouble("What the factory measured on this radio, its calibration, doesn't look right in the\n"
+                          "copy. Without it the radio couldn't transmit. Nothing was changed.\n"
+                          "Try once more; if it says so again, please report it with the copy.")
+
+    def copy_factory(self):
+        """Everything the factory firmware gives away: channels, settings and the calibration, 64 KB."""
+        f = Factory(self.port)
+        f.open()
+        wire = bytearray()
+        for at in range(0, 0x1_0000, 64):
+            wire += f.read(at)
+            self.person.progress("Copying channels, settings and calibration", len(wire) / 0x1_0000)
+        calibration = bytes(wire[CALIBRATION:])
+        self.check_calibration(calibration)
+        folder = self.folder(calibration)
+        self.keep(folder / f"factory-{self.today()}.bin", bytes(wire))
+        about = {"date": self.today(), "answers": [a.hex() for a in f.about], "texts": ["".join(chr(c) if 32 <= c < 127 else "." for c in a) for a in f.about],
+                 "note": "As it came over the cable: addresses below 0xF000 wear the factory's veil, see unveiled() in beowulf.py"}
+        self.keep(folder / f"factory-{self.today()}.json", json.dumps(about, indent=1).encode())
+        self.person.say(f"  Kept in {folder}")
+        return calibration
+
+    def copy_kestrel(self):
+        """Kestrel gives away the whole memory chip. It takes some minutes."""
+        k, b = Kestrel(self.port), bytearray()
+        while len(b) < CHIP:
+            b += k.read(len(b))
+            self.person.progress("Copying the memory chip", len(b) / CHIP)
+        calibration = bytes(b[CALIBRATION:CALIBRATION + 0x1000])
+        self.check_calibration(calibration)
+        path = self.keep(self.folder(calibration) / f"memory-chip-{self.today()}.bin", bytes(b))
+        self.person.say(f"  Kept in {path}")
+        return calibration
+
+    def copy_chip(self, known=None):
+        """The whole memory chip. The radio's own sum of each sector says which are as in `known`, or blank, and whether the others have arrived well."""
+        self.radio.percent(0)
+        b = bytearray(known or b"\xff" * CHIP)
+        sums = self.radio.sums(0, CHIP // SECTOR)
+        full = [i for i, s in enumerate(sums) if s != crc(b[i * SECTOR:(i + 1) * SECTOR])]
+        for n, i in enumerate(full):
+            for _ in range(3):
+                s = b"".join(self.radio.read(i * SECTOR + k, 1024) for k in range(0, SECTOR, 1024))
+                if crc(s) == sums[i]:
+                    break
+            else:
+                raise Trouble("The copy of the memory chip doesn't match the radio. Nothing was changed. Is the plug all the way in?")
+            b[i * SECTOR:(i + 1) * SECTOR] = s
+            self.person.progress("Copying the memory chip", (n + 1) / len(full))
+            if n % 4 == 0:
+                self.radio.percent((n + 1) * 100 // len(full))
+        return bytes(b)
+
+    def calibration(self):
+        return b"".join(self.radio.read(CALIBRATION + k, 1024) for k in range(0, 0x1000, 1024))
+
+    def have_copy(self):
+        """Is there a whole copy of this radio's memory chip from before the lists? If not, it's made now."""
+        calibration = self.calibration()
+        folder = self.folder(calibration)
+        if any(p.stat().st_size == CHIP for p in folder.glob("memory-chip-*.bin")):
+            return folder
+        self.person.say("Now a copy of the whole memory chip. That takes about two minutes.")
+        b = self.copy_chip()
+        self.check_calibration(b[CALIBRATION:])
+        path = self.keep(folder / f"memory-chip-{self.today()}.bin", b)
+        self.person.say(f"  Kept in {path}")
+        return folder
+
+    # The firmware.
+
+    BOARD = ("Beowulf fits only one of the radios sold under this name. To see which one you have:\n"
+             "  1. Turn the radio off.\n"
+             "  2. Hold the key 8 and turn it on. A few lines of text come up.\n"
+             "What does the first line say?")
+
+    def ask_board(self):
+        said = self.person.ask(self.BOARD).upper().replace(" ", "")
+        if not said.startswith("5RHNRFB"):
+            raise Stopped(f"{said or 'That'} is another radio inside. Beowulf would start on it, but neither hear nor talk,\n"
+                          "and there's no way back. Nothing was changed.\n"
+                          "It has to be 5RHNRFB, sometimes with a space before the B or with -YP07 after it.")
+
+    WARNING = ("Now the factory firmware is replaced.\n"
+               "  THERE'S NO WAY BACK to it: nobody has a copy, and the radio doesn't give one away.\n"
+               "  You can always put on another Beowulf, or Kestrel.\n"
+               "  If it's interrupted, nothing is lost: just start this program again.\n"
+               "Type yes to go on:")
+
+    HOLD = ("Turn the radio off. Then hold both small buttons on its side, the two below the big\n"
+            "talk button, and turn it on. The screen stays dark: that's right. Now let go.\n"
+            "I'm waiting for it...")
+
+    def flash_mode(self, from_beowulf):
+        if from_beowulf:
+            # It restarts, and in the first moments the bootloader listens. A message has to stand alone, so there's a pause after each.
+            self.radio.restart()
+            end = self.port.clock() + 1.5
+            while self.port.clock() < end:
+                self.port.write(STAY)
+                self.port.wait(0.015)
+            if self.boot.there(times=3):
+                return
+        elif self.boot.there():
+            return  # it's there already, so nobody has to touch it
+        self.person.say(self.HOLD)
+        end = self.port.clock() + 300
+        while self.port.clock() < end:
+            if self.boot.there():
+                return
+            self.port.wait(0.3)
+        raise Trouble("The radio didn't come up in flash mode. Nothing was changed: turned off and on, it works as before.")
+
+    def flash(self, program):
+        """The bootloader is there. Sends the program and waits until it runs."""
+        blocks = [scrambled(program)[i:i + 1024] for i in range(0, len(program), 1024)]
+        lost = ("The radio stopped answering while its firmware was being replaced. That's no harm:\n"
+                "its bootloader is untouched. Just start this program again.")
+        if not self.boot.ask(4, 0, bytes([len(blocks)])):
+            raise Trouble(lost)
+        for i, block in enumerate(blocks):
+            if not self.boot.ask(3, i, block):
+                raise Trouble(lost)
+            self.person.progress("Installing the firmware", (i + 1) / len(blocks))
+        self.boot.ask(0x45, times=2)
+        for _ in range(20):
+            self.port.wait(0.3)
+            self.hello = self.radio.hello(times=1)
+            if self.hello:
+                break
+        else:
+            raise Trouble("The firmware is on the radio, but it doesn't say hello. Turn the radio off and on,\n"
+                          "and start this program again.")
+        if self.radio.program(len(program) // 1024) != crc(program):
+            raise Trouble("The firmware on the radio isn't what I sent. Please start this program again.")
+
+    # The memory chip.
+
+    def fill(self, what, at, data, first_last=False):
+        """Writes the sectors that differ and checks them. `first_last`: the first one says that the rest is good, so it goes away first and comes last."""
+        new, old = sectors(data), self.radio.sums(at, len(data) // SECTOR)
+        todo = [i for i, s in enumerate(new) if crc(s) != old[i]]
+        if not todo:
+            return False
+        if first_last:
+            if todo != [0]:
+                self.radio.write(at, b"\xff" * 64)
+            todo = [i for i in todo if i] + [0]
+        for n, i in enumerate(todo):
+            for k in range(0, SECTOR, 1024):
+                self.radio.write(at + i * SECTOR + k, new[i][k:k + 1024])
+            self.person.progress(what, (n + 1) / len(todo))
+            if n % 4 == 0:
+                self.radio.percent((n + 1) * 100 // len(todo))
+        now = self.radio.sums(at, len(new))
+        if any(crc(s) != n for s, n in zip(new, now)):
+            raise Trouble("What I wrote isn't what the radio has now. Please start this program again.")
+        return True
+
+    # What the owner can ask for.
+
+    def install(self):
+        say = self.person.say
+        program, lists, languages = self.files.program(), self.files.lists(), self.files.languages()
+        who = self.who()
+        if who == "nobody":
+            raise Trouble(self.NOBODY)
+        if who == "beowulf" and self.radio.program(len(program) // 1024) == crc(program):
+            say(f"The radio has this Beowulf already ({self.hello.version}).")
+        else:
+            before = None
+            if who == "beowulf":
+                if self.hello.battery == 0:
+                    raise Trouble("The radio's battery is too low for this. Charge it first.")
+                say("The radio has another Beowulf. This one goes on it now. Your settings and channels stay.")
+                before = self.calibration()
+            elif who == "flash":
+                if not any(self.backups.glob("radio-*/*")):
+                    say("The radio is in flash mode, where nothing can be copied from it, and I have no copy\n"
+                        "of any radio. If the factory firmware is still on it: turn it off and on normally,\n"
+                        "and start this program again. Then I copy first.")
+                    if self.person.ask("If that's not possible, type go on:").lower() != "go on":
+                        raise Stopped("Nothing was changed.")
+            else:
+                say("The radio runs " + ("Kestrel or Radio-Mod." if who == "kestrel" else "the factory firmware.") + "\nFirst I copy what can be copied. Nothing is changed by that.")
+                before = self.copy_kestrel() if who == "kestrel" else self.copy_factory()
+                if who == "factory":
+                    say()
+                    self.ask_board()
+                    say()
+                    if self.person.ask(self.WARNING).lower() != "yes":
+                        raise Stopped("Nothing was changed.")
+            if who != "flash":
+                self.flash_mode(who == "beowulf")
+            self.flash(program)
+            say(f"  Beowulf {self.hello.version} is on the radio.")
+            if before and self.calibration() != before:
+                raise Trouble("The radio's calibration isn't what it was. Please don't transmit with it, and report\n"
+                              "this with the copies.")
+        self.have_copy()
+        self.radio.percent(0)
+        news = self.fill("Writing the lists", LISTS, lists, first_last=True)
+        news |= self.fill("Writing the languages", LANGUAGES, languages)
+        if not news:
+            say("Its lists and languages are up to date, too.")
+        self.radio.restart()
+        say("Done. The radio is ready.")
+
+    def need_beowulf(self):
+        who = self.who()
+        if who != "beowulf":
+            raise Trouble(self.NOBODY if who == "nobody" else "Beowulf isn't on this radio yet. First: beowulf.py install")
+
+    def check(self):
+        who = self.who()
+        if who == "nobody":
+            raise Trouble(self.NOBODY)
+        if who != "beowulf":
+            self.person.say({"factory": "A Baofeng with its factory firmware, or something that behaves like it.", "kestrel": "A Baofeng with Kestrel or Radio-Mod.",
+                             "flash": "A radio in flash mode, waiting for a firmware."}[who])
+            return
+        h = self.hello
+        head = self.radio.read(LISTS, 64)
+        date = int.from_bytes(head[24:28], "little")
+        names = [b[8:24].decode("utf-8", "replace").strip() for b in (self.radio.read(LANGUAGES + i * SECTOR, 64) for i in range(SLOTS)) if b[:4] == b"BEOW"]
+        channels = sum(to_row(0, b) is not None for b in self.channels())
+        self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {date // 10000}-{date // 100 % 100:02}-{date % 100:02}"
+                        if head[:5] == b"BEOL\x01" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels\n  processor  {h.number}")
+        self.radio.restart()
+
+    def channels(self):
+        b = b"".join(self.radio.read(at, min(1024, CHANNELS - at)) for at in range(0, CHANNELS, 1024))
+        return [b[i:i + 32] for i in range(0, CHANNELS, 32)]
+
+    def add_channels(self, path):
+        new, bad = read_file(path)
+        for name, why in bad:
+            self.person.say(f"  left out: {name}: {why}")
+        self.need_beowulf()
+        now = self.channels()
+        have = {(b[:12], b[20:]) for b in now}
+        free = [i for i, b in enumerate(now) if to_row(0, b) is None]
+        fresh = [b for b in new if (b[:12], b[20:]) not in have]
+        if len(fresh) > len(free):
+            raise Trouble(f"There's room for {len(free)} more channels, and this file has {len(fresh)}. Nothing was changed.")
+        if fresh:
+            folder = self.folder(self.calibration())
+            self.keep(folder / f"channels-{self.today()}.csv", table([to_row(i + 1, b) for i, b in enumerate(now)]).encode())
+            for i, b in zip(free, fresh):
+                now[i] = b
+            # The end of the last sector isn't channels: it stays as it is.
+            rest = b"".join(self.radio.read(at, 256) for at in range(CHANNELS, 0x8000, 256))
+            whole = b"".join(now) + rest
+            old = self.radio.sums(0, 8)
+            for i, s in enumerate(sectors(whole)):
+                if crc(s) != old[i]:
+                    for k in range(0, min(SECTOR, CHANNELS - i * SECTOR), 256):
+                        self.radio.write(i * SECTOR + k, s[k:k + 256])
+            if [crc(s) for s in sectors(whole)] != self.radio.sums(0, 8):
+                raise Trouble("What I wrote isn't what the radio has now. Please start this program again.")
+        self.radio.restart()
+        same = len(new) - len(fresh)
+        self.person.say(f"{len(fresh)} channels added to Mine" + (f", {same} were there already" if same else "") + ".")
+
+    def save_channels(self, path):
+        self.need_beowulf()
+        rows = [to_row(i + 1, b) for i, b in enumerate(self.channels())]
+        pathlib.Path(path).write_text(table(rows))
+        self.radio.restart()
+        self.person.say(f"{sum(r is not None for r in rows)} channels written to {path}")
+
+    def backup(self):
+        who = self.who()
+        if who in ("factory", "kestrel"):
+            self.copy_factory() if who == "factory" else self.copy_kestrel()
+            return
+        if who == "flash":
+            raise Trouble("The radio is in flash mode, where nothing can be copied from it. Turn it off and on normally.")
+        self.need_beowulf()
+        b = self.copy_chip()
+        path = self.keep(self.folder(b[CALIBRATION:CALIBRATION + 0x1000]) / f"memory-chip-{self.today()}.bin", b)
+        self.radio.restart()
+        self.person.say(f"Kept in {path}")
+
+    def restore(self, path):
+        b = pathlib.Path(path).read_bytes()
+        if len(b) != CHIP:
+            raise Trouble(f"{path} isn't a copy of a memory chip: it should be {CHIP:,} bytes long.")
+        self.need_beowulf()
+        if self.calibration() != b[CALIBRATION:CALIBRATION + 0x1000]:
+            raise Trouble("That copy is from another radio. Nothing was changed.")
+        self.person.say("This puts back the channels, and what the factory had where the lists are now.\n"
+                        "Beowulf goes on without lists until the next install.")
+        if self.person.ask("Type yes to go on:").lower() != "yes":
+            raise Stopped("Nothing was changed.")
+        self.radio.percent(0)
+        # The end of the channels' last sector may not be written, and nothing of ours is there.
+        whole = b[:CHANNELS] + b"".join(self.radio.read(at, 256) for at in range(CHANNELS, 0x8000, 256))
+        for i, s in enumerate(sectors(whole)):
+            for k in range(0, min(SECTOR, CHANNELS - i * SECTOR), 256):
+                self.radio.write(i * SECTOR + k, s[k:k + 256])
+        self.fill("Putting it back", LISTS, b[LISTS:LISTS_END])
+        self.radio.restart()
+        self.person.say("Done.")
+
+    def screen(self, path):
+        self.need_beowulf()
+        for _ in range(5):
+            dots = self.radio.picture()
+            if dots:
+                break
+            self.port.wait(0.2)
+        else:
+            raise Trouble("The picture never arrived whole. Is the plug all the way in?")
+        pathlib.Path(path).write_bytes(png(dots))
+        self.person.say(f"Written to {path}")
+
+
+def png(dots, width=160, scale=4):
+    """A picture file of the screen, every dot `scale` times as large."""
+    colour = lambda p: bytes(((p >> 11) * 255 // 31, (p >> 5 & 63) * 255 // 63, (p & 31) * 255 // 31))
+    rows = [b"\0" + b"".join(colour(p) * scale for p in dots[at:at + width]) for at in range(0, len(dots), width) for _ in range(scale)]
+    part = lambda name, b: len(b).to_bytes(4, "big") + name + b + crc(name + b).to_bytes(4, "big")
+    return (b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", width * scale, len(rows), 8, 2, 0, 0, 0))
+            + part(b"IDAT", zlib.compress(b"".join(rows), 9)) + part(b"IEND", b""))
+
+
+COLUMNS = ["Location", "Name", "Frequency", "Duplex", "Offset", "Tone", "rToneFreq", "cToneFreq", "DtcsCode", "DtcsPolarity", "RxDtcsCode", "CrossMode", "Mode", "TStep", "Skip",
+           "Power", "Comment"]
+
+
+def table(rows):
+    import io
+    out = io.StringIO()
+    w = csv.DictWriter(out, COLUMNS, lineterminator="\n")
+    w.writeheader()
+    w.writerows(r for r in rows if r)
+    return out.getvalue()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("what", choices=["install", "check", "channels", "save", "backup", "restore", "screen"])
+    p.add_argument("file", nargs="?")
+    p.add_argument("--port", help="the cable, if there's more than one")
+    p.add_argument("--backups", default=str(pathlib.Path.home() / "beowulf-backup"), metavar="FOLDER", help="where copies go (%(default)s)")
+    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, us.pack and es.lang are")
+    a = p.parse_args()
+    if (a.what in ("channels", "save", "restore", "screen")) != bool(a.file):
+        p.error(f"{a.what} needs a file" if not a.file else f"{a.what} takes no file")
+    person = Person()
+    port = None
+    try:
+        port = open_port(a.port)
+        loader = Loader(port, person, Files(a.files), a.backups)
+        {"install": loader.install, "check": loader.check, "backup": loader.backup, "channels": lambda: loader.add_channels(a.file),
+         "save": lambda: loader.save_channels(a.file), "restore": lambda: loader.restore(a.file), "screen": lambda: loader.screen(a.file)}[a.what]()
+    except Trouble as e:
+        person.say(str(e))
+        return 1
+    except KeyboardInterrupt:
+        person.say("Stopped. If the firmware was just being replaced, start this program again.")
+        return 1
+    finally:
+        if port:
+            port.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

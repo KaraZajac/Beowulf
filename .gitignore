@@ -1,0 +1,27 @@
+# Shows where somebody lives, so it stays on their own computer: a channel list, and early drawings made for that place.
+/channels/
+/design/clean.*
+/design/everybody.png
+/design/first-version.png
+/design/icons24.py
+/design/radio.*
+/design/screens*
+
+# What radios have given: their calibration is unique, and the factory firmware is Baofeng's.
+/backup/
+beowulf-backup/
+factory*.BF
+flash_full.bin
+datablock.bin
+memory-chip-*.bin
+
+# Other people's projects: reference/get.sh fetches them.
+/reference/*/
+
+# Made by the scripts here.
+/dumper/*.BF
+/dumper/*.bin
+/dumper/*.elf
+/dumper/*.o
+/.venv/
+__pycache__/

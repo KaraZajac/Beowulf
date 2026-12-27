@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Makes the page: build/index.html with radio.js, plain.js and lists.js beside it.
+# Uses the firmware's own compiler. plain.js, the same program as JavaScript for browsers that don't run the first, needs wasm-opt and wasm2js from
+# binaryen (npm install binaryen); BINARYEN names the folder they're in. The lists come from lists/build.py, the languages from firmware/build.sh.
+set -euo pipefail
+cd "$(dirname "$0")"
+T="$PWD/../firmware/.toolchain"
+export RUSTUP_HOME="$T/rustup" CARGO_HOME="$T/cargo" CARGO_TARGET_DIR="$T/target"
+[ -d "$RUSTUP_HOME/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/wasm32-unknown-unknown" ] || rustup target add wasm32-unknown-unknown --toolchain 1.100.1
+# No names of this computer's folders in the program.
+export RUSTFLAGS="--remap-path-prefix=$(realpath "$PWD/..")=beowulf --remap-path-prefix=$CARGO_HOME=cargo"
+env -u RUSTFLAGS ../firmware/build.sh > /dev/null  # for the Spanish words
+cargo +1.100.1 build --release --locked --target wasm32-unknown-unknown
+mkdir -p build
+cp "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/beowulf_page.wasm" build/radio.wasm
+B="${BINARYEN:-node_modules/.bin}"
+"$B/wasm-opt" build/radio.wasm --all-features -Oz -o build/small.wasm
+"$B/wasm-opt" build/radio.wasm --all-features -Oz --alignment-lowering -o build/aligned.wasm
+"$B/wasm2js" build/aligned.wasm --all-features -Oz -o build/raw.js
+python3 -I plain.py build/raw.js build/plain.js
+python3 -I - <<'PY'
+import base64, pathlib
+b = pathlib.Path("build")
+pack = lambda name, f: f'window.{name} = "{base64.b64encode(pathlib.Path(f).read_bytes()).decode()}";\n'
+(b / "radio.js").write_text("// Beowulf's core, built from firmware/core and page/src. GPL-3.0.\n" + pack("BEOWULF", b / "small.wasm"))
+(b / "lists.js").write_text("// The lists of ZIP codes, repeaters, airports and weather stations (docs/LISTS.md), and the Spanish words.\n" + pack("LISTS", "../lists/us.pack") + pack("SPANISH", "../firmware/build/es.lang"))
+(b / "index.html").write_text(pathlib.Path("page.html").read_text())
+for f in ("index.html", "radio.js", "plain.js", "lists.js"):
+    print(f, (b / f).stat().st_size, "bytes")
+PY
+rm build/small.wasm build/aligned.wasm build/raw.js

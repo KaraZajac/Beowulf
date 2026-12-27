@@ -1,0 +1,21 @@
+[package]
+name = "beowulf-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Everything in Beowulf that isn't hardware: channels, codes, rules, words and screens"
+
+[dependencies]
+
+[features]
+# A screen in memory that can be saved as a PNG, for tests and previews on the computer.
+picture = []
+
+[[example]]
+name = "screens"
+required-features = ["picture"]
+
+
+[[example]]
+name = "language"
+required-features = ["picture"]
