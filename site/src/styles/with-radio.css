@@ -1,0 +1,36 @@
+/* A page with the radio on it: text on the left, the radio beside it, and it stays there while one reads. With `low` the caption stands under it at any width. */
+.with-radio{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto 1fr;column-gap:clamp(36px,6vw,88px)}
+.with-radio>:first-child{grid-area:1/1}
+.stage{grid-area:1/2/3/3;align-self:start;position:sticky;top:78px;display:grid;justify-items:center}
+.rest{grid-area:2/1}
+#after-radio{position:absolute}
+.stage .radio{margin-bottom:calc(var(--u)*22)}
+.stage canvas{background:#000 var(--first) center/100% 100% no-repeat;image-rendering:pixelated}
+.radio button{-webkit-tap-highlight-color:transparent}
+.past{top:0;opacity:0;pointer-events:none;border-radius:12px}
+.past:focus{opacity:1;pointer-events:auto}
+/* Beside the radio the caption comes out of its loudspeaker, and only when there is something to hear. */
+.stage .caption{width:min(400px,100%);min-height:88px;margin-top:4px}
+html:not(.js) .stage .caption{display:none}
+@media(min-width:1020px){.stage .radio{--u:min(.88px,calc((100svh - 196px)/792))}}
+@media(min-width:1240px){
+ .with-radio:not(.low) .radio{--u:min(1px,calc((100svh - 104px)/792))}
+ .with-radio:not(.low) .caption{position:absolute;width:236px;min-height:0;right:calc(50% + min(1px,(100svh - 104px)/792)*196);bottom:calc(min(1px,(100svh - 104px)/792)*340);margin:0;border-bottom-right-radius:3px;font-size:16.5px;
+  transition:opacity .25s,transform .25s;transform-origin:100% 100%}
+ .with-radio:not(.low) .caption::after{content:"";position:absolute;right:-17px;bottom:0;border:9px solid transparent;border-bottom-color:var(--night);border-left-color:var(--night)}
+ .with-radio:not(.low) .caption:is([data-kind=quiet],[data-kind=dark]){opacity:0;transform:scale(.9);pointer-events:none}
+}
+
+/* On a phone the radio stands between the texts, as wide as it likes, and its screen comes along at the top. */
+.mini{display:none}
+@media(max-width:1019px){
+ .with-radio{display:flex;flex-direction:column}
+ .stage{position:relative;top:auto;margin-bottom:44px}
+ .stage .radio{--u:1px}
+ .mini.on{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;position:fixed;inset:64px 0 auto;z-index:15;padding:9px var(--side);font-size:15.5px;line-height:1.35;
+  box-shadow:0 8px 24px #1b142659;max-height:130px;overflow:hidden}
+ .mini canvas{width:138px;height:110px;border-radius:4px}
+ .mini b{display:block;color:var(--night-soft);font-size:14.5px}
+ .mini b+span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+ html{scroll-padding-top:200px}
+}

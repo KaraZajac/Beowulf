@@ -1,0 +1,11 @@
+.compare section{margin-top:clamp(52px,7vw,92px)}
+.compare section>p.soft{margin:14px 0 26px}
+.compare .pick{margin-top:26px}
+.compare .note{margin-top:22px;color:var(--night-soft);max-width:44em}
+.compare .flag{margin-top:24px;background:var(--night-2);max-width:none}
+.compare .beside{margin-top:20px}
+.sources{border-top:1px solid var(--night-line);padding-top:34px;color:var(--night-soft);font-size:17px}
+.sources h2{font-size:clamp(30px,3.4vw,40px);color:var(--night-text);margin-bottom:16px}
+.sources ul{margin:18px 0}
+.sources p{max-width:46em}
+.sources a{color:var(--night-text)}

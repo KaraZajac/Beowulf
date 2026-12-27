@@ -1,0 +1,79 @@
+/* The front page. Text on the left, the radio beside it all the way down: with-radio.css. */
+.home{padding-block:clamp(20px,3vw,40px) 60px}
+.home .rest{padding-bottom:18vh}
+.hero{grid-area:1/1;align-self:center;padding-block:clamp(8px,2vw,28px) clamp(48px,7vw,96px)}
+
+.hero h1{font:600 clamp(26px,3.1vw,40px)/1.12 var(--sans);letter-spacing:-.01em;max-width:15em}
+.hero h1 b{display:block;font:400 clamp(92px,13.5vw,176px)/.78 var(--pixel);letter-spacing:0;margin:0 0 .13em -.03em}
+.hero .lead{margin-top:20px;max-width:28em}
+#zip{margin-top:30px}
+#zip label{display:block;font:400 32px/1 var(--pixel);margin-bottom:12px}
+#zip .line{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+.boxes{position:relative;display:grid;grid-template-columns:repeat(5,50px);gap:7px}
+.boxes i{display:grid;place-items:center;height:62px;border-radius:9px;background:var(--night);color:var(--night-text);font:400 48px/1 var(--pixel);box-shadow:inset 0 0 0 2px var(--night-line)}
+.boxes i.here{box-shadow:inset 0 0 0 3px #b4beff}
+/* The field itself lies over the boxes, unseen: it brings the right keyboard on a phone, and the browser may fill it in. */
+.boxes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:32px;border:0;cursor:text;z-index:1}
+.boxes:focus-within{outline:3px solid var(--focus);outline-offset:5px;border-radius:9px}
+#zip .button{min-height:62px;padding-inline:24px}
+#zip p{margin-top:12px}
+#zip output{display:block;color:var(--ink);font-weight:600}
+#zip output:empty{display:none}
+.hero .flag{margin-top:26px}
+html:not(.js) #zip{display:none}
+
+.country{margin-bottom:10vh}
+.country h2{margin-bottom:14px}
+#map{position:relative;margin:18px 0 14px;aspect-ratio:1000/620}
+#map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;opacity:0;transition:opacity .6s}
+#map.drawn canvas{opacity:1}
+html:not(.js) #map,html:not(.js) #layers{display:none}
+#layers{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#layers input{position:absolute;opacity:0;width:1px;height:1px}
+#layers span{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--night-rest);font-size:16px;cursor:pointer}
+#layers small{font-size:15px;color:var(--night-soft);font-variant-numeric:tabular-nums}
+#layers i{width:12px;height:12px;border-radius:2px;box-shadow:inset 0 0 0 2px var(--dot)}
+#layers input:checked+span{background:var(--night-2);box-shadow:inset 0 0 0 1.5px var(--dot)}
+#layers input:checked+span i{background:var(--dot)}
+#layers input:focus-visible+span{outline:3px solid #f9e2af;outline-offset:2px}
+#layers .repeaters{--dot:#cba6f7}#layers .airports{--dot:#3a86f5}#layers .weather{--dot:#dfe04a}#layers .music{--dot:#e35a36}
+#near{margin-top:22px;border-top:1px solid var(--night-line);padding-top:18px}
+#near dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 20px;margin:12px 0 0;font-size:17px;line-height:1.4}
+#near dt{color:var(--night-soft)}
+#near dd{margin:0;font-weight:600}
+
+.story{min-height:min(620px,72svh);display:flex;flex-direction:column;justify-content:center;padding-block:32px}
+.story h2+p,.story h2+div{margin-top:18px}
+.story p{font-size:20px;line-height:1.5;max-width:29em}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.acts .on{background:#5dff6f;color:#1b1426;box-shadow:none}
+.acts .on .play{animation:on 1s steps(2,jump-none) infinite}
+@keyframes on{to{opacity:.25}}
+.shot{display:block;margin-top:20px;border-radius:8px;image-rendering:pixelated}
+.next{margin-top:26px}
+.story.more{min-height:0;padding-block:8vh}
+
+
+.block .bars{margin-top:30px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:48px clamp(36px,6vw,88px)}
+.pair p{margin-top:16px}
+.pair .cap{min-height:28px;padding-inline:9px}
+
+@media(max-width:1019px){
+ .home{padding-bottom:0}
+ .home .rest{padding-bottom:0}
+ .hero{padding-block:10px 40px}
+ .country{margin-bottom:24px}
+ .story{min-height:0;padding-block:44px}
+ .story.more{padding-block:44px 64px}
+}
+@media(max-width:759px){.pair{grid-template-columns:1fr}}
+@media(max-width:479px){
+ .boxes{grid-template-columns:repeat(5,42px);gap:6px}
+ .boxes i{height:56px;font-size:40px}
+ #zip .line{gap:10px;flex-wrap:nowrap}
+ #zip .button{min-height:56px;padding-inline:13px;white-space:nowrap}
+ #near dl{grid-template-columns:1fr;gap:0}
+ #near dt{margin-top:9px}
+ #layers span{padding:0 11px;font-size:15px}
+}

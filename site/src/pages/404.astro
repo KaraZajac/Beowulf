@@ -1,0 +1,19 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Nobody here: Beowulf" description="This page doesn't exist.">
+  <div class="wide page lost">
+    <h1>Nothing heard</h1>
+    <p class="lead">There's nobody at this address. Maybe they're on another channel: <a href="/">start from the beginning</a>.</p>
+  </div>
+</Base>
+
+<style>
+  .lost {
+    min-height: 60svh;
+    display: grid;
+    align-content: center;
+    gap: 20px;
+  }
+</style>

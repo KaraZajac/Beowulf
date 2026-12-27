@@ -131,7 +131,8 @@ $('#tries').innerHTML=Object.values(EXAMPLES).map(([l],i)=>`<button id="try${i}"
 $('#table').innerHTML=besideTable();
 $('#bars').insertAdjacentHTML('beforeend',besideBars());
 $('#pick').insertAdjacentHTML('beforeend',besidePick());
-besideLive({bars:$('#bars'),table:$('#table'),pick:$('#pick')});
+besideTips($('#bars'));
+besideChoice($('#table'),$('#pick'));
 
 mountRadio($('#radio'),{core,lists:toBytes(LISTS),words:toBytes(SPANISH),says:tell,
  friends:on=>$('#friend').classList.toggle('hit',on),voices:on=>$('#speak').classList.toggle('hit',on)}).then(radio=>{

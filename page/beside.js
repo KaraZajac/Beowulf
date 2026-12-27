@@ -65,8 +65,8 @@ const besideBars=()=>{
 // Which radio stands beside Beowulf where there isn't room for all.
 const besidePick=()=>RADIOS.slice(1).map((r,i)=>`<label><input type="radio" name="beside" id="beside${i+1}" value="${i+1}"><span>${r[5]}</span></label>`).join('');
 
-// Brings the three to life: `bars` shows more about a row, `pick` chooses for `table`.
-function besideLive({bars,table,pick}){
+// Brings them to life: the bars show more about a row, and `pick` chooses for the table.
+function besideTips(bars){
  const tip=bars.querySelector('.tip');
  bars.querySelectorAll('[tabindex]').forEach(row=>{
   const show=()=>{tip.replaceChildren(...row.querySelector('.about').cloneNode(true).childNodes);tip.hidden=false;
@@ -74,6 +74,8 @@ function besideLive({bars,table,pick}){
   const hide=()=>{if(document.activeElement!==row)tip.hidden=true};
   row.addEventListener('pointerenter',show);row.addEventListener('pointerleave',hide);row.addEventListener('focus',show);row.addEventListener('blur',()=>tip.hidden=true);
   row.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true})});
+}
+function besideChoice(table,pick){
  const choose=n=>{pick.querySelector(`[value="${n}"]`).checked=true;table.querySelectorAll('.o').forEach(c=>c.classList.toggle('on',c.classList.contains('o'+n)))};
  pick.addEventListener('change',e=>choose(e.target.value));choose(innerWidth<700?1:4);
 }

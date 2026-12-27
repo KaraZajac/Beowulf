@@ -20,8 +20,8 @@
 .pick input{position:absolute;opacity:0;width:1px;height:1px}
 .pick span{display:flex;align-items:center;min-height:44px;padding:0 15px;border-radius:22px;border:1px solid var(--rest);font-size:15px;cursor:pointer}
 .pick input:checked+span{background:var(--text);color:var(--on);border-color:var(--text);font-weight:600}
-.beside{table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0 0 26px;font-size:15px;line-height:1.3}
-.beside th,.beside td{border-top:1px solid var(--line);padding:10px 0 10px 12px;white-space:normal}
+.beside{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0 0 26px;font-size:15px;line-height:1.3}
+.beside th,.beside td{text-align:start;vertical-align:top;border-top:1px solid var(--line);padding:10px 0 10px 12px;white-space:normal}
 .beside th:first-child{width:18.5%;padding-left:0;padding-right:8px}
 .beside b,.beside small span{white-space:nowrap}
 .beside thead th{border:0;color:var(--text);font-size:15px;line-height:1.25;vertical-align:bottom;padding-bottom:12px}

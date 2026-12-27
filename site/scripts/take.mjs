@@ -1,0 +1,57 @@
+// Takes the radio into the site: what page/build.sh made of the firmware's core, as files a browser can load one by one.
+//   ../page/build.sh && python3 ../install/build.py && node scripts/take.mjs && node scripts/screens.mjs
+// Run it when the firmware has changed and the site should show it. The player, the drawn radio and the chart come straight from ../page while building.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { nearest, read } from "../src/scripts/lists.js";
+
+const root = path.join(import.meta.dirname, "../.."), to = path.join(import.meta.dirname, "../src/radio");
+const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf8" }).trim();
+const packed = (file, name) => Buffer.from(fs.readFileSync(path.join(root, "page/build", file), "utf8").match(new RegExp(`window\\.${name} = "([^"]+)"`))[1], "base64");
+
+// The parts of the project the radio in the browser is made of.
+const SOURCES = ["firmware/core", "page/src", "page/Cargo.lock", "lists/us.pack"];
+const dirty = git("status", "--porcelain", "--", ...SOURCES);
+if (dirty) throw new Error(`commit these first, so that the site can say what it shows:\n${dirty}`);
+
+const files = {
+  "radio.wasm": packed("radio.js", "BEOWULF"),
+  "es.lang": packed("lists.js", "SPANISH"),
+  "plain.js": fs.readFileSync(path.join(root, "page/build/plain.js")),
+};
+const pack = fs.readFileSync(path.join(root, "lists/us.pack"));
+if (!pack.equals(packed("lists.js", "LISTS"))) throw new Error("page/build is older than lists/us.pack: run page/build.sh");
+fs.mkdirSync(to, { recursive: true });
+for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(to, name), bytes);
+// The page that installs it is one file with everything in it, and stays as it is.
+fs.mkdirSync(path.join(import.meta.dirname, "../public/install"), { recursive: true });
+fs.copyFileSync(path.join(root, "install/build/index.html"), path.join(import.meta.dirname, "../public/install/index.html"));
+
+const l = read(new Uint8Array(pack));
+// How many repeaters each state has: that of the nearest ZIP code, which is right but for a few at a border.
+const states = {};
+for (let i = 0; i < l.repeaters.at.length; i++) {
+  const [[z]] = nearest(l.zips, l.repeaters.xy[2 * i], l.repeaters.xy[2 * i + 1]);
+  states[l.zips.states[z]] = (states[l.zips.states[z]] ?? 0) + 1;
+}
+const made = {
+  version: fs.readFileSync(path.join(root, "firmware/Cargo.toml"), "utf8").match(/^version = "([^"]+)"/m)[1],
+  commit: git("log", "-1", "--format=%H", "--", ...SOURCES),
+  date: git("log", "-1", "--format=%cs", "--", ...SOURCES),
+  lists: {
+    date: String(l.date).replace(/^(\d{4})(\d\d)(\d\d)$/, "$1-$2-$3"),
+    bytes: l.size,
+    zips: l.zips.codes.length,
+    repeaters: l.repeaters.at.length,
+    airports: l.airports.at.length,
+    weather: l.weather.at.length,
+    fm: l.music.at.length,
+    emergency: pack[6],
+    states: Object.fromEntries(Object.entries(states).sort((a, b) => b[1] - a[1])),
+  },
+  sha256: Object.fromEntries(Object.entries(files).map(([n, b]) => [n, createHash("sha256").update(b).digest("hex")])),
+};
+fs.writeFileSync(path.join(to, "made.json"), JSON.stringify(made, null, 2) + "\n");
+console.log(`took the radio of ${made.date}, ${made.commit.slice(0, 7)}, version ${made.version}:`, Object.entries(files).map(([n, b]) => `${n} ${b.length}`).join(", "));

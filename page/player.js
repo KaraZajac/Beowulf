@@ -80,8 +80,9 @@ const EXAMPLES={
  language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(6,['down']),['menu'],['exit']]]};
 
 // Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists` and `words` are the files for its memory chip. The page hears of what's on the
-// air by `says(who, what)`, of a finger at the keys by `touched()`, and by `friends` and `voices` whether the friend's radio or the owner's voice is on.
-async function mountRadio(box,{core,lists,words,says=()=>{},touched=()=>{},friends=()=>{},voices=()=>{}}){
+// air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
+// `voices` whether the friend's radio or the owner's voice is on. `listens()` says whether the computer's own keys are for the radio right now.
+async function mountRadio(box,{core,lists,words,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
  const $=q=>box.querySelector(q),cv=$('canvas'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
  let r,saved=0,said='',plays=0,trip='',speaks=false;
  const chip=(at,n)=>new Uint8Array(r.memory.buffer,r.chip_at()+at,n);
@@ -90,24 +91,24 @@ async function mountRadio(box,{core,lists,words,says=()=>{},touched=()=>{},frien
  const save=()=>{kept.set('settings',toText(chip(r.settings_at(),16384)));const mine=chip(0,32000);let n=0;mine.forEach((b,i)=>{if(b!==255)n=i+1});kept.set('mine',n?toText(mine.subarray(0,n)):null)};
 
  const tone=t=>t?t<10000?say("tone {hertz} Hz",{hertz:(t/10).toFixed(1)}):say("digital code {code}",{code:String(t%10000).padStart(3,'0')}):say("no code");
- const tell=(who,what)=>{const s=who+what;if(s!==said){said=s;says(who,what)}};
+ const tell=(who,what,kind)=>{const s=who+what;if(s!==said){said=s;says(who,what,kind)}};
  const look=()=>{
   const i=info(),l=i[0];
   $('.led').className='led'+(l&2?' red':l&1?' green':'');
   $('.lamp').classList.toggle('on',!!(l&8)||still.matches&&!!(l&32));
   cv.classList.toggle('dim',!(l&4)&&!!(l&16));
-  if(!(l&16))tell(say("Off"),say("The knob on top turns it on again."));
+  if(!(l&16))tell(say("Off"),say("The knob on top turns it on again."),'off');
   else if(i[5]){
    const mhz=(i[5]/1e6).toFixed(4).replace(/0$/,''),code=tone(i[7]);
    const on=i[6]===2?say("{mhz} MHz, high power, {code}. Nothing is really sent.",{mhz,code}):i[6]===1?say("{mhz} MHz, medium power, {code}. Nothing is really sent.",{mhz,code})
     :say("{mhz} MHz, low power, {code}. Nothing is really sent.",{mhz,code});
    tell(speaks?say("You're on the air, hands-free"):say("You're on the air"),
-    i[11]?say("Touch tone {key}.",{key:String.fromCharCode(i[11])})+' '+on:speaks?say("“Both my hands are full, and I can still talk.”")+' '+on:on)}
-  else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,say("“{words}”",{words:all[Math.abs(i[2])%all.length]}))}
-  else if(l&32)tell(say("The alarm"),say("Light and loudspeaker say SOS: three short, three long, three short. Any key ends it."));
-  else if(trip)tell(say("A long drive later"),say("You turn the radio on again in {city}. It takes some seconds to find out.",{city:trip}));
-  else if(!(l&4))tell(say("The light is out"),say("That saves the battery. Any key brings it back."));
-  else tell(say("The speaker is quiet"),say("Nobody is talking on this channel right now."));
+    i[11]?say("Touch tone {key}.",{key:String.fromCharCode(i[11])})+' '+on:speaks?say("“Both my hands are full, and I can still talk.”")+' '+on:on,'out')}
+  else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,say("“{words}”",{words:all[Math.abs(i[2])%all.length]}),'in')}
+  else if(l&32)tell(say("The alarm"),say("Light and loudspeaker say SOS: three short, three long, three short. Any key ends it."),'alarm');
+  else if(trip)tell(say("A long drive later"),say("You turn the radio on again in {city}. It takes some seconds to find out.",{city:trip}),'trip');
+  else if(!(l&4))tell(say("The light is out"),say("That saves the battery. Any key brings it back."),'dark');
+  else tell(say("The speaker is quiet"),say("Nobody is talking on this channel right now."),'quiet');
   if(i[14]!==saved){saved=i[14];save()}
  };
  // Every dot is enlarged to a whole number of pixels here, a few more than there's room for, and the browser shrinks that smoothly. Left to itself it can
@@ -125,7 +126,7 @@ async function mountRadio(box,{core,lists,words,says=()=>{},touched=()=>{},frien
  const frame=now=>{requestAnimationFrame(frame);const ms=Math.min(250,now-was)+rest;was=now;rest=ms%1;if(r.run(ms|0))paint();look()};
 
  // Fingers.
- const show=(k,on)=>$(`[data-k="${k}"]`)?.classList.toggle('hit',on);
+ const show=(k,on)=>{$(`[data-k="${k}"]`)?.classList.toggle('hit',on);fingers(k,on)};
  let held='';
  const down=k=>{if(k==='ptt')r.talk(1);else{if(held)up(held);held=k;r.key(CODE[k]??+k)}show(k,true)};
  const up=k=>{if(k==='ptt')r.talk(0);else if(held===k){held='';r.key(255)}show(k,false)};
@@ -158,10 +159,14 @@ async function mountRadio(box,{core,lists,words,says=()=>{},touched=()=>{},frien
  box.querySelectorAll('[data-k]').forEach(b=>press(b,()=>{touched();stop();down(b.dataset.k)},()=>up(b.dataset.k)));
  $('.knob').addEventListener('click',()=>{touched();x.knob()});
  // The computer's own keys, except where they mean something else.
- addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('a,input,textarea,select,summary,[data-own-keys]'))return;const k=keyOf(e);
+ addEventListener('keydown',e=>{if(!listens()||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('a,input,textarea,select,summary,[data-own-keys]'))return;const k=keyOf(e);
   if(!k||e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;e.preventDefault();if(!e.repeat){touched();stop();down(k)}});
  addEventListener('keyup',e=>{const k=keyOf(e);if(k)up(k)});
  addEventListener('blur',()=>{if(held)up(held);up('ptt')});
+ // The radio saves what's new when it has been quiet for a while, or when it's turned off. Whoever leaves the page turns it off, and whoever comes back finds it on.
+ let left=false;
+ addEventListener('pagehide',()=>{if(!on())return;left=true;stop();r.turn_off();save()});
+ addEventListener('pageshow',()=>{if(left){left=false;turnOn()}});
  r.turn_on();was=performance.now();requestAnimationFrame(frame);
  return x;
 }

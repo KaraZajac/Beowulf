@@ -1,0 +1,31 @@
+---
+// A key of the radio as it's named in a text. It lights up while the radio's own key is down.
+interface Props {
+  k: string;
+  /** What to write on it; otherwise the key's usual name. */
+  text?: string;
+}
+const { k, text } = Astro.props;
+const NAMES: Record<string, [string, string]> = {
+  side: ["orange", "Orange key on the side"],
+  ptt: ["", "Talk button"],
+  torch: ["", "Small key on the side"],
+  vfo: ["orange", "VFO/MR"],
+  ab: ["blue", "A/B"],
+  band: ["lime", "Lime key"],
+  menu: ["", "Green key"],
+  exit: ["", "Red key"],
+  up: ["", "▲"],
+  down: ["", "▼"],
+  arrows: ["", "▲ ▼"],
+  star: ["", "✱"],
+  hash: ["", "#"],
+};
+const [look, name] = NAMES[k] ?? ["", k];
+---
+
+<span class:list={["cap", look]} data-cap={k}
+  >{k === "band" && <svg viewBox="0 0 30 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M3 9V3h8M19 3h8v6M3 12h24M3 15v6h8M19 21h8v-6" /></svg>}{
+    k === "menu" && <svg viewBox="0 0 26 16" fill="#3ddc5b" aria-hidden="true"><path d="M2 0h4v11h18v5H2zM9 0h15v5H9z" /></svg>}{
+    k === "exit" && <svg viewBox="0 0 26 16" fill="#ff4343" aria-hidden="true"><path d="M20 0h4v16H2v-5h18zM2 0h15v5H2z" /></svg>}{text ?? name}</span
+>

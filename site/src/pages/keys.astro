@@ -1,0 +1,149 @@
+---
+import Cap from "../components/Cap.astro";
+import Radio from "../components/Radio.astro";
+import Base from "../layouts/Base.astro";
+import "../styles/keys.css";
+
+// The keys in the order one meets them: what a tap does, and what holding them does. `press` is what the buttons press, where that isn't the key itself.
+const KEYS = [
+  { k: "band", name: "Lime key", tap: "The groups: family, ham, weather and seven more", hold: "Your places: home, work, weekend, vacation, on the way" },
+  { k: "menu", name: "Green key", tap: "What you can do here. Also: yes", hold: "Settings" },
+  { k: "exit", name: "Red key", tap: "Back", hold: "Everything back to normal" },
+  { k: "vfo", name: "VFO/MR", tap: "Type a frequency, and back", hold: "On a repeater's channel: hear the others directly, without the repeater" },
+  { k: "ab", name: "A/B", tap: "The last channel", hold: "Watch both, this one and the last" },
+  { k: "arrows", press: "up", name: "▲ ▼", tap: "Next channel", hold: "Scan the group" },
+  { k: "star", name: "✱", tap: "Weather. In a scan: leave this channel out", hold: "Lock the keys" },
+  { k: "hash", name: "#", tap: "What's near: the channels of this group as a list, the nearest first", hold: "Scan" },
+  { k: "side", name: "Orange key on the side", tap: "All channels at once, as bars", hold: "Hear everything, noise too" },
+  { k: "torch", name: "Small key on the side", tap: "The flashlight. Five quick taps: emergency", hold: "" },
+  { k: "ptt", name: "Talk button", tap: "", hold: "Talk. With the number keys: touch tones" },
+];
+const NUMBERS = [
+  ["1", "STEP", "Step, for the arrows in frequency mode"],
+  ["2", "TXP", "Power"],
+  ["3", "SAVE", "Battery saver"],
+  ["4", "VOX", "Hands-free: your voice is the talk button"],
+  ["5", "WN", "Wide or narrow"],
+  ["6", "ABR", "How long the light stays on"],
+  ["7", "TDR", "Watch two channels"],
+  ["8", "BEEP", "Key beep"],
+  ["9", "TOT", "Talk limit"],
+  ["0", "SQL", "Squelch: how weak a signal may be and still be heard"],
+];
+const GROUPS = [
+  ["1", "Family", "FRS and GMRS, channels 1 to 22 with their codes, and the 8 GMRS repeater channels"],
+  ["2", "Ham", "Repeaters, the nearest first, and the calling channels"],
+  ["3", "Weather", "The nearest weather stations"],
+  ["4", "Aircraft", "The airports nearby, and what's the same everywhere: pilots among themselves, helicopters, the space station"],
+  ["5", "FM radio", "The stations that reach you, by name, in the order of the dial"],
+  ["6", "Boats", "All marine channels by their usual numbers. It opens on 16, where everybody calls"],
+  ["7", "Trains", "The railroads' channels, 7 to 97"],
+  ["8", "Emergency", "Where hams call, rescue teams, boats 16, the Coast Guard, and what fire, medical and police teams share in a disaster"],
+  ["9", "Mine", "Whatever you keep"],
+  ["0", "Heard", "Who's on the air right now, on whatever frequency, in a list or not"],
+];
+---
+
+<Base title="What the keys do: Beowulf" description="Every key of the Baofeng UV-5RM with Beowulf on it: what a tap does, what holding it does. Press them on a radio in your browser.">
+  <div class="with-radio low wide page">
+    <header>
+      <h1>What the keys do</h1>
+      <p class="lead">A key does the same thing everywhere, and the red one always leads back. Try them here: this is the same program.</p>
+    </header>
+    <Radio />
+    <div class="rest">
+      <ul class="keys">
+        {
+          KEYS.map(({ k, press, name, tap, hold }) => (
+            <li>
+              <h2 class="unseen">{name}</h2>
+              <Cap k={k} />
+              {tap && (
+                <p>
+                  <button class="do" type="button" data-press={press ?? k}>
+                    Tap
+                  </button>
+                  <span>{tap}</span>
+                </p>
+              )}
+              {hold && (
+                <p>
+                  <button class="do" type="button" data-press={press ?? k} data-hold>
+                    Hold
+                  </button>
+                  <span>{hold}</span>
+                </p>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+
+      <section>
+        <h2>The numbers</h2>
+        <p>
+          A tap goes to that channel, and in frequency mode it types. Hold a number for what's printed on it in blue. Baofeng's own abbreviations, and what they mean:
+        </p>
+        <table class="table numbers">
+          <tbody>
+            {
+              NUMBERS.map(([k, blue, what]) => (
+                <tr>
+                  <th scope="row">
+                    <button class="do" type="button" data-press={k} data-hold aria-label={`Hold ${k}`}>
+                      {k} <small translate="no">{blue}</small>
+                    </button>
+                  </th>
+                  <td>{what}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>The groups</h2>
+        <p>The lime key, and then its number. You don't have to know a single frequency.</p>
+        <table class="table numbers">
+          <tbody>
+            {
+              GROUPS.map(([k, name, what]) => (
+                <tr>
+                  <th scope="row">
+                    <button class="do" type="button" data-group={k}>
+                      {k} {name}
+                    </button>
+                  </th>
+                  <td>{what}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <h2>If you get lost</h2>
+        <p>
+          Hold <Cap k="exit" />. Scanning stops, the noise is gone, and you're back on a channel. Nothing is deleted by it. If that's not enough, turn the radio on with the red key held: then
+          it starts from the beginning.
+        </p>
+      </section>
+
+      <section>
+        <h2>With a keyboard</h2>
+        <p>
+          Once you've pressed a key of the radio here, your keyboard works it too: numbers, arrows, <kbd>Enter</kbd> for green, <kbd>Esc</kbd> for red, <kbd>B</kbd> for lime, <kbd>V</kbd>
+          and <kbd>A</kbd> for the keys of the same name, <kbd>S</kbd> for the orange one on the side, <kbd>F</kbd> for the flashlight, and the space bar to talk.
+        </p>
+      </section>
+    </div>
+  </div>
+  <div class="mini night" aria-hidden="true">
+    <canvas data-screen width="160" height="128"></canvas>
+    <div data-caption><b></b><span></span></div>
+  </div>
+</Base>
+
+<script src="../scripts/keys.js"></script>

@@ -1,0 +1,23 @@
+---
+// One thing the radio can do. The radio acts it out when one gets here, or on the button.
+interface Props {
+  title: string;
+  /** Which example of page/player.js. */
+  example: string;
+  /** What the screen shows then, for whoever comes without scripts. */
+  screen: { src: string };
+  alt: string;
+}
+const { title, example, screen, alt } = Astro.props;
+---
+
+<section class="story" data-plays>
+  <h2>{title}</h2>
+  <slot />
+  <div class="caps"><slot name="keys" /></div>
+  <div class="acts">
+    <button class="button" type="button" data-example={example}><i class="play" aria-hidden="true"></i>Show me</button>
+    <slot name="acts" />
+  </div>
+  <noscript><img class="shot" src={screen.src} width="320" height="256" alt={alt} loading="lazy" /></noscript>
+</section>

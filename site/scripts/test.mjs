@@ -1,0 +1,238 @@
+// Tries the whole site in a real browser: every page on four screens, light and dark, and what the front page and the page of the keys can do.
+//   npx astro build && PLAYWRIGHT=/folder/with/node_modules/ node scripts/test.mjs [FOLDER FOR PICTURES]
+import fs from "node:fs";
+import http from "node:http";
+import { createRequire } from "node:module";
+import path from "node:path";
+const { chromium } = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-core");
+const dist = path.join(import.meta.dirname, "../dist"), out = process.argv[2];
+const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", wasm: "application/wasm", png: "image/png", svg: "image/svg+xml", woff2: "font/woff2" };
+const serve = (more = {}) => new Promise((ok) => {
+  const server = http.createServer((q, a) => {
+    let f = path.join(dist, decodeURIComponent(q.url.split("?")[0]));
+    if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
+    const found = fs.existsSync(f);
+    if (!found) f = path.join(dist, "404.html");
+    a.writeHead(found ? 200 : 404, { "Content-Type": TYPES[f.split(".").pop()] ?? "application/octet-stream", ...more });
+    a.end(fs.readFileSync(f));
+  }).listen(0, "127.0.0.1", () => ok(server));
+});
+const site = await serve(), strict = await serve({ "Content-Security-Policy": "script-src 'self' 'unsafe-inline'" });
+const base = (s = site) => `http://127.0.0.1:${s.address().port}`;
+const browser = await chromium.launch();
+let bad = 0, good = 0;
+const check = (what, ok, more = "") => { ok ? good++ : (bad++, console.log("FAIL  " + what, more)); return ok; };
+
+const open = async (name, address, options = {}, server = site) => {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 860 }, ...options })).newPage();
+  page.on("pageerror", (e) => check(`${name}: no errors`, false, e.message));
+  page.on("console", (m) => m.type() === "error" && !/404/.test(m.text()) && check(`${name}: nothing in the console`, false, m.text()));
+  page.on("request", (r) => { const u = new URL(r.url()); if (u.protocol.startsWith("http") && u.host !== new URL(base(server)).host) check(`${name}: asks nobody else`, false, r.url()); });
+  await page.goto(base(server) + address);
+  return page;
+};
+const until = async (f, seconds = 12) => { for (let t = 0; t < seconds * 20; t++) { if (await f()) return true; await new Promise((ok) => setTimeout(ok, 50)); } return false; };
+const zip = (p) => p.evaluate(() => document.getElementById("stage").radio?.info()[8] ?? -1);
+const caption = (p) => p.evaluate(() => document.querySelector("#stage .caption").textContent);
+const on = (p) => until(() => p.evaluate(() => !!document.getElementById("stage").radio));
+const shot = (p, name, more = {}) => out && p.screenshot({ path: path.join(out, name + ".png"), ...more });
+
+const PAGES = ["/", "/keys/", "/compare/", "/your-radio/", "/status/", "/404.html"];
+const SCREENS = { wide: { width: 1600, height: 1000 }, laptop: { width: 1366, height: 660 }, tablet: { width: 1024, height: 768 }, between: { width: 800, height: 1000 }, phone: { width: 390, height: 844 }, small: { width: 340, height: 640 } };
+
+const looks = Object.entries(SCREENS).map(([screen, viewport], i) => async () => {
+  for (const [j, address] of PAGES.entries()) {
+    const name = `${screen} ${address}`, p = await open(name, address, { viewport, colorScheme: (i + j) % 2 ? "dark" : "light", hasTouch: viewport.width < 900, isMobile: viewport.width < 900 });
+    await p.waitForTimeout(500);
+    const w = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    check(`${name}: nothing sticks out`, w[0] <= w[1], w);
+    // Text that is cut off, or that has too little contrast to its ground.
+    const poor = await p.evaluate(() => {
+      const lum = ([r, g, b]) => { const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const rgb = (c) => { const m = c.match(/[\d.]+/g).map(Number); return c.startsWith("color(srgb") ? [m[0] * 255, m[1] * 255, m[2] * 255, m[3] ?? 1] : [...m.slice(0, 3), m[3] ?? 1]; };
+      const found = [];
+      for (const e of document.querySelectorAll("main *, header *, footer *")) {
+        if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest(".unseen,.radio,svg,.caption,.skip")) continue;
+        if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+        const s = getComputedStyle(e);
+        if (e.scrollWidth > e.clientWidth + 2 && s.overflowX !== "visible" && e.clientWidth) found.push("cut off: " + e.textContent.trim().slice(0, 40));
+        let g = e, ground = null, picture = false;
+        while (g && !ground) { const b = getComputedStyle(g); if (b.backgroundImage !== "none") picture = true; const c = rgb(b.backgroundColor); if (c[3] > 0.95) ground = c; g = g.parentElement; }
+        if (picture || !ground) continue;
+        const [a, b] = [lum(rgb(s.color)), lum(ground)].sort((x, y) => y - x), c = (a + 0.05) / (b + 0.05), large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && +s.fontWeight >= 700);
+        if (c < (large ? 3 : 4.5)) found.push(`${c.toFixed(1)}: ${e.textContent.trim().slice(0, 40)}`);
+      }
+      return [...new Set(found)].slice(0, 5);
+    });
+    check(`${name}: easy to read`, !poor.length, poor);
+    await shot(p, `${screen}${address.replace(/\W+/g, "-")}`, { fullPage: true });
+    await p.context().close();
+  }
+});
+
+const tests = [
+  async function place() {
+    const p = await open("a ZIP code", "/");
+    check("the radio starts", await on(p));
+    await p.fill("#zip input", "98101");
+    check("a ZIP code sets the radio up", await until(async () => (await zip(p)) === 98101), await zip(p));
+    check("and the page says what's near", /Magnolia, less than a mile away.*Kenmore Air, 1 mile north.*Seattle, 11 miles southeast.*41/s.test(await p.innerText("#near")), await p.innerText("#near"));
+    await p.waitForTimeout(900);
+    await shot(p, "test-place");
+    // Another one, on a radio that's set up already.
+    await p.fill("#zip input", "33040");
+    check("another one, too", await until(async () => (await zip(p)) === 33040, 16), await zip(p));
+    await p.fill("#zip input", "00000");
+    check("one that nobody has", /knows no ZIP code that begins with 000/.test(await p.innerText("#zip output")));
+    await p.fill("#zip input", "12");
+    await p.click("#zip button");
+    check("too few digits", /five digits/.test(await p.innerText("#zip output")));
+    await p.locator("#map").scrollIntoViewIfNeeded();
+    await until(() => p.evaluate(() => document.getElementById("map").classList.contains("drawn")));
+    const b = await p.locator("#map canvas").nth(1).boundingBox();
+    // Denver, somewhere near the middle of the west.
+    await p.mouse.move(b.x + b.width * 0.345, b.y + b.height * 0.42);
+    await p.waitForTimeout(100);
+    await shot(p, "test-finger");
+    await p.mouse.click(b.x + b.width * 0.345, b.y + b.height * 0.42);
+    check("a finger on the map sets it up there", await until(async () => /^8[0-2]/.test(String(await zip(p))), 16), await zip(p));
+    check("and the field shows it", (await p.inputValue("#zip input")) === String(await zip(p)));
+    const before = await p.evaluate(() => document.querySelector("#map canvas").toDataURL().length);
+    await p.locator("#layers label", { hasText: "Airports" }).click();
+    check("another layer on the map", (await p.evaluate(() => document.querySelector("#map canvas").toDataURL().length)) !== before);
+    await p.waitForTimeout(500);
+    await shot(p, "test-map");
+    await p.reload();
+    await on(p);
+    check("the radio remembers", await until(async () => /^8[0-2]/.test(String(await zip(p)))), await zip(p));
+  },
+  async function stories() {
+    const p = await open("the stories", "/", { reducedMotion: "reduce" });
+    await on(p);
+    const EXPECT = { everyone: null, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/ };
+    for (const [name, what] of Object.entries(EXPECT)) {
+      await p.locator(`[data-example=${name}]`).click();
+      if (what) check(`example ${name}`, await until(async () => what.test(await caption(p)), 22), await caption(p));
+      else await p.waitForTimeout(name === "match" ? 9500 : 4500);
+      await shot(p, "test-" + name);
+      if (name === "match") {
+        await p.locator("#friend").dispatchEvent("pointerdown", { pointerId: 1 });
+        check("the friend is heard afterwards", await until(async () => /Your friend/.test(await caption(p)), 6), await caption(p));
+        await p.locator("#friend").dispatchEvent("pointerup", { pointerId: 1 });
+      }
+    }
+  },
+  async function scrolling() {
+    const p = await open("scrolling", "/");
+    await on(p);
+    await p.waitForTimeout(500);
+    const playing = () => p.evaluate(() => document.querySelector("[data-example].on")?.dataset.example ?? "");
+    await p.locator(".story h2", { hasText: "It wakes up" }).evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    check("the radio acts out what one gets to", await until(async () => (await playing()) === "storm", 3), await playing());
+    // Pressing a key oneself ends that, and nothing begins by itself for a while.
+    await p.locator(".radio [data-k=exit]").click();
+    await p.locator(".story h2", { hasText: "For hams" }).evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    await p.waitForTimeout(1300);
+    check("nobody is interrupted at the keys", (await playing()) !== "nearest", await playing());
+    // The computer's keys: the page's own, unless one is at the radio.
+    await p.locator("h1").click();
+    const y = await p.evaluate(() => { document.activeElement.blur(); return scrollY; }), z = await zip(p);
+    await p.keyboard.press("PageDown");
+    await p.waitForTimeout(700);
+    check("page down scrolls the page", (await p.evaluate(() => scrollY)) > y);
+    const q = await open("less motion", "/", { reducedMotion: "reduce" });
+    await on(q);
+    await q.locator(".story h2", { hasText: "It wakes up" }).evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    await q.waitForTimeout(1300);
+    check("nothing begins by itself for whoever wants less motion", !(await q.evaluate(() => document.querySelector("[data-example].on"))));
+    check("no key was pressed behind one's back", z === 0 || z === 60601, z);
+  },
+  async function keys() {
+    const p = await open("the keys", "/keys/");
+    await on(p);
+    const look = () => p.evaluate(() => document.querySelector("#stage canvas").toDataURL());
+    await p.locator("[data-group='3']").click();
+    check("the group Weather", await until(async () => /Weather radio/.test(await caption(p)), 14), await caption(p));
+    for (const [key, hold] of [["band", 0], ["band", 1], ["menu", 0], ["menu", 1], ["vfo", 0], ["side", 0], ["4", 1], ["0", 1], ["star", 1]]) {
+      await p.evaluate(() => document.getElementById("stage").radio.steps([["exit", 1150, 300]]));
+      await p.waitForTimeout(1700);
+      const before = await look();
+      await p.locator(`[data-press="${key}"]${hold ? "[data-hold]" : ":not([data-hold])"}`).first().click();
+      check(`${hold ? "holding" : "tapping"} ${key} shows something`, await until(async () => (await look()) !== before, 3));
+    }
+    // The last one has locked the keys. The same again opens them.
+    await p.waitForTimeout(1900);
+    await p.locator('[data-press="star"][data-hold]').click();
+    await p.waitForTimeout(1900);
+    // From a key of the radio on, the keyboard is the radio's.
+    await p.locator(".radio [data-k=exit]").click();
+    await p.keyboard.press("*");
+    check("the keyboard works the radio", await until(async () => /Weather radio/.test(await caption(p)), 6), await caption(p));
+  },
+  async function phone() {
+    const p = await open("a phone", "/", { viewport: SCREENS.phone, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    await on(p);
+    check("the menu is folded up", !(await p.locator("#menu a").first().isVisible()));
+    await p.click("#menu-button");
+    check("and opens", await p.locator("#menu a").first().isVisible());
+    await shot(p, "test-menu");
+    await p.keyboard.press("Escape");
+    check("and closes", !(await p.locator("#menu a").first().isVisible()));
+    check("no small screen beside the large one", !(await p.locator(".mini").isVisible()));
+    await p.locator(".story h2", { hasText: "Music" }).evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    check("the small screen comes along", await until(() => p.locator(".mini").isVisible(), 3));
+    await p.waitForTimeout(800);
+    check("and shows the same", await p.evaluate(() => { const c = document.querySelector(".mini canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] > 100; return n > 200; }));
+  },
+  async function theme() {
+    const p = await open("light and dark", "/status/", { colorScheme: "light" }), ground = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const light = await ground();
+    await p.click("#theme");
+    const dark = await ground();
+    check("the button makes it dark", dark !== light);
+    await p.reload();
+    check("and the next page remembers", (await ground()) === dark);
+  },
+  async function plain() {
+    const p = await open("without WebAssembly", "/", {}, strict);
+    check("the radio starts without WebAssembly", await until(() => p.evaluate(() => typeof beowulfRadio === "function" && !!document.getElementById("stage").radio), 20));
+    await p.fill("#zip input", "60601");
+    check("and finds a place", await until(async () => (await zip(p)) === 60601, 14), await zip(p));
+  },
+  async function scriptless() {
+    const p = await open("without scripts", "/", { javaScriptEnabled: false });
+    check("without scripts there are pictures of the screens", (await p.locator(".story img.shot").count()) === 8);
+    check("and the menu", await p.locator("#menu a").first().isVisible());
+    check("and no field that does nothing", !(await p.locator("#zip").isVisible()));
+    await shot(p, "test-scriptless", { fullPage: true });
+  },
+  async function links() {
+    const seen = new Set(), queue = ["/"];
+    while (queue.length) {
+      const address = queue.pop();
+      if (seen.has(address)) continue;
+      seen.add(address);
+      const [file, part] = address.split("#"), f = path.join(dist, file.endsWith("/") ? file + "index.html" : file);
+      if (!check(`the link ${address} leads somewhere`, fs.existsSync(f))) continue;
+      const html = fs.readFileSync(f, "utf8");
+      if (part) check(`${address} is there`, html.includes(`id="${part}"`));
+      if (f.endsWith(".html") && !file.startsWith("/install")) for (const [, to] of html.matchAll(/(?:href|src)="([^"]+)"/g)) if (to.startsWith("/") && !to.startsWith("//")) queue.push(to);
+    }
+    check("all pages are linked", PAGES.slice(0, 5).every((a) => seen.has(a)));
+  },
+  async function installer() {
+    const p = await open("the installer", "/install/");
+    check("the installer opens", /Put Beowulf/.test(await p.innerText("h1")));
+    check("and says that it isn't ready", await p.locator("#early").isVisible());
+  },
+];
+const only = process.env.ONLY?.split(",");
+const all = [...looks.map((f, i) => [`looks-${Object.keys(SCREENS)[i]}`, f]), ...tests.map((f) => [f.name, f])].filter(([n]) => !only || only.includes(n));
+// A few at a time: the radio runs in real time, and a computer that's too busy would be slower than that.
+const work = all.slice();
+await Promise.all(Array.from({ length: 8 }, async () => { while (work.length) { const [name, f] = work.shift(); await f().catch((e) => check(name, false, e.message.split("\n")[0])); } }));
+await browser.close();
+site.close();
+strict.close();
+console.log(bad ? `${bad} of ${good + bad} failed` : `all ${good} fine`);
+process.exit(bad ? 1 : 0);
