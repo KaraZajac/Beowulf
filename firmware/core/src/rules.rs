@@ -10,6 +10,9 @@ use crate::within;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(C)]
 pub struct Owner {
+    /// An emergency (Kara, 2026-12-27): from now on until it's turned off, the radio talks on every frequency it can, as strong as it can. The FCC lets a
+    /// station in distress use "any means at its disposal" (47 CFR 97.405). It's never written down, so it can't be on by itself.
+    pub anywhere: bool,
     pub gmrs: bool,
     pub ham: bool,
     /// The switch for talking on family radio. Off until the owner turns it on: this radio isn't certified for it (47 CFR 95.335).
@@ -17,7 +20,7 @@ pub struct Owner {
 }
 
 impl Owner {
-    pub const NEW: Owner = Owner { gmrs: false, ham: false, family_talk: false };
+    pub const NEW: Owner = Owner { anywhere: false, gmrs: false, ham: false, family_talk: false };
 }
 
 /// The radio's three power levels.
@@ -53,7 +56,6 @@ pub enum Use {
     Weather,
     Boats,
     Trains,
-    Murs,
     /// FM stations. Another chip in the radio plays them.
     Music,
     Other,
@@ -97,7 +99,6 @@ impl Permit {
 /// Half of a wide signal and a little for the crystal: a transmission stays inside its band with all of it.
 const EDGE: u32 = 10_000;
 const HAM: [(u32, u32); 3] = [(144_000_000, 148_000_000), (222_000_000, 225_000_000), (420_000_000, 450_000_000)];
-pub const MURS: [u32; 5] = [151_820_000, 151_880_000, 151_940_000, 154_570_000, 154_600_000];
 
 /// How far apart a ham repeater's two frequencies usually are. 0 where there are none.
 pub fn usual_shift(hz: u32) -> u32 {
@@ -150,7 +151,6 @@ pub fn used_for(hz: u32) -> Use {
         156_000_000..=157_437_500 => Use::Boats,
         159_800_000..=161_575_000 => Use::Trains,
         _ if HAM.iter().any(|&(lo, hi)| within(hz, lo, hi)) => Use::Ham,
-        _ if MURS.contains(&hz) => Use::Murs,
         _ => match family::on(hz) {
             Some(n) if hz == family::hears(n) => Use::Family,
             Some(_) => Use::GmrsRepeater,
@@ -162,6 +162,10 @@ pub fn used_for(hz: u32) -> Use {
 /// May the owner transmit on exactly this frequency, and how? Width and power are cut down to what the rules leave, except that `Power::Full` is high.
 pub fn permit(hz: u32, wide: bool, power: Power, tone: Tone, owner: &Owner) -> Result<Permit, Why> {
     let what = used_for(hz);
+    // Aircraft only understand AM, which this radio can't send, and nobody listens for calls among the FM stations.
+    if owner.anywhere && !within(hz, 87_500_000, 136_999_999) {
+        return Ok(Permit { hz, wide, power: Power::High, tone });
+    }
     let (may_wide, most) = match what {
         Use::Family | Use::GmrsRepeater if !owner.family_talk => return Err(Why::FamilyOff),
         Use::GmrsRepeater if !owner.gmrs => return Err(Why::NeedsGmrs),
@@ -191,7 +195,7 @@ mod tests {
     use super::*;
 
     fn everybody() -> impl Iterator<Item = Owner> {
-        (0..8).map(|k| Owner { gmrs: k & 1 != 0, ham: k & 2 != 0, family_talk: k & 4 != 0 })
+        (0..8).map(|k| Owner { gmrs: k & 1 != 0, ham: k & 2 != 0, family_talk: k & 4 != 0, ..Owner::NEW })
     }
 
     /// Every frequency the chip can tune, 18 to 1300 MHz in 2.5 kHz steps, for every kind of owner, against the table written out a second
@@ -224,6 +228,9 @@ mod tests {
                 let full = permit(hz, true, Power::Full, Tone::None, &o);
                 assert_eq!(full.ok().map(|p| (p.wide, p.power)), should.map(|(wide, _)| (wide, Power::High)), "{hz} Hz, {o:?}");
                 assert!(got.is_err() || got.unwrap().hz == hz);
+                // In an emergency it's everything but aircraft and FM stations, whoever it is.
+                let help = permit(hz, i % 2 == 0, Power::Low, Tone::None, &Owner { anywhere: true, ..o }).ok().map(|p| (p.hz, p.wide, p.power));
+                assert_eq!(help, (!(87_500_000..137_000_000).contains(&hz)).then_some((hz, i % 2 == 0, Power::High)));
                 allowed[i] += should.is_some() as u32;
             }
         }
@@ -236,7 +243,7 @@ mod tests {
     /// Narrow and low stay what they are.
     #[test]
     fn never_more_than_asked_for() {
-        let all = Owner { gmrs: true, ham: true, family_talk: true };
+        let all = Owner { gmrs: true, ham: true, family_talk: true, ..Owner::NEW };
         for hz in [146_520_000, 446_000_000, 462_550_000, 467_550_000, 462_562_500, 467_562_500] {
             let p = permit(hz, false, Power::Low, Tone::Ctcss(1000), &all).unwrap();
             assert_eq!((p.hz(), p.wide(), p.power(), p.tone()), (hz, false, Power::Low, Tone::Ctcss(1000)));
@@ -259,7 +266,7 @@ mod tests {
             (462_662_500, Use::Family),
             (467_712_500, Use::Family),
             (467_550_000, Use::GmrsRepeater),
-            (154_600_000, Use::Murs),
+            (154_600_000, Use::Other),
             (155_700_000, Use::Other),
         ] {
             assert_eq!(used_for(hz), u);
@@ -284,6 +291,6 @@ mod tests {
         assert_eq!(why(467_550_000, &Owner { family_talk: true, ..new }), Why::NeedsGmrs);
         assert_eq!(why(146_520_000, &new), Why::NeedsHam);
         assert_eq!(why(144_005_000, &Owner { ham: true, ..new }), Why::OnlyListening(Use::Ham), "too near the edge");
-        assert_eq!(why(121_500_000, &Owner { ham: true, gmrs: true, family_talk: true }), Why::OnlyListening(Use::Aircraft));
+        assert_eq!(why(121_500_000, &Owner { ham: true, gmrs: true, family_talk: true, ..Owner::NEW }), Why::OnlyListening(Use::Aircraft));
     }
 }

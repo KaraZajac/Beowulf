@@ -3,6 +3,7 @@
 //! The addresses and the meaning of the factory's bytes are from UV-5RM-Kestrel (GPL-3.0).
 
 use beowulf_core::cable::may_erase;
+use beowulf_core::font::{small, LARGE_AT, LARGE_END};
 use beowulf_core::memory::{Memory, CHANNELS, END, OURS, SECTOR};
 use beowulf_core::rules::Power;
 
@@ -35,7 +36,7 @@ impl Memory for NorFlash<'_> {
     }
 }
 
-/// The same chip for a computer at the cable: it may write the owner's channels, the lists and the languages, and nothing else.
+/// The same chip for a computer at the cable: it may write the owner's channels, the lists, the languages and the large letters, and nothing else.
 pub struct Open<'a, 'b>(pub &'a mut NorFlash<'b>);
 
 impl Memory for Open<'_, '_> {
@@ -51,6 +52,9 @@ impl Memory for Open<'_, '_> {
 
     fn erase(&mut self, at: u32) {
         if may_erase(at) && at % SECTOR == 0 {
+            if at >= LARGE_AT && at < LARGE_END {
+                small();
+            }
             self.0.erase_sector(at);
         }
     }

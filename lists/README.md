@@ -2,6 +2,7 @@
 
 `build.py` packs all lists for the radio, see [docs/LISTS.md](../docs/LISTS.md). `cache/`, `us-plain/` and `us.pack` are made by it. Only `us.pack` is in the repository.
 `fcc.py` gets the FM stations first: six tables of the FCC's license database, some 200 MB of it, without loading the rest.
+`emergency.csv` has the channels of the group "Emergency", typed in from CISA's field guide, with its name for each and the page.
 
 Kara's idea, 2026-12-26: a free and open list, instead of asking for somebody else's. It's `repeaters-us.csv`.
 

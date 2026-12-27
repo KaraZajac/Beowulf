@@ -68,6 +68,21 @@ const PARTS = [
     await p.locator('#friend').dispatchEvent('pointerdown', { pointerId: 1 });
     check(`${on}: the friend's radio is matched`, await says(p, /Your friend/, 6));
     await p.locator('#friend').dispatchEvent('pointerup', { pointerId: 1 });
+    await example(p, 'Call for help');
+    await wait(p, 5000);
+    await shot(p, on + '-emergency');
+    check(`${on}: the alarm`, await says(p, /SOS/, 9));
+    // The light blinks along: once and three times as long. It doesn't for whoever wants less motion, as here.
+    check(`${on}: and the light`, await p.locator('#lamp.on').count() === 1);
+    await shot(p, on + '-alarm');
+    check(`${on}: talking to the rescuers`, await says(p, /155\.160 MHz, high power, tone 127\.3/, 14));
+    check(`${on}: they answer`, await says(p, /They heard you/, 8));
+    await shot(p, on + '-help');
+    // Turned off and on again, that's over.
+    for (const ms of [500, 3000]) { await p.locator('#knob').dispatchEvent('click'); await wait(p, ms); }
+    await p.keyboard.down(' ');
+    check(`${on}: only until it's turned off`, !await says(p, /on the air/, 2));
+    await p.keyboard.up(' ');
   },
   async (p, on) => {
     await example(p, 'The nearest repeater');

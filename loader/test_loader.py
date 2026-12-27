@@ -73,7 +73,7 @@ def installed(t, lists=None):
     same(bytes(b.chip.info) == b.block, True, "the factory's data block, untouched")
     lists = lists or t.files.lists()
     same(nor[0x1_0000:0x1_0000 + len(lists)] == lists, True, "the lists")
-    same(nor[0xB_8000:0xC_0000] == t.files.languages(), True, "the languages")
+    same(nor[0xB_8000:0xC_0000] == t.files.words(), True, "the languages and the letters")
     same(nor[:0x1_0000] == t.before[:0x1_0000], True, "channels, settings and calibration, untouched")
     same(nor[0xC_0000:0x14_C000] == t.before[0xC_0000:0x14_C000], True, "the factory's voices, untouched")
     assert isinstance(b.state, Beowulf), "Beowulf doesn't run"
@@ -306,7 +306,7 @@ def lists_cut(share, cable=False):
     same(round(r.mhz, 4), 467.5875, "it's on channel 9")
     head = bytes(t.body.nor[0x1_0000:0x1_0040])
     whole = bytes(t.body.nor[0x1_0000:0x1_0000 + len(t.files.lists())]) == t.files.lists()
-    assert whole or head[:5] != b"BEOL\x02", "half of the lists look like whole ones"
+    assert whole or head[:5] != b"BEOL\x03", "half of the lists look like whole ones"
     then_again(t)
 
 

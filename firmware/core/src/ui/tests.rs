@@ -11,7 +11,7 @@ use crate::typing::WAIT;
 
 const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false };
 const SPEECH: Status = Status { audio: true, signal: true, dbm: -80, voice: 9, ..SILENCE };
-const EVERYTHING: Owner = Owner { gmrs: true, ham: true, family_talk: true };
+const EVERYTHING: Owner = Owner { gmrs: true, ham: true, family_talk: true, anywhere: false };
 
 /// A radio on the table.
 struct Bench {
@@ -128,7 +128,7 @@ fn every_other_channel() {
     for lang in [Lang::ENGLISH, Lang::SPANISH] {
         let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
         b.ui.speak(lang);
-        for g in [Group::Ham, Group::Weather, Group::Aircraft, Group::Boats, Group::Trains, Group::Murs, Group::Mine] {
+        for g in [Group::Ham, Group::Weather, Group::Aircraft, Group::Boats, Group::Trains, Group::Emergency, Group::Mine] {
             b.ui.enter(g, &mut b.chip);
             assert_eq!(b.at().0, g);
             for _ in 0..b.ui.book.last(g, true).min(80) {
@@ -168,8 +168,9 @@ fn every_number_of_a_setting() {
 #[test]
 fn every_notice() {
     use Use::*;
-    let all = [Family, GmrsRepeater, Ham, Aircraft, Weather, Boats, Trains, Murs, Other].map(|u| Notice::NoTalking(Why::OnlyListening(u)));
-    let some = [Notice::NoTalking(Why::FamilyOff), Notice::NoTalking(Why::NeedsGmrs), Notice::NoTalking(Why::NeedsHam), Notice::TimesUp, Notice::Flat, Notice::NoPowerTable, Notice::Empty, Notice::NoLists, Notice::Locked, Notice::Kept(1_000), Notice::Full];
+    let all = [Family, GmrsRepeater, Ham, Aircraft, Weather, Boats, Trains, Music, Other].map(|u| Notice::NoTalking(Why::OnlyListening(u)));
+    let some = [Notice::NoTalking(Why::FamilyOff), Notice::NoTalking(Why::NeedsGmrs), Notice::NoTalking(Why::NeedsHam), Notice::TimesUp, Notice::Flat, Notice::NoPowerTable, Notice::Empty, Notice::NoLists, Notice::Locked, Notice::Kept(1_000), Notice::Full,
+        Notice::Elsewhere, Notice::BackAgain(0), Notice::BackAgain(4), Notice::OnlyOne, Notice::Storm, Notice::Loud, Notice::Emergency];
     for lang in [Lang::ENGLISH, Lang::SPANISH] {
         let mut b = bench(Kept { ..USED });
         b.ui.speak(lang);
@@ -473,7 +474,7 @@ fn power_goes_round() {
 fn talking_is_off_until_the_owner_says_so() {
     for k in 0..4 {
         for n in 1..=22 {
-            let mut b = bench(Kept { owner: Owner { gmrs: k & 1 != 0, ham: k & 2 != 0, family_talk: false }, ..USED });
+            let mut b = bench(Kept { owner: Owner { gmrs: k & 1 != 0, ham: k & 2 != 0, ..Owner::NEW }, ..USED });
             b.ui.tune(Place { group: Group::Family, n }, &mut b.chip);
             b.talk(true);
             assert_eq!((b.ui.permit(), b.ui.notice()), (None, Some(Notice::NoTalking(Why::FamilyOff))));
@@ -640,7 +641,7 @@ fn the_first_questions_for_a_family() {
     b.keys("b");
     let (groups, n) = b.ui.groups();
     use Group::*;
-    assert_eq!(groups[..n], [Family, Weather, Aircraft, Music, Boats, Trains, Murs, Mine, Caught]);
+    assert_eq!(groups[..n], [Family, Weather, Aircraft, Music, Boats, Trains, Emergency, Mine, Caught]);
     // The FM stations come with a ZIP code: choosing them leads there.
     b.keys("ddm");
     assert_eq!(b.at().0, Aircraft);
@@ -1628,7 +1629,11 @@ fn anything(seed: u32) -> Vec<Screen> {
     b.ui.kept.hands_free = seed as u8 % 4;
     b.ui.kept.both = seed % 3 == 0;
     b.ui.kept.storm = seed % 2 == 0;
-    let keys = [Key::Up, Key::Down, Key::Menu, Key::Menu, Key::Menu, Key::Exit, Key::Band, Key::Band, Key::Ab, Key::Vfo, Key::Vfo, Key::Star, Key::Hash, Key::Hash, Key::Side1];
+    let mut keys = vec![Key::Up, Key::Down, Key::Menu, Key::Menu, Key::Menu, Key::Exit, Key::Band, Key::Band, Key::Ab, Key::Vfo, Key::Vfo, Key::Star, Key::Hash, Key::Hash, Key::Side1];
+    if seed % 3 == 2 {
+        // Sooner or later this one starts the emergency mode, and it lasts.
+        keys.extend([Key::Side2; 3]);
+    }
     let (mut seen, mut talks, mut caught) = (Vec::new(), 0, 0);
     for _ in 0..8_000 {
         let st = [SILENCE, SILENCE, SPEECH, Status { audio: false, ..SPEECH }, Status { flat: random(4) == 0, battery: 0, ..SILENCE }][random(5) as usize];
@@ -1637,6 +1642,10 @@ fn anything(seed: u32) -> Vec<Screen> {
                 let i = random(keys.len() as u32 + 8) as usize;
                 let k = keys.get(i).copied().unwrap_or(Key::Digit(random(10) as u8));
                 b.ui.key(k, [Press::Tap, Press::Tap, Press::Tap, Press::Hold, Press::Repeat][random(5) as usize], &mut b.chip);
+                if k == Key::Side2 {
+                    // The light wakes nobody.
+                    b.wait(5, &st);
+                }
             }
             7 | 8 => b.ui.talk(random(2) == 0, &st, &mut b.chip),
             9 => b.wait([10, 300, 1_100, 7_000, 61_000][random(5) as usize], &st),
@@ -1651,7 +1660,9 @@ fn anything(seed: u32) -> Vec<Screen> {
         }
         // With music, and nobody to wait for, the receiver sleeps all the time.
         if b.ui.naps() && (b.ui.music() == 0 || b.ui.guards()) {
-            assert!(b.ui.permit().is_none() && !st.signal && b.ui.kept.saver && b.ui.kept.hands_free == 0 && b.ui.probe(&mut b.chip).is_none() && !b.ui.other);
+            let asks = b.ui.probe(&mut b.chip).is_some();
+            assert!(b.ui.permit().is_none() && !st.signal && b.ui.kept.saver && b.ui.kept.hands_free == 0 && !asks && !b.ui.other,
+                "seed {seed}: asks {asks}, {st:?}, on {:?} for {}, {:?}", b.ui.screen, b.ui.calm(), b.ui.kept);
         }
         if b.ui.wanders() && random(2) == 0 {
             let hz = b.ui.rover.hz + random(9) * 1_000_000 + 7_500;
@@ -1680,6 +1691,8 @@ fn anything(seed: u32) -> Vec<Screen> {
             assert!(tone <= 16 && b.ui.permit().is_some() && !b.ui.locked);
             b.check(&st);
         }
+        assert!(!b.ui.kept.owner.anywhere || seed % 3 == 2);
+        assert!(!b.ui.alarm || b.ui.kept.owner.anywhere && b.ui.screen == Screen::Channel && b.ui.music() == 0 && b.ui.permit().is_none() && !b.ui.naps());
         if let Some(p) = b.ui.permit() {
             talks += 1;
             let here = b.ui.book.at(&mut b.chip, b.ui.on(), &b.ui.kept).unwrap();
@@ -1732,8 +1745,9 @@ fn anything(seed: u32) -> Vec<Screen> {
                 assert_eq!((b.ui.tuning().hears, b.ui.music()), (hears, 0), "the radio is where the screen says");
             }
         }
-        // What radio sense has found is gone when the radio is turned off.
+        // What radio sense has found is gone when the radio is turned off, and so is the leave to talk anywhere.
         let mut kept = b.ui.kept;
+        kept.owner.anywhere = false;
         kept.at[Group::Caught as usize] = 1;
         for g in [&mut kept.group, &mut kept.last.group, &mut kept.left] {
             if *g == Group::Caught {
@@ -2188,6 +2202,164 @@ fn hearing_them_directly() {
     b.hold(Key::Vfo);
     assert_eq!((b.ui.tuning().hears, b.ui.kept.vfo.hz), (146_340_000, 146_940_000));
     b.check(&SPEECH);
+}
+
+/// The light and the alarm for so many seconds: how long they were on, and off, in eighths of a second. The receiver stays where it is meanwhile, and awake.
+fn alarm(b: &mut Bench, seconds: u32) -> Vec<(bool, u32)> {
+    let mut out = vec![(false, 0)];
+    let place = b.at();
+    for _ in 0..seconds * 125 {
+        b.wait(8, &SILENCE);
+        let on = b.ui.blinks();
+        assert_eq!((b.ui.lamp(), b.at(), b.ui.tuning().hears), (on, place, b.ui.here.hears));
+        assert!(!b.ui.naps() && b.ui.music() == 0 && b.ui.probe(&mut b.chip).is_none() && !b.ui.invites());
+        if on != out.last().unwrap().0 {
+            out.push((on, 0));
+        }
+        out.last_mut().unwrap().1 += 8;
+    }
+    b.check(&SILENCE);
+    out.iter().map(|&(on, ms)| (on, (ms + 64) / 128)).collect()
+}
+
+/// Side key 2 held, and the green key: from then on the radio talks everywhere but to aircraft and among the FM stations, until it's turned off.
+#[test]
+fn emergency() {
+    // Whoever it is, whatever the radio does by itself, even with locked keys.
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], both: true, storm: true, hands_free: 2, ..USED });
+    b.keys("7");
+    b.wait(3_000, &SILENCE);
+    b.keys("b3");
+    b.wait(3_000, &SILENCE);
+    b.tap(Key::Side2);
+    assert!(b.ui.lamp() && !b.ui.blinks());
+    b.tap(Key::Side2);
+    assert!(!b.ui.lamp());
+    b.hold(Key::Star);
+    // It asks first. Every other key, or none, leaves everything as it was.
+    for no in ["", "x", "u", "5", "o"] {
+        b.hold(Key::Side2);
+        assert_eq!((b.ui.notice(), b.ui.lamp()), (Some(Notice::Emergency), false));
+        b.check(&SILENCE);
+        b.keys(no);
+        b.wait(OFFER, &SILENCE);
+        assert!(b.ui.locked && !b.ui.kept.owner.anywhere && !b.ui.lamp() && b.at() == (Group::Weather, 1));
+    }
+    // The light may be on already.
+    b.tap(Key::Side2);
+    b.hold(Key::Side2);
+    assert!(b.ui.lamp());
+    b.keys("m");
+    assert!(b.ui.kept.owner.anywhere && !b.ui.locked);
+    assert_eq!((b.at(), b.ui.screen), ((Group::Emergency, 1), Screen::Channel));
+    // SOS: three short, three long, three short, a pause, and again.
+    let on: Vec<_> = alarm(&mut b, 20);
+    let (s, o) = ([(true, 2), (false, 2), (true, 2), (false, 2), (true, 2)], [(true, 6), (false, 2), (true, 6), (false, 2), (true, 6)]);
+    let sos = [&s[..], &[(false, 6)], &o, &[(false, 6)], &s, &[(false, 10)]].concat();
+    assert_eq!(on[1..1 + 2 * sos.len()], sos.repeat(2));
+    // Any key ends it, and does its job. Held again, it begins again, wherever the radio is. The light's own key leaves it dark.
+    for (key, to) in [("a", (Group::Weather, 1)), ("a", (Group::Emergency, 1)), ("u", (Group::Emergency, 2)), ("b3", (Group::Weather, 1)), ("m", (Group::Weather, 1))] {
+        assert!(b.ui.alarm);
+        b.keys(key);
+        assert_eq!((b.ui.alarm, b.at()), (false, to), "{key}");
+        b.hold(Key::Side2);
+        assert_eq!(b.ui.screen, Screen::Channel);
+        assert!(alarm(&mut b, 9).len() > 9, "{key}");
+    }
+    b.tap(Key::Side2);
+    assert!(!b.ui.lamp() && !b.ui.alarm);
+    // So does the talk button. The battery may be as good as empty.
+    b.hold(Key::Side2);
+    b.ui.talk(true, &Status { flat: true, ..SILENCE }, &mut b.chip);
+    assert_eq!(b.ui.permit().map(|p| (p.hz(), p.power())), Some((162_550_000, Power::High)));
+    b.check(&SILENCE);
+    b.talk(false);
+    b.wait(1_000, &SILENCE);
+    assert!(!b.ui.alarm);
+    // Every channel, with high power. Where a repeater is, to the repeater.
+    for g in Group::ALL {
+        for n in 1..=b.ui.book.last(g, true).min(60) {
+            let Some(c) = b.ui.book.at(&mut b.chip, Place { group: g, n }, &b.ui.kept) else { continue };
+            b.ui.tune(Place { group: g, n }, &mut b.chip);
+            b.check(&SILENCE);
+            b.talk(true);
+            let may = !(87_500_000..137_000_000).contains(&c.talks);
+            if g != Group::Music {
+                assert_eq!(b.ui.permit().map(|p| (p.hz(), p.power(), p.tone())), may.then_some((c.talks, Power::High, c.sends)), "{g:?} {n}");
+                assert!(may || b.ui.notice() == Some(Notice::NoTalking(Why::OnlyListening(Use::Aircraft))), "{g:?} {n}");
+            }
+            assert!(c.talks != 0);
+            b.check(&SILENCE);
+            b.talk(false);
+        }
+    }
+    // Any frequency, too.
+    for (hz, may) in [("155160", true), ("460500", true), ("243000", true), ("121500", false), ("098100", false)] {
+        b.keys("b1o");
+        b.keys(hz);
+        b.talk(true);
+        assert_eq!(b.ui.permit().map(|p| (p.hz() / 1_000, p.power())), may.then(|| (hz.parse().unwrap(), Power::High)), "{hz}");
+        b.talk(false);
+    }
+    // A voice alone never switches the transmitter on: rescuers may be on this channel.
+    b.keys("b8");
+    for _ in 0..500 {
+        b.wait(10, &SILENCE);
+        b.ui.voice(255, &SILENCE, &mut b.chip);
+    }
+    assert!(b.ui.permit().is_none() && b.ui.kept.hands_free == 2);
+    // Turned off and on, it's over.
+    let after = Kept::read(&b.ui.kept.write());
+    assert!(!after.owner.anywhere && Kept { owner: after.owner, ..b.ui.kept } == after);
+    assert_eq!(after.owner, Owner::NEW);
+}
+
+/// Music would drown the alarm, and nobody hears a call there.
+#[test]
+fn no_music_in_an_emergency() {
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], ..USED });
+    let station = (Group::Music, 1);
+    b.keys("b5");
+    assert!(b.at().0 == station.0 && b.ui.music() != 0);
+    b.wait(3_000, &SILENCE);
+    let was = b.at();
+    b.hold(Key::Side2);
+    b.keys("m");
+    assert_eq!(b.at(), (Group::Emergency, 1));
+    alarm(&mut b, 9);
+    // The blue key leads back to where it was before.
+    b.keys("a");
+    assert!(b.at() == was && b.ui.music() != 0);
+    b.wait(3_000, &SILENCE);
+    b.hold(Key::Side2);
+    assert_eq!(b.at(), (Group::Family, 1));
+    alarm(&mut b, 9);
+    // A call has interrupted the music. It doesn't come back into the alarm.
+    b.keys("b5");
+    b.wait(3_000, &SILENCE);
+    for _ in 0..40 {
+        b.wait(100, &SPEECH);
+    }
+    assert!(b.ui.guest);
+    b.hold(Key::Side2);
+    alarm(&mut b, 20);
+}
+
+/// A radio without lists has no channels for help. The first family channel is where most people may listen.
+#[test]
+fn emergency_without_lists() {
+    let mut chip = Chip::blank();
+    let mut ui = Ui::start(USED, &mut chip);
+    ui.settle(&mut chip);
+    ui.key(Key::Exit, Press::Tap, &mut chip);
+    let mut b = Bench { ui, chip, p: Picture::new() };
+    b.keys("9");
+    b.hold(Key::Side2);
+    b.keys("m");
+    assert_eq!((b.at(), b.ui.screen), ((Group::Family, 1), Screen::Channel));
+    assert!(alarm(&mut b, 9).len() > 9);
+    b.talk(true);
+    assert_eq!(b.ui.permit().map(|p| (p.hz(), p.power())), Some((462_562_500, Power::High)));
 }
 
 /// Six of them, and together they must have come to every screen.

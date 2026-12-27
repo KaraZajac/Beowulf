@@ -1,0 +1,43 @@
+name,mhz,tone,wide,official,source
+Ham calling,146.5200,,wide,National simplex calling frequency,ARRL band plan
+Rescue teams,155.1600,127.3,,VSAR16,NIFOG 2.01 p. 34 and 97
+Boats 16,156.8000,,wide,"Marine 16, distress and calling",NIFOG 2.01 p. 97
+Coast Guard,157.1000,,wide,Marine 22A,NIFOG 2.01 p. 97
+Air distress,121.5000,,wide,"Emergency and distress, AM",NIFOG 2.01 p. 97
+Air rescue,123.1000,,wide,"SAR primary, AM",NIFOG 2.01 p. 97
+All teams 10,155.7525,156.7,,VCALL10,NIFOG 2.01 p. 29
+All teams 11,151.1375,156.7,,VTAC11,NIFOG 2.01 p. 29
+All teams 12,154.4525,156.7,,VTAC12,NIFOG 2.01 p. 29
+All teams 13,158.7375,156.7,,VTAC13,NIFOG 2.01 p. 29
+All teams 14,159.4725,156.7,,VTAC14,NIFOG 2.01 p. 29
+Fire 21,154.2800,156.7,,VFIRE21,NIFOG 2.01 p. 34
+Fire 22,154.2650,156.7,,VFIRE22,NIFOG 2.01 p. 34
+Fire 23,154.2950,156.7,,VFIRE23,NIFOG 2.01 p. 34
+Fire 24,154.2725,156.7,,VFIRE24,NIFOG 2.01 p. 34
+Fire 25,154.2875,156.7,,VFIRE25,NIFOG 2.01 p. 34
+Fire 26,154.3025,156.7,,VFIRE26,NIFOG 2.01 p. 34
+Medics 28,155.3400,156.7,,VMED28,NIFOG 2.01 p. 34
+Medics 29,155.3475,156.7,,VMED29,NIFOG 2.01 p. 34
+Police 31,155.4750,156.7,,VLAW31,NIFOG 2.01 p. 34
+Police 32,155.4825,156.7,,VLAW32,NIFOG 2.01 p. 34
+All teams 40,453.2125,156.7,,UCALL40D,NIFOG 2.01 p. 38
+All teams 41,453.4625,156.7,,UTAC41D,NIFOG 2.01 p. 38
+All teams 42,453.7125,156.7,,UTAC42D,NIFOG 2.01 p. 38
+All teams 43,453.8625,156.7,,UTAC43D,NIFOG 2.01 p. 38
+Federal call,169.5375,167.9,,"NC 1, IR 5: incident calling",NIFOG 2.01 p. 35
+Federal 1,170.0125,167.9,,"IR 1, IR 6: incident command",NIFOG 2.01 p. 35
+Federal 2,170.4125,167.9,,"IR 2, IR 7: medical evacuation",NIFOG 2.01 p. 35
+Federal 3,170.6875,167.9,,"IR 3, IR 8: logistics",NIFOG 2.01 p. 35
+Federal 4,173.0375,167.9,,"IR 4, IR 9: convoys",NIFOG 2.01 p. 35
+Rescue 2,155.1750,127.3,,"Land SAR, where it's licensed for that",NIFOG 2.01 p. 97
+Rescue 3,155.2050,127.3,,"Land SAR, where it's licensed for that",NIFOG 2.01 p. 97
+Rescue 4,155.2200,127.3,,"Land SAR, where it's licensed for that",NIFOG 2.01 p. 97
+Rescue 5,155.2350,127.3,,"Land SAR, where it's licensed for that",NIFOG 2.01 p. 97
+Rescue 6,155.2650,127.3,,"Land SAR, where it's licensed for that",NIFOG 2.01 p. 97
+Rescue 7,155.2800,127.3,,"Land SAR, where it's licensed for that",NIFOG 2.01 p. 97
+Rescue 8,155.2950,127.3,,"Land SAR, where it's licensed for that",NIFOG 2.01 p. 97
+MURS 1,151.8200,,,Multi-Use Radio Service,47 CFR 95.2763
+MURS 2,151.8800,,,Multi-Use Radio Service,47 CFR 95.2763
+MURS 3,151.9400,,,Multi-Use Radio Service,47 CFR 95.2763
+MURS 4,154.5700,,wide,Multi-Use Radio Service,47 CFR 95.2763
+MURS 5,154.6000,,wide,Multi-Use Radio Service,47 CFR 95.2763

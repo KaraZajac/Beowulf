@@ -8,8 +8,10 @@ description = "Everything in Beowulf that isn't hardware: channels, codes, rules
 [dependencies]
 
 [features]
+# The large letters as part of the program. The radio has them in its memory chip.
+letters = []
 # A screen in memory that can be saved as a PNG, for tests and previews on the computer.
-picture = []
+picture = ["letters"]
 
 [[example]]
 name = "screens"

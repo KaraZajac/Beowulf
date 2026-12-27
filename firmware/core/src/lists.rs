@@ -100,7 +100,12 @@ pub struct Lists {
     starts: [u32; 5],
     /// When the sources were read: year, month and day as one number.
     pub date: u32,
+    /// How many channels for emergencies there are. They begin at `CALLS`.
+    pub calls: u8,
 }
+
+/// The channels for emergencies, right after the header, in the same form as the owner's own.
+pub const CALLS: u32 = AT + 64;
 
 const LETTERS: &[u8; 64] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'";
 const CALL: &[u8; 37] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -159,10 +164,10 @@ impl Lists {
         let mut b = [0; 64];
         m.read(AT, &mut b);
         let word = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
-        if &b[..5] != b"BEOL\x02" || checksum(&b[..62]) != u16::from_le_bytes([b[62], b[63]]) || word(28) > ROOM {
+        if &b[..5] != b"BEOL\x03" || checksum(&b[..62]) != u16::from_le_bytes([b[62], b[63]]) || word(28) > ROOM {
             return None;
         }
-        Some(Lists { starts: [36, 40, 44, 48, 52].map(word), date: word(24) })
+        Some(Lists { starts: [36, 40, 44, 48, 52].map(word), date: word(24), calls: b[6] })
     }
 
     fn read<M: Memory, const N: usize>(&self, m: &mut M, at: u32) -> [u8; N] {
@@ -377,7 +382,7 @@ mod tests {
     fn nothing_there() {
         let mut m = crate::memory::Chip::blank();
         assert_eq!(Lists::open(&mut m), None);
-        m.bytes[AT as usize..AT as usize + 5].copy_from_slice(b"BEOL\x02");
+        m.bytes[AT as usize..AT as usize + 5].copy_from_slice(b"BEOL\x03");
         assert_eq!(Lists::open(&mut m), None, "a header without its checksum");
     }
 }

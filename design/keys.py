@@ -66,11 +66,11 @@ def key(x, y, w, h, cap, tap, hold, face="#2c2c33", ink="#f4f4f7", printed=""):
 d.text((60, 40), "What the keys do", font=HEAD, fill=rgb("text"))
 d.text((62, 116), "Tap for the bold line. Hold a number for what's printed on it in blue.", font=SUB, fill=rgb("subtext0"))
 h, y = 176, 196
-two = (W - 120 - GAP) // 2
-key(60, y, two, h, "Big side button", "Talk", "", "#3a3a43")
-key(60 + two + GAP, y, two, h, "Side key 1", "Busy view", "hear everything, no squelch", "#3a3a43")
-y += h + GAP + 6
 three = (W - 120 - 2 * GAP) // 3
+key(60, y, three, h, "Big side button", "Talk", "", "#3a3a43")
+key(60 + three + GAP, y, three, h, "Side key 1", "Busy view", "hear everything", "#3a3a43")
+key(60 + 2 * (three + GAP), y, three, h, "Side key 2", "Flashlight", "emergency", "#3a3a43")
+y += h + GAP + 6
 key(60, y, three, h, "VFO/MR", "Frequency mode", "hear directly", "#d9600f")
 key(60 + three + GAP, y, three, h, "A/B", "Last channel", "watch two", "#1c6fe0")
 key(60 + 2 * (three + GAP), y, three, h, "band", "Groups", "places", "#6ea31a")
@@ -86,7 +86,7 @@ for r in rows:
     for i, (cap, printed, hold) in enumerate(r):
         key(60 + i * (COL + GAP), y, COL, h, cap, {"*": "Weather", "#": "Near me"}.get(cap, "Channel " + cap if cap != "0" else "Number"), hold, printed=printed)
 y += h + 40
-for line in ("In frequency mode the numbers type a frequency.", "With the talk button down they're touch tones.", "Side key 2 stays the flashlight."):
+for line in ("In frequency mode the numbers type a frequency.", "With the talk button down they're touch tones."):
     d.text((62, y), line, font=SUB, fill=rgb("subtext0"))
     y += 46
 im.crop((0, 0, W, y + 30)).save(HERE / "keys.png")

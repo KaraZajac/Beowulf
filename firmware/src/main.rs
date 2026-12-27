@@ -20,6 +20,7 @@ mod watchdog;
 use core::ffi::c_void;
 use at32f421_pac as pac;
 use beowulf_core::cable::{seal, Got, Reader, GAUGE, HELLO, KEY, SCREEN};
+use beowulf_core::font;
 use beowulf_core::kept::Kept;
 use beowulf_core::memory::Keeper;
 use beowulf_core::ui::{Key, Notice, Press, Screen, Status, Ui};
@@ -59,7 +60,7 @@ fn main() -> ! {
     start_chips(&dp, &mut cp);
     let syst = &mut cp.SYST;
 
-    let mut lcd = St7735::new(&dp.gpiob, &dp.spi2);
+    let mut lcd = St7735::new(&dp.gpiob, &dp.spi2, NorFlash::new(&dp.gpioa, &dp.spi1));
     lcd.init(syst);
 
     // Resets the radio chip first of all: after a crash its transmitter could still be on.
@@ -79,6 +80,7 @@ fn main() -> ! {
     // The radio listens from here on, before the first picture.
     radio.listen(syst, ui.tuning());
     // Read once, here, and never written again, so nobody holds words that change.
+    font::look(&mut nor);
     ui.speak(Lang::read(&mut nor, ui.kept.lang, unsafe { &mut *core::ptr::addr_of_mut!(WORDS) }));
     ui.settle(&mut nor);
 
@@ -87,7 +89,6 @@ fn main() -> ! {
     ui.draw(&mut lcd, &status, &mut nor);
     board::set_lcd_backlight(&dp.gpioa, true, 0);
     board::init_flashlight_pin(&dp.gpiof);
-    let mut flashlight = false;
     let mut port = cable::Port::new(&dp.usart1, &dp.dma1);
     let (mut reader, mut frame, mut silent) = (Reader::NEW, [0; 32], 0u8);
     watchdog::start(&dp.wdt);
@@ -125,11 +126,6 @@ fn main() -> ! {
         keys::look();
         while let Some((key, press)) = keys::next() {
             dark = light(&ui);
-            if (key, press) == (Key::Side2, Press::Tap) {
-                flashlight = !flashlight;
-                board::set_flashlight(&dp.gpiof, flashlight);
-                continue;
-            }
             ui.key(key, press, &mut nor);
             if ui.kept.beep && press == Press::Tap {
                 radio.beep(syst, &[(1_200, 25)]);
@@ -241,6 +237,13 @@ fn main() -> ! {
         let music = if radio.is_sending() || status.audio { 0 } else { ui.music() };
         if radio.play(syst, music) {
             status.music = false;
+        }
+
+        // The light on top, and the alarm. That's silent while somebody answers.
+        board::set_flashlight(&dp.gpiof, ui.lamp());
+        radio.siren(syst, ui.blinks() && !status.audio);
+        if ui.blinks() {
+            dark = light(&ui);
         }
 
         if radio.is_sending() {

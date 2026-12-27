@@ -189,6 +189,8 @@ pub enum Notice {
     Storm,
     /// From now on the radio is stronger on this channel than the rules allow, because the owner says so.
     Loud,
+    /// Is this really an emergency?
+    Emergency,
 }
 
 /// The places of the keys among the touch tones, by their numbers: 0 to 9, `*`, `#`, and then green, red, up and down, which are A, D, B and C as on
@@ -280,6 +282,8 @@ const ALARM: u32 = 1_000;
 /// Touch tones: one lasts at least so long, and after it there's silence for so long. Some repeaters don't understand quicker ones.
 const TOUCH: u32 = 100;
 const GAP: u32 = 60;
+/// The alarm, SOS: three short, three long, three short, and a pause. A bit is a quarter of a second, the last one comes first.
+const SOS: u32 = 0b0_0000_1010_1000_1110_1110_1110_0010_101;
 /// The most bars of the busy view, and in frequency mode how many of them are left of the middle.
 const BARS: usize = 50;
 const LEFT: u32 = 24;
@@ -392,6 +396,9 @@ pub struct Ui {
     strange: u8,
     /// A call has interrupted the music.
     guest: bool,
+    /// The light on top is on, and the alarm is.
+    torch: bool,
+    alarm: bool,
     /// It hears the others directly, on the frequency they talk to the repeater on.
     direct: bool,
     /// Touch tones, by their place: what the finger is on, what comes next, and what's being sent since or silent since.
@@ -457,6 +464,8 @@ impl Ui {
             touched: 0,
             busy: 0,
             guest: false,
+            torch: false,
+            alarm: false,
             direct: false,
             finger: 0,
             soon: 0,
@@ -646,7 +655,7 @@ impl Ui {
 
     /// The receiver only waits for somebody, and has time for something else.
     fn idle(&self) -> bool {
-        !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Match | Screen::Talking | Screen::Cable) && self.reading == READ
+        !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Match | Screen::Talking | Screen::Cable) && self.reading == READ && !self.alarm
     }
 
     /// Looks at the weather station every few seconds, and says when it sends its alarm. True while the receiver is there and not on its channel.
@@ -685,7 +694,7 @@ impl Ui {
 
     /// Two channels in turn, unless one of them is never quiet.
     fn both(&self) -> bool {
-        self.kept.both && self.screen == Screen::Channel && self.has_other() && !self.here.never_quiet() && !self.there.never_quiet()
+        self.kept.both && !self.alarm && self.screen == Screen::Channel && self.has_other() && !self.here.never_quiet() && !self.there.never_quiet()
     }
 
     /// Is there another channel the blue key goes to?
@@ -720,9 +729,9 @@ impl Ui {
         (self.other, self.stopped, self.hopped, self.outlook) = (false, true, self.now, 0);
     }
 
-    /// A voice would switch the transmitter on here.
+    /// A voice would switch the transmitter on here. Never in an emergency: every channel is open then, and rescuers may be on this one.
     fn invites(&self) -> bool {
-        self.kept.hands_free > 0 && self.screen == Screen::Channel && self.leave().is_ok()
+        self.kept.hands_free > 0 && self.screen == Screen::Channel && !self.kept.owner.anywhere && self.leave().is_ok()
     }
 
     /// Hands-free: how loud the microphone is, of 255, a hundred times a second while the speaker is off. A voice is as good as the talk button.
@@ -808,6 +817,7 @@ impl Ui {
 
     /// The talk button goes down or up. It works on every screen and always talks on the channel the radio is on.
     pub fn talk<M: Memory>(&mut self, pressed: bool, st: &Status, m: &mut M) {
+        self.alarm = false;
         self.held = pressed;
         self.by_voice = false;
         self.touched = self.now;
@@ -838,7 +848,8 @@ impl Ui {
         }
         match self.leave() {
             Err(why) => self.tell(Notice::NoTalking(why)),
-            Ok(_) if st.flat => self.tell(Notice::Flat),
+            // In an emergency it tries with whatever is left.
+            Ok(_) if st.flat && !self.kept.owner.anywhere => self.tell(Notice::Flat),
             Ok(_) => {
                 self.go(Screen::Talking);
                 (self.finger, self.soon, self.tone) = (0, 0, 0);
@@ -917,6 +928,7 @@ impl Ui {
             // Music plays on where it finds some, and so does the weather.
             Screen::Scan if self.here.never_quiet() && self.heard_here(st).audio => self.take(m),
             Screen::Scan => self.scan_on(&self.heard_here(st), m),
+            Screen::Channel if self.alarm => {}
             Screen::Channel if self.news.is_some() && (self.light() == 0 || self.now.wrapping_sub(self.touched) < self.light() as u32 * 1_000) => self.break_news(),
             // Nothing else is going on: a look at where it is.
             Screen::Channel if !st.signal && self.reading == READ && self.now.wrapping_sub(self.check) < CHECK && self.kept.zip().is_some() => self.reading = 0,
@@ -959,7 +971,37 @@ impl Ui {
 
     // --- the keys ---
 
+    /// The light on top.
+    pub fn lamp(&self) -> bool {
+        self.torch || self.blinks()
+    }
+
+    /// The alarm, for the light and for a loud tone. It begins with the first of the three short ones.
+    pub fn blinks(&self) -> bool {
+        self.alarm && SOS >> (self.now.wrapping_sub(self.since) >> 8 & 31) & 1 != 0
+    }
+
+    /// The alarm. It needs a channel where somebody may answer, no music, and a light that's dark in between.
+    fn call_for_help<M: Memory>(&mut self, m: &mut M) {
+        self.home(m);
+        if self.music() != 0 {
+            self.tune(Place::FIRST, m);
+        }
+        (self.alarm, self.guest, self.torch) = (true, false, false);
+    }
+
+    /// The alarm is on, also between two of its sounds. For the page, which puts it into words.
+    pub fn alarms(&self) -> bool {
+        self.alarm
+    }
+
     pub fn key<M: Memory>(&mut self, key: Key, press: Press, m: &mut M) {
+        // Any key ends the alarm.
+        let alarm = core::mem::take(&mut self.alarm);
+        if (key, press) == (Key::Side2, Press::Tap) {
+            self.torch = !self.torch && !alarm;
+            return;
+        }
         if self.screen == Screen::Talking {
             if !self.by_voice {
                 // Fingers land on keys while talking.
@@ -977,6 +1019,18 @@ impl Ui {
         if self.news.is_some() && self.screen == Screen::Channel {
             // The owner is looking now.
             return self.break_news();
+        }
+        if key == Key::Side2 {
+            // Held. Nobody has to unlock the keys first.
+            return if self.kept.owner.anywhere { self.call_for_help(m) } else { self.tell(Notice::Emergency) };
+        }
+        if (key, press, self.notice()) == (Key::Menu, Press::Tap, Some(Notice::Emergency)) {
+            // Until the radio is turned off. Without lists it begins on the first family channel.
+            (self.kept.owner.anywhere, self.locked) = (true, false);
+            self.home(m);
+            self.tune(Place::FIRST, m);
+            self.tune(Place { group: Group::Emergency, n: 1 }, m);
+            return self.call_for_help(m);
         }
         if (key, press) == (Key::Star, Press::Hold) {
             self.locked = !self.locked;
@@ -1554,8 +1608,8 @@ impl Ui {
         if group == Group::Mine && self.book.mine() == 0 {
             return self.tell(Notice::Empty);
         }
-        if group == Group::Music && self.book.last(group, false) == 0 {
-            // They come with a ZIP code.
+        if matches!(group, Group::Music | Group::Emergency) && self.book.last(group, false) == 0 {
+            // They come with a ZIP code, or at least with the lists.
             return self.channel_key(Key::Band, Press::Hold, m);
         }
         if group == Group::Caught && self.book.count(group, false) == 0 {
@@ -1949,6 +2003,7 @@ impl Notice {
             Notice::NoTalking(Why::NeedsGmrs | Why::NeedsHam) => Some(Word::KeyLicense),
             Notice::Elsewhere => Some(Word::KeyNewZip),
             Notice::BackAgain(_) => Some(Word::KeyGo),
+            Notice::Emergency => Some(Word::KeyStart),
             _ => None,
         }
     }
@@ -1967,7 +2022,6 @@ impl Notice {
                             Use::Weather => Word::WhyWeather,
                             Use::Boats => Word::WhyBoats,
                             Use::Trains => Word::WhyTrains,
-                            Use::Murs => Word::WhyMurs,
                             Use::Music => Word::WhyMusic,
                             Use::Other => Word::WhyOther,
                             Use::Family | Use::GmrsRepeater | Use::Ham => Word::WhyLocked,
@@ -1990,6 +2044,7 @@ impl Notice {
             Notice::OnlyOne => [Word::OptBoth, Word::Both1, Word::Both2],
             Notice::Storm => [Word::SetStorm, Word::Storm1, Word::Storm2],
             Notice::Loud => [Word::Loud, Word::Loud1, Word::Loud2],
+            Notice::Emergency => [Word::Help, Word::Help1, Word::Help2],
         }
     }
 }

@@ -44,6 +44,8 @@ pub struct Radio<'a> {
     fades: u8,
     /// The touch tone that's being sent, by its place, or 0.
     tone: u8,
+    /// The alarm sounds. Meanwhile the receiver is deaf.
+    sirens: bool,
     gpioa: &'a pac::Gpioa,
     gpiob: &'a pac::Gpiob,
     adc: Adc<'a>,
@@ -70,6 +72,7 @@ impl<'a> Radio<'a> {
             plays: 1,
             fades: 0,
             tone: 0,
+            sirens: false,
             gpioa,
             gpiob,
             adc: Adc::new(adc),
@@ -184,6 +187,8 @@ impl<'a> Radio<'a> {
 
     /// Transmits, on what the permit says. `drive` comes from the factory's power table.
     pub fn send(&mut self, syst: &mut SYST, go: &Permit, drive: u8) {
+        // The end of the alarm sets the chip to listening, so it has to come before.
+        self.siren(syst, false);
         self.wake(syst);
         self.play(syst, 0);
         self.speaker(false);
@@ -219,6 +224,23 @@ impl<'a> Radio<'a> {
         self.play(syst, 0);
         self.speaker(false);
         self.chip.off(syst);
+    }
+
+    /// The alarm: a tone as loud as it gets, for as long as this says so.
+    pub fn siren(&mut self, syst: &mut SYST, on: bool) {
+        if on == self.sirens {
+            return;
+        }
+        self.sirens = on;
+        if on {
+            self.wake(syst);
+            self.chip.beep(syst, 2_900);
+            self.chip.shout(syst);
+        }
+        self.speaker(on);
+        if !on {
+            self.chip.beep_off(syst);
+        }
     }
 
     /// Short tones on the speaker, hertz and milliseconds: a key was pressed, or something ended. Not while somebody is heard.
@@ -261,6 +283,9 @@ impl<'a> Radio<'a> {
 
     /// Opens and closes the speaker. Every 10 ms.
     pub fn poll(&mut self, syst: &mut SYST) {
+        if self.sirens {
+            return;
+        }
         let status = self.chip.status(syst);
         if (self.voice || self.voice_count < 0) && Fd6818::tail_in(status) {
             self.voice = false;

@@ -9,7 +9,7 @@ from PIL import Image
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "loader"))
 import beowulf  # noqa: E402
-from simulated import Body  # noqa: E402
+from simulated import Body, factory_chip  # noqa: E402
 
 PERCENT = range(0, 101, 5)
 NAMES = ["hello", "question", *(f"percent {n}" for n in PERCENT)]
@@ -17,7 +17,10 @@ NAMES = ["hello", "question", *(f"percent {n}" for n in PERCENT)]
 
 def main():
     shots = {}
-    body = Body("beowulf")
+    # With the large letters, as after the first installation.
+    nor, words = factory_chip(), beowulf.Files().words()
+    nor[beowulf.WORDS:beowulf.WORDS + len(words)] = words
+    body = Body("beowulf", nor=nor)
     r = lambda: body.state.r
     body.run(1_600)
     shots["hello"] = r().snap()

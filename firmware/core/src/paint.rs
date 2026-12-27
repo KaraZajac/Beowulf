@@ -14,6 +14,13 @@ pub trait Canvas {
     fn close(&mut self);
     /// The colour the whole screen has just been wiped with, while a new picture is painted on it: wiping a part of it with the same can be left out.
     fn wiped(&mut self) -> &mut Option<Color>;
+    /// Fetches a part of the large letters, which the radio has in its memory chip. Never while a rectangle is open.
+    #[cfg(not(any(test, feature = "letters")))]
+    fn letters(&mut self, at: u32, to: &mut [u8]);
+    #[cfg(any(test, feature = "letters"))]
+    fn letters(&mut self, at: u32, to: &mut [u8]) {
+        to.copy_from_slice(&include_bytes!("large.bin")[at as usize..][..to.len()]);
+    }
     /// A part that isn't wiped again. The test picture sees to it that nothing has been painted there.
     fn left_out(&self, _x: i16, _y: i16, _w: i16, _h: i16, _color: Color) {}
 }

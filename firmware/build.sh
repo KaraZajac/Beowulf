@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds build/beowulf.bin, the firmware file, and build/es.lang, the Spanish words for its memory chip. The two belong together: a radio doesn't take
-# words that were made for another version.
+# Builds build/beowulf.bin, the firmware file, and build/words.pack, the Spanish words and the large letters for its memory chip. The two belong together: a
+# radio doesn't take words or letters that were made for another version, and speaks English in small ones. build/es.lang are the Spanish words alone.
 # The compiler lives in .toolchain/ next to this file, one fixed version, so nothing on the computer is changed and everybody gets the
 # same bytes. The first run downloads it.
 set -euo pipefail
@@ -14,4 +14,4 @@ fi
 cargo "+$RUST" build --release --locked "$@"
 mkdir -p build
 python3 -I tools/elf2bin.py "$CARGO_TARGET_DIR/thumbv7em-none-eabi/release/beowulf" build/beowulf.bin | grep image
-cargo "+$RUST" run --quiet --locked -p beowulf-core --target x86_64-unknown-linux-gnu --features picture --example language -- es "$PWD/build/es.lang"
+cargo "+$RUST" run --quiet --locked -p beowulf-core --target x86_64-unknown-linux-gnu --features picture --example language -- es "$PWD/build/es.lang" "$PWD/build/words.pack"

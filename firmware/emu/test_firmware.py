@@ -3,6 +3,7 @@
 Needs unicorn (pip install unicorn). Every test runs in a process of its own, as many at the same time as the computer has processors.
 """
 import binascii
+import collections
 import csv
 import math
 import os
@@ -14,7 +15,7 @@ import sys
 import time
 
 import screen_emu
-from radio import CALIBRATION, FACTORY, LISTS, Radio, Voice, calibrated, digital, load_language, load_lists, write_channel
+from radio import CALIBRATION, FACTORY, LISTS, Radio, Voice, calibrated, digital, load_language, load_letters, load_lists, write_channel
 
 W, H = 160, 128
 OURS = 0x14_C000
@@ -36,7 +37,7 @@ def family(n):
 def remember(memory, owner=0, lang=0, group=0, at=(), codes=None, power=(0, 2), squelch=3, uses=7, set_up=1, zips=(), place=0, beep=0, saver=1,
              both=0, storm=0, hands_free=0, loud=0):
     """A record as the radio writes it, worked out here a second time. `at` are the channels of the groups: family, ham, weather, aircraft, music, boats,
-    trains, MURS, and the owner's own."""
+    trains, emergency, and the owner's own."""
     at = (*at, *(1, 1, 1, 1, 1, 16, 7, 1, 1)[len(at):])
     d = bytes([4, *(owner >> i & 1 for i in range(3)), *(uses >> i & 1 for i in range(3)), set_up, beep, saver, both, storm, lang, group, 0])
     d += struct.pack("<B9H", *at, 1) + bytes([0, *power]) + bytes((codes or {}).get(n, 0) for n in range(1, 31))
@@ -485,7 +486,7 @@ def test_off_and_on_again():
 def test_leaves_the_factory_part_alone():
     """Blank, full of noise, or with the factory's own things: it starts, and nothing outside its own part changes."""
     noise = bytearray(random.Random(5).randbytes(0x20_0000))
-    for name, memory in (("noise", noise), ("factory", calibrated())):
+    for name, memory in (("noise", noise), ("factory", load_letters(calibrated()))):
         r = started(nor=bytes(memory))
         r.press("EXIT", ms=1150, after_ms=60)  # no questions, please
         r.tap("8", "MENU", "MENU", "5", "MENU")
@@ -737,7 +738,7 @@ def test_frequency_mode():
 
 def test_keeping_a_channel():
     """What the radio keeps is byte for byte what CHIRP would write, and nothing else in the factory's part changes."""
-    m = calibrated()
+    m = load_letters(calibrated())
     write_channel(m, 1, "first", 155_700_000)
     r = owned(memory=bytearray(m), group=1)
     r.tap("MENU", "UP", "UP", "MENU")
@@ -1479,19 +1480,30 @@ def legal(s):
             or 420_010_000 <= hz <= 449_990_000)
 
 
-def random_keys(child):
-    """15 seconds of a child with the radio of somebody who may talk everywhere. SEED picks other children."""
-    m = calibrated()
+def helpful(s):
+    """And the rules in an emergency: as loud as it can, and never to aircraft or among the FM stations."""
+    mhz = s.hz // 1_000_000
+    part = 0x10 + (mhz - 130) // 3 if mhz < 178 else 0x20 + (mhz - 200) // 5 if mhz < 280 else (mhz - 400) // 10
+    return s.hz >= 137_000_000 and s.drive == HIGH + part
+
+
+def random_keys(child, help=False):
+    """15 seconds of a child with the radio of somebody who may talk everywhere, or who has called for help. SEED picks other children."""
+    m = load_lists(calibrated()) if help else calibrated()
     for n in range(1, 40):
         hz = random.Random(n).choice((146_520_000, 121_500_000, 155_700_000, 446_000_000, 462_562_500)) + n * 12_500
         write_channel(m, n * 7, f"channel {n}", hz, hz)
     r = owned(memory=m, on_air=[Voice(family(3), -80, every=7, lasts=2), Voice(family(19), -60)])
     rnd = random.Random(int(os.environ.get("SEED", 1)) * 100 + child)
-    keys = ["UP", "DOWN", "MENU", "MENU", "EXIT", "VM", "AB", "BAND", "SIDE1", "SIDE2", "PTT", "PTT", "PTT", "*", "#", *"0123456789"]
+    keys = ["UP", "DOWN", "MENU", "MENU", "EXIT", "VM", "AB", "BAND", "SIDE1", "SIDE2", "PTT", "PTT", "PTT", "*", "#", *"0123456789"] + ["SIDE2"] * 3 * help
+    if help:
+        r.hold("SIDE2")
+        r.tap("MENU")
     end, n, down = r.t_us + 15_000_000, 0, []
     while r.t_us < end:
         k, begin = rnd.choice(keys), r.t_us / 1e6
-        r.press(k, ms=rnd.choice((30, 60, 120, 1150)), after_ms=0)
+        # The others only tap the light: held, it asks whether this is an emergency.
+        r.press(k, ms=rnd.choice((30, 60, 120, 1150) if help or k != "SIDE2" else (30, 60, 120)), after_ms=0)
         if k == "PTT":
             if down and begin - down[-1][1] < 0.03:
                 begin = down.pop()[0]  # let go for a moment so short is a button that bounces: one press
@@ -1500,7 +1512,7 @@ def random_keys(child):
         n += 1
     r.run_ms(500)
     for s in r.sent:
-        assert legal(s), f"not allowed: {s}"
+        assert (helpful if help else legal)(s), f"not allowed: {s}"
         assert any(a <= s.at and s.at + s.seconds <= b + 0.4 for a, b in down), f"without the button: {s}, {down}"
     assert not r.rf.sending, "still sending"
     for _ in range(2):
@@ -1532,12 +1544,140 @@ def test_random_keys_d():
     return random_keys(4)
 
 
+def test_random_keys_in_an_emergency():
+    return random_keys(5, help=True)
+
+
 def test_flashlight():
     r = started()
     r.tap("SIDE2")
     assert r.flashlight, "off"
     r.tap("SIDE2")
     assert not r.flashlight, "still on"
+
+
+# --- in an emergency ---
+
+BOATS_16 = 156_800_000
+
+
+def alarm(r, ms):
+    """Light and alarm for so long, as a word in Morse code. They go together, and the tone is as loud as it gets."""
+    until(r, lambda: r.speaker, 2_000)
+    same((r.rf.regs[0x47] & 0x0F00, r.rf.regs[0x71], r.rf.regs[0x70], r.rf.regs[0x48]), (0x0300, 2_900 * 1_032_444 // 100_000, 0xFF00, 0xB3FF), "the alarm's tone")
+    until(r, lambda: not r.speaker and not r.flashlight, 2_000)
+    r.sounds.clear()
+    r.flashes.clear()
+    r.run_ms(ms)
+    assert len(r.sounds) == len(r.flashes) > ms / 1_200, "the light without the alarm, or the alarm without the light"
+    word, before = "", r.flashes[0][0]
+    for tone, light in zip(r.sounds[:-1], r.flashes):
+        assert max(abs(a - b) for a, b in zip(tone, light)) < 8, f"apart: {tone}, {light}"
+        dark, lit = ((b - a) / 256 for a, b in ((before, light[0]), light))
+        assert abs(dark - round(dark)) + abs(lit - round(lit)) < 0.1, (dark, lit)
+        word += {0: "", 1: "", 3: " ", 5: " / "}[round(dark)] + {1: ".", 3: "-"}[round(lit)]
+        before = light[1]
+    return word
+
+
+def test_emergency():
+    """Side key 2 held, and then the green key: light and alarm say SOS."""
+    r = owned(0, memory=load_lists(calibrated()), group=7, at=(1, 1, 1, 1, 1, 16, 7, 3), hands_free=3, both=1, storm=1, zips=[98101])
+    at(r, BOATS_16, "the boats' channel for distress")
+    r.talk(200)
+    r.run_ms(8_000)
+    r.hold("*")
+    r.hold("SIDE2")
+    asks = r.snap()
+    r.talk(200)
+    r.hold("SIDE2")
+    assert r.snap() == asks and not r.sent and not r.flashlight and not r.sounds, "it didn't ask, or didn't wait for the answer"
+    r.press("MENU", ms=60, after_ms=30)
+    at(r, 146_520_000, "where hams listen for calls")
+    word = alarm(r, 18_000)
+    assert "/ ... --- ... /" in word, word
+    # A key ends it. So does the talk button, right away.
+    r.tap("UP")
+    r.sounds.clear()
+    r.tap("UP", after_ms=3_000)
+    assert not r.sounds and not r.flashlight, "the alarm goes on"
+    at(r, BOATS_16, "two up")
+
+
+def test_talking_in_an_emergency():
+    """On every channel but the aircraft's, as loud as it can. When the radio is turned off, that's over."""
+    r = owned(0, memory=load_lists(calibrated()), group=7, zips=[98101])
+    r.talk(200)
+    same(r.sent, [], "transmissions, without asking")
+    r.hold("SIDE2")
+    r.tap("MENU", "UP", "UP")
+    at(r, BOATS_16, "two up")
+    r.hold("SIDE2")
+    # Right into one of the alarm's sounds.
+    until(r, lambda: r.speaker, 3_000)
+    r.talk(300)
+    assert 0.3 < r.sent[0].seconds < 0.8 and not r.speaker, f"it talked for {r.sent[0].seconds:.3f} s"
+    r.tap("*")
+    r.talk(300)
+    r.tap("BAND", "8", "DOWN")
+    r.talk(300)
+    want = [(BOATS_16, HIGH + 24, None), (r.sent[1].hz, HIGH + 26, None), (155_160_000, HIGH + 24, 1273)]
+    same([(s.hz, s.drive, s.tone) for s in r.sent], want, "transmissions")
+    assert 162_400_000 <= r.sent[1].hz <= 162_550_000
+    # To aircraft it can't talk at all.
+    r.tap("BAND", "4")
+    r.talk(300)
+    same(len(r.sent), 3, "transmissions")
+    r.tap("EXIT", "BAND", "8")
+    again = Radio(nor=r.turn_off())
+    again.run_ms(700)
+    again.tap("EXIT")
+    r.talk(300)
+    again.talk(300)
+    again.run_ms(3_000)
+    same((again.sent, again.flashlight), ([], False), "after turning it off and on")
+
+
+def test_somebody_answers_the_alarm():
+    """The receiver is on between the sounds. As long as somebody talks, there's only them."""
+    r = owned(0, memory=load_lists(calibrated()), on_air=[Voice(146_520_000, -90, every=1_000, lasts=6, at=9)])
+    r.hold("SIDE2")
+    r.press("MENU", ms=60, after_ms=30)
+    r.run_ms(8_990 - r.t_us / 1_000)
+    late = until(r, lambda: r.speaker and r.rf.regs[0x47] & 0x0F00 == 0x0100, 1_000)
+    r.sounds.clear()
+    lit = 0
+    while r.t_us < 14_900_000:
+        r.run_ms(20)
+        lit += r.flashlight
+        assert r.speaker and r.rf.regs[0x47] & 0x0F00 == 0x0100, f"the alarm talks into it at {r.t_us / 1e6:.2f} s"
+    assert lit > 50, "the light stopped"
+    r.run_ms(1_000)
+    alarm(r, 9_000)
+    return f"heard after {late:.0f} ms"
+
+
+def test_the_small_letters_will_do():
+    """The large letters are in the memory chip. Before the loader has put them there, or if they belong to another version, the radio works with its small ones."""
+    asked = bytes(remember(calibrated(), 7))
+    wrong = bytearray(load_letters(bytearray(asked)))
+    wrong[0xB_FFF4] ^= 1
+    pictures = []
+    for nor, letters in ((asked, True), (asked, False), (wrong, False)):
+        r = started(nor=bytes(nor), letters=letters)
+        r.press("5", after_ms=300)
+        shown = [r.snap()]
+        for k in ("MENU", "EXIT", "BAND", "EXIT", "#", "EXIT", "VM"):
+            r.press(k, after_ms=200)
+            shown.append(r.snap())
+        r.hold("MENU")
+        shown.append(r.snap())
+        pictures.append(shown)
+    large, small, other = pictures
+    same(small == other, True, "the same small letters")
+    # The background is the colour there's most of.
+    fewer = [(len(b) - max(collections.Counter(b).values())) / (len(a) - max(collections.Counter(a).values())) for a, b in zip(large, small)]
+    assert min(fewer) > 0.35 and max(fewer) <= 1 and sum(f < 1 for f in fewer) >= 4, fewer
 
 
 def differences(r, file):

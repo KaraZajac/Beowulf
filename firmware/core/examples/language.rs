@@ -1,5 +1,6 @@
-//! Makes the file of a language for the memory chip: cargo run --features picture --example language -- es FILE
-use beowulf_core::words::{file, SPANISH};
+//! Makes the file of a language: cargo run --features picture --example language -- es FILE
+//! With a second file, that one gets what belongs into the memory chip from `words::LANGUAGES` on: the languages, and the large letters.
+use beowulf_core::words::{file, pack, SPANISH};
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
@@ -7,5 +8,9 @@ fn main() {
         Some("es") => ("Español", SPANISH),
         _ => panic!("which language? There is es"),
     };
-    std::fs::write(&a[1], file(name, words)).unwrap();
+    let language = file(name, words);
+    std::fs::write(&a[1], &language).unwrap();
+    if let Some(to) = a.get(2) {
+        std::fs::write(to, pack(&[language])).unwrap();
+    }
 }

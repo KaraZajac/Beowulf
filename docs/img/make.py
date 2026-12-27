@@ -16,8 +16,8 @@ from simulated import emulated, factory_chip  # noqa: E402
 
 SCALE, GAP, TOP, ROW = 2, 20, 18, 8
 nor = factory_chip()
-lists = beowulf.Files().lists()
-nor[beowulf.LISTS:beowulf.LISTS + len(lists)] = lists
+for at, what in ((beowulf.LISTS, beowulf.Files().lists()), (beowulf.WORDS, beowulf.Files().words())):
+    nor[at:at + len(what)] = what
 steps = FIRST + WALK
 on_air = [emulated.Voice(162_550_000, -93), emulated.Voice(462_712_500, -86), *(emulated.Voice(hz, -58) for hz in range(87_900_000, 90_000_000, 200_000))]
 pictures, _, _ = twin(nor, steps, {"on_air": on_air})

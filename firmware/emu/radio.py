@@ -316,6 +316,13 @@ def load_lists(memory):
     return memory
 
 
+def load_letters(memory):
+    """Puts the large letters where the loader will."""
+    letters = (pathlib.Path(__file__).resolve().parents[1] / "core" / "src" / "large.bin").read_bytes()
+    memory[0xB_D000:0xB_D000 + len(letters)] = letters
+    return memory
+
+
 def load_language(memory, slot, file):
     at = 0xB_8000 + (slot - 1) * 4096
     memory[at:at + len(file)] = file
@@ -534,9 +541,13 @@ class Sleep:
 
 
 class Radio(base.Radio):
-    def __init__(self, nor=None, on_air=(), battery_adc=2600, image=IMAGE, holding=None, works=False):
+    def __init__(self, nor=None, on_air=(), battery_adc=2600, image=IMAGE, holding=None, works=False, letters=True):
         """`works`: the processor's own work takes time, too, two cycles an instruction. That makes everything three times slower here, and in the radio
-        it's a few percent, so it's only for the tests that need it."""
+        it's a few percent, so it's only for the tests that need it. `letters`: the memory chip has the large letters if nothing else is in their place."""
+        nor = bytearray(nor or b"\xff" * base.NOR_SIZE)
+        if letters and nor[0xB_D000:0xC_0000].count(0xFF) == 0x3000:
+            load_letters(nor)
+        nor = bytes(nor)
         self.lcd_busy = 0.0
         self.sent, self.first_rx, self.first_dot, self.until = [], None, None, 0
         self.fed, self.hungry = None, 0  # when the watchdog was last fed, and the longest wait between two times
@@ -545,6 +556,7 @@ class Radio(base.Radio):
         self.cable = Cable(self)
         self.sleep = Sleep(self)
         self.sounds = []  # every time the speaker was on: from, to, in milliseconds
+        self.flashes = []  # and the same for the light on top
         self.mixed = 0  # for how long both chips have been in the speaker now, in microseconds
         super().__init__(str(image), nor=nor, battery_adc=battery_adc)
         self.key = holding
@@ -709,11 +721,12 @@ class Radio(base.Radio):
     def _set_odt(self, port, new):
         if port == "B" and self.want_snap and (self.odt["B"] ^ new) & 0xF00:
             self.snap_fb, self.want_snap = list(self.lcd.fb), False
-        if port == "B" and (self.odt["B"] ^ new) & 0x80:
-            if new & 0x80:
-                self.sounds.append([self.t_us / 1000, None])
-            elif self.sounds:
-                self.sounds[-1][1] = self.t_us / 1000
+        for log, its in ((self.sounds, "B"), (self.flashes, "F")):
+            if port == its and (self.odt[port] ^ new) & 0x80:
+                if new & 0x80:
+                    log.append([self.t_us / 1000, None])
+                elif log:
+                    log[-1][1] = self.t_us / 1000
         super()._set_odt(port, new)
 
     def snap(self):

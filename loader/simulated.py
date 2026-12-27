@@ -194,7 +194,7 @@ class Beowulf:
         f = tempfile.NamedTemporaryFile(suffix=".bin", delete=False)
         f.write(image)
         f.close()
-        self.r = emulated.Radio(nor=bytes(body.nor), image=f.name, **body.around)
+        self.r = emulated.Radio(nor=bytes(body.nor), image=f.name, letters=False, **body.around)
         os.unlink(f.name)
         body.nor = self.r.nor.mem
         self.out = self.r.cable.said

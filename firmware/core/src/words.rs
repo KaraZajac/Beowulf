@@ -16,10 +16,10 @@ use crate::rules::is_music;
 #[derive(Clone, Copy)]
 pub struct Lang(&'static [u8]);
 
-/// Where the languages lie in the memory chip: after the lists, 4 KB each.
+/// Where the languages lie in the memory chip: after the lists, 4 KB each. Behind them come the large letters (`font::LARGE_AT`).
 pub const LANGUAGES: u32 = 0x0B_8000;
 pub const SPACE: u32 = 4_096;
-pub const SLOTS: u8 = 8;
+pub const SLOTS: u8 = 5;
 /// A language's file begins with `BEOW`, the checksum of the English words it was made for, its length, its name in 16 bytes, and the
 /// checksum of the words. Then come the words.
 pub const HEAD_SIZE: usize = 28;
@@ -191,8 +191,7 @@ words! {
     Boats          HEAD 144  "Boats #"           "Barcos #";
     CoastGuard     HEAD 144  "Coast Guard"       "Guardacostas";
     SpaceStation   HEAD 144  "Space station"     "Estación espacial";
-    Murs           HEAD 144  "MURS #"            "MURS #";
-    AllMurs        HEAD  70  "MURS"              "MURS";
+    Emergency      HEAD  84  "Emergency"         "Emergencia";
     Train          HEAD 144  "Trains #"          "Trenes #";
     // who else is on the air
     Aircraft       HEAD 144  "Aircraft"          "Aviones";
@@ -240,7 +239,6 @@ words! {
     WhyWeather   BODY 156  "Weather channel."    "Canal del tiempo.";
     WhyBoats     BODY 156  "Boat channel."       "Canal de barcos.";
     WhyTrains    BODY 156  "Train channel."      "Canal de trenes.";
-    WhyMurs      BODY 156  "MURS channel."       "Canal MURS.";
     WhyMusic     BODY 156  "FM station."         "Emisora FM.";
     WhyOther     BODY 156  "Not for this radio." "No es para este radio.";
     WhyLocked    BODY 156  "Set to listen only." "Solo para escuchar.";
@@ -248,6 +246,10 @@ words! {
     HamLicense   BODY 156  "a ham license."      "licencia de ham.";
     GmrsNeeds    BODY 156  "Repeaters take a"    "Los repetidores piden";
     GmrsLicense  BODY 156  "GMRS license."       "licencia GMRS.";
+    // an emergency
+    Help         HEAD 150  "Loud alarm"          "Alarma fuerte";
+    Help1        BODY 156  "Talk on any channel," "Abre todos los canales";
+    Help2        BODY 156  "only to save a life." "solo para salvar vidas";
     // the owner wants more
     Loud         HEAD 150  "High power"          "Potencia alta";
     Loud1        BODY 156  "More than the rules" "Más de lo que las";
@@ -415,6 +417,23 @@ pub fn file(name: &str, words: &str) -> Vec<u8> {
     head.extend([0xFF; 2]);
     head.extend(words.bytes());
     head
+}
+
+/// Everything from `LANGUAGES` on, as the loader puts it into the memory chip: these languages, the large letters, and at the very end a checksum for the
+/// loader.
+#[cfg(any(test, feature = "picture"))]
+pub fn pack(languages: &[Vec<u8>]) -> Vec<u8> {
+    use crate::font::{LARGE_AT, LARGE_END};
+    let mut b = vec![0xFF; (LARGE_END - LANGUAGES) as usize];
+    for (i, l) in languages.iter().enumerate() {
+        b[i * SPACE as usize..][..l.len()].copy_from_slice(l);
+    }
+    let letters = include_bytes!("large.bin");
+    b[(LARGE_AT - LANGUAGES) as usize..][..letters.len()].copy_from_slice(letters);
+    let end = b.len() - 2;
+    let sum = checksum(&b[..end]).to_be_bytes();
+    b[end..].copy_from_slice(&sum);
+    b
 }
 
 #[cfg(any(test, feature = "picture"))]

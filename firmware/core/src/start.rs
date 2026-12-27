@@ -1,7 +1,6 @@
 //! Turning on: a line runs across, and the name lights up behind it, letter by letter. About a second, all of it calculated.
 
-use crate::font::{write, Side};
-use crate::fonts;
+use crate::font::{font, write, Side};
 use crate::paint::{fill, Canvas, INK, LINE, MARK, PAPER, W};
 
 pub const NAME: &str = "BEOWULF";
@@ -23,14 +22,14 @@ fn front(ms: u32) -> i16 {
 /// Draws the picture for `ms`, where `before` is what the last one showed (`None`: nothing yet, the screen is empty).
 pub fn draw<C: Canvas>(c: &mut C, before: Option<u32>, ms: u32) {
     let (was, now) = (before.map_or(0, front), front(ms));
-    let mut x = (W - 2 * fonts::HEAD.width(NAME)) / 2;
+    let mut x = (W - 2 * font(1).width(NAME)) / 2;
     for i in 0..NAME.len() {
         let letter = &NAME[i..=i];
-        let next = x + 2 * fonts::HEAD.width(letter);
+        let next = x + 2 * font(1).width(letter);
         // Dark, glowing, or like the others.
         let look = |front: i16| (front >= next) as u8 + (front >= next + GLOW) as u8;
         if look(now) != look(was) {
-            write(c, &fonts::HEAD, letter, x, BASE, Side::Left, 2, if look(now) == 1 { MARK } else { INK }, PAPER);
+            write(c, font(1), letter, x, BASE, Side::Left, 2, if look(now) == 1 { MARK } else { INK }, PAPER);
         }
         x = next;
     }

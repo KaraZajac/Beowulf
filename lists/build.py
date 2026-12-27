@@ -14,6 +14,7 @@ Sources
                        HearHam.com, "free to use and free to use in your application";
                        indianahamradio.com/data, "Ours. Use it freely", put together from the clubs' pages;
                        and our own lists/repeaters-us.csv.
+    Emergencies        lists/emergency.csv, typed in from CISA's National Interoperability Field Operations Guide. Public domain.
 
 The format is described in docs/LISTS.md and read by firmware/core/src/lists.rs.
 """
@@ -443,16 +444,30 @@ def station(a):
     return *place(la, lo), bytes([channel, max(1, round(reach / 69.09 * 128))]) + text(call)[:3]
 
 
+def emergency():
+    """The channels of the group Emergency, in the form the radio keeps its owner's channels in: 32 bytes each, a name of 12 letters."""
+    out = []
+    for r in csv.DictReader(open(HERE / "emergency.csv")):
+        hz, tone = round(float(r["mhz"]) * 1e6), round(float(r["tone"] or 0) * 10)
+        assert len(r["name"]) <= 12 and r["name"].isascii() and hz % 2_500 == 0 and 118e6 < hz < 470e6, r
+        bcd = bytes.fromhex(f"{hz // 10:08}")[::-1]
+        # Everybody is heard, with a tone or without. Whoever talks there sends it.
+        out.append(bcd * 2 + struct.pack("<HH", 0, tone) + bytes([0, 0, 0, 4 | 0x40 * (r["wide"] != "wide")]) + b"\xff" * 4 + r["name"].encode().ljust(12, b"\xff"))
+    return out
+
+
 def pack(name, zip_places, ham, air, wx, fm):
     zip_part, state = zip_table(zip_places)
     parts = [zip_part, squares(map(repeater, ham)), squares(map(airport, air)),
              squares((*place(la, lo), bytes([n]) + struct.pack("<I", call_number(call, 6)) + text(name)) for la, lo, n, call, name in wx), squares(map(station, fm))]
     today = int(datetime.date.fromtimestamp((CACHE / "hearham-repeaters.json").stat().st_mtime).strftime("%Y%m%d"))
-    body, starts, at = b"", [], 64
+    # Right after the header, so nobody has to look for them.
+    calls = emergency()
+    body, starts, at = b"".join(calls), [], 64
     for p in parts:
         starts.append(at + len(body))
         body += p
-    head = b"BEOL" + bytes([2, len(parts), 0xFF, 0xFF]) + name.encode().ljust(16)[:16] + struct.pack("<III5I", today, 64 + len(body), zlib.crc32(body), *starts)
+    head = b"BEOL" + bytes([3, len(parts), len(calls), 0xFF]) + name.encode().ljust(16)[:16] + struct.pack("<III5I", today, 64 + len(body), zlib.crc32(body), *starts)
     head = head.ljust(62, b"\xff")
     head += struct.pack("<H", checksum(head))
     print("the pack:", ", ".join(f"{n} {len(p) / 1024:.0f} KB" for n, p in zip(("ZIP codes", "repeaters", "airports", "weather", "FM"), parts)), f"= {(64 + len(body)) / 1024:.0f} KB of 672")

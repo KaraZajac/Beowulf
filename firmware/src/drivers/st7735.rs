@@ -1,14 +1,18 @@
 use crate::board;
 use crate::cable::put;
+use crate::drivers::norflash::NorFlash;
 use crate::hal::delay;
 use crate::keys;
 use at32f421_pac as pac;
 use cortex_m::peripheral::SYST;
+use beowulf_core::font::LARGE_AT;
 use beowulf_core::paint::{Canvas, Color, H, W};
 
 pub struct St7735<'a> {
     gpiob: &'a pac::Gpiob,
     spi2: &'a pac::Spi2,
+    /// Where the large letters are.
+    nor: NorFlash<'a>,
 }
 
 /// While what's painted goes to the computer as well. This isn't in the display's own struct, because every call that paints would have to carry
@@ -25,8 +29,8 @@ struct Copy {
 static mut COPY: Copy = Copy { on: false, run: 0, colour: 0, sum: 0 };
 
 impl<'a> St7735<'a> {
-    pub fn new(gpiob: &'a pac::Gpiob, spi2: &'a pac::Spi2) -> Self {
-        St7735 { gpiob, spi2 }
+    pub fn new(gpiob: &'a pac::Gpiob, spi2: &'a pac::Spi2, nor: NorFlash<'a>) -> Self {
+        St7735 { gpiob, spi2, nor }
     }
 
     fn spi_write_byte(&self, b: u8) {
@@ -143,6 +147,10 @@ impl Canvas for St7735<'_> {
         copy().end_run();
         // A whole screen takes a while, and a finger doesn't wait.
         keys::look();
+    }
+
+    fn letters(&mut self, at: u32, to: &mut [u8]) {
+        self.nor.read_bytes(LARGE_AT + at, to);
     }
 
     fn wiped(&mut self) -> &mut Option<Color> {

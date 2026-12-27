@@ -30,11 +30,13 @@ straight away, that chance would be gone. **Step 4 only if step 2 says that the 
 
 First turn it on with the **red key held**: all settings are new again.
 
-1. The picture is the right way round, light on black, the marked line light blue, the battery green. It looks like the one on the computer.
+1. The picture is the right way round, light on black, the marked line light blue, the battery green. It looks like the one on the computer. Names and headings are large: those letters
+   come from the memory chip.
 2. Tick all three answers and type your ZIP code. Is what it finds near you right?
 3. Lime: groups. Green: options. Red: back. Orange: frequency. Blue: last channel. Arrows: next channel. `*`: weather. `#`: the list.
 4. `1` and `5`, quickly: channel 15. Hold `0`: squelch.
-5. The two small side keys: busy view and flashlight.
+5. The two small side keys: busy view and flashlight. Then hold the lower one: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody
+   touches the talk button now,** those channels are for real emergencies. Turned off and on, it has to be over: no orange "Emergency" at the top.
 6. `*`: is the weather station clear, and does the knob change how loud it is?
 7. Hold the first side key: noise. Again: quiet.
 8. Fifteen seconds without a key: the light goes out. Any key: it's back.

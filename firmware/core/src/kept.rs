@@ -137,7 +137,8 @@ const fn field(at: usize, size: u8, count: u8, least: u8, most: u32) -> Field {
 
 const FIELDS: [Field; 22] = [
     // Switches, eleven of them: what the owner may, what they use the radio for, and the five after it.
-    field(offset_of!(Kept, owner), 1, 11, 0, 1),
+    // Not the first one: an emergency ends when the radio is turned off.
+    field(offset_of!(Kept, owner.gmrs), 1, 11, 0, 1),
     field(offset_of!(Kept, lang), 1, 1, 0, SLOTS as u32),
     field(offset_of!(Kept, group), 1, 1, 0, Group::Vfo as u32),
     field(offset_of!(Kept, left), 1, 1, 0, Group::Vfo as u32),
@@ -258,7 +259,7 @@ mod tests {
     fn comes_back_as_it_was() {
         assert_eq!(Kept::read(&Kept::NEW.write()), Kept::NEW);
         let mut k = Kept {
-            owner: Owner { gmrs: true, ham: false, family_talk: true },
+            owner: Owner { gmrs: true, ham: false, family_talk: true, ..Owner::NEW },
             lang: 1,
             group: Group::Mine,
             at: [30, 3, 7, 25, 12, 88, 97, 5, 1_000, 1, 1],
@@ -302,9 +303,9 @@ mod tests {
         sorted.sort();
         sorted.dedup();
         assert_eq!(sorted.len(), whole.len(), "two fields share a byte");
-        // The rest: the highest byte of the ZIP codes, of `loud` and of the family channel, what frequency mode (always 1) and radio sense stood on, and the gaps of `vfo`, `last` and the end.
+        // The rest: the highest byte of the ZIP codes, of `loud` and of the family channel, whether there's an emergency, what frequency mode (always 1) and radio sense stood on, and the gaps of `vfo`, `last` and the end.
         let rest = core::mem::size_of::<Kept>() - whole.len();
-        assert_eq!(rest, 5 + 1 + 1 + 4 + 2 + 1 + (4 - (whole.len() + 14) % 4) % 4, "a new setting has no line in FIELDS");
+        assert_eq!(rest, 5 + 1 + 1 + 1 + 4 + 2 + 1 + (4 - (whole.len() + 15) % 4) % 4, "a new setting has no line in FIELDS");
         for b in [Kept::NEW.write(), Kept { hands_free: 3, limit: 5, ..Kept::NEW }.write()] {
             assert!(b[used..].iter().all(|&x| x == 0xFF));
         }

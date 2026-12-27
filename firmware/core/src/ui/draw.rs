@@ -6,8 +6,8 @@ use crate::channels::{Channel, Group, Name, Place};
 use crate::codes::{self, Tone};
 use crate::copying::Phase;
 use crate::family;
-use crate::font::{label, write, Font, Side};
-use crate::fonts::{BIG, BODY, HEAD, NAME};
+use crate::font::{font, label, write, Font, Side};
+use crate::fonts::BODY;
 use crate::keycaps::{self, Cap};
 use crate::memory::Memory;
 use crate::paint::{self, Canvas, Color, H, W};
@@ -94,8 +94,6 @@ fn fill<C: Canvas>(c: &mut C, x: i16, y: i16, w: i16, h: i16, t: Tint) {
     paint::fill(c, x, y, w, h, t.color());
 }
 
-const FONTS: [&Font; 4] = [&BODY, &HEAD, &NAME, &BIG];
-
 /// Where a text goes and how it looks, all in one number: the program has a hundred of these, and passing each thing by itself takes three
 /// times the room. From the lowest bit: x and y (8 bits each), font (2), side (2), double size (1), ink and paper (4 each).
 #[derive(Clone, Copy)]
@@ -161,7 +159,7 @@ impl Put {
         PALETTE[(self.0 >> shift) as usize & 15]
     }
     fn the_font(self) -> &'static Font {
-        FONTS[(self.0 >> 16) as usize & 3]
+        font((self.0 >> 16) as usize)
     }
 }
 
@@ -184,7 +182,7 @@ fn sum(s: &str) -> u32 {
 
 /// The larger one of the two fonts for names, if the text fits.
 fn fitting(s: &str, room: i16) -> u8 {
-    if NAME.width(s) <= room {
+    if font(2).width(s) <= room {
         2
     } else {
         1
@@ -276,13 +274,16 @@ impl Ui {
     fn draw_top<C: Canvas>(&mut self, c: &mut C, st: &Status) {
         let mut call = Line::new();
         call.own(&self.here.call);
+        let help = self.kept.owner.anywhere || self.notice() == Some(Notice::Emergency);
         let title = match self.screen {
+            _ if help => Word::Emergency,
             _ if self.wanders() => Word::Looking,
             Screen::Scan if !self.stopped => Word::Scanning,
             _ => self.on().group.word(),
         };
         if self.shown.new(TITLE, title as u32 ^ sum(call.as_str())) {
-            bar(c, self.text(title), "");
+            bar(c, "", "");
+            self.say(c, title, at(5, 10).ink(if help { ORANGE } else { INK }).on(BAR));
             put(c, call.as_str(), at(132, 10).right().ink(SOFT).on(BAR));
             // Which has wiped it.
             self.shown.parts[BATTERY] = 0;
@@ -364,7 +365,7 @@ impl Ui {
             Some(d) => number.number(d as u32, 1).add("_"),
             None => number.number(if repeater { n - 8 } else { n } as u32, 1),
         };
-        let wide = BIG.width(number.as_str()) * 2;
+        let wide = font(3).width(number.as_str()) * 2;
         let beside = if number.as_str().len() > 1 { 80 } else { 48 };
         self.lay_out(c, beside as u32);
         if self.shown.new(NUMBER, n as u32 | (typed.map_or(0, |t| t as u32 + 1)) << 8) {
@@ -966,7 +967,7 @@ impl Ui {
                     Some(p) => self.name_of(&mut t, p, &h),
                     None => core::mem::swap(&mut t, &mut hz),
                 }
-                t.fit(&HEAD, NAME_ROOM);
+                t.fit(font(1), NAME_ROOM);
                 fill(c, 0, 83, W, 30, PAPER);
                 put(c, t.as_str(), at(6, 96).head());
                 self.say(c, if somebody { Word::TalkingNow } else { Word::Quiet }, at(6, 109).ink(if somebody { GREEN } else { DIM }));
@@ -1092,7 +1093,7 @@ impl Ui {
             _ => t.number(self.value as u32, 1),
         };
         if self.shown.new(NUMBER, sum(t.as_str())) {
-            let half = BIG.width(t.as_str());
+            let half = font(3).width(t.as_str());
             fill(c, 4, 20, W / 2 - half - 4, 48, PAPER);
             put(c, t.as_str(), at(W / 2, 60).big().mid().double());
             fill(c, W / 2 + half, 20, W / 2 - half, 48, PAPER);
@@ -1204,7 +1205,7 @@ fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, what: &str, v
 fn ticked<C: Canvas>(c: &mut C, y: i16, chosen: bool, on: bool, f: u8, what: &str) {
     line(c, y, 21, chosen, f, "", "");
     let (paper, ink) = if chosen { (MARK, PAPER) } else { (PAPER, INK) };
-    put(c, what, at(32, y + (21 + FONTS[f as usize & 3].ascent as i16 - 1) / 2 + 1).font(f).ink(ink).on(paper));
+    put(c, what, at(32, y + (21 + font(f as usize).ascent as i16 - 1) / 2 + 1).font(f).ink(ink).on(paper));
     fill(c, 12, y + 4, 13, 13, ink);
     if on {
         check(c, 14, y + 4, paper);
@@ -1262,7 +1263,7 @@ mod tests {
                     let c = ui.book.at(&mut m, p, &kept).unwrap();
                     let mut t = Line::new();
                     ui.name_of(&mut t, p, &c);
-                    assert!(HEAD.width(t.as_str()) <= NAME_ROOM, "{} is too wide", t.as_str());
+                    assert!(font(1).width(t.as_str()) <= NAME_ROOM, "{} is too wide", t.as_str());
                     // In the title of its options, too.
                     ui.tune(p, &mut m);
                     ui.screen = Screen::Options;

@@ -6,9 +6,9 @@
 use crate::codes::{self, Tone};
 use crate::family;
 use crate::kept::{Kept, Vfo};
-use crate::lists::{units, Air, List, Lists, Near, Spot, Zip};
+use crate::lists::{units, Air, List, Lists, Near, Spot, Zip, CALLS};
 use crate::memory::Memory;
-use crate::rules::{is_music, repeater_shift, shift_of, used_for, Power, Use, MURS};
+use crate::rules::{is_music, repeater_shift, shift_of, used_for, Power, Use};
 use crate::within;
 use crate::words::Word;
 
@@ -24,7 +24,8 @@ pub enum Group {
     Music,
     Boats,
     Trains,
-    Murs,
+    /// Who helps, and whom to call: the same everywhere, but in the memory chip.
+    Emergency,
     Mine,
     /// Frequency mode: one channel, dialed by hand. Not in the list of groups; it has a key of its own.
     Vfo,
@@ -35,10 +36,10 @@ pub enum Group {
 impl Group {
     /// Those in the list of groups.
     pub const ALL: [Group; 10] =
-        [Group::Family, Group::Ham, Group::Weather, Group::Aircraft, Group::Music, Group::Boats, Group::Trains, Group::Murs, Group::Mine, Group::Caught];
+        [Group::Family, Group::Ham, Group::Weather, Group::Aircraft, Group::Music, Group::Boats, Group::Trains, Group::Emergency, Group::Mine, Group::Caught];
 
     pub fn word(self) -> Word {
-        [Word::Family, Word::Ham, Word::Forecast, Word::Aircraft, Word::Music, Word::SomeBoats, Word::Trains, Word::AllMurs, Word::Mine, Word::Frequency, Word::Caught]
+        [Word::Family, Word::Ham, Word::Forecast, Word::Aircraft, Word::Music, Word::SomeBoats, Word::Trains, Word::Emergency, Word::Mine, Word::Frequency, Word::Caught]
             [self as usize]
     }
 
@@ -244,9 +245,10 @@ impl Mine {
     }
 }
 
-fn mine<M: Memory>(m: &mut M, n: u16, c: &mut Channel) -> Option<()> {
+/// A channel as CHIRP writes them: one of the owner's, or one for emergencies.
+fn stored<M: Memory>(m: &mut M, at: u32, c: &mut Channel) -> Option<()> {
     let mut b = [0; RECORD as usize];
-    m.read((n as u32 - 1) * RECORD, &mut b);
+    m.read(at, &mut b);
     let hears = frequency(&b)?;
     let word = |i: usize| u16::from_le_bytes([b[i], b[i + 1]]);
     let mut name = [b' '; 16];
@@ -396,7 +398,6 @@ impl Book {
     pub fn usual<M: Memory>(&self, m: &mut M, hz: u32) -> Vfo {
         let wide = match used_for(hz) {
             Use::Family => family::on(hz).is_some_and(family::wide),
-            Use::Murs => hz > 152_000_000,
             Use::Trains | Use::Other => false,
             _ => true,
         };
@@ -489,7 +490,7 @@ impl Book {
             Group::Music => self.musics as u16,
             Group::Boats => SEA,
             Group::Trains => ROAD.1,
-            Group::Murs => MURS.len() as u16,
+            Group::Emergency => self.lists.map_or(0, |l| l.calls as u16),
             Group::Mine => MINE,
             Group::Caught => self.finds as u16,
             Group::Vfo => 1,
@@ -559,7 +560,11 @@ impl Book {
     /// The channel at a place. Family codes come from the owner's table, power for Family and Ham from the group's setting.
     pub fn at<M: Memory>(&self, m: &mut M, p: Place, kept: &Kept) -> Option<Channel> {
         let mut c = Channel::PLAIN;
-        self.fill(m, p, kept, &mut c).map(|_| c)
+        self.fill(m, p, kept, &mut c)?;
+        if kept.owner.anywhere && c.talks == 0 {
+            c.talks = c.hears;
+        }
+        Some(c)
     }
 
     /// Fills in what there is at a place. One channel is filled from the first to the last line: copies of it are what takes room.
@@ -601,8 +606,8 @@ impl Book {
                 c.what = Some([Word::Tower, Word::Traffic, Word::Approach, Word::AirWeather, Word::Ground][what as usize]);
                 c.near = Some(near);
             }
-            // What's the same everywhere. MURS 1 to 3 are narrow, and so are trains.
-            Group::Weather | Group::Aircraft | Group::Boats | Group::Trains | Group::Murs => {
+            // What's the same everywhere.
+            Group::Weather | Group::Aircraft | Group::Boats | Group::Trains => {
                 let (hz, wide, word) = match p.group {
                     Group::Weather => (weather(i as u8), true, Word::Weather),
                     Group::Aircraft => {
@@ -610,14 +615,14 @@ impl Book {
                         (steps as u32 * 5_000, true, word)
                     }
                     Group::Boats => (sea(n), true, if n == COAST_GUARD { Word::CoastGuard } else { Word::Boats }),
-                    Group::Trains => (road(n), false, Word::Train),
-                    _ => (MURS[i % MURS.len()], n > 3, Word::Murs),
+                    _ => (road(n), false, Word::Train),
                 };
                 c.tune(hz, wide);
                 c.name = Name::Word(word, n as u8);
                 c.scan = (p.group, n) != (Group::Boats, SEA_DATA);
             }
-            Group::Mine if p.n <= MINE => return mine(m, p.n, c),
+            Group::Mine if p.n <= MINE => return stored(m, i as u32 * RECORD, c),
+            Group::Emergency => return stored(m, CALLS + i as u32 * RECORD, c),
             Group::Music => {
                 let near = self.music[..self.musics as usize].get(i)?;
                 c.tune(on_the_dial(near), true);
@@ -635,7 +640,7 @@ impl Book {
                     Use::Trains => (Word::Trains, 0),
                     Use::Ham => (Word::Ham, 0),
                     Use::Music => (Word::Music, 0),
-                    Use::Murs | Use::Other => (Word::Unknown, 0),
+                    Use::Other => (Word::Unknown, 0),
                 };
                 c.name = Name::Word(word, n);
                 if let Some(n) = self.music[..self.musics as usize].iter().position(|n| on_the_dial(n) == hz) {
@@ -739,7 +744,6 @@ mod tests {
             (Group::Aircraft, 5, Use::Aircraft),
             (Group::Boats, 57, Use::Boats),
             (Group::Trains, 91, Use::Trains),
-            (Group::Murs, 5, Use::Murs),
         ] {
             assert_eq!(b.count(g, false), count);
             for k in 0..count {
@@ -874,6 +878,28 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The channels for emergencies are the ones in lists/emergency.csv, and they have the plain names from there.
+    #[test]
+    fn who_helps() {
+        let mut m = Chip::blank();
+        assert_eq!(Book::open(&mut m).last(Group::Emergency, false), 0, "no lists, no channels");
+        m.load_lists();
+        let b = Book::open(&mut m);
+        let table = include_str!("../../../lists/emergency.csv");
+        for (i, line) in table.lines().skip(1).enumerate() {
+            let mut f = line.split(',');
+            let (name, mhz, tone, wide) = (f.next().unwrap(), f.next().unwrap(), f.next().unwrap(), f.next().unwrap() == "wide");
+            let c = get(&b, &mut m, Group::Emergency, i as u16 + 1).unwrap();
+            let Name::Own(n) = c.name else { panic!() };
+            assert_eq!(std::str::from_utf8(&n).unwrap().trim(), name);
+            assert_eq!(format!("{}.{:04}", c.hears / 1_000_000, c.hears % 1_000_000 / 100), mhz, "{name}");
+            let sends = tone.replace('.', "").parse().map_or(Tone::None, Tone::Ctcss);
+            assert_eq!((c.talks, c.wants, c.sends, c.wide, c.scan), (c.hears, Tone::None, sends, wide, true), "{name}");
+            assert_eq!(c.am, name.starts_with("Air"));
+        }
+        assert_eq!(b.count(Group::Emergency, false) as usize, table.lines().count() - 1);
     }
 
     #[test]

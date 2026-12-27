@@ -45,7 +45,7 @@ const store = {
   },
 };
 const file = name => { const f = path.join(folder, name); return fs.existsSync(f) ? new Uint8Array(fs.readFileSync(f)) : null; };
-const files = {program: file("beowulf.bin"), lists: file("us.pack"), languages: file("es.lang")};
+const files = {program: file("beowulf.bin"), lists: file("us.pack"), words: file("words.pack")};
 const loader = new Loader(port, person, files, store);
 const orders = {
   who: () => loader.who(), install: () => loader.install(), backup: () => loader.backup(), copy: async () => void await loader.copyFactory(),

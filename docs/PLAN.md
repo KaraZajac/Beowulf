@@ -37,6 +37,7 @@ radio to work. You type a ZIP code and the radio sets itself up.
 | The name: Beowulf | 2026-12-26 |
 | Weather, aircraft, boats, trains and so on are lines of their own in the list of groups | 2026-12-27 |
 | Every family channel is as strong as the FCC allows, low or medium, and the owner can set any of them to high | 2026-12-27 |
+| A group of emergency channels, and an emergency mode: until the radio is turned off it can talk with full power on every channel it's capable of | 2026-12-27 |
 
 **Open**
 
@@ -74,7 +75,7 @@ The lime key shows them, five on each of two pages. The arrows go through all te
 | 5 | **FM radio** | the FM stations that reach the place, by call sign, in the order of the dial. Without a ZIP code it asks for one | place |
 | 6 | **Boats** | all marine channels by their usual numbers, 1 to 28 and 60 to 88. It opens on 16, where everybody calls | worked out |
 | 7 | **Trains** | the railroads' channels by their usual numbers, 7 to 97. Which one is in use nearby, a scan finds out: hold an arrow | worked out |
-| 8 | **MURS** | the five channels of small radios without a license | always there |
+| 8 | **Emergency** | where hams call, rescue teams, boats 16, the Coast Guard, and the channels that fire, medical and police teams from different places share in a disaster; the federal ones; MURS | the lists |
 | 9 | **Mine** | whatever the owner keeps, and all channels written by CHIRP | the owner |
 | 0 | **Heard** | who's on the air, on whatever frequency, in a list or not | radio sense |
 
@@ -120,7 +121,7 @@ Tap and hold for every key are in the [picture](../design/keys.png). The idea: f
 | `*` | weather; in a scan, leave this channel out | key lock |
 | `#` | near me: the channels of this group as a list, nearest first; each is heard while you choose | scan |
 | Side key 1 | Busy view | open the squelch |
-| Side key 2 | flashlight | |
+| Side key 2 | flashlight | [emergency](#in-an-emergency): a loud alarm, and leave to talk everywhere |
 | With the talk button down | touch tones: `0` to `9`, `*`, `#`, and green, up, down, red for A, B, C, D | the tone lasts as long as the key is down |
 
 **Touch tones** (DTMF) are how hams talk to a repeater's controller: switching it on, or linking it to another one far away. The tone goes out instead of the voice, at least a
@@ -138,6 +139,20 @@ any key, because nobody's finger is on the talk button then.
 
 **Battery saver:** on by default. After ten quiet seconds the receiver sleeps three quarters of the time, 0.3 seconds at a stretch, so the first syllable of a call may be missing.
 Not together with hands-free.
+
+#### In an emergency
+
+Holding side key 2 asks first, on every screen and also with locked keys: "Loud alarm. Talk on any channel, only to save a life." The green key starts it.
+
+- **The alarm:** the light on top and a loud tone say SOS. In between the radio listens, and as long as somebody talks there's only them. Any key ends it, or the talk
+  button; holding side key 2 again starts it again.
+- **Talking:** on every channel and frequency the radio is capable of, with full power. "Emergency" stands at the top in orange on every screen, until the radio is turned off. It
+  begins where hams listen for calls, 146.520. The arrows lead on to the rescue teams, boats 16 and the others.
+- **Not to aircraft,** 108 to 137 MHz: they only understand AM, and this radio can't send that. Nor among the FM stations, where nobody listens for calls.
+- Hands-free rests as long as it's on: rescuers may be on the channel. An empty battery doesn't stop anybody from trying.
+
+**What the rules say:** a ham in distress may use any means there is, and so may one who helps where lives are in danger and nothing else works (47 CFR 97.403 and 97.405). On
+GMRS any of its channels may be used in an emergency (95.1731). For everybody else nothing is written down. That's why it asks, and why it's over when the radio is turned off.
 
 "Everything back to normal" stops scanning and frequency mode, turns an open squelch, watching two and hands-free off, and returns to the last
 channel of the last group. A radio that jumps between channels or starts to talk by itself is quiet again after this one key. It doesn't delete anything.
@@ -172,7 +187,8 @@ Whole US, packed into 0.6 megabytes. The format, the numbers and what's left out
 | Aircraft | FAA, new every 28 days | yes, public domain |
 | Weather stations | National Weather Service | yes, public domain |
 | FM stations | FCC, its license database | yes, public domain |
-| Family, MURS, trains, boats | fixed channel plans | yes |
+| Emergency | CISA, its guide for teams that have to talk to each other ([NIFOG](https://www.cisa.gov/sites/default/files/2023-02/NIFOG%202.01%20508%20FINAL.pdf)) | yes, public domain |
+| Family, trains, boats | fixed channel plans | yes |
 | Repeaters | see below | |
 
 The lists are sorted into squares of one degree. The radio looks up the ZIP code, reads the squares around it and keeps the nearest 40
@@ -215,6 +231,8 @@ One firmware for everybody, tested once. What differs comes as a pack that the l
 - **Language:** all words on the screen live in one table (`firmware/core/src/words.rs`), with the room each has. English is in the program;
   every other language is a file of some 3 KB in the memory chip, read when the radio starts, so it costs the program nothing. ✓ Spanish is there and fits
   on every screen; a native speaker should look at it. Languages with many characters, such as Chinese, need a large font and come later.
+- **The large letters** are in the memory chip, too, right behind the languages. The program has only the small ones. As long as the large ones aren't there, or belong to another
+  version, the radio does with the small ones.
 
 ## Who may talk where
 
@@ -232,8 +250,8 @@ says once that it's more than the rules allow, and remembers the choice. Who may
 Low power is about 2 W on this radio (measured by Kestrel's author), which is still more than the half watt of channels 8 to 14. No transmission is longer than two
 minutes. The radio refuses with an empty battery, and when the factory's power table is missing: a blank table would mean full power.
 
-Never, whatever is set: aircraft, weather, boats, trains, public safety, anything else outside those bands. The first version has no
-"unlock everything".
+Whatever is set, never outside those bands: aircraft, weather, boats, trains, public safety. The one exception is [an emergency](#in-an-emergency), after a question,
+until the radio is turned off, and it's never remembered.
 
 ## Inside the radio
 
@@ -241,8 +259,8 @@ Never, whatever is set: aircraft, weather, boats, trains, public safety, anythin
 rebuild it byte for byte. Writing that part again would take long and couldn't be tested without a radio. Its licence is GPL-3.0, so
 Beowulf's will be too. The lists and the loader are separate and can have another licence.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288. Beowulf with the battery saver, hands-free, watching two, FM radio and the
-storm alert, with touch tones: **61,240**. The 0.2 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf with everything up to the emergency mode **59,904**. That works because the large letters went into the memory
+chip on 2026-12-27, which gave 2.4 KB back. The 1.5 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
 them for the words of another language, 11 for a moment at the start, and 13 while a computer works on it.
 
 So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more
@@ -254,8 +272,9 @@ Kestrel's 24 apps can be rebuilt for Beowulf as extras later; Spectrum first.
 | From | Size | Use |
 |---|---|---|
 | `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", the loader or CHIRP |
-| `0x010000` | 672 KB | the lists, 592 KB of them; today the factory's Chinese font and empty space |
-| `0x0B8000` | 32 KB | languages, up to 8 |
+| `0x010000` | 672 KB | the lists, 593 KB of them; today the factory's Chinese font and empty space |
+| `0x0B8000` | 20 KB | languages, up to 5 |
+| `0x0BD000` | 12 KB | the large letters |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 720 KB | Beowulf's own. The first 16 KB hold what the owner set: record after record, the newest counts, so a power cut costs the last change at most. The rest is free |
 
@@ -306,7 +325,8 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6a ✓ | **What every radio has.** Battery saver, hands-free (VOX), watching two channels in turn (Kara, 2026-12-26) | done 2026-12-26; asleep it's set like Kestrel, register by register, and noise alone never transmits |
 | 6b ✓ | **FM radio and storm alert** (Kara, 2026-12-26) | done 2026-12-26; the stations of 1,000 random places fit a plain calculation, a call interrupts the music, and only a real alarm is one |
 | 6c ✓ | **Touch tones, and hearing others without the repeater** (Kara, 2026-12-27) | done 2026-12-27; a repeater's decoder in the emulator understands all sixteen tones, also from quick fingers |
-| 6d ✓ | **Weather, aircraft, FM radio, boats, trains, MURS as groups of their own** (Kara, 2026-12-27) | done 2026-12-27; boats and trains fit the FCC's and the railroads' tables |
+| 6d ✓ | **Weather, aircraft, FM radio, boats, trains as groups of their own** (Kara, 2026-12-27) | done 2026-12-27; boats and trains fit the FCC's and the railroads' tables |
+| 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 | **First radio.** ID screens, copies, then the first flash, only when Kara says go. [The list for that day](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 8 | **Computer companion and AIOC** | see below |
 

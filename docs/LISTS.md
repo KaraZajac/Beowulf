@@ -1,7 +1,7 @@
 # The lists in the radio
 
 `lists/build.py` packs ZIP codes, ham repeaters, airports, weather stations and FM stations of the whole United States into one file, `lists/us.pack`,
-**592 KB**. It goes into the memory chip at `0x010000`, where the factory keeps a Chinese font. The radio reads it as it is, nothing is
+**593 KB**. It goes into the memory chip at `0x010000`, where the factory keeps a Chinese font. The radio reads it as it is, nothing is
 unpacked. `firmware/core/src/lists.rs` reads it.
 
 | List | Entries | From | Allowed |
@@ -12,6 +12,7 @@ unpacked. `firmware/core/src/lists.rs` reads it.
 | | | [our own list](../lists/README.md) 1,992, from 636 pages of clubs and networks | ours |
 | Airports | 5,078 with 11,030 channels | FAA, every 28 days | public domain |
 | Weather stations | 1,031 | National Weather Service | public domain |
+| Emergency channels | 42 | CISA, National Interoperability Field Operations Guide 2.01 ([`lists/emergency.csv`](../lists/emergency.csv), with the page for each) | public domain |
 | FM stations | 21,445: 11,223 stations, 2,001 small community ones, 8,266 relays | FCC, its license database of the day ([`lists/fcc.py`](../lists/fcc.py)) | public domain |
 
 Where several lists have a repeater, ours wins over Indiana's, and that one over HearHam's. Of 111 repeaters that Indiana's list and HearHam could both have, 30 were in
@@ -21,6 +22,10 @@ both, all with the same tone; 81 were missing in HearHam.
 internet nodes, not repeaters. A repeater with an unusual shift is in, but only to listen: a wrong shift would transmit where it shouldn't.
 **Left out of the FAA's:** private strips, helipads, clearance and company channels.
 
+**The emergency channels** are the same in the whole country: where hams call, what rescue teams use between each other, boats 16 and the Coast Guard, the channels fire, medical and police
+teams from different places share when they work together, the federal ones, and MURS. The guide's own names are short codes, `VFIRE21` or `VTAC11`. Here they say who's there: "Fire 21", "All teams
+11". Most of them are silent until something happens. Every one is heard with or without its tone, and whoever may talk there sends it.
+
 **An FM station is near when it reaches the place.** How far each one does is worked out from its power and the height of its antenna, so that it fits the distances the FCC
 itself uses for its classes within 4 percent, and 15 percent more for good measure. A place has 13 stations in the middle, 41 at most. A relay has the call sign of the station it
 repeats, often an AM one: 97.7 `WTLA` instead of `W249BC`. **What kind of music a station plays isn't in the list.** The FCC doesn't say, and of what Wikidata and Radio Browser say
@@ -29,15 +34,17 @@ about 230 stations both know, half didn't agree. The stations send it themselves
 **Checked** for every one of the 100,000 numbers a ZIP code can be, and for the surroundings of 1,000 random ZIP codes, against a plain
 calculation with the plain tables: the same stations, frequencies, distances and directions (`firmware/core/tests/lists.rs`).
 
-## Format, version 2
+## Format, version 3
 
-It may take 672 KB; after it, from `0x0B8000`, come the languages.
+It may take 672 KB; after it, from `0x0B8000`, come the languages, and from `0x0BD000` the large letters.
 
 Numbers have the low byte first. Positions are in 1/256 degree (0.27 miles), counted from 17° north and 181° west.
 
-**Header, 64 bytes:** `BEOL`, the version (2), how many lists (5), 2 spare bytes, a name (16 letters), the sources' date as `yyyymmdd` (4 bytes),
+**Header, 64 bytes:** `BEOL`, the version (3), how many lists (5), how many emergency channels, a spare byte, a name (16 letters), the sources' date as `yyyymmdd` (4 bytes),
 the length of the whole file (4), CRC-32 of everything after the header (4), where the five lists begin (4 bytes each), spare bytes, CRC-16
 of the header (2). Offsets count from the start of the file.
+
+**Emergency channels.** Right behind the header, 32 bytes each, in the form in which CHIRP and the factory keep a channel.
 
 **ZIP codes.** First 1,000 entries of 10 bytes, one for each first three digits: the area's middle (2 + 2 bytes), how many ZIP codes come
 before it (2), how coarse its positions are (1), the state (2 letters), a spare byte. Then one bit for each of the 100,000 numbers. Then two signed bytes

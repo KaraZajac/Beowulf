@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Puts Beowulf on a Baofeng UV-5RM, through its programming cable.
 
-  beowulf.py install             the firmware, the lists of repeaters and airports, the languages. Also brings a radio up to date.
+  beowulf.py install             the firmware, the lists of repeaters and airports, languages, letters. Also brings a radio up to date.
                                  Before anything changes, it copies everything that can be copied
   beowulf.py check               what's on the radio
   beowulf.py channels FILE.csv   adds channels from a CHIRP or RepeaterBook file to "Mine"
@@ -35,7 +35,7 @@ SECTOR = 4_096
 CHANNELS = 32_000
 CALIBRATION = 0xF000
 LISTS, LISTS_ROOM = 0x1_0000, 672 * 1024
-LANGUAGES, SLOTS = 0xB_8000, 8
+WORDS, WORDS_ROOM, SLOTS = 0xB_8000, 32 * 1024, 5
 LISTS_END = 0xC_0000
 PROGRAM_ROOM = 61_440
 ACK = b"\x06"
@@ -637,16 +637,16 @@ class Files:
 
     def lists(self):
         b = self.find("us.pack", "lists/us.pack")
-        if b[:5] != b"BEOL\x02" or len(b) > LISTS_ROOM or int.from_bytes(b[28:32], "little") != len(b) or int.from_bytes(b[32:36], "little") != crc(b[64:]):
+        if b[:5] != b"BEOL\x03" or len(b) > LISTS_ROOM or int.from_bytes(b[28:32], "little") != len(b) or int.from_bytes(b[32:36], "little") != crc(b[64:]):
             raise Trouble("us.pack is damaged. Nothing was changed.")
         return b.ljust(-(-len(b) // SECTOR) * SECTOR, b"\xff")
 
-    def languages(self):
-        """The languages, a sector each."""
-        b = self.find("es.lang", "firmware/build/es.lang")
-        if b[:4] != b"BEOW" or len(b) > SECTOR:
-            raise Trouble("es.lang is damaged. Nothing was changed.")
-        return b.ljust(SECTOR, b"\xff").ljust(SLOTS * SECTOR, b"\xff")
+    def words(self):
+        """The languages, a sector each, in the last three sectors the large letters, and at the end a checksum."""
+        b = self.find("words.pack", "firmware/build/words.pack")
+        if b[:4] != b"BEOW" or len(b) != WORDS_ROOM or binascii.crc_hqx(b, 0xFFFF):
+            raise Trouble("words.pack is damaged. Nothing was changed.")
+        return b
 
 
 class Loader:
@@ -876,7 +876,7 @@ class Loader:
 
     def install(self):
         say = self.person.say
-        program, lists, languages = self.files.program(), self.files.lists(), self.files.languages()
+        program, lists, words = self.files.program(), self.files.lists(), self.files.words()
         who = self.who()
         if who == "nobody":
             raise Trouble(self.NOBODY)
@@ -915,7 +915,7 @@ class Loader:
         self.have_copy()
         self.radio.percent(0)
         news = self.fill("Writing the lists", LISTS, lists, first_last=True)
-        news |= self.fill("Writing the languages", LANGUAGES, languages)
+        news |= self.fill("Writing languages and letters", WORDS, words)
         if not news:
             say("Its lists and languages are up to date, too.")
         self.radio.restart()
@@ -937,10 +937,10 @@ class Loader:
         h = self.hello
         head = self.radio.read(LISTS, 64)
         date = int.from_bytes(head[24:28], "little")
-        names = [b[8:24].decode("utf-8", "replace").strip() for b in (self.radio.read(LANGUAGES + i * SECTOR, 64) for i in range(SLOTS)) if b[:4] == b"BEOW"]
+        names = [b[8:24].decode("utf-8", "replace").strip() for b in (self.radio.read(WORDS + i * SECTOR, 64) for i in range(SLOTS)) if b[:4] == b"BEOW"]
         channels = sum(to_row(0, b) is not None for b in self.channels())
         self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {date // 10000}-{date // 100 % 100:02}-{date % 100:02}"
-                        if head[:5] == b"BEOL\x02" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels\n  processor  {h.number}")
+                        if head[:5] == b"BEOL\x03" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels\n  processor  {h.number}")
         self.radio.restart()
 
     def channels(self):
@@ -1059,7 +1059,7 @@ def main():
     p.add_argument("file", nargs="?")
     p.add_argument("--port", help="the cable, if there's more than one")
     p.add_argument("--backups", default=str(pathlib.Path.home() / "beowulf-backup"), metavar="FOLDER", help="where copies go (%(default)s)")
-    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, us.pack and es.lang are")
+    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, us.pack and words.pack are")
     a = p.parse_args()
     if (a.what in ("channels", "save", "restore", "screen")) != bool(a.file):
         p.error(f"{a.what} needs a file" if not a.file else f"{a.what} takes no file")

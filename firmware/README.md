@@ -7,7 +7,7 @@ Beowulf for the Baofeng UV-5RM with the FD6818B radio chip. What it is and where
 
 ```sh
 ./build.sh          # makes build/beowulf.bin; the first run downloads Rust 1.100.1 into .toolchain/, about 1 GB, nothing outside this folder
-./check.sh          # builds and runs every test, about 90 seconds; needs Python with unicorn (pip install unicorn)
+./check.sh          # builds and runs every test, under two minutes; needs Python with unicorn (pip install unicorn)
 ./check.sh voice    # only the emulator tests with "voice" in their name
 ```
 
@@ -22,19 +22,21 @@ Beowulf for the Baofeng UV-5RM with the FD6818B radio chip. What it is and where
 | `emu/` | The emulated radio that runs the real firmware file, the tests with it, and `film.py`, which makes GIFs of it |
 | `at32f421-pac/` | Names for the processor's registers |
 
-Six places everything goes through:
+Seven places everything goes through:
 
 - **Talking:** `core/src/rules.rs` hands out a permit, and `transmit` in `src/drivers/fd6818b.rs` is the only code that switches the
   transmitter on. It doesn't work without a permit.
 - **The memory chip:** `src/memory.rs` is the only code that writes to it, and only from `0x14C000` on. The factory's settings and
   calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there.
-  A computer at the cable may write channels, lists and languages, and nothing else (`may_write` in `core/src/cable.rs`).
+  A computer at the cable may write channels, lists, languages and the large letters, and nothing else (`may_erase` in `core/src/cable.rs`).
 - **The keys:** `look` in `src/keys.rs` reads them. Everything that takes longer than a few milliseconds calls it in between, or a quick finger is missed.
 - **The cable:** its receiving wire is the talk button's, too. `button` in `src/radio.rs` doesn't believe the button while bytes arrive; without
   that, data can switch the transmitter on, and the tests show it.
 - **Words:** all of them are in `core/src/words.rs`, English and Spanish side by side. English is built in, the others become files for the
   memory chip. The built-in ones are packed while compiling: the pairs of letters that turn up most are one byte each. `python3 tools/pairs.py` chooses the
   pairs again (`core/src/pairs.rs`), which is worth it after many new words.
+- **Letters:** the small font is in the program, the three large ones are in the memory chip (`core/src/font.rs`); `tools/make_fonts.py` makes both. `./build.sh` puts
+  them behind the languages, into `build/words.pack`, which the loader writes. Without them, or with those of another version, every text is in small letters.
 - **The transmitter without a finger:** `voice` in `core/src/ui/mod.rs` decides when a loud microphone counts as the talk button. It's off unless the owner
   switches it on, it goes through the same permit, and holding the red key ends it.
 
@@ -48,7 +50,7 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
   against a plain calculation.
 - **In the emulated radio:** it listens before it paints; twelve keys a second, and none is lost; every channel and all 121 codes; every transmission's frequency, width, power and
   tone; the two-minute limit, a stuck button, an empty battery, a missing power table; the battery saver, two channels in turn, talking hands-free, and the
-  loudest noise there is without it; FM stations, and calls that interrupt them; a weather station's alarm, and beeps that are none; touch tones, as a repeater's decoder hears them; the first start in four places, with
+  loudest noise there is without it; the emergency mode, its light and alarm as Morse code, and that it's gone after turning off; FM stations, and calls that interrupt them; a weather station's alarm, and beeps that are none; touch tones, as a repeater's decoder hears them; the first start in four places, with
   the lists of the whole country; scanning, the busy view, frequency mode; finding out what another radio is set to; stations that are in no list; a drive
   to another city; random keys; noise, zeros and
   text on the cable; a memory chip full of garbage.

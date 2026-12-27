@@ -89,7 +89,7 @@ fn main() {
         r.ui.refuse(Notice::NoLists);
         r.save("72-no-lists", &QUIET);
         // Every day.
-        let me = beowulf_core::rules::Owner { gmrs: true, ham: true, family_talk: true };
+        let me = beowulf_core::rules::Owner { gmrs: true, ham: true, family_talk: true, ..beowulf_core::rules::Owner::NEW };
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, owner: me, zips: [98101, 0, 0, 0, 0], ..Kept::NEW });
         let hold = |r: &mut Radio, k| r.ui.key(k, Press::Hold, &mut r.chip);
         r.press(&[Exit, Vfo]).save("80-frequency", &QUIET).press(&[d(1), d(4), d(6), d(9)]).save("81-typing", &QUIET).press(&[d(6), d(0)]).save("82-known", &VOICE);
@@ -123,6 +123,13 @@ fn main() {
         hold(&mut r, Star);
         hold(&mut r, Side1);
         r.save("99-open", &VOICE);
+        // For help.
+        hold(&mut r, Side1);
+        r.press(&[Band]).save("a0-groups", &QUIET).press(&[d(8), Hash]).save("a1-help-list", &QUIET).press(&[Band]).save("a2-help-page", &QUIET);
+        r.press(&[Exit, Up, Up]).save("a3-boats-16", &VOICE).wait(3_000, &QUIET);
+        hold(&mut r, Side2);
+        r.save("a4-emergency", &QUIET).press(&[Menu]).save("a5-calling", &QUIET).press(&[Up]).talk(&QUIET).wait(4_000, &VOICE).save("a6-to-rescuers", &VOICE).let_go();
+        r.press(&[Menu]).save("a7-options", &QUIET).press(&[Exit, d(8)]).save("a8-anywhere", &QUIET);
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, ..Kept::NEW });
         for i in 0..5 {
             r.save(&format!("00-start{i}"), &QUIET).wait(230, &QUIET);

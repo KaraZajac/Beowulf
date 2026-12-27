@@ -127,7 +127,7 @@ function progress(what, share) {
   const passed = (performance.now() - began) / 1000;
   $("[data-part=left]", box).textContent = share > 0.04 && passed > 1 ? minutes(passed * (1 - share) / share) : "";
   document.title = `${percent} % · Beowulf`;
-  if (["chip", "lists", "languages"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
+  if (["chip", "lists", "words"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
 }
 
 /** Waits for the owner's answer. */
@@ -199,8 +199,8 @@ const owner = {
   },
   progress(what, share) {
     if (what === "lists" && work === "chip") { go("lists", "lists"); }
-    // The languages are one small block after the lists: no bar of their own.
-    if (what === "languages") return;
+    // The languages and the large letters are a few small blocks after the lists: no bar of their own.
+    if (what === "words") return;
     if (what === "lists") result("lists", "Repeaters, airports, weather and FM stations are on it.");
     progress(what, share);
   },
@@ -262,7 +262,7 @@ async function start() {
   look("whole");
   let cable = null, awake = null, why = null;
   try {
-    files ??= {program: await unpack("program"), lists: await unpack("pack"), languages: await unpack("languages")};
+    files ??= {program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words")};
     try {
       cable = await Cable.open(radio ?? port);
     } catch {

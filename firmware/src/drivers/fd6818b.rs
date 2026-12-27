@@ -624,6 +624,12 @@ impl<'a> Fd6818<'a> {
         self.write_reg(syst, REG_TONE_FREQ, Self::tone_reg_word(hz));
     }
 
+    /// The tone that's on the speaker as loud as the chip can: every one of its gains at the most.
+    pub fn shout(&mut self, syst: &mut SYST) {
+        self.write_reg(syst, REG_TONE_GAIN, 0x8000 | 127 << 8);
+        self.write_reg(syst, REG_VOLUME, 0xB000 | 63 << 4 | 15);
+    }
+
     pub fn beep_off(&mut self, syst: &mut SYST) {
         self.write_reg(syst, REG_TONE_FREQ, 0);
         self.write_reg(syst, REG_TONE_GAIN, 0x0000);

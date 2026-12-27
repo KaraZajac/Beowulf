@@ -3,7 +3,7 @@
 Puts Beowulf on the radio through a programming cable, and brings it up to date. **It has only met simulated radios so far.**
 
 ```sh
-python3 beowulf.py install             # the firmware, the lists, the languages; also for updates
+python3 beowulf.py install             # the firmware, the lists, languages and letters; also for updates
 python3 beowulf.py check               # what's on the radio
 python3 beowulf.py channels FILE.csv   # adds channels from a CHIRP or RepeaterBook file to "Mine"
 python3 beowulf.py save FILE.csv       # writes the channels in "Mine" to such a file
@@ -27,7 +27,7 @@ the two-pin plug (K1); the USB-C port on the battery only charges.
    first ([STOCK-DUMP.md](../docs/STOCK-DUMP.md)).
 4. **Installs the firmware** and checks it on the radio.
 5. **Copies the whole memory chip,** checks the copy, and compares the calibration with the one from before.
-6. **Writes the lists and languages,** only what's new, and checks them.
+6. **Writes the lists, the languages and the large letters,** only what's new, and checks them. Until then the radio does with its small letters.
 
 An update needs no questions and usually no buttons: the radio restarts into flash mode by itself.
 
@@ -54,7 +54,7 @@ the ones in "Mine". CHIRP's pages for the factory's settings have no effect: Beo
 ## Tests
 
 ```sh
-python3 test_loader.py                 # about a minute; needs unicorn (pip install unicorn)
+python3 test_loader.py                 # two minutes; needs unicorn (pip install unicorn)
 CHIRP=/path/to/chirp python3 test_channels.py
 ```
 

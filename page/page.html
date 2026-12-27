@@ -139,7 +139,7 @@ tbody th{font-weight:600;white-space:nowrap}
 </div>
 <button class="edge ptt" data-k="ptt" aria-label="Talk button: hold it down"><i></i></button>
 <button class="edge s1" data-k="side" aria-label="Upper side key: all channels at once"><i></i></button>
-<button class="edge s2" data-k="torch" aria-label="Lower side key: flashlight"><i></i></button>
+<button class="edge s2" data-k="torch" aria-label="Lower side key: flashlight. Held: emergency"><i></i></button>
 </div>
 </div>
 <div class="more">
@@ -168,13 +168,15 @@ tbody th{font-weight:600;white-space:nowrap}
 <tr><th>0 to 9</th><td>go to a channel</td><td>what's on the key in blue</td></tr>
 <tr><th>✱</th><td>weather</td><td>lock the keys</td></tr>
 <tr><th>#</th><td>what's near</td><td>scan</td></tr>
-<tr><th>Lime, 3 to 8</th><td>weather, aircraft, FM radio, boats, trains, MURS</td><td></td></tr>
+<tr><th>Lime, 3 to 8</th><td>weather, aircraft, FM radio, boats, trains, emergency</td><td></td></tr>
 <tr><th>Lime, 0</th><td>look for anybody on the air</td><td></td></tr>
-<tr><th>Left side</th><td>all channels at once; flashlight</td><td>big one: talk</td></tr>
+<tr><th>Left, big</th><td></td><td>talk</td></tr>
+<tr><th>Left, upper</th><td>all channels at once</td><td>hears everything, noise too</td></tr>
+<tr><th>Left, lower</th><td>flashlight</td><td>emergency: a loud alarm, and you can talk on any channel</td></tr>
 <tr><th>Talk and 0 to 9</th><td>touch tones, for repeaters</td><td>longer ones</td></tr>
 </tbody>
 </table>
-<p class="note">On a computer: numbers, arrows, Enter for green, Esc for red, B for lime, V for orange, A for blue, the space bar to talk, and numbers meanwhile for touch tones.</p>
+<p class="note">On a computer: numbers, arrows, Enter for green, Esc for red, B for lime, V for orange, A for blue, F for the light, the space bar to talk, and numbers meanwhile for touch tones.</p>
 <p class="note">Screens, keys, timing and lists are the firmware's own. The people on the air are made up, and nothing is ever sent. It hasn't been on a real radio yet. Repeaters from HearHam and from the clubs that run them, airports from the FAA, FM stations from the FCC, weather stations from the National Weather Service.</p>
 <button class="plain" id="fresh">Start again with a radio from the shop</button>
 </div>
@@ -220,7 +222,9 @@ const VOICES=[null,
  ["A train",["Clear signal, main track.","Detector: no defects, no defects.","Ready to depart, over."]],
  ["An FM station",["♪ Drums, a piano, and a trumpet that's in no hurry.","♪ A slow song about a long road.","And now the traffic: it's slow.","♪ Two guitars, and everybody sings along.","That was number three. Number two is next.","♪ A choir, far away, getting closer.","It's ten past, and here's the news."]],
  ["Weather radio, a warning",["Beeeeeeep. A severe thunderstorm warning for this county, until six o'clock. Go inside, and stay away from windows."]]];
-VOICES.push(["The same ham, without the repeater",VOICES[2][1]]);
+VOICES.push(["The same ham, without the repeater",VOICES[2][1]],
+ ["A rescue team",["Team two, we're at the trail sign.","Copy. Bring the stretcher and two blankets.","I can hear somebody calling, north of the creek.","Found them. Cold, but fine.","We need one more rope up here."]],
+ ["They heard you",["We hear you. Stay where you are, and keep the light on.","Help is on its way. Is anybody hurt?","Good that you called. How many of you are there?"]]);
 
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const text=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
@@ -242,13 +246,14 @@ const tell=(who,says)=>{const s=who+says;if(s!==said){said=s;$('#who').textConte
 const look=()=>{
  const i=info(),l=i[0];
  $('#led').className='led'+(l&2?' red':l&1?' green':'');
- $('#lamp').classList.toggle('on',!!(l&8));
+ $('#lamp').classList.toggle('on',!!(l&8)||still.matches&&!!(l&32));
  cv.classList.toggle('dim',!(l&4)&&!!(l&16));
  if(!(l&16))tell('Off','The knob on top turns it on again.');
  else if(i[5]){
   const on=`${(i[5]/1e6).toFixed(4).replace(/0$/,'')} MHz, ${['low','medium','high'][i[6]]} power, ${tone(i[7])}. Nothing is really sent.`;
   tell(speaks?"You're on the air, hands-free":"You're on the air",i[11]?`Touch tone ${String.fromCharCode(i[11])}. ${on}`:speaks?`“Both my hands are full, and I can still talk.” ${on}`:on)}
  else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,`“${all[Math.abs(i[2])%all.length]}”`)}
+ else if(l&32)tell('The alarm','Light and loudspeaker say SOS: three short, three long, three short. Any key ends it.');
  else if(trip)tell('A long drive later',`You turn the radio on again in ${trip}. It takes some seconds to find out.`);
  else if(!(l&4))tell('The light is out','That saves the battery. Any key brings it back.');
  else tell('The speaker is quiet','Nobody is talking on this channel right now.');
@@ -316,6 +321,8 @@ const TRIES=[
  // A family talks on 3 now and then.
  ['Music, until a call comes',()=>[...home,['3',90,3300],['band'],['5'],['up'],['up']]],
  ['A storm warning',()=>[...home,['3'],...info()[10]&2?[]:[['menu',HOLD],['down'],['down'],['down'],['down'],['down'],['menu',90,900],['exit']],[()=>r.storm(),0,100]]],
+ // The second time the radio doesn't ask any more: every channel is open until it's turned off.
+ ['Call for help',()=>[['exit',HOLD,250],['band'],['8'],...info()[0]&64?[['torch',HOLD,7000]]:[['torch',HOLD,2600],['menu',90,7000]],['2',90,1700],[on=>on&&button(true),0,2600],[on=>on&&button(false),0,300],[()=>r.somebody_talks(),0,100]]],
  // First it has to know what home is like.
  ['A long drive',()=>[['exit',HOLD,3200],[drives,0,300]]],
  ['Another language',()=>[['exit',HOLD,250],['menu',HOLD],['down'],['down'],['down'],['down'],['down'],['down'],['menu'],['exit']]]];

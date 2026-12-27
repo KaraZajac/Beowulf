@@ -28,7 +28,6 @@ const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery
 
 const KEYS: [Key; 11] = [Key::Star, Key::Hash, Key::Menu, Key::Exit, Key::Up, Key::Down, Key::Vfo, Key::Ab, Key::Band, Key::Side1, Key::Side2];
 const NO_KEY: u32 = 255;
-const FLASHLIGHT: u32 = 20;
 
 /// The memory chip.
 struct Flash(Vec<u8>);
@@ -110,6 +109,9 @@ enum Kind {
     Storm,
     /// Somebody who talks through a repeater, heard without it.
     Close,
+    /// Rescue teams, and what they say to somebody who called them.
+    Rescue,
+    Help,
 }
 
 impl Station {
@@ -155,7 +157,8 @@ struct Page {
     talk: bool,
     /// Whoever holds this radio says something.
     speaks: bool,
-    flashlight: bool,
+    /// They have called for help.
+    called: bool,
     // The receiver.
     tuning: Option<Tuning>,
     count: i8,
@@ -204,7 +207,7 @@ impl Page {
             held: false,
             talk: false,
             speaks: false,
-            flashlight: false,
+            called: false,
             tuning: None,
             count: 0,
             signals: 0,
@@ -255,6 +258,10 @@ impl Page {
             (161_550_000, -90, Tone::None, Kind::Trains),
             (154_600_000, -83, Tone::None, Kind::Work),
             (461_037_500, -95, Tone::Ctcss(1567), Kind::Work),
+            (155_160_000, -81, Tone::Ctcss(1273), Kind::Rescue),
+            (157_100_000, -97, Tone::None, Kind::Rescue),
+            (154_280_000, -89, Tone::Ctcss(1567), Kind::Rescue),
+            (155_340_000, -93, Tone::Ctcss(1567), Kind::Rescue),
         ] {
             self.air.push(Station::new(hz, dbm, tone, kind));
         }
@@ -342,10 +349,6 @@ impl Page {
 
     fn event(&mut self, press: Press) {
         self.dark = self.light();
-        if self.key == FLASHLIGHT {
-            self.flashlight ^= press == Press::Tap;
-            return;
-        }
         let key = if self.key < 10 { Key::Digit(self.key as u8) } else { KEYS[(self.key as usize - 10) % KEYS.len()] };
         self.ui.key(key, press, &mut self.chip);
     }
@@ -374,6 +377,7 @@ impl Page {
         self.sending = permit.is_some();
         if let Some(p) = &permit {
             (self.info[5], self.info[6], self.info[7]) = (p.hz() as i32, p.power() as i32, number(p.tone()));
+            self.called |= self.ui.kept.owner.anywhere;
         }
         let mut elsewhere = was != self.sending;
         let asked = if self.sending { None } else { self.ui.probe(&mut self.chip) };
@@ -447,7 +451,11 @@ impl Page {
                 self.status.dbm = self.dbm(t.hears, t.wide);
             }
             // A look at the weather station is silent.
-            let heard = who.filter(|_| self.status.audio && !looks).map(|s| if alarm { Station { kind: Kind::Storm, ..s } } else { s });
+            let heard = who.filter(|_| self.status.audio && !looks).map(|s| match s.kind {
+                Kind::Weather if alarm => Station { kind: Kind::Storm, ..s },
+                Kind::Rescue if self.called => Station { kind: Kind::Help, ..s },
+                _ => s,
+            });
             (self.info[1], self.info[2], self.info[3], self.info[4]) = heard.map_or((0, 0, t.hears as i32, 0), |s| (s.kind as i32, s.turn(self.now) as i32, s.hz as i32, number(s.tone)));
         }
         if music != 0 && self.round % SIGNAL == 0 {
@@ -644,14 +652,15 @@ pub extern "C" fn screen() -> *const u32 {
     page().map_or(std::ptr::null(), |p| p.lcd.dots.as_ptr())
 }
 
-/// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on); who is heard, which transmission of theirs, on how many hertz,
+/// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on, 32 the alarm, 64 everything is unlocked for an emergency); who is heard, which transmission of theirs, on how many hertz,
 /// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; 1 if talking on family radio is
 /// switched on, 2 if the storm alert is, and 4 with a ham license; the letter of the touch tone it sends, or 0; 0; 0; how many times something was saved; whether a notice is on the screen that talking is off.
 #[no_mangle]
 pub extern "C" fn info() -> *const i32 {
     let Some(p) = page() else { return std::ptr::null() };
     let lit = p.on && (p.dark > 0 || p.ui.light() == 0);
-    p.info[0] = p.status.audio as i32 | (p.sending as i32) << 1 | (lit as i32) << 2 | (p.flashlight as i32) << 3 | (p.on as i32) << 4;
+    let lights = [p.status.audio, p.sending, lit, p.on && p.ui.lamp(), p.on, p.on && p.ui.alarms(), p.ui.kept.owner.anywhere];
+    p.info[0] = lights.iter().rev().fold(0, |n, &on| n << 1 | on as i32);
     if !p.status.audio {
         p.info[1] = 0;
         if p.status.music {

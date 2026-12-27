@@ -2,12 +2,12 @@
 
 **Beowulf gives your $40 radio the brains of a $500 one.** Free firmware for the **Baofeng UV-5RM** handheld radio.
 
-**Status, 2026-12-26:** the firmware exists and runs in an emulator. Type a ZIP code and it knows the ham repeaters,
+**Status, 2026-12-27:** the firmware exists and runs in an emulator. Type a ZIP code and it knows the ham repeaters,
 airports and weather stations around you, for the whole US and without a computer. Family radio has its codes, and it finds out
 by itself which channel and code a friend's radio is on. It wanders through the bands and finds who's on the air, and asks for a new ZIP code when it seems to be
 somewhere else. It can watch two channels, talk hands-free, and lets the receiver sleep while nobody is on the air. It plays the FM stations around you, by name, until a call comes in,
 and wakes up when the weather station sends a storm warning. For hams it sends touch tones, and hears who's close enough to talk to without the repeater. Talking is behind a
-switch and the licenses.
+switch and the licenses. In an emergency one key, held and confirmed, sounds an alarm and opens every channel until the radio is turned off.
 The program that puts it on a radio works against a simulated one. **It hasn't been on a real radio.**
 
 - **The firmware:** [firmware/](firmware/README.md), how to build and test it
