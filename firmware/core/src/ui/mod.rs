@@ -9,7 +9,7 @@ mod draw;
 #[cfg(test)]
 mod tests;
 
-use crate::channels::{self, Book, Channel, Group, Name, Place};
+use crate::channels::{loud, self, Book, Channel, Group, Name, Place};
 use crate::codes::{self, Tone, CODES, SORTED};
 use crate::copying::{Answer, Copying, Phase, Probe};
 use crate::family;
@@ -187,6 +187,8 @@ pub enum Notice {
     OnlyOne,
     /// The weather station has sent its alarm.
     Storm,
+    /// From now on the radio is stronger on this channel than the rules allow, because the owner says so.
+    Loud,
 }
 
 /// The places of the keys among the touch tones, by their numbers: 0 to 9, `*`, `#`, and then green, red, up and down, which are A, D, B and C as on
@@ -1337,7 +1339,7 @@ impl Ui {
     /// Goes to a frequency and fills in what usually goes with it: the repeater's own shift and tone if the lists know it.
     fn dial<M: Memory>(&mut self, hz: u32, m: &mut M) {
         let was = self.kept.vfo;
-        self.kept.vfo = Vfo { power: was.power, step: was.step, ..self.book.usual(m, hz) };
+        self.kept.vfo = Vfo { power: was.power.min(Power::High), step: was.step, ..self.book.usual(m, hz) };
         self.look_again(m);
     }
 
@@ -1630,7 +1632,7 @@ impl Ui {
             // Only where there's something to choose.
             let choice = match row {
                 Row::Shift => rules::usual_shift(self.kept.vfo.hz) != 0,
-                Row::Power => rules::most(self.here.talks, &self.kept.owner).is_some_and(|p| p > Power::Low),
+                Row::Power => !matches!(rules::most(self.here.talks, &self.kept.owner), Err(Why::OnlyListening(_))),
                 Row::Language => self.languages != 0,
                 Row::Direct => self.direct || self.relayed(),
                 Row::Storm => place == S || group == Group::Weather,
@@ -1668,15 +1670,38 @@ impl Ui {
                 self.value = k.vfo.tone;
                 self.go(Screen::Tone);
             }
-            Row::Power => {
-                let most = rules::most(self.here.talks, &k.owner).unwrap_or(Power::Low);
-                let p = if k.group == Group::Vfo { &mut k.vfo.power } else { &mut k.power[k.group as usize & 1] };
-                *p = match (*p).min(most) {
-                    Power::Low => Power::Mid,
-                    Power::Mid if most == Power::High => Power::High,
-                    _ => Power::Low,
-                };
-            }
+            Row::Power => match rules::most(self.here.talks, &k.owner) {
+                Err(why) => self.tell(Notice::NoTalking(why)),
+                Ok(most) => {
+                    // Up from what the rules leave here, over that to the top if the owner likes, and from there to the lowest or back to the rules.
+                    let next = match self.here.power {
+                        Power::Full if most > Power::Low => Power::Low,
+                        Power::Full => Power::High,
+                        p => match p.min(most) {
+                            Power::Low if most > Power::Low => Power::Mid,
+                            Power::High => Power::Low,
+                            _ if most == Power::High => Power::High,
+                            _ => Power::Full,
+                        },
+                    };
+                    let full = next == Power::Full;
+                    match k.group {
+                        Group::Vfo => k.vfo.power = next,
+                        Group::Family => {
+                            // Every channel has a switch of its own for that.
+                            let bit = loud(k.at[0]);
+                            k.loud = k.loud & !bit | if full { bit } else { 0 };
+                            if !full {
+                                k.power[0] = next;
+                            }
+                        }
+                        _ => k.power[1] = next,
+                    }
+                    if full {
+                        self.tell(Notice::Loud);
+                    }
+                }
+            },
             Row::Shift => {
                 k.vfo.shift = match k.vfo.shift {
                     Shift::None => Shift::Down,
@@ -1964,6 +1989,7 @@ impl Notice {
             Notice::BackAgain(i) => [Word::BackAgain, PLACES[i as usize % 5], Word::Blank],
             Notice::OnlyOne => [Word::OptBoth, Word::Both1, Word::Both2],
             Notice::Storm => [Word::SetStorm, Word::Storm1, Word::Storm2],
+            Notice::Loud => [Word::Loud, Word::Loud1, Word::Loud2],
         }
     }
 }

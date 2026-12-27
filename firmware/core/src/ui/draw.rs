@@ -862,7 +862,7 @@ impl Ui {
                     (Word::OptCode, if n == 0 { Word::Nothing } else { Word::Blank })
                 }
                 Row::Power => {
-                    let p = self.here.power.min(rules::most(self.here.talks, &kept.owner).unwrap_or(Power::Low));
+                    let p = self.here.power.within(rules::most(self.here.talks, &kept.owner).unwrap_or(Power::Low));
                     (Word::OptPower, [Word::Low, Word::Mid, Word::High][p as usize])
                 }
                 Row::Talking => (Word::OptTalking, switch(kept.owner.family_talk)),

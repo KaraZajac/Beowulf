@@ -36,6 +36,7 @@ radio to work. You type a ZIP code and the radio sets itself up.
 | Built on Kestrel, so Beowulf is GPL-3.0 (see [inside the radio](#inside-the-radio)) | 2026-12-26, "start building" |
 | The name: Beowulf | 2026-12-26 |
 | Weather, aircraft, boats, trains and so on are lines of their own in the list of groups | 2026-12-27 |
+| Every family channel is as strong as the FCC allows, low or medium, and the owner can set any of them to high | 2026-12-27 |
 
 **Open**
 
@@ -153,6 +154,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
 | Scan | 90 ms a channel; stops when someone talks, goes on two seconds after |
 | Talking is off | says which kind of channel it is, and that you can listen |
+| High power | "Power" in the options goes up from what the rules allow on this channel. The last step, to high, is the owner's own choice where that's more, and this says so, once |
 | Settings | light, key beep, talk limit, battery saver, hands-free, storm alert, language, set up again, about |
 
 ### Turning on
@@ -224,6 +226,9 @@ One function decides, and every transmission goes through it. The owner ticks th
 | GMRS | the same switch, because the UV-5RM isn't certified for GMRS or FRS either. Then also the 8 repeater channels, and more power and width where the rules allow it: medium on 1 to 7, high on 15 to 22 |
 | ham | 144 to 148, 222 to 225, 420 to 450 MHz, at any power |
 
+**Power is what the rules allow on each channel, until the owner wants more** (Kara, 2026-12-27). "Power" in the options goes over that to high, for this one channel. The radio
+says once that it's more than the rules allow, and remembers the choice. Who may talk where doesn't change by that.
+
 Low power is about 2 W on this radio (measured by Kestrel's author), which is still more than the half watt of channels 8 to 14. No transmission is longer than two
 minutes. The radio refuses with an empty battery, and when the factory's power table is missing: a blank table would mean full power.
 
@@ -237,7 +242,7 @@ rebuild it byte for byte. Writing that part again would take long and couldn't b
 Beowulf's will be too. The lists and the loader are separate and can have another licence.
 
 **Room for the program: 61,440 bytes.** Kestrel uses 61,288. Beowulf with the battery saver, hands-free, watching two, FM radio and the
-storm alert, with touch tones: **61,028**. The 0.4 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
+storm alert, with touch tones: **61,240**. The 0.2 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
 them for the words of another language, 11 for a moment at the start, and 13 while a computer works on it.
 
 So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more

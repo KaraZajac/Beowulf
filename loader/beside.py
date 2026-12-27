@@ -25,7 +25,7 @@ W, H = 160, 128
 FACTORY = 0x14_C000   # up to here it's the factory's, the owner's channels and the lists
 RECORDS = range(FACTORY, 0x15_0000, 128)
 # In a record (firmware/core/src/kept.rs): whether the first questions are answered, and what the weather channels are like here, which differs in the air.
-SET_UP, AREAS = 7, range(83, 103)
+SET_UP, AREAS = 7, range(82, 102)
 PINK = 0xF81F
 
 # A name, the keys (! holds one), the seconds until the screen stands still, and "chip" where the radio chip's registers are compared, too.
@@ -51,7 +51,7 @@ WALK = [
     ("codes", "MENU", 0.4),
     ("code 5", "UP UP UP UP UP", 0.5),
     ("out again", "EXIT EXIT", 0.5),
-    ("licenses here", "MENU DOWN DOWN MENU", 0.5),
+    ("licenses here", "MENU DOWN DOWN DOWN MENU", 0.5),
     ("settings", "EXIT! MENU!", 0.5),
     ("further down", "DOWN DOWN DOWN DOWN DOWN", 0.4),
     ("battery saver", "EXIT! 3!", 0.5),

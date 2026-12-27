@@ -294,7 +294,7 @@ fn record(c: &Channel, name: &[u8]) -> [u8; RECORD as usize] {
     }
     b[8..10].copy_from_slice(&codes::to_factory(c.wants).to_le_bytes());
     b[10..12].copy_from_slice(&codes::to_factory(c.sends).to_le_bytes());
-    b[12..16].copy_from_slice(&[0, 0, [1, 2, 0][c.power as usize], 4 | (!c.wide as u8) << 6]);
+    b[12..16].copy_from_slice(&[0, 0, [1, 2, 0, 0][c.power as usize], 4 | (!c.wide as u8) << 6]);
     for (to, &from) in b[20..].iter_mut().zip(name) {
         *to = from;
     }
@@ -304,7 +304,13 @@ fn record(c: &Channel, name: &[u8]) -> [u8; RECORD as usize] {
 fn family_channel(c: &mut Channel, n: u8, kept: &Kept) {
     c.tune(family::hears(n), family::wide(n));
     let tone = codes::numbered(kept.codes[(n as usize - 1) % kept.codes.len()]);
-    (c.talks, c.wants, c.sends, c.power) = (family::talks(n), tone, tone, kept.power[0]);
+    let power = if kept.loud & loud(n as u16) != 0 { Power::Full } else { kept.power[0] };
+    (c.talks, c.wants, c.sends, c.power) = (family::talks(n), tone, tone, power);
+}
+
+/// The bit of a family channel in `Kept::loud`. Through a repeater it's the same as without it.
+pub fn loud(n: u16) -> u32 {
+    1 << ((if n > family::CHANNELS as u16 { n - 8 } else { n }) - 1) % 32
 }
 
 /// How far to look for each kind, in miles, and how much of it to keep.

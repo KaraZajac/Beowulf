@@ -89,7 +89,7 @@ pub fn drive(m: &mut NorFlash, hz: u32, power: Power) -> Option<u8> {
     let table = match power {
         Power::Low => DRIVE_LOW,
         Power::Mid => DRIVE_MID,
-        Power::High => DRIVE_HIGH,
+        Power::High | Power::Full => DRIVE_HIGH,
     };
     Some(byte(m, table + part)).filter(|&b| b != 0 && b != 0xFF)
 }

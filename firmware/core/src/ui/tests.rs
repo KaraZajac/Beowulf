@@ -371,18 +371,80 @@ fn choosing_the_squelch() {
     assert_eq!((b.ui.tuning().squelch, b.ui.kept.squelch, b.ui.screen), (7, 7, Screen::Channel));
 }
 
+/// Every channel is as strong as the rules leave it, until the owner wants more (Kara, 2026-12-27).
 #[test]
-fn power_only_where_the_rules_leave_a_choice() {
-    let has = |b: &Bench| {
-        let (rows, n) = b.ui.rows();
-        rows[..n as usize].contains(&Row::Power)
-    };
+fn power_as_the_rules_say_or_as_the_owner_does() {
     let mut b = bench(USED);
-    assert!(!has(&b), "talking is off");
+    // The second line of the options. Where talking is off it says why.
+    b.keys("mdm");
+    assert_eq!(b.ui.notice(), Some(Notice::NoTalking(Why::FamilyOff)));
+    b.keys("xxb2mm");
+    assert_eq!(b.ui.notice(), Some(Notice::NoTalking(Why::NeedsHam)));
+    b.keys("xxb1");
     b.ui.kept.owner.family_talk = true;
-    assert!(!has(&b), "family radio without a license is low");
+    let power = |b: &mut Bench| {
+        b.talk(true);
+        let p = b.ui.permit().unwrap().power();
+        b.talk(false);
+        p
+    };
+    let to = |b: &mut Bench, n: u16| {
+        b.ui.tune(Place { group: Group::Family, n }, &mut b.chip);
+        power(b)
+    };
+    // Without a license everything is low, with one it's as 47 CFR 95.1767 has it.
+    assert!((1..=22).all(|n| to(&mut b, n) == Power::Low));
     b.ui.kept.owner.gmrs = true;
-    assert!(has(&b));
+    for n in 1..=30 {
+        assert_eq!(to(&mut b, n), match n { 1..=7 => Power::Mid, 8..=14 => Power::Low, _ => Power::High }, "{n}");
+    }
+    // Over that to high, on this channel only, and the radio says once that it's more than the rules allow. Then lower again.
+    let press = |b: &mut Bench| {
+        b.keys("mdm");
+        b.check(&SILENCE);
+        let said = b.ui.notice();
+        b.keys("xx");
+        (power(b), said)
+    };
+    to(&mut b, 8);
+    assert_eq!(press(&mut b), (Power::High, Some(Notice::Loud)));
+    b.keys("m");
+    b.check(&SILENCE);
+    b.keys("x");
+    assert_eq!((to(&mut b, 9), to(&mut b, 7), to(&mut b, 8)), (Power::Low, Power::Mid, Power::High));
+    // It's still like that when the radio is turned on again.
+    let again = Ui::start(Kept::read(&b.ui.kept.write()), &mut b.chip);
+    assert_eq!((again.kept, again.here.power), (b.ui.kept, Power::Full));
+    assert_eq!(press(&mut b), (Power::Low, None));
+    to(&mut b, 5);
+    let round = [(Power::High, Some(Notice::Loud)), (Power::Low, None), (Power::Mid, None), (Power::High, Some(Notice::Loud)), (Power::Low, None)];
+    assert_eq!(round.map(|_| press(&mut b)), round);
+    // Where the rules leave everything there's nothing to say about it. Through a repeater it's the same channel.
+    b.ui.kept.power[0] = Power::High;
+    to(&mut b, 16);
+    let round = [(Power::Low, None), (Power::Mid, None), (Power::High, None)];
+    assert_eq!(round.map(|_| press(&mut b)), round);
+    b.ui.kept.owner.gmrs = false;
+    assert_eq!((to(&mut b, 16), press(&mut b)), (Power::Low, (Power::High, Some(Notice::Loud))));
+    b.ui.kept.owner.gmrs = true;
+    assert_eq!((b.ui.kept.loud, to(&mut b, 24), b.ui.here.power), (1 << 15, Power::High, Power::Full));
+    // The same by hand, for this frequency.
+    b.keys("o462562");
+    assert_eq!(power(&mut b), Power::Mid);
+    b.ui.change(Row::Power, &mut b.chip);
+    assert_eq!((b.ui.notice(), b.ui.kept.vfo.power), (Some(Notice::Loud), Power::Full));
+    b.keys("x");
+    assert_eq!(power(&mut b), Power::High);
+    b.keys("467562");
+    assert_eq!((power(&mut b), b.ui.kept.vfo.power), (Power::Low, Power::High));
+}
+
+/// The old way of asking, still true.
+#[test]
+fn power_goes_round() {
+    let mut b = bench(Kept { power: [Power::Low, Power::High], ..USED });
+    b.ui.kept.owner.family_talk = true;
+    b.ui.kept.owner.gmrs = true;
     let power = |b: &mut Bench| {
         b.talk(true);
         let p = b.ui.permit().unwrap().power();
@@ -392,15 +454,14 @@ fn power_only_where_the_rules_leave_a_choice() {
     // Channel 1: up to medium. Channel 15: up to high. Channel 8: always low.
     b.keys("mdm");
     assert_eq!(power(&mut b), Power::Mid);
-    b.keys("mdm");
-    assert_eq!(power(&mut b), Power::Low);
+    b.ui.kept.power[0] = Power::Low;
     b.keys("15");
     for p in [Power::Mid, Power::High, Power::Low, Power::Mid, Power::High] {
         b.keys("mdm");
         assert_eq!(power(&mut b), p);
     }
     b.keys("8");
-    assert_eq!((has(&b), power(&mut b)), (false, Power::Low));
+    assert_eq!(power(&mut b), Power::Low);
     b.keys("1");
     b.wait(WAIT, &SILENCE);
     assert_eq!(power(&mut b), Power::Mid);

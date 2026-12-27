@@ -27,6 +27,19 @@ pub enum Power {
     Low,
     Mid,
     High,
+    /// High, also where the rules leave less, because the owner says so (Kara, 2026-12-27). A permit never says this, it says high.
+    Full,
+}
+
+impl Power {
+    /// How strong it gets where the rules leave `most`.
+    pub fn within(self, most: Power) -> Power {
+        if self == Power::Full {
+            Power::High
+        } else {
+            self.min(most)
+        }
+    }
 }
 
 /// What a frequency is for, as far as the radio has to explain itself.
@@ -146,7 +159,7 @@ pub fn used_for(hz: u32) -> Use {
     }
 }
 
-/// May the owner transmit on exactly this frequency, and how? Width and power are cut down to what the rules leave.
+/// May the owner transmit on exactly this frequency, and how? Width and power are cut down to what the rules leave, except that `Power::Full` is high.
 pub fn permit(hz: u32, wide: bool, power: Power, tone: Tone, owner: &Owner) -> Result<Permit, Why> {
     let what = used_for(hz);
     let (may_wide, most) = match what {
@@ -165,12 +178,12 @@ pub fn permit(hz: u32, wide: bool, power: Power, tone: Tone, owner: &Owner) -> R
         Use::Ham if HAM.iter().any(|&(lo, hi)| within(hz, lo + EDGE, hi - EDGE)) => (true, Power::High),
         _ => return Err(Why::OnlyListening(what)),
     };
-    Ok(Permit { hz, wide: wide && may_wide, power: power.min(most), tone })
+    Ok(Permit { hz, wide: wide && may_wide, power: power.within(most), tone })
 }
 
-/// The highest power the rules leave the owner here, if they may talk at all.
-pub fn most(hz: u32, owner: &Owner) -> Option<Power> {
-    permit(hz, true, Power::High, Tone::None, owner).ok().map(|p| p.power)
+/// The highest power the rules leave the owner here, or why they may not talk at all.
+pub fn most(hz: u32, owner: &Owner) -> Result<Power, Why> {
+    permit(hz, true, Power::High, Tone::None, owner).map(|p| p.power)
 }
 
 #[cfg(test)]
@@ -207,6 +220,9 @@ mod tests {
                     None => (ham && o.ham).then_some((true, Power::High)),
                 };
                 assert_eq!(got.ok().map(|p| (p.wide, p.power)), should, "{hz} Hz, {o:?}");
+                // Whoever wants more power gets that, and nothing else.
+                let full = permit(hz, true, Power::Full, Tone::None, &o);
+                assert_eq!(full.ok().map(|p| (p.wide, p.power)), should.map(|(wide, _)| (wide, Power::High)), "{hz} Hz, {o:?}");
                 assert!(got.is_err() || got.unwrap().hz == hz);
                 allowed[i] += should.is_some() as u32;
             }

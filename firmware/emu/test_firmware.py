@@ -34,14 +34,14 @@ def family(n):
 
 
 def remember(memory, owner=0, lang=0, group=0, at=(), codes=None, power=(0, 2), squelch=3, uses=7, set_up=1, zips=(), place=0, beep=0, saver=1,
-             both=0, storm=0, hands_free=0):
+             both=0, storm=0, hands_free=0, loud=0):
     """A record as the radio writes it, worked out here a second time. `at` are the channels of the groups: family, ham, weather, aircraft, music, boats,
     trains, MURS, and the owner's own."""
     at = (*at, *(1, 1, 1, 1, 1, 16, 7, 1, 1)[len(at):])
-    d = bytes([3, *(owner >> i & 1 for i in range(3)), *(uses >> i & 1 for i in range(3)), set_up, beep, saver, both, storm, lang, group, 0])
-    d += struct.pack("<10H", *at, 1) + bytes([0, *power]) + bytes((codes or {}).get(n, 0) for n in range(1, 31))
+    d = bytes([4, *(owner >> i & 1 for i in range(3)), *(uses >> i & 1 for i in range(3)), set_up, beep, saver, both, storm, lang, group, 0])
+    d += struct.pack("<B9H", *at, 1) + bytes([0, *power]) + bytes((codes or {}).get(n, 0) for n in range(1, 31))
     d += b"".join((zips[i] if i < len(zips) else 0).to_bytes(3, "little") for i in range(5)) + b"\xff" * 20
-    d += struct.pack("<IH", 146_520_000, 0) + bytes([0, 2, 1, 1, squelch, place, 1, 2, hands_free])
+    d += struct.pack("<IH", 146_520_000, 0) + bytes([0, 2, 1, 1, squelch, place, 1, 2, hands_free]) + loud.to_bytes(3, "little")
     d = d.ljust(120, b"\xff")
     b = bytes([0xB7, 0xFF]) + struct.pack("<I", 1) + d
     crc = 0xFFFF
@@ -337,12 +337,12 @@ def test_switching_talking_on():
     same((s.hz, s.wide, s.drive, s.tone, s.path), (family(7), False, LOW + 6, None, "UHF"), "the transmission")
     # The button counts after some 25 ms, and a tone of 0.3 s ends it.
     assert 1.2 < s.seconds < 1.4, s
-    r.tap("MENU", "DOWN", "MENU", "EXIT")
+    r.tap("MENU", "DOWN", "DOWN", "MENU", "EXIT")
     r.talk(300)
     same(len(r.sent), 1, "transmissions after it was switched off")
     # Kept, though nobody turned the radio off: the battery fell out.
     r.tap("MENU", "MENU", "MENU")
-    r.tap("MENU", "DOWN", "MENU", "MENU")
+    r.tap("MENU", "DOWN", "DOWN", "MENU", "MENU")
     r.run_ms(4000)
     again = started(nor=bytes(r.nor.mem))
     at(again, family(7), "the channel after the battery fell out")
@@ -1201,6 +1201,27 @@ def test_noise_alone_never_transmits():
     r.talk(300, after_ms=1_000)
     same(len(r.sent), 1, "transmissions, one of them with the button")
     assert r.sent[0].seconds < 0.8, r.sent
+
+
+def test_more_power_than_the_rules():
+    """Channel 8 is low, as the rules have it, until its owner says otherwise. Then the output stage gets the factory's numbers for high, there and nowhere else, and
+    also after the radio was off."""
+    r = owned(FAMILY | GMRS, power=(2, 2))
+    r.tap("8", after_ms=1_300)
+    r.talk(200)
+    r.tap("MENU", "DOWN", "MENU")
+    r.run_ms(3_000)
+    r.talk(200)
+    r.tap("9", after_ms=1_300)
+    r.talk(200)
+    r.tap("1", "6")
+    r.talk(200)
+    r.tap("8", after_ms=1_300)
+    again = Radio(nor=r.turn_off())
+    again.run_ms(1_000)
+    again.talk(200)
+    same([(s.hz, s.drive) for s in r.sent + again.sent], [(family(8), LOW + 6), (family(8), HIGH + 6), (family(9), LOW + 6), (family(16), HIGH + 6), (family(8), HIGH + 6)],
+         "channels, and what the output stage may draw")
 
 
 # --- radio sense ---

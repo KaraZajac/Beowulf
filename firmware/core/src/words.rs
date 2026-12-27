@@ -248,6 +248,10 @@ words! {
     HamLicense   BODY 156  "a ham license."      "licencia de ham.";
     GmrsNeeds    BODY 156  "Repeaters take a"    "Los repetidores piden";
     GmrsLicense  BODY 156  "GMRS license."       "licencia GMRS.";
+    // the owner wants more
+    Loud         HEAD 150  "High power"          "Potencia alta";
+    Loud1        BODY 156  "More than the rules" "Más de lo que las";
+    Loud2        BODY 156  "allow here."         "reglas permiten aquí.";
     TimesUp      HEAD 150  "Time's up"           "Se acabó el tiempo";
     TimesUp1     BODY 156  "Stop for a moment,"  "Para un momento";
     TimesUp2     BODY 156  "then go on."         "y luego sigue.";
