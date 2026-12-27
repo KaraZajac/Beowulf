@@ -2,7 +2,7 @@
 
 Collected with Kara on 2026-12-26 and sorted out since. **Nothing here is decided,** except that Kara wants the data link one day. What has been built is in [the plan](PLAN.md).
 
-The program has less than 1 KB of room left. So the next large feature needs parts that are loaded from the memory chip while the radio runs, as Kestrel does with its apps.
+The program has 0.3 KB of room left. What isn't needed every day is fetched from the memory chip instead ([how](../firmware/README.md)): so far the picture of the band.
 
 "License" means sending, which takes a ham license. Listening takes none.
 
@@ -33,6 +33,7 @@ The program has less than 1 KB of room left. So the next large feature needs par
 | **Weather alarm** for one county | firmware | the chip lists the mode for the alert codes, unproven here |
 | **Where am I?** from the FM stations that come in, instead of the weather stations | firmware | the radio has the driver and the list |
 | **What the FM stations play:** their own text, RDS | firmware | the FM chip should be able to read it |
+| **Emergency channels in the radio's own language:** on a Spanish radio they still say "Rescue teams" and "Coast Guard", because the list has only one name for each | the lists, firmware | to build |
 | **Share a channel:** a QR code with name, frequency, shift and tone, for any phone | firmware | to build |
 | **They can't hear me:** checks battery, channel, shift and tone, and repairs what's wrong | firmware | to build |
 | **Missed calls:** who called meanwhile, by name. Ordinary Baofengs can send an ID number | firmware | Kestrel shows the digits |
