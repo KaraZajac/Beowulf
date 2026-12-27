@@ -5,7 +5,7 @@ else here holds for both. Collected
 on 2026-12-25 from Kestrel's source at `010f67d`, the
 [teardown of this version](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE/issues/18) and
 [amoxu's notes](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE). Nothing here has been
-measured on our own radio yet.
+measured on a radio of our own, except under [Two real radios](#two-real-radios).
 
 ## Chips
 
@@ -152,7 +152,7 @@ Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. 
   Half the number, less 160, is about the strength in dBm; `radio.rs` has a correction for each band.
 - **Among the aircraft the noise there is almost 50 dB above the radio's own,** so nobody gets through. Turning the receiver down doesn't make it better, which speaks against a receiver
   that's overloaded by FM stations, and for noise that comes in. Perhaps it's the computer's; a look far away from it would tell. On 130.000 MHz there's a steady signal, probably the radio's own: five times 26 MHz.
-- **The FM chip hardly ever says "that's a station":** about one in three of those that came in with 33 to 57 and more decibels above a microvolt. Without an antenna it reads 24 to 32. So Beowulf plays what has 33.
+- **The FM chip hardly ever says "that's a station":** for about one in three of those that came in with 33 to 57 and more decibels above a microvolt. Without an antenna it reads 24 to 32. So Beowulf plays what has 33.
 
 ## Flash mode
 

@@ -4,7 +4,7 @@
 `fcc.py` gets the FM stations first: six tables of the FCC's license database, some 200 MB of it, without loading the rest.
 `emergency.csv` has the channels of the group "Emergency", typed in from CISA's field guide, with its name for each and the page.
 
-Kara's idea, 2026-12-26: a free and open list, instead of asking for somebody else's. It's `repeaters-us.csv`.
+`repeaters-us.csv` is a free and open list of repeaters, put together from what the people who run them say themselves. Kara's idea, 2026-12-26: instead of asking for somebody else's.
 
 **What may go in**
 
@@ -31,7 +31,10 @@ After adding: `python3 build.py`, then `firmware/check.sh`.
 
 - **HearHam**, "free to use and free to use in your application".
 - **Indiana Ham Radio**, whose own file says "Ours. Use it freely.": 157 repeaters from the clubs' pages, each with source, date and quote. `build.py` fetches both.
-- **The coordinators'** lists are the official ones, and hardly any may simply be used. [COORDINATORS.md](COORDINATORS.md) has a letter and whom to send it to first,
-  [coordinators-survey.md](coordinators-survey.md) what each of the 47 says.
+- **The coordinators'** lists are the official ones, and hardly any says that it may be used, so nothing of theirs is in here. If yours may be, [tell us](https://github.com/KaraZajac/Beowulf/issues): the region
+  gets better at once.
 
-**License:** proposed CC0, free for anyone and any use, other radio firmware included. Kara decides.
+Whoever finds a mistake or misses a repeater can [say so](https://github.com/KaraZajac/Beowulf/issues). It helps to have the page of the club or owner that says it.
+
+**License:** `repeaters-us.csv` and `emergency.csv` are free for everyone and for any use, other radio firmware included ([CC0](LICENSE)). `us.pack` also has HearHam's and Indiana's repeaters in it, by their
+words above, and lists of the United States' government, which are public domain. The programs are under the [GPL-3.0](../LICENSE), like all of Beowulf.

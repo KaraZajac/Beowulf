@@ -4,10 +4,9 @@ The goal is a complete copy of Baofeng's firmware, so that a radio can go back t
 copy is known for the FD6818B version (`5RHNRFB-YP07`, or `5RHNRF B` with `V0.07`).
 [Searched on 2026-12-25](#is-it-online): nothing public.
 
-**Status, 2026-12-27: done, with way 4.** Both of Kara's radios (`5RHNRF`, `V0.22`) gave their part, and the complete file is in Kara's
-`~/beowulf-backup` as `Baofeng_UV-5RM_5RHNRF_V0.22.BF`. It isn't in this repository, because it's Baofeng's. Both radios were as before afterwards: the second one got its
-data block back, and the first one the complete V0.22. **So the way back has worked on a real radio.** Not tried on one yet: the way back from Beowulf, where the memory chip has to
-be put back, too.
+**For `5RHNRF` it's done, 2026-12-27, with way 4.** Two radios with `V0.22` gave their part, and both were as before afterwards: the second one got its data block back, and the first one the complete
+V0.22. The file isn't part of Beowulf, because it's Baofeng's. It has [a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), and [`loader/beowulf.py stock`](../loader/README.md#back-to-the-factory-firmware)
+puts it on a radio. **So for this board nobody needs a dump any more. For the board with a B it's still missing,** and this is how two of those radios could give it.
 
 | | Way | Gets | Costs |
 |---|---|---|---|
@@ -16,15 +15,14 @@ be put back, too.
 | 3 | Debug pins, one radio | All of it, if read protection is off | Nothing written, but that radio has to be opened |
 | 4 | **Two radios, two dumpers** | **All of it, exact** | The first radio has no factory firmware until the complete file puts it back. The second one gets back what it gave, right away |
 
-**2026-12-27: both radios say `5RHNRF`, `V0.22`, `Factory`.** For this board two older versions are public, V0.13 and V0.14, in
-`reference/Baofeng-UV-5RM-5RH-RE/factory_firmware/NRF_FD6818`. **So a dump isn't needed for a way back:**
+**Another version than V0.22?** For `5RHNRF`, V0.13 and V0.14 are in amoxu's collection:
 
 ```sh
 python3 dumper/dump.py stock reference/Baofeng-UV-5RM-5RH-RE/factory_firmware/NRF_FD6818/5RH_NRF_Fangti_V0.14_231124.BF
 ```
 
-puts V0.14 on a radio that has Beowulf, and the memory chip back as it was before. That works in the simulation, with the bootloader's real code; on a real radio nobody has said yet that it does.
-V0.22 itself isn't public.
+puts V0.14 on a radio that has Beowulf, and the memory chip back as it was before, from the copy that the loader made. That works in the simulation, with the bootloader's real code; on a real radio nobody has
+said yet that it does.
 
 ## 1. ID screen
 
@@ -64,7 +62,7 @@ Everyone writes that this processor is read-protected. The evidence is mixed:
 Checking costs nothing: a protected chip simply refuses to be read.
 
 > **Never let a tool "unlock" the chip or "remove read protection".** That erases everything,
-> bootloader included, and nobody has a copy of this board's bootloader.
+> bootloader included, and without it the radio takes in no firmware through the cable any more.
 
 ### What it takes
 
@@ -81,7 +79,7 @@ Only one of the two radios has to be opened.
 
 ![Opening the radio, and the five pads](img/open-radio.jpg)
 
-The photos are amoxu's, of a 2023 BK4819 board; ours may differ. The speaker wires were unsoldered
+The photos are [amoxu's](img/open-radio-LICENSE.txt), of a 2023 BK4819 board; yours may differ. The speaker wires were unsoldered
 for the photo. The pads can be reached without that.
 
 1. Note which side button is PTT; the switches on the board are in the same order. Radio off,
@@ -154,12 +152,12 @@ dumper, so it doesn't matter where the call lands.
 
 `dump.py` does all of it, and decides what goes on which radio. The two look alike, and the wrong
 program on the wrong one would cost the last copy. So it recognizes each radio by its calibration and, because
-Kara's two have the same calibration, by the list of channels that the factory firmware goes on with at every
+two radios can have the same one, by the list of channels that the factory firmware goes on with at every
 start ([how](HARDWARE.md#two-real-radios)). After an interruption it asks for the tape, too: that can't look the same on both.
 
 ```sh
 cd dumper
-make                                              # once; needs clang and lld, see FIRST-RADIO.md
+make                                              # once; needs clang and lld. Fedora: sudo dnf install clang lld llvm make
 python3 dump.py                                   # with the first radio. Put tape on it
 python3 rehearse.py ~/beowulf-backup/radio-.../firmware      # needs unicorn and capstone
 python3 dump.py                                   # with the second radio, another day if you like
@@ -171,7 +169,7 @@ python3 dump.py                                   # with the second radio, anoth
   radio before.
 - **The second radio** gives its part and gets the first one's data block back at once. Then it's as
   it was, every byte. If its part can't be read, it gets the data block back all the same.
-- The complete file is then `~/beowulf-backup/factory.BF`. Give it a name that says what it is, and keep it private.
+- The complete file is then `~/beowulf-backup/factory.BF`. Give it a name that says what it is. The firmware is Baofeng's: whether you pass it on is up to you.
 
 **Putting the first radio back to stock:** `python3 dump.py stock ~/beowulf-backup/factory.BF`. If
 Beowulf is on it, this puts the memory chip back first: the factory firmware has its letters where
@@ -246,7 +244,7 @@ Without one it takes work by hand and stays uncertain.
 
 Not in public, as far as a search on 2026-12-25 shows. Public factory files exist only for `5RHBK`
 (V0.11 to V0.14), `5RHNRF` without the B (V0.13, V0.14) and the AT1846S version (V0.07), all from
-2023. Even for plain `5RHNRF`, radios ship with V0.21 and V0.22, and those aren't public either.
+2023. Even for plain `5RHNRF`, radios ship with V0.21 and V0.22, and those weren't public either.
 
 | Looked at | Found |
 |---|---|
@@ -280,6 +278,6 @@ checked for the right version before anybody flashes it.
 ## After a dump
 
 A full restore file needs both parts: the firmware at `0x08001000` and the data block at
-`0x1FFFE400`. Keep dumps private: the firmware is Baofeng's.
+`0x1FFFE400`. The factory firmware also needs its letters in the memory chip, from `0x010000` on, where Beowulf has its lists. Only Beowulf can write there, so they go back before the firmware does.
 
 Manual: [RM_AT32F421 V2.04](https://www.arterychip.com/download/RM/RM_AT32F421_EN_V2.04.pdf).

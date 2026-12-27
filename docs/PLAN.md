@@ -1,7 +1,7 @@
 # Beowulf: the plan
 
-Kara's go, 2026-12-26: "start building and emulating this firmware", planning first. **Steps 1 to 6 are built and run in the emulator**
-([firmware/](../firmware/README.md)). **Since 2026-12-27 it runs on both of Kara's radios** ([how that went](FIRST-RADIO.md)).
+What Beowulf is, what's decided, and why. Kara said "start building and emulating this firmware" on 2026-12-26, planning first. **Everything up to step 7 is built**
+([firmware/](../firmware/README.md)), **and since 2026-12-27 it runs on two real radios** ([what has been tried there](FIRST-RADIO.md)).
 
 ## What it is
 
@@ -17,18 +17,17 @@ radio to work. You type a ZIP code and the radio sets itself up.
 5. When something doesn't work, the screen says why.
 6. It receives from the first second. No animation, menu or list may stand in the way of the radio.
 
-**Left out on purpose:** the ghost, the codex, games, big pictures.
+**Left out on purpose:** games, big pictures, a pet that lives in the radio.
 
 ## Decided
 
-| What | Kara said |
+| What | Decided by Kara |
 |---|---|
 | FRS and GMRS channels with their codes are built in | 2026-12-26 |
 | Talking on FRS and GMRS is off until the owner switches it on, after one plain sentence about the rule | 2026-12-26 |
 | Outside the loaded area the radio asks before it loads new channels | 2026-12-26 |
 | Busy view is in the first version | 2026-12-26 |
 | A short turn-on animation is welcome, nothing that takes much space | 2026-12-26 |
-| RepeaterBook's list should be in it | 2026-12-26, see [the list](#the-repeater-list) |
 | Radio firmware first, computer program later | 2026-12-26 |
 | Beowulf is free and open source | 2026-12-26 |
 | A free and open repeater list of our own, rather than somebody else's | 2026-12-26 |
@@ -40,13 +39,8 @@ radio to work. You type a ZIP code and the radio sets itself up.
 | The orange side key shows all channels at once, although it's the FM radio on the factory firmware | 2026-12-27 |
 | Emergency by five quick taps on the flashlight's key: held, it would be too easy by accident | 2026-12-27 |
 | A group of emergency channels, and an emergency mode: until the radio is turned off it can talk with full power on every channel it's capable of | 2026-12-27 |
-
-**Open**
-
-- [ ] License for the open repeater list; CC0 proposed.
-- [ ] Optional, the open list doesn't need them: the emails to [RepeaterBook](REPEATERBOOK-REQUEST.md) and
-  [Feedline Labs](feedline-email.txt). Kara sends them, or not.
-- [ ] Is there a ham or a GMRS license? Needed for the talking test, not before.
+| Baofeng's V0.22 is there for the way back, in [a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), apart from Beowulf | 2026-12-27 |
+| Our own list of repeaters is free for everyone and any use (CC0) | 2026-12-27 |
 
 ## How it works
 
@@ -109,7 +103,7 @@ when it's quiet, so for them it's 1.
 
 ### The keys
 
-Tap and hold for every key are in the [picture](../design/keys.png). The idea: five coloured or marked keys, five jobs.
+Tap and hold for every key are in the [picture](../design/keys.png). The idea: five colored or marked keys, five jobs.
 
 | Key | Tap | Hold |
 |---|---|---|
@@ -208,7 +202,7 @@ Looked up on 2026-12-26:
 | [HearHam](https://hearham.com/repeaters) | 10,075 usable, 8,887 after removing doubles and internet nodes; uneven: Washington 496, California 1,724, some states a few dozen | **yes**, "free to use in your application", offline too |
 | [Indiana Ham Radio](https://indianahamradio.com/data) | 157 in Indiana, from the clubs' pages, each with source and date | **yes**, "Ours. Use it freely." |
 | [Feedline Labs](https://developer.feedlinelabs.com/), once the Amateur Repeater Directory | not known, needs a free key | not without asking: "no resale or bulk redistribution". Its data is meant for radios and apps, and loading what's near one place looks allowed |
-| [RepeaterBook](https://www.repeaterbook.com/wiki/doku.php?id=api) | the most complete one I know of | not without written permission |
+| [RepeaterBook](https://www.repeaterbook.com/wiki/doku.php?id=api) | the most complete one there is | not without written permission |
 | [Open Repeater](https://www.openrepeater.org) | about none; 1,821 entries, most of them Australian | yes, given away (CC0) |
 | [OpenRepeaterDB](https://github.com/OpenRepeaterDB/OpenRepeaterDB) | 12 entries in all | yes, with conditions (CC BY-SA) |
 
@@ -218,7 +212,7 @@ Looked up on 2026-12-26:
 2. **Clubs and owners:** their own pages, read one by one, each entry with its source and date. A tool collects candidates, a person looks
    at them before they go in. In work since 2026-12-26 ([lists/collect.py](../lists/collect.py)).
 3. **Coordinators:** the regional councils have the official lists. All 47 looked at on 2026-12-26: hardly any says that its list may be used, 13 forbid it, and
-   the others say nothing. So somebody has to ask them: [letter and addresses](../lists/COORDINATORS.md).
+   the others say nothing. So nothing of theirs is in here, unless one of them says yes.
 4. **The radios:** radio sense reports what it hears, if the owner agrees. That's what the other open lists don't have, and why they stay
    small: OpenRepeaterDB has 12 entries.
 5. **Give back:** what we find goes to HearHam too. One good free list is better than five thin ones.
@@ -256,14 +250,17 @@ minutes. The radio refuses with an empty battery, and when the factory's power t
 Whatever is set, never outside those bands: aircraft, weather, boats, trains, public safety. The one exception is [an emergency](#in-an-emergency), after a question,
 until the radio is turned off, and it's never remembered.
 
+**The rule for family radio.** Only certified transmitters may be used on FRS, GMRS and MURS (47 CFR 95.335), and a radio that also works on the ham bands can't be certified for GMRS (95.1761(c)). So talking
+there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That's why talking there is off until the owner switches it on, after one plain sentence about the rule.
+
 ## Inside the radio
 
-**Base: Kestrel 2.0.** Its radio part (tuning, tones, transmitting, squelch, AM, battery, calibration) runs on real radios, and I can
-rebuild it byte for byte. Writing that part again would take long and couldn't be tested without a radio. Its licence is GPL-3.0, so
-Beowulf's will be too. The lists and the loader are separate and can have another licence.
+**Base: Kestrel 2.0.** Its radio part (tuning, tones, transmitting, squelch, AM, battery, calibration) runs on real radios, and it can be
+built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
+Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf with everything up to the emergency mode **60,596**. That works because the large letters went into the memory
-chip on 2026-12-27, which gave 2.4 KB back. The 0.8 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.2.0 **60,732**. That works because the large letters went into the memory
+chip on 2026-12-27, which gave 2.4 KB back. What's left, 0.7 KB, is for what real radios teach us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
 them for the words of another language, 11 for a moment at the start, and 13 while a computer works on it.
 
 So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more
@@ -281,8 +278,8 @@ Kestrel's 24 apps can be rebuilt for Beowulf as extras later; Spectrum first.
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 720 KB | Beowulf's own. The first 16 KB hold what the owner set: record after record, the newest counts, so a power cut costs the last change at most. The rest is free |
 
-The font is gone after that, so going back to the factory firmware needs a backup of the whole chip. The chip can only be copied with
-our firmware already running, so the loader makes that copy first and refuses to write the lists without it.
+The factory's font is gone after that, and its firmware needs it. The chip can only be copied with our firmware already running, so the loader makes a copy first and refuses to write the lists without it. For a
+radio that says `5RHNRF` the font is also in [the repository with Baofeng's V0.22](https://github.com/KaraZajac/baofeng-5rhnrf-stock): it's the same in every one of them we've seen.
 
 **The cable.** Beowulf answers its loader in frames with checksums (`firmware/core/src/cable.rs`), and CHIRP in the factory's language. While a computer
 works on it the radio does nothing else and shows how far the work is; four seconds after the last word it starts anew. Data comes in on the
@@ -300,8 +297,8 @@ Kestrel has an emulator that runs the real firmware file: processor, memory chip
   that the emulator hid two faults that a real radio would have had: it would have stood still for 6.5 seconds now and then, because a wake-up call got
   lost, and quick keys would have been missed while a new picture was painted. Both are repaired, and changing the screen got a third faster.
 
-- **A page to press it on:** the firmware's own screen code, built for the browser, with a made-up band around it ([page/](../page/README.md)). Kara can try
-  each step on a phone.
+- **A page to press it on:** the firmware's own screen code, built for the browser, with a made-up band around it ([page/](../page/README.md)). So each step can be
+  tried on a phone.
 
 Tests that must always pass (all of them run now, by `firmware/check.sh` and `loader/test_loader.py`):
 
@@ -339,15 +336,14 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 The firmware has the door for it since step 5: over the cable a computer can press keys, copy the screen and read the radio chip's registers, while the
 radio goes on working. `loader/beside.py` uses it to compare a radio with the emulator. With the programming cable that's enough for control, lists and messages. Voice needs the AIOC, because received sound never reaches the processor.
 Open question there: someone reported a 5RM that didn't answer through an AIOC
-([issue 142](https://github.com/skuep/AIOC/issues/142)). We try it when Kara has one.
+([issue 142](https://github.com/skuep/AIOC/issues/142)). Nobody here has tried it yet.
 
 ## What could go wrong
 
 | Risk | What we do |
 |---|---|
-| Kara's radios are another version | that's what happened, 2026-12-27: `5RHNRF`, V0.22. Both radios say it. The radio part fits both boards now |
-| Two radios look the same to the programs | that's what happened, 2026-12-27: Kara's two have the same calibration, by which the loader, the page and the dumper told them apart. Now they also look at a list the factory firmware keeps, and the simulated radios are alike, too |
+| The first radios are another version | that's what happened, 2026-12-27: `5RHNRF`, V0.22, not the board that Kestrel is made for. The radio part fits both boards now |
+| Two radios look the same to the programs | that's what happened, 2026-12-27: the first two have the same calibration, by which the loader, the page and the dumper told them apart. Now they also look at a list the factory firmware keeps, and the simulated radios are alike, too |
 | Something works in the emulator and not in the radio | the radio part stays Kestrel's; `loader/beside.py` presses the same keys on both and compares every dot; step 7 goes one function at a time |
-| RepeaterBook and Feedline say no | the free list, the loader and radio sense stay |
 | It doesn't fit | rarely used screens are loaded from the memory chip, as Kestrel does with apps |
 | Tone reading is slow or wrong on weak signals | matching is done side by side, where the signal is strong; a code can always be typed |

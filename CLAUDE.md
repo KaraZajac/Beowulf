@@ -1,15 +1,18 @@
 # Beowulf: for the agent that works on it
 
 Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it is and what's decided: [docs/PLAN.md](docs/PLAN.md). Read that first, then
-[docs/FIRST-RADIO.md](docs/FIRST-RADIO.md): that's the next step.
+[docs/FIRST-RADIO.md](docs/FIRST-RADIO.md): what has been tried on real radios, and what hasn't.
 
 ## Where it stands (2026-12-27)
 
-- **Both of Kara's radios run Beowulf 0.2.0 since 2026-12-27.** What was tried there and what's open: [docs/FIRST-RADIO.md](docs/FIRST-RADIO.md).
+- **Both of Kara's radios run Beowulf 0.2.0 since 2026-12-27.**
 - Kara has two radios. Both say `5RHNRF`, `V0.22`, `Factory`: the board **without** the B, radio chip FD6818. Beowulf fits both boards and asks the chip. **Kestrel doesn't fit Kara's.**
 - **Both have the same calibration, byte for byte.** Programs that tell radios apart need more than that ([how](docs/HARDWARE.md#two-real-radios)).
-- Kara has a programming cable, and the complete factory firmware V0.22 of these radios ([how](docs/STOCK-DUMP.md)). It never goes into the repository.
-- 0.8 KB of the program's 61,440 bytes are free. The next big feature needs parts that are loaded from the memory chip.
+- **The way back to the factory firmware** (`loader/beowulf.py stock`, and `#back` on the page in `install/`) and **the page itself** have only met simulated radios. `READY` in `install/build.py` stays
+  `False` until the page has been on a real one.
+- Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
+- 0.7 KB of the program's 61,440 bytes are free. The next big feature needs parts that are loaded from the memory chip.
+- `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
 
 ## What only Kara decides
 
@@ -18,13 +21,12 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   protection: that erases it, bootloader included. The calibration at `0xF000` is never written.
 - An update goes on a radio when Kara says so, too. One radio first, then the other.
 - Nobody presses the talk button in the emergency mode for a test, and none without a license.
-- Nothing goes public before Beowulf has run on a real radio. No forms, emails or requests in Kara's name.
+- What goes public, and when. No forms, emails or requests in Kara's name.
 
 ## Rules
 
-- Commit and push to `main` after every finished step, without asking (Kara, 2026-12-26). The repository is private.
-- **Never write down where Kara lives,** not in files, tests, commits or requests to others. Seattle is the example. `channels/` stays out of the repository.
-- The project had another name before 2026-12-26. It's never used here.
+- Commit and push to `main` after every finished step, without asking (Kara, 2026-12-26). Before that, look through the change for private things: whatever is pushed may be read by everybody.
+- **Nothing private about anybody,** such as where they live, in files, tests, commits or requests to others. Seattle is the example. `channels/` and `letters/` stay out of the repository.
 - Limits are defaults that the owner can override, not walls. The exceptions: aircraft and FM frequencies, a missing power table, and a radio chip nobody knows.
 - The repeater list takes nothing from RepeaterBook, RadioReference, Feedline or a coordinator without their yes ([lists/README.md](lists/README.md)).
 - On the radio: American spelling, short plain words, every new word in English and Spanish (`firmware/core/src/words.rs`).

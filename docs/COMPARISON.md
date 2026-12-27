@@ -13,19 +13,19 @@ It's on [the page to press it on](../page/README.md), under the radio: price aga
 other handhelds. The boxes are `RADIOS` and `FEATURES` in `page/beside.js`; Beowulf's numbers come from the lists when the page is built. This file says where the
 others come from.
 
-- **Nothing of this goes public before Beowulf has run on a real radio.** Its column is what it does in the emulator.
-- Look everything up again before that, prices first. The date is on the page.
+- Beowulf's column is what it does. Part of that has only been tried in the emulator: [which](FIRST-RADIO.md#whats-open).
+- Prices change. Look everything up again before the page is changed. The date is on it.
 - An empty ring means: it isn't there, or we didn't find it. Somebody who owns one may know better.
 - What Beowulf lacks is in the chart, too: reading the screen aloud, which the factory firmware does, turning itself off, and everything that takes other hardware.
 
-It fits only one of the boards sold as "UV-5RM". The UV-5RM Plus, which Baofeng itself sells now, has another chip inside ([README](../README.md#first-which-radio-is-it)).
+It fits two of the boards sold as "UV-5RM", and the name on the box doesn't tell which one it is ([README](../README.md#does-it-fit-your-radio)).
 
 ## Where the boxes come from, 2026-12-26
 
 ### Factory firmware of the UV-5RM, $39
 
 - The menu in Baofeng's own file for this family of boards, `5RH_NRF_V0.13_231121.BF` from [amoxu's collection](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE), unpacked with `loader/stock.py`:
-  `SAVE`, `VOX`, `VOX DELAY`, `TDR`, `Scan CTCSS`, `Scan DCS`, `LANGUAGE`. Nothing about repeaters, places or several channels at once. Our radios have a version nobody has published.
+  `SAVE`, `VOX`, `VOX DELAY`, `TDR`, `Scan CTCSS`, `Scan DCS`, `LANGUAGE`. Nothing about repeaters, places or several channels at once. Kara's radios came with V0.22, a newer one.
 - CHIRP's driver for this radio: air band, FM radio, VOX in nine steps, battery saver in three, dual watch, touch tones, a voice in English or Chinese. Nothing about turning
   itself off, or about a repeater's other frequency.
 - [KI4TQN's quick start](https://ki4tqn.com/blog/baofeng-5rm-quick-start/): the lime key held "near another transmitting radio to clone its frequency and tone data", `0` held for the weather band,

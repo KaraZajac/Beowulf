@@ -4,7 +4,7 @@ Beowulf in a browser: the firmware's own core (`firmware/core`), compiled for th
 timing, words and lists are the real ones. Who talks when is made up; the repeaters, airports and weather stations are those of the lists around the
 ZIP code that was typed.
 
-A private copy for Kara: https://claude.ai/artifact/N8XCjWNaK3GzGndxjnFwFK
+The same radio is on [the website](https://beowulf.karazajac.io/keys/).
 
 ```sh
 npm install binaryen playwright-core                    # anywhere; the first for the plain version, the second for the test

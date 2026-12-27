@@ -1,5 +1,6 @@
-# Shows where somebody lives, so it stays on their own computer: a channel list, and early drawings made for that place.
+# Somebody's own, so it stays on their computer: channel lists, letters nobody has sent, and early drawings.
 /channels/
+/letters/
 /design/clean.*
 /design/everybody.png
 /design/first-version.png
