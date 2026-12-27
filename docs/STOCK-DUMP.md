@@ -157,7 +157,7 @@ start ([how](HARDWARE.md#two-real-radios)). After an interruption it asks for th
 
 ```sh
 cd dumper
-make                                              # once; needs clang and lld. Fedora: sudo dnf install clang lld llvm make
+make                                              # once; needs clang. lld comes from the system or from firmware/build.sh
 python3 dump.py                                   # with the first radio. Put tape on it
 python3 rehearse.py ~/beowulf-backup/radio-.../firmware      # needs unicorn and capstone
 python3 dump.py                                   # with the second radio, another day if you like

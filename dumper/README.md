@@ -6,7 +6,7 @@ board with a B nobody has such a copy yet.
 **[docs/STOCK-DUMP.md](../docs/STOCK-DUMP.md) has the steps,** why they work, and what could go wrong. Read it first: a radio that's halfway through has no working firmware.
 
 ```sh
-make                       # the two little programs for the radio; needs clang and lld
+make                       # the two little programs for the radio. Needs clang; lld comes from the system or from firmware/build.sh
 python3 dump.py            # does everything, one radio after the other, and says what to do
 ```
 
