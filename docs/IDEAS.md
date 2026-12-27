@@ -73,7 +73,7 @@ up from a phone app over Bluetooth, no cable, with GPS.
 ## Set up by ZIP code (Kara's idea, 2026-12-26)
 
 Kara likes the mock-up but wants Beowulf **more grown-up**: radios are hard to get into because everything has to be
-programmed by hand. Kara's idea: "radio sense", things near you to listen to or talk on, perhaps from a ZIP code. **Built the same day**, all of it in 412 KB: [LISTS.md](LISTS.md).
+programmed by hand. Kara's idea: "radio sense", things near you to listen to or talk on, perhaps from a ZIP code. **Built the same day**, all of it in less than half a megabyte: [LISTS.md](LISTS.md).
 
 **It fits in the radio.** The first estimate, on 2026-12-26 with `tools/us_size.py`, for the whole US:
 
