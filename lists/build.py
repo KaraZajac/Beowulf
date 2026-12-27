@@ -260,12 +260,13 @@ def repeaters(zip_places):
     print(f"{len(out)} repeaters from HearHam; left out:", dict(why.most_common()))
     # One entry each: the same call on the same frequency at the same place, whatever it's written twice for.
     out = list({(round(a[0], 1), round(a[1], 1), a[2], a[5]): a for a in out}.values())
-    ours = []
+    ours, gone = [], []
     for r in csv.DictReader(open(HERE / "repeaters-us.csv")):
-        if r["mode"] == "FM" and r["status"].startswith("on"):
-            ours.append((float(r["lat"]), float(r["lon"]), round(float(r["output"]) * 1e6), round(float(r["shift"]) * 1e6), tone_number(r["tone"]), r["call"], fit(r["place"])))
+        if r["mode"] == "FM":
+            (ours if r["status"].startswith("on") else gone).append((float(r["lat"]), float(r["lon"]), round(float(r["output"]) * 1e6), round(float(r["shift"]) * 1e6), tone_number(r["tone"]), r["call"], fit(r["place"])))
     before = len(out)
-    out = [a for a in out if not any(a[2] == o[2] and miles(a, o) < 20 for o in ours)] + ours
+    # Ours win over HearHam's on the same frequency nearby. What its owners say is off the air goes too, if it's under their call sign.
+    out = [a for a in out if not any(a[2] == o[2] and miles(a, o) < 20 for o in ours) and not any(a[2] == o[2] and a[5] == o[5] and miles(a, o) < 40 for o in gone)] + ours
     print(f"{before} after removing doubles; {len(ours)} of our own, replacing {before + len(ours) - len(out)}")
     return out
 
