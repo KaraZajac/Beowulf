@@ -7,11 +7,13 @@
 It writes lists/us.pack, and the same data as plain tables into lists/us-plain/, which the tests compare the radio's answers with.
 
 Sources
-    ZIP codes          US Census Bureau, 2024 gazetteer of ZIP code areas. Public domain.
+    ZIP codes, towns   US Census Bureau, 2024 gazetteer. Public domain.
     Airports           FAA, 28-day subscription (NASR). Public domain.
     Weather stations   National Weather Service, NOAA Weather Radio. Public domain.
-    Ham repeaters      HearHam.com, "free to use and free to use in your application", and our own lists/repeaters-us.csv, which wins
-                       where both have a repeater.
+    Ham repeaters      Three lists; where several have a repeater, the later one wins:
+                       HearHam.com, "free to use and free to use in your application";
+                       indianahamradio.com/data, "Ours. Use it freely", put together from the clubs' pages;
+                       and our own lists/repeaters-us.csv.
 
 The format is described in docs/LISTS.md and read by firmware/core/src/lists.rs.
 """
@@ -33,12 +35,17 @@ HERE = pathlib.Path(__file__).resolve().parent
 CACHE, PLAIN = HERE / "cache", HERE / "us-plain"
 SOURCES = {
     "hearham-repeaters.json": "https://hearham.com/api/repeaters/v1",
+    "indiana-repeaters.json": "https://indianahamradio.com/data/repeaters.json",
+    "indiana-counties.json": "https://indianahamradio.com/data/countyCentroids.json",
     "nws-ccl.js": "https://www.weather.gov/source/nwr/JS/CCL.js",
     "census-zcta.zip": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_zcta_national.zip",
+    "census-place.zip": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_place_national.zip",
+    "census-cousubs.zip": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_cousubs_national.zip",
 }
 FAA_PAGE = "https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/"
 
 SOUTH, WEST = 17, 181  # the lists' corner: 17 degrees north, 181 west
+BANDS = (144e6, 148e6), (222e6, 225e6), (420e6, 450e6)
 UNIT = 256             # positions are in 1/256 degree, about a quarter mile
 LETTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'"
 CALL = "\0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -145,6 +152,25 @@ def town(s):
     return fit(title(s) if s.islower() else s)
 
 
+def plain(name):
+    name = re.sub(r"[^A-Z ]", "", name.upper().replace("-", " ").replace("SAINT ", "ST ").replace("MOUNT ", "MT ").replace("FORT ", "FT "))
+    return " ".join(name.split())
+
+
+def towns():
+    """Every town and township of the US with its position: (NAME, STATE) to (lat, lon), all capitals."""
+    out = {}
+    for kind in ("cousubs", "place"):  # towns win over townships of the same name
+        z = zipfile.ZipFile(CACHE / f"census-{kind}.zip")
+        for r in csv.DictReader(io.StringIO(z.read(z.namelist()[0]).decode("utf-8-sig")), delimiter="\t"):
+            r = {k.strip(): v.strip() for k, v in r.items()}
+            name = re.sub(r"\s+(city and borough|consolidated government|metro(politan)? government|unified government|charter township|city|town|village|borough|CDP|township|municipality|"
+                          r"plantation|UT|gore|district|precinct|\(balance\)|corporation)( \(balance\))?$", "", r["NAME"])
+            for n in {name, name.split("-")[0], name.split("/")[0]}:
+                out[plain(n), r["USPS"]] = float(r["INTPTLAT"]), float(r["INTPTLONG"])
+    return out
+
+
 def tone_number(s):
     """HearHam's field holds 100.0, 100, DCS023, D023, 88.5/71.9, NAC293/100.0, CC1, 0 and nothing."""
     for part in re.split(r"[/ ,;]+", s.strip().upper().replace("DCS ", "DCS")):
@@ -233,7 +259,7 @@ def zip_table(every):
     return table + bytes(bits) + where, state
 
 
-def repeaters(zip_places):
+def hearham(zip_places):
     out, why = [], collections.Counter()
     grid = collections.defaultdict(list)
     for la, lo in zip_places.values():
@@ -242,7 +268,7 @@ def repeaters(zip_places):
         la, lo, hz, shift, where = float(r["latitude"]), float(r["longitude"]), r["frequency"], r["offset"], r["city"] or ""
         if not in_us(la, lo) or re.search(r"canada|mexico|\b(ontario|quebec|qc|sonora|baja|chihuahua)\b|, (ON|BC|AB|QC|MB|SK|NS|NB)\b", where, re.I):
             why["outside the US"] += 1
-        elif not any(a < hz < b for a, b in ((144e6, 148e6), (222e6, 225e6), (420e6, 450e6))):
+        elif not any(a < hz < b for a, b in BANDS):
             why["on a band without talking"] += 1
         elif not re.search("FM|analog", r["mode"] or "", re.I):
             why["digital only"] += 1
@@ -259,16 +285,55 @@ def repeaters(zip_places):
             out.append((la, lo, hz, shift, tone_number(r["encode"] or ""), call, town(where)))
     print(f"{len(out)} repeaters from HearHam; left out:", dict(why.most_common()))
     # One entry each: the same call on the same frequency at the same place, whatever it's written twice for.
-    out = list({(round(a[0], 1), round(a[1], 1), a[2], a[5]): a for a in out}.values())
-    ours, gone = [], []
+    return list({(round(a[0], 1), round(a[1], 1), a[2], a[5]): a for a in out}.values())
+
+
+def indiana(known):
+    """`known`: every town's position. Where the list only knows the county, it's the county's middle."""
+    out, why, middles = [], collections.Counter(), json.loads((CACHE / "indiana-counties.json").read_text())
+    for r in json.loads((CACHE / "indiana-repeaters.json").read_text())["repeaters"]:
+        hz, name, county = round(r["mhz"] * 1e6), r["city"], r["county"] + " County"
+        # "north Fort Wayne" and "NE of Greenfield", but South Bend is a town.
+        names = [name, re.sub(r"^((north|south|east|west)+|[ns][ew]?|[ew])( of)? ", "", name, flags=re.I), re.sub(r"^La(?=[A-Z])", "La ", name)]
+        name = next((n for n in names if (plain(n), "IN") in known), county)
+        at = known.get((plain(name), "IN")) or middles.get(r["countySlug"])
+        usual = 0.6 if hz < 200e6 else 1.6 if hz < 300e6 else 5.0
+        shift = {"+": usual, "-": -usual}.get(r["offset"]) or float(r["offset"] or 0)
+        call = (r.get("call") or re.findall(r"\b[A-Z]{1,2}\d[A-Z]{1,3}\b", r["owner"]) or [""])[0]
+        if "FM" not in r["mode"] or not any(a < hz < b for a, b in BANDS):
+            why["digital only, or another band"] += 1
+        elif r.get("status"):
+            why["off the air"] += 1
+        elif not r["tone"] or r.get("toneSource"):
+            why["tone not said by the club"] += 1
+        elif r.get("outOfState") or not at or not shift or hz % 2500:
+            why["in another state, or not clear how"] += 1
+        else:
+            out.append((*at, hz, round(shift * 1e6), tone_number(r["tone"]), call, town(name)))
+    print(f"{len(out)} from Indiana's list; left out:", dict(why.most_common()))
+    return out
+
+
+def own():
+    """Our own list: the ones on the air, and the ones off the air."""
+    on, off = [], []
     for r in csv.DictReader(open(HERE / "repeaters-us.csv")):
         if r["mode"] == "FM":
-            (ours if r["status"].startswith("on") else gone).append((float(r["lat"]), float(r["lon"]), round(float(r["output"]) * 1e6), round(float(r["shift"]) * 1e6), tone_number(r["tone"]), r["call"], fit(r["place"])))
-    before = len(out)
-    # Ours win over HearHam's on the same frequency nearby. What its owners say is off the air goes too, if it's under their call sign.
-    out = [a for a in out if not any(a[2] == o[2] and miles(a, o) < 20 for o in ours) and not any(a[2] == o[2] and a[5] == o[5] and miles(a, o) < 40 for o in gone)] + ours
-    print(f"{before} after removing doubles; {len(ours)} of our own, replacing {before + len(ours) - len(out)}")
-    return out
+            (on if r["status"].startswith("on") else off).append((float(r["lat"]), float(r["lon"]), round(float(r["output"]) * 1e6), round(float(r["shift"]) * 1e6), tone_number(r["tone"]), r["call"], fit(r["place"])))
+    return on, off
+
+
+def repeaters(zip_places):
+    out, (ours, gone) = hearham(zip_places), own()
+    print(f"{len(out)} from HearHam after removing doubles")
+    for name, better in (("Indiana's", indiana(towns())), ("our own", ours)):
+        # The better list wins on the same frequency nearby.
+        before = len(out)
+        out = [a for a in out if not any(a[2] == b[2] and miles(a, b) < 20 for b in better)]
+        print(f"{len(better)} of {name}, {before - len(out)} of them instead of others")
+        out += better
+    # What its owners say is off the air goes too, if it's under their call sign.
+    return [a for a in out if not any(a[2] == o[2] and a[5] == o[5] and miles(a, o) < 40 for o in gone)]
 
 
 def repeater(a):

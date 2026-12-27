@@ -25,4 +25,11 @@ one against its page: frequency, tone, call sign and town. `check again` asks al
 
 After adding: `python3 build.py`, then `firmware/check.sh`.
 
+## Lists that others give away
+
+- **HearHam**, "free to use and free to use in your application".
+- **Indiana Ham Radio**, whose own file says "Ours. Use it freely.": 157 repeaters from the clubs' pages, each with source, date and quote. `build.py` fetches both.
+- **The coordinators'** lists are the official ones, and hardly any may simply be used. [COORDINATORS.md](COORDINATORS.md) has a letter and whom to send it to first,
+  [coordinators-survey.md](coordinators-survey.md) what each of the 47 says.
+
 **License:** proposed CC0, free for anyone and any use, other radio firmware included. Kara decides.

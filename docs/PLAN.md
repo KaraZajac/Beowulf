@@ -144,7 +144,8 @@ Looked up on 2026-12-26:
 
 | List | US repeaters | May it come inside the radio? |
 |---|---|---|
-| [HearHam](https://hearham.com/repeaters) | 10,075 usable, 8,888 after removing doubles and internet nodes; uneven: Washington 496, California 1,724, some states a few dozen | **yes**, "free to use in your application", offline too |
+| [HearHam](https://hearham.com/repeaters) | 10,075 usable, 8,887 after removing doubles and internet nodes; uneven: Washington 496, California 1,724, some states a few dozen | **yes**, "free to use in your application", offline too |
+| [Indiana Ham Radio](https://indianahamradio.com/data) | 157 in Indiana, from the clubs' pages, each with source and date | **yes**, "Ours. Use it freely." |
 | [Feedline Labs](https://developer.feedlinelabs.com/), once the Amateur Repeater Directory | not known, needs a free key | not without asking: "no resale or bulk redistribution". Its data is meant for radios and apps, and loading what's near one place looks allowed |
 | [RepeaterBook](https://www.repeaterbook.com/wiki/doku.php?id=api) | the most complete one I know of | not without written permission |
 | [Open Repeater](https://www.openrepeater.org) | about none; 1,821 entries, most of them Australian | yes, given away (CC0) |
@@ -152,11 +153,11 @@ Looked up on 2026-12-26:
 
 **Our own open list (Kara, 2026-12-26).** Rules and entries: [lists/](../lists/README.md).
 
-1. **Start:** HearHam's 8,888, allowed. ✓ In the pack since 2026-12-26, with our own five.
+1. **Start:** HearHam's 8,887 and Indiana's 119, allowed. ✓ In the pack since 2026-12-26.
 2. **Clubs and owners:** their own pages, read one by one, each entry with its source and date. A tool collects candidates, a person looks
-   at them before they go in.
-3. **Coordinators:** the regional councils have the official lists. The one we looked at has a directory but forbids copying without
-   written permission, so we ask them.
+   at them before they go in. In work since 2026-12-26 ([lists/collect.py](../lists/collect.py)).
+3. **Coordinators:** the regional councils have the official lists. All 47 looked at on 2026-12-26: hardly any says that its list may be used, 13 forbid it, and
+   the others say nothing. So somebody has to ask them: [letter and addresses](../lists/COORDINATORS.md).
 4. **The radios:** radio sense reports what it hears, if the owner agrees. That's what the other open lists don't have, and why they stay
    small: OpenRepeaterDB has 12 entries.
 5. **Give back:** what we find goes to HearHam too. One good free list is better than five thin ones.

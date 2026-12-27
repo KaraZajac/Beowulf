@@ -29,7 +29,6 @@ import datetime
 import hashlib
 import html.parser
 import http.client
-import io
 import json
 import pathlib
 import re
@@ -40,7 +39,6 @@ import time
 import urllib.parse
 import urllib.request
 import urllib.robotparser
-import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build  # noqa: E402
@@ -48,9 +46,9 @@ import build  # noqa: E402
 HERE = build.HERE
 OURS, PAGES = HERE / "repeaters-us.csv", build.CACHE / "pages"
 COLUMNS = "output shift tone call site place state lat lon position mode status source checked".split()
-TOWNS = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_{}_national.zip"
 AGENT = {"User-Agent": "Mozilla/5.0 (compatible; open repeater list)"}
 BANDS = ((144, 148, 0.6), (222, 225, 1.6), (420, 450, 5.0))
+plain, towns = build.plain, build.towns
 FREQUENCY = re.compile(r"(?<![\d.])(14[4-7]|22[2-4]|4[234]\d)[.,] ?(\d{1,5})(?![\d.]*\d)")
 WAIT = 3.0                  # seconds between two questions to the same site
 MOST = 90                   # lines shown of one page
@@ -210,28 +208,6 @@ def together(work, urls):
     """The same work for many pages, several sites at a time. Results in the order of the addresses."""
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         return list(pool.map(work, urls))
-
-
-def towns():
-    """Every town and township of the US with its position: (NAME, STATE) to (lat, lon), all capitals."""
-    out = {}
-    for kind in ("cousubs", "place"):  # towns win over townships of the same name
-        file = build.CACHE / f"census-{kind}.zip"
-        if not file.exists():
-            file.write_bytes(urllib.request.urlopen(urllib.request.Request(TOWNS.format(kind), headers=AGENT), timeout=120).read())
-        z = zipfile.ZipFile(file)
-        for r in csv.DictReader(io.StringIO(z.read(z.namelist()[0]).decode("utf-8-sig")), delimiter="\t"):
-            r = {k.strip(): v.strip() for k, v in r.items()}
-            name = re.sub(r"\s+(city and borough|consolidated government|metro(politan)? government|unified government|charter township|city|town|village|borough|CDP|township|municipality|"
-                          r"plantation|UT|gore|district|precinct|\(balance\)|corporation)( \(balance\))?$", "", r["NAME"])
-            for n in {name, name.split("-")[0], name.split("/")[0]}:
-                out[plain(n), r["USPS"]] = float(r["INTPTLAT"]), float(r["INTPTLONG"])
-    return out
-
-
-def plain(name):
-    name = re.sub(r"[^A-Z ]", "", name.upper().replace("-", " ").replace("SAINT ", "ST ").replace("MOUNT ", "MT ").replace("FORT ", "FT "))
-    return " ".join(name.split())
 
 
 def on_page(source, output, tone, call, again=False):
