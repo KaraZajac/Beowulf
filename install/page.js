@@ -231,7 +231,7 @@ function trouble(e) {
 
 const unpack = async id => {
   const b = Uint8Array.from(atob($("#" + id).textContent), c => c.charCodeAt(0));
-  return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
 };
 
 function forget() {

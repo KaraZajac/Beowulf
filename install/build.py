@@ -7,22 +7,30 @@ It needs firmware/build (firmware/build.sh) and lists/us.pack.
 """
 import argparse
 import base64
-import gzip
 import hashlib
 import json
 import pathlib
 import re
 import struct
+import zlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 PROJECT = HERE.parent
 # Until Beowulf has been on a real radio, the page says so, and only copies real ones. The pretend radio gets everything.
 READY = False
+# For the preview: what a search among pages may find it by.
+SEARCH = ("A page that puts Beowulf, a free firmware, on a Baofeng UV-5RM handheld radio through its programming cable, like a web flasher. Six steps on a lilac page, beside a drawn radio "
+          "that shows which buttons to press. It can be tried with a pretend radio, without any hardware.")
 MODULES = ("radio.js", "computer.js", "pretend.js", "page.js")
 
 
 def data(name, kind):
     return f"data:{kind};base64," + base64.b64encode((HERE / name).read_bytes()).decode()
+
+
+def squeezed(b):
+    c = zlib.compressobj(9, zlib.DEFLATED, -15)
+    return base64.b64encode(c.compress(b) + c.flush()).decode()
 
 
 def count(pack):
@@ -67,13 +75,15 @@ def main():
              "pictures": space["NAMES"], **count(pack)}
     assert about["version"].encode() in program, "firmware/build is of another version"
     page = (HERE / "page.html").read_text()
-    pieces = "".join(f'<script type="text/plain" id="{k}">{base64.b64encode(gzip.compress(v, 9, mtime=0)).decode()}</script>\n' for k, v in files.items())
+    pieces = "".join(f'<script type="text/plain" id="{k}">{squeezed(v)}</script>\n' for k, v in files.items())
     pieces += f'<script type="application/json" id="about">{json.dumps(about)}</script>'
     for mark, what in (("/*JERSEY*/", data("fonts/jersey20.woff2", "font/woff2")), ("/*REDHAT*/", data("fonts/redhattext.woff2", "font/woff2")), ("/*PICTURES*/", data("pictures.png", "image/png")),
                        ("<!--FILES-->", pieces), ("/*CODE*/", "\n" + code)):
         assert page.count(mark) == 1, mark
         page = page.replace(mark, what)
-    if not a.preview:
+    if a.preview:
+        page = page.replace("<!--RULES-->", f'<meta name="claude:search" content="{SEARCH}">')
+    else:
         # The browser enforces them: no connection to anywhere, and no other program than this one.
         script = re.search(r'<script type="module">(.*?)</script>', page, re.S)[1]
         rules = f"default-src 'none'; script-src 'sha256-{base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()}'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"

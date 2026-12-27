@@ -158,7 +158,7 @@ const tests = {
     const page = await open(name, READY);
     // The same firmware with another number.
     await page.evaluate(async () => {
-      const b = Uint8Array.from(atob(document.querySelector("#program").textContent), c => c.charCodeAt(0)), p = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+      const b = Uint8Array.from(atob(document.querySelector("#program").textContent), c => c.charCodeAt(0)), p = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
       const at = new TextDecoder("latin1").decode(p).search(/0\.1\.0/);
       p.set([0x30, 0x2E, 0x30, 0x2E, 0x39], at);
       real.program = p;
