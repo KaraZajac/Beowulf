@@ -103,7 +103,7 @@ Tap and hold for every key are in the [picture](../design/keys.png). The idea: f
 | Lime, `BAND` | groups | places |
 | Green, `MENU` | what you can do here | settings |
 | Red, `EXIT` | back | everything back to normal |
-| Orange, `VFO/MR` | frequency mode and back | |
+| Orange, `VFO/MR` | frequency mode and back | on a repeater's channel: hears the others directly, without the repeater |
 | Blue, `A/B` | last channel | watch both, this one and the last |
 | Up, down | next channel | scan the group |
 | 1 to 9, 0 | channel number; in frequency mode, type | what's printed on the key in blue: step, power, battery saver, hands-free, width, backlight, watch two, beep, talk limit, squelch |
@@ -111,6 +111,13 @@ Tap and hold for every key are in the [picture](../design/keys.png). The idea: f
 | `#` | near me: the channels of this group as a list, nearest first; each is heard while you choose | scan |
 | Side key 1 | Busy view | open the squelch |
 | Side key 2 | flashlight | |
+| With the talk button down | touch tones: `0` to `9`, `*`, `#`, and green, up, down, red for A, B, C, D | the tone lasts as long as the key is down |
+
+**Touch tones** (DTMF) are how hams talk to a repeater's controller: switching it on, or linking it to another one far away. The tone goes out instead of the voice, at least a
+tenth of a second long, whoever dials hears it, and the last eight stand on the screen. Not with locked keys, and not hands-free, where any key ends the transmission.
+
+**Hearing them directly** (hams call it reverse): the radio listens on the frequency the others use to talk to the repeater. Whoever can be heard that way is close enough to talk
+without it. Holding orange again, the red key or another channel ends it, and so does the talk button: the answer comes through the repeater. It's in the options as well.
 
 **Watch two:** the radio listens to both channels in turn, a tenth of a second each. The bottom line names the other one beside the blue key. Whoever talks gets the
 screen, so the talk button answers them, and it waits two seconds for more. Weather stations never stop talking, so they can't be one of the two.
@@ -132,7 +139,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Channel | the home screen. Family shows a big number and the code, the others a name, with frequency, shift and tone small. Green edge while hearing, red while talking |
 | Groups, Places, Near me | lists. Near me has four channels a page with distance, direction, frequency and what it's for, and a green mark where somebody was heard. Five places: home, work, weekend, vacation, on the way |
 | Busy view | one bar per channel of the group, refreshed in turn; go to the one that's talking |
-| Options here | the green key: code, power, licenses, squelch, match a radio, keep in Mine, change it |
+| Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
 | Scan | 90 ms a channel; stops when someone talks, goes on two seconds after |
@@ -221,7 +228,7 @@ rebuild it byte for byte. Writing that part again would take long and couldn't b
 Beowulf's will be too. The lists and the loader are separate and can have another licence.
 
 **Room for the program: 61,440 bytes.** Kestrel uses 61,288. Beowulf with the battery saver, hands-free, watching two, FM radio and the
-storm alert: **60,060**. The 1.4 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
+storm alert, with touch tones: **60,776**. The 0.6 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
 them for the words of another language, 11 for a moment at the start, and 13 while a computer works on it.
 
 So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more
@@ -284,6 +291,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6 ✓ | **Radio sense.** Finds what's on the air, and shift and tone; notices being somewhere else and asks | done 2026-12-26; it finds scripted stations that are in no list, and a drive to another city |
 | 6a ✓ | **What every radio has.** Battery saver, hands-free (VOX), watching two channels in turn (Kara, 2026-12-26) | done 2026-12-26; asleep it's set like Kestrel, register by register, and noise alone never transmits |
 | 6b ✓ | **FM radio and storm alert** (Kara, 2026-12-26) | done 2026-12-26; the stations of 1,000 random places fit a plain calculation, a call interrupts the music, and only a real alarm is one |
+| 6c ✓ | **Touch tones, and hearing others without the repeater** (Kara, 2026-12-27) | done 2026-12-27; a repeater's decoder in the emulator understands all sixteen tones, also from quick fingers |
 | 7 | **First radio.** ID screens, copies, then the first flash, only when Kara says go. [The list for that day](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 8 | **Computer companion and AIOC** | see below |
 

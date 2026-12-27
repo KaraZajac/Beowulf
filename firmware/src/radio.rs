@@ -42,6 +42,8 @@ pub struct Radio<'a> {
     plays: u32,
     /// Its sound is in the speaker as long as this isn't 0.
     fades: u8,
+    /// The touch tone that's being sent, by its place, or 0.
+    tone: u8,
     gpioa: &'a pac::Gpioa,
     gpiob: &'a pac::Gpiob,
     adc: Adc<'a>,
@@ -67,6 +69,7 @@ impl<'a> Radio<'a> {
             // After a crash it could still be playing. So the first word to it is always spoken.
             plays: 1,
             fades: 0,
+            tone: 0,
             gpioa,
             gpiob,
             adc: Adc::new(adc),
@@ -192,8 +195,18 @@ impl<'a> Radio<'a> {
         self.chip.transmit(syst, go, drive);
     }
 
+    /// While it transmits: a touch tone instead of the voice, by its place, or the voice again for 0. Whoever dials hears it, too.
+    pub fn dial(&mut self, syst: &mut SYST, place: u8) {
+        if place != self.tone {
+            self.tone = place;
+            self.speaker(place != 0);
+            self.chip.dial(syst, place);
+        }
+    }
+
     /// Ends a transmission politely and listens again.
     pub fn stop_sending(&mut self, syst: &mut SYST) {
+        self.dial(syst, 0);
         self.chip.tail(syst, true);
         delay::ms(syst, TAIL);
         self.chip.tail(syst, false);
@@ -202,6 +215,7 @@ impl<'a> Radio<'a> {
 
     /// Nothing on the air and nothing in the speaker.
     pub fn off(&mut self, syst: &mut SYST) {
+        self.dial(syst, 0);
         self.play(syst, 0);
         self.speaker(false);
         self.chip.off(syst);

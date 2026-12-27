@@ -24,7 +24,7 @@ const KEYS: [Key; 11] = [Key::Star, Key::Hash, Key::Menu, Key::Exit, Key::Up, Ke
 const UP: u8 = 14;
 const DOWN: u8 = 15;
 const SIDE2: u8 = 20;
-const NONE: u8 = 255;
+pub const NONE: u8 = 255;
 
 /// How they're wired: a line of these for each of the four wires that can be pulled down, and before them one for the keys that need none.
 const WIRES: [[u8; 4]; 5] = [[17, 16, 18, 19], [1, 2, 3, 10], [4, 5, 6, 0], [7, 8, 9, 11], [UP, DOWN, 12, 13]];
@@ -116,6 +116,16 @@ pub fn next() -> Option<(Key, Press)> {
     k.n -= 1;
     k.waiting.copy_within(1.., 0);
     Some((key(n), press))
+}
+
+/// The number of the key that's down, if somebody can dial with it. That's its work then, and letting it go doesn't count any more.
+pub fn dialing() -> u8 {
+    let k = keys();
+    if k.down > DOWN {
+        return NONE;
+    }
+    (k.spent, k.held) = (true, 0);
+    k.down
 }
 
 fn scan() -> u8 {

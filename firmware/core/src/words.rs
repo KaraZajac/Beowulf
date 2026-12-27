@@ -304,6 +304,7 @@ words! {
     OptSquelch   BODY  80  "Squelch"             "Silenciador";
     OptMatch     BODY 100  "Match a radio"       "Igualar radio";
     OptBoth      BODY  80  "Watch two"           "Vigilar dos";
+    OptDirect    BODY 100  "Hear directly"       "Oír directo";
     OptKeep      BODY 130  "Keep in Mine"        "Guardar en Míos";
     OptEdit      BODY 100  "Change it"           "Cambiarlo";
     OptShift     BODY  80  "Shift"               "Salto";
@@ -363,6 +364,8 @@ words! {
     Blank        BODY  21  ""                    "";
     /// The squelch is held open.
     Open         BODY  49  "Open"                "Abierto";
+    /// Without the repeater in between.
+    Direct       BODY  49  "Direct"              "Directo";
     Low          BODY  60  "low"                 "baja";
     Mid          BODY  60  "medium"              "media";
     High         BODY  60  "high"                "alta";
@@ -573,7 +576,7 @@ impl Line {
         &self.b[..n]
     }
 
-    fn ascii(&mut self, c: u8) {
+    pub fn ascii(&mut self, c: u8) {
         if let Some(room) = self.b.get_mut(self.n).filter(|_| c.is_ascii()) {
             *room = c;
             self.n += 1;

@@ -65,6 +65,7 @@ WALK = [
     ("weather", "EXIT! *", 0.7, "chip"),
     ("next station", "*", 0.7),
     ("ham radio", "BAND 2", 0.7, "chip"),
+    ("hear them directly", "VFO!", 0.7, "chip"),
     ("its list", "#", 0.6),
     ("its options", "EXIT MENU", 0.5),
     ("listen", "EXIT! BAND 3", 0.7),

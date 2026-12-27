@@ -521,6 +521,7 @@ impl Ui {
         // 24 steps of 3 dB from -122 dBm.
         self.draw_meter(c, y - 8, ((st.dbm + 122) / 3).clamp(0, 24) as u8, GREEN, LINE);
         let (word, ink) = match (st.audio, st.signal) {
+            _ if self.direct => (Word::Direct, ORANGE),
             _ if self.noisy() && (self.open || !st.signal) => (Word::Open, ORANGE),
             (true, _) => (Word::Hearing, GREEN),
             (_, true) => (Word::Others, SOFT),
@@ -576,10 +577,17 @@ impl Ui {
             t.number(s / 60, 1).add(":").number(s % 60, 2);
             put_in(c, t.as_str(), at(118, 33).head().right().on(GLOW), 154);
         }
-        if left <= LAST && self.shown.new(HEARD, left) {
+        // The end is near, or else the touch tones so far.
+        let ends = left <= LAST;
+        if self.shown.new(HEARD, if ends { left } else { self.code.wrapping_mul(31) + self.digits as u32 + LAST }) {
             let mut t = Line::new();
-            t.word(Word::SecondsLeft, self.lang, left);
-            put_in(c, t.as_str(), at(9, 106).ink(ORANGE).on(GLOW), 156);
+            if ends {
+                t.word(Word::SecondsLeft, self.lang, left);
+            }
+            for i in (0..if ends { 0 } else { self.digits }).rev() {
+                t.ascii(codes::TOUCH[(self.code >> (4 * i) & 15) as usize]);
+            }
+            put_in(c, t.as_str(), at(9, 106).ink(if ends { ORANGE } else { INK }).on(GLOW), 156);
         }
         self.draw_meter(c, 83, st.voice.min(24), RED, UNLIT);
     }
@@ -883,6 +891,7 @@ impl Ui {
                 Row::Keep => (Word::OptKeep, Word::Blank),
                 Row::Edit => (Word::OptEdit, Word::Blank),
                 Row::Both => (Word::OptBoth, switch(kept.both)),
+                Row::Direct => (Word::OptDirect, Word::Blank),
                 Row::Light => {
                     let s = self.light();
                     if s > 0 {

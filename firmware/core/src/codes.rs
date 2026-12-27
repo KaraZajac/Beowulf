@@ -19,6 +19,12 @@ pub enum Tone {
 /// told a quarter of that. No tone under a voice is this high, so it can't be mistaken for one.
 pub const ALARM: u16 = 2_625;
 
+/// The touch tones, as they lie on a telephone with all sixteen keys, four in a row. A key's place there is counted from 1.
+pub const TOUCH: &[u8; 16] = b"123A456B789C*0#D";
+/// Every row has a tone, and every column: 697, 770, 852 and 941 Hz, and 1,209, 1,336, 1,477 and 1,633 Hz, as the radio chip counts them.
+pub const ROWS: [u16; 4] = [7_196, 7_949, 8_796, 9_715];
+pub const COLUMNS: [u16; 4] = [12_482, 13_793, 15_249, 16_859];
+
 pub const CODES: u8 = 121;
 
 const CTCSS: [u16; 38] = [

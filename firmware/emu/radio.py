@@ -29,6 +29,15 @@ base.KEYS.update(PTT=None, POWER=None)
 # Registers of the radio chip.
 STATE, POWER_STAGE, SUPPLIES, ANTENNA, SUBTONE, SUBTONE_HZ, DCS, WIDTH, COUNTER = 0x30, 0x36, 0x37, 0x33, 0x51, 0x07, 0x08, 0x43, 0x32
 ANY_TONE = 0x0033  # in SUBTONE: look for one, instead of checking for a certain one
+OSCILLATORS, FIRST, SECOND, ROUTE = 0x70, 0x71, 0x72, 0x47
+
+
+def touch_tone(first, second):
+    """The key of a telephone that sounds like these two oscillators. A repeater's decoder takes frequencies within 1.5 percent."""
+    def near(word, tones):
+        return [i for i, hz in enumerate(tones) if abs(word * 100_000 / 1_032_444 / hz - 1) < 0.015]
+    row, column = near(first, (697, 770, 852, 941)), near(second, (1209, 1336, 1477, 1633))
+    return "123A456B789C*0#D"[row[0] * 4 + column[0]] if row and column else None
 
 
 def digital(code):
@@ -72,6 +81,7 @@ class Sent:
     tone: object
     path: str
     seconds: float = 0
+    sounds: list = dataclasses.field(default_factory=list)  # what's in it, one after the other: a touch tone or "voice", and for how many milliseconds
 
 
 class Registers(dict):
@@ -94,6 +104,8 @@ class Registers(dict):
             self.chip.dcs_word[value >> 15] = value & 0xFFF
         if reg in (STATE, POWER_STAGE, ANTENNA):
             self.chip.changed()
+        if reg in (STATE, POWER_STAGE, OSCILLATORS, FIRST, SECOND, ROUTE) and self.chip.sending:
+            self.chip.mixes()
         if reg == STATE and value & 1 and self.chip.tuned[-1:] != [self.chip.freq_hz()]:
             self.chip.tuned.append(self.chip.freq_hz())
             self.chip.tuned_at.append(self.chip.radio.t_us / 1000)
@@ -119,6 +131,26 @@ class Chip(base.Rf):
         self.since, self.woke, self.asleep, self.deaf, self.slept = 0, -1e9, False, False, 0
         self.tuned, self.tuned_at = [], []  # every frequency it has listened to, and when, in milliseconds
         self.regs = Registers(self)
+        self.mix = None, 0.0  # what the wave carries right now, and since when
+
+    def mixes(self, over=False):
+        """What the wave carries: the microphone, or the two tones of a telephone's key. Whoever listens doesn't notice the moment between two registers."""
+        r, now, (what, since) = self.regs, self.radio.t_us, self.mix
+        on = r.get(OSCILLATORS, 0)
+        new = None if over else (r.get(STATE, 0) >> 2 & 1, on and (on, r.get(FIRST, 0), r.get(SECOND, 0), r.get(ROUTE, 0) & 0x0F00, self.radio.speaker))
+        if new == what:
+            return
+        if what and now - since > 1_000:
+            mic, tones = what
+            sound = "voice" if mic else "nothing"
+            if tones:
+                on, first, second, route, speaker = tones
+                sound = touch_tone(first, second)
+                assert sound and on & 0x8080 == 0x8080 and on >> 8 == on & 0xFF, f"no key of a telephone sounds like that: {what}"
+                assert not mic, "the microphone is on beside a touch tone"
+                assert route == 0x0300 and speaker, "whoever dials doesn't hear it"
+            self.sending.sounds.append((sound, round((now - since) / 1000)))
+        self.mix = new, now
 
     def power(self, value):
         asleep, now = not value & 0x8000, self.radio.t_us
@@ -210,10 +242,12 @@ class Chip(base.Rf):
         assert not on or not self.asleep and self.radio.t_us - self.woke >= self.STEADY, "it transmits before the chip's supplies are steady"
         if on and not self.sending:
             self.sending = Sent(now, self.freq_hz(), r.get(WIDTH) == 0x3028, r[POWER_STAGE] >> 8, self.subtone(), "")
+            self.mix = None, 0.0
             self.radio.sent.append(self.sending)
         if on:
             self.sending.path = {0x08: "VHF", 0x10: "UHF"}.get(r.get(ANTENNA, 0) & 0x18, "none")
         elif self.sending:
+            self.mixes(over=True)
             self.sending.seconds = round(now - self.sending.at, 2)
             self.sending = None
         if r.get(STATE, 0) & 1 and self.radio.first_rx is None:
@@ -507,6 +541,7 @@ class Radio(base.Radio):
         self.sent, self.first_rx, self.first_dot, self.until = [], None, None, 0
         self.fed, self.hungry = None, 0  # when the watchdog was last fed, and the longest wait between two times
         self.mic, self.bounce, self.waiting = 0x40, 0, False
+        self.thumb = False  # on the talk button, while other fingers press other keys
         self.cable = Cable(self)
         self.sleep = Sleep(self)
         self.sounds = []  # every time the speaker was on: from, to, in milliseconds
@@ -592,7 +627,7 @@ class Radio(base.Radio):
             self.key = key
             return v
         v = super()._gpio_idt(port)
-        if port == "A" and self.cable.coming and not self.cable.level():
+        if port == "A" and (self.thumb or self.cable.coming and not self.cable.level()):
             v &= ~(1 << 10)
         return v | 1 if port == "B" and self.key == "POWER" else v
 
@@ -752,6 +787,17 @@ class Radio(base.Radio):
 
     def talk(self, ms, after_ms=500):
         self.press("PTT", ms=ms, after_ms=after_ms)
+
+    def dial(self, *keys, ms=120, pause=100):
+        """The talk button is down, and these keys are pressed meanwhile."""
+        self.cable.pressed()
+        self.thumb = True
+        self.run_ms(500)
+        for k in keys:
+            self.press(k, ms=ms, after_ms=pause)
+        self.run_ms(300)
+        self.thumb = False
+        self.run_ms(500)
 
     def turn_off(self):
         self.press("POWER", ms=200, after_ms=50)

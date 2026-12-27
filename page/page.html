@@ -162,7 +162,7 @@ tbody th{font-weight:600;white-space:nowrap}
 <tr><th><i class="key" style="background:#86c722"></i>Lime</th><td>groups</td><td>places</td></tr>
 <tr><th><i class="key" style="background:#3ddc5b"></i>Green</th><td>options here</td><td>settings</td></tr>
 <tr><th><i class="key" style="background:#ff4343"></i>Red</th><td>back</td><td>all back to normal</td></tr>
-<tr><th><i class="key" style="background:#f0711f"></i>Orange</th><td>type a frequency</td><td></td></tr>
+<tr><th><i class="key" style="background:#f0711f"></i>Orange</th><td>type a frequency</td><td>hears the others without the repeater</td></tr>
 <tr><th><i class="key" style="background:#1f79ee"></i>Blue</th><td>the last channel</td><td>listens to both</td></tr>
 <tr><th>▲ ▼</th><td>next channel</td><td>scan</td></tr>
 <tr><th>0 to 9</th><td>go to a channel</td><td>what's on the key in blue</td></tr>
@@ -171,9 +171,10 @@ tbody th{font-weight:600;white-space:nowrap}
 <tr><th>Lime, 5</th><td>look for anybody on the air</td><td></td></tr>
 <tr><th>Lime, 6</th><td>FM radio: the stations here</td><td></td></tr>
 <tr><th>Left side</th><td>all channels at once; flashlight</td><td>big one: talk</td></tr>
+<tr><th>Talk and 0 to 9</th><td>touch tones, for repeaters</td><td>longer ones</td></tr>
 </tbody>
 </table>
-<p class="note">On a computer: numbers, arrows, Enter for green, Esc for red, B for lime, V for orange, A for blue, the space bar to talk.</p>
+<p class="note">On a computer: numbers, arrows, Enter for green, Esc for red, B for lime, V for orange, A for blue, the space bar to talk, and numbers meanwhile for touch tones.</p>
 <p class="note">Screens, keys, timing and lists are the firmware's own. The people on the air are made up, and nothing is ever sent. It hasn't been on a real radio yet. Repeaters from HearHam and from the clubs that run them, airports from the FAA, FM stations from the FCC, weather stations from the National Weather Service.</p>
 <button class="plain" id="fresh">Start again with a radio from the shop</button>
 </div>
@@ -188,7 +189,7 @@ tbody th{font-weight:600;white-space:nowrap}
 <fieldset class="pick" id="pick"><legend>Put beside Beowulf</legend></fieldset>
 <table class="beside" id="table"></table>
 <p class="note">GPS, digital voice, a better receiver: that's hardware, and no firmware can add it.</p>
-<p class="note">Looked up on December 26, 2026, in manuals, on makers' pages and in shops. Prices are the usual ones, without rebates. An empty ring means it isn't there, or we didn't find it. Factory firmware: the menu in <a href="https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE">Baofeng's own file</a>, and a <a href="https://ki4tqn.com/blog/baofeng-5rm-quick-start/">quick start guide</a>. UV-K5: <a href="https://github.com/armel/uv-k5-firmware-custom">F4HWN's firmware</a>, which comes in several versions. UV-PRO: <a href="https://baofengtech.com/product/uv-pro/">BTECH</a> and a <a href="https://miklor.com/COM/Review_UV-PRO.php">review</a>. FT5DR: <a href="https://www.gigaparts.com/yaesu-ft5dr-c4fm-fm-dual-band-transceiver.html">GigaParts</a> and the <a href="https://www.manualslib.com/manual/2235812/Yaesu-Ft5dr.html">manual</a>. TH-D75A: the <a href="https://rigpix.com/kenwood/thd75ae_manual.pdf">manual</a>. ID-52A PLUS: <a href="https://www.icomamerica.com/lineup/products/ID-52APLUS">Icom</a> and the <a href="https://www.manualslib.com/manual/2493468/Icom-Id-52a.html">manual</a>.</p>
+<p class="note">Looked up on December 26 and 27, 2026, in manuals, on makers' pages and in shops. Prices are the usual ones, without rebates. An empty ring means it isn't there, or we didn't find it. Factory firmware: the menu in <a href="https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE">Baofeng's own file</a>, and a <a href="https://ki4tqn.com/blog/baofeng-5rm-quick-start/">quick start guide</a>. UV-K5: <a href="https://github.com/armel/uv-k5-firmware-custom">F4HWN's firmware</a>, which comes in several versions. UV-PRO: <a href="https://baofengtech.com/product/uv-pro/">BTECH</a> and a <a href="https://miklor.com/COM/Review_UV-PRO.php">review</a>. FT5DR: <a href="https://www.gigaparts.com/yaesu-ft5dr-c4fm-fm-dual-band-transceiver.html">GigaParts</a> and the <a href="https://www.manualslib.com/manual/2235812/Yaesu-Ft5dr.html">manual</a>. TH-D75A: the <a href="https://rigpix.com/kenwood/thd75ae_manual.pdf">manual</a>. ID-52A PLUS: <a href="https://www.icomamerica.com/lineup/products/ID-52APLUS">Icom</a> and the <a href="https://www.manualslib.com/manual/2493468/Icom-Id-52a.html">manual</a>.</p>
 <p class="note">The other names belong to their makers, who have nothing to do with Beowulf.</p>
 </div>
 </section>
@@ -219,6 +220,7 @@ const VOICES=[null,
  ["A train",["Clear signal, main track.","Detector: no defects, no defects.","Ready to depart, over."]],
  ["An FM station",["♪ Drums, a piano, and a trumpet that's in no hurry.","♪ A slow song about a long road.","And now the traffic: it's slow.","♪ Two guitars, and everybody sings along.","That was number three. Number two is next.","♪ A choir, far away, getting closer.","It's ten past, and here's the news."]],
  ["Weather radio, a warning",["Beeeeeeep. A severe thunderstorm warning for this county, until six o'clock. Go inside, and stay away from windows."]]];
+VOICES.push(["The same ham, without the repeater",VOICES[2][1]]);
 
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const text=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
@@ -245,7 +247,7 @@ const look=()=>{
  if(!(l&16))tell('Off','The knob on top turns it on again.');
  else if(i[5]){
   const on=`${(i[5]/1e6).toFixed(4).replace(/0$/,'')} MHz, ${['low','medium','high'][i[6]]} power, ${tone(i[7])}. Nothing is really sent.`;
-  tell(speaks?"You're on the air, hands-free":"You're on the air",speaks?`“Both my hands are full, and I can still talk.” ${on}`:on)}
+  tell(speaks?"You're on the air, hands-free":"You're on the air",i[11]?`Touch tone ${String.fromCharCode(i[11])}. ${on}`:speaks?`“Both my hands are full, and I can still talk.” ${on}`:on)}
  else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,`“${all[Math.abs(i[2])%all.length]}”`)}
  else if(trip)tell('A long drive later',`You turn the radio on again in ${trip}. It takes some seconds to find out.`);
  else if(!(l&4))tell('The light is out','That saves the battery. Any key brings it back.');
@@ -262,7 +264,9 @@ let held='';
 const down=k=>{if(k==='ptt')r.talk(1);else{if(held)up(held);held=k;r.key(CODE[k]??+k)}show(k,true)};
 const up=k=>{if(k==='ptt')r.talk(0);else if(held===k){held='';r.key(255)}show(k,false)};
 const say=on=>{speaks=on;r.speak(on);$('#speak').classList.toggle('hit',on)};
-const stop=()=>{plays++;r.friend(0,0);$('#friend').classList.remove('hit');say(false)};
+let thumb=false;
+const button=on=>{thumb=on;(on?down:up)('ptt')};
+const stop=()=>{plays++;if(thumb)button(false);r.friend(0,0);$('#friend').classList.remove('hit');say(false)};
 const press=(b,k,on,off)=>{
  b.addEventListener('pointerdown',e=>{e.preventDefault();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);if(r)on(k)});
  for(const e of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(e,()=>r&&off(k));
@@ -291,6 +295,8 @@ const TRIES=[
  ['Everyone at once',()=>[...home,['side']]],
  ["Match a friend's radio",()=>[...home,['menu'],['up'],['menu',90,1300],[talks,0,3400],['menu']]],
  ['The nearest repeater',()=>[['exit',HOLD,250],['band'],['2'],['4']]],
+ ['Hear them directly',()=>[['exit',HOLD,250],['band'],['2'],['4',90,1500],[()=>r.somebody_talks(),0,2300],['vfo',HOLD,3000],['vfo',HOLD]]],
+ ['Dial with touch tones',()=>[['exit',HOLD,250],['band'],['2'],['4',90,1500],...info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],[on=>on&&button(true),0,600],...'146#'.split('').map(k=>[k==='#'?'hash':k,220,330]),[on=>on&&button(false),0,100]]],
  ['The weather',()=>[['exit',HOLD,250],['star']]],
  ['Type a frequency',()=>[...home,['vfo'],...String(Math.round(info()[9]/1000)).slice(0,6).split('').map(d=>[d,90,260])]],
  ['Talk for the first time',()=>[...home,['5'],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
@@ -340,6 +346,10 @@ const FEATURES=[
  ['Listens to two channels','+in turn','+in turn','+in turn','+in turn','+at the same time','+at the same time','+at the same time'],
  ['FM radio','+your stations, by name','+','~some versions','+','+','+','+'],
  ['Storm alert','+','-','-','+','+','+','+'],
+ ['Touch tones, for repeaters','+','+','+','+','+','+','+'],
+ ['Hears others without the repeater','+','-','+','-','+','+','+'],
+ ['Reads the screen aloud','-','+','-','-','-','+','+'],
+ ['Turns itself off if forgotten','-','-','+','+','+','+','+'],
  ['Free and open source','+','-','+','-','-','-','-'],
  ['Needs other hardware'],
  ['GPS, sends your position','-','-','-','+','+','+','+'],

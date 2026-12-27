@@ -18,7 +18,7 @@ Beowulf. **The second one stays as it is.**
 | 2 | The first radio hands out its factory firmware, all but 1 KB of it, and its bootloader | puts tape on it, and holds both small side buttons while turning it on | **no factory firmware any more**; it only wakes up in flash mode |
 | 3 | Rehearsals in the simulation with what it has given: step 4, and the second radio's part for later | nothing | the same |
 | 4 | Beowulf goes on it | the two buttons once more | runs Beowulf |
-| 5 | The same keys on the radio and in the emulator: 53 screens compared dot by dot, the radio chip's settings, and what was written down | nothing, three minutes | is set up for Seattle |
+| 5 | The same keys on the radio and in the emulator: 56 screens compared dot by dot, the radio chip's settings, and what was written down | nothing, three minutes | is set up for Seattle |
 | 6 | Hands, eyes and ears | the list below | ready to use |
 | 7 | Talking | the list below | |
 
@@ -47,7 +47,8 @@ First turn it on with the **red key held**: all settings are new again.
     a call from another radio on the channel beside the blue key: the music has to stop for it, and come back.
 15. The storm alert: hold the green key, "Storm alert" on. The channel must stay quiet, without a click every four seconds. On a Wednesday between 11 and noon the weather
     station tests its alarm: does the radio go there? Until it has done that once, nobody should rely on it.
-16. **The talk button: it has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
+16. On a repeater's channel, hold orange: "Direct" on the screen, and its other frequency. Hold it again: back.
+17. **The talk button: it has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
 
 ### 7. Talking, with a license
 
@@ -58,6 +59,8 @@ Antenna on, low power, a free frequency, for a ham 446.000 for example, and the 
 3. The SDR on Kara's computer can listen along and measure the frequency, the width and the tone.
 4. A repeater nearby: does it answer?
 5. Hold `4`, hands-free, medium: does it hear a normal voice at arm's length, and does it keep quiet when nobody talks? The three steps are Kestrel's numbers, and this is where they show. Holding the red key ends it.
+6. Touch tones: hold the talk button and press `1`, `4`, `6`. The second radio hears three clear tones, this one's speaker plays them softly, and in between the voice is back. A
+   phone's keypad app shows whether they're right; a repeater that answers to one shows it best.
 
 ## If something's wrong
 

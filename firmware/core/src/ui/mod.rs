@@ -189,6 +189,10 @@ pub enum Notice {
     Storm,
 }
 
+/// The places of the keys among the touch tones, by their numbers: 0 to 9, `*`, `#`, and then green, red, up and down, which are A, D, B and C as on
+/// other Baofengs.
+const PAD: [u8; 16] = [14, 1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 15, 4, 16, 8, 12];
+
 /// The names of the five places.
 const PLACES: [Word; 5] = [Word::Home, Word::Work, Word::Weekend, Word::Vacation, Word::Trip];
 
@@ -214,11 +218,12 @@ enum Row {
     Voice,
     Storm,
     Both,
+    Direct,
     Language,
     Questions,
     About,
 }
-const ROWS: usize = 9;
+const ROWS: usize = 10;
 
 /// From here on the screen counts down, in seconds.
 const LAST: u32 = 10;
@@ -270,6 +275,9 @@ const LOOKS: u32 = 4_000;
 const LOOK: u32 = 300;
 const NOBODY: u32 = 100;
 const ALARM: u32 = 1_000;
+/// Touch tones: one lasts at least so long, and after it there's silence for so long. Some repeaters don't understand quicker ones.
+const TOUCH: u32 = 100;
+const GAP: u32 = 60;
 /// The most bars of the busy view, and in frequency mode how many of them are left of the middle.
 const BARS: usize = 50;
 const LEFT: u32 = 24;
@@ -382,6 +390,13 @@ pub struct Ui {
     strange: u8,
     /// A call has interrupted the music.
     guest: bool,
+    /// It hears the others directly, on the frequency they talk to the repeater on.
+    direct: bool,
+    /// Touch tones, by their place: what the finger is on, what comes next, and what's being sent since or silent since.
+    finger: u8,
+    soon: u8,
+    tone: u8,
+    rang: u32,
     /// Hands-free: a voice holds the talk button, and so many loud moments so far.
     by_voice: bool,
     loud: u8,
@@ -440,6 +455,11 @@ impl Ui {
             touched: 0,
             busy: 0,
             guest: false,
+            direct: false,
+            finger: 0,
+            soon: 0,
+            tone: 0,
+            rang: 0,
             by_voice: false,
             loud: 0,
             spoke: 0,
@@ -810,12 +830,46 @@ impl Ui {
             self.swap(m);
             self.guest = true;
         }
+        if self.direct {
+            // The answer comes through the repeater.
+            self.look_again(m);
+        }
         match self.leave() {
             Err(why) => self.tell(Notice::NoTalking(why)),
             Ok(_) if st.flat => self.tell(Notice::Flat),
-            Ok(_) => self.go(Screen::Talking),
+            Ok(_) => {
+                self.go(Screen::Talking);
+                (self.finger, self.soon, self.tone) = (0, 0, 0);
+            }
         }
         self.meant();
+    }
+
+    /// Somebody holds the talk button down. The keys are those of a telephone then, unless they're locked.
+    pub fn dials(&self) -> bool {
+        self.screen == Screen::Talking && !self.by_voice && !self.locked
+    }
+
+    /// The touch tone to send now instead of the voice, by its place, or 0. `key` is the number of the one that's down, if it `dials`. Often, while talking. A
+    /// tone lasts as long as its key is down.
+    #[inline(never)]
+    pub fn touch(&mut self, key: u8) -> u8 {
+        let down = PAD.get(key as usize).map_or(0, |&p| p);
+        if core::mem::replace(&mut self.finger, down) != down && down != 0 {
+            self.soon = down;
+        }
+        let t = self.now.wrapping_sub(self.rang);
+        let over = if self.tone != 0 { t >= TOUCH && (down != self.tone || self.soon != 0) } else { t >= GAP && self.soon != 0 };
+        if over {
+            self.rang = self.now;
+            self.tone = if self.tone != 0 { 0 } else { core::mem::take(&mut self.soon) };
+            if self.tone != 0 {
+                // The last eight of them stand on the screen.
+                self.code = self.code << 4 | (self.tone - 1) as u32;
+                self.digits = (self.digits + 1).min(8);
+            }
+        }
+        self.tone
     }
 
     /// The hardware can't do it after all.
@@ -1212,6 +1266,7 @@ impl Ui {
                 self.go(Screen::Busy);
             }
             (Key::Side1, Press::Hold) => (self.open, self.guest) = (!self.open, false),
+            (Key::Vfo, Press::Hold) => self.change(Row::Direct, m),
             (Key::Band, Press::Tap) => {
                 let (groups, n) = self.groups();
                 self.row = groups[..n].iter().position(|&g| g == here.group).unwrap_or(0) as u8;
@@ -1325,7 +1380,7 @@ impl Ui {
             self.left_out = [0; 16];
         }
         self.from = self.kept.vfo.hz;
-        self.open = false;
+        (self.open, self.direct) = (false, false);
         self.go(Screen::Scan);
         self.up = up;
         self.hop(m);
@@ -1527,7 +1582,7 @@ impl Ui {
         const P: u8 = 32;
         const C: u8 = 64;
         const S: u8 = 128;
-        const ALL: [(Row, u8); 22] = [
+        const ALL: [(Row, u8); 23] = [
             (Row::Code, F),
             (Row::Shift, V),
             (Row::Tone, V),
@@ -1538,6 +1593,7 @@ impl Ui {
             (Row::License, F | H),
             (Row::Squelch, F | H | L | M | V | P | C),
             (Row::Both, F | H | L | M | V | C),
+            (Row::Direct, F | H | M | V | C),
             (Row::Match, F | V),
             (Row::Keep, H | L | V | P | C),
             (Row::Edit, H | L | M | P | C),
@@ -1560,6 +1616,7 @@ impl Ui {
                 Row::Shift => rules::usual_shift(self.kept.vfo.hz) != 0,
                 Row::Power => rules::most(self.here.talks, &self.kept.owner).is_some_and(|p| p > Power::Low),
                 Row::Language => self.languages != 0,
+                Row::Direct => self.direct || self.relayed(),
                 _ => true,
             };
             if places & place != 0 && choice && n < ROWS {
@@ -1570,8 +1627,16 @@ impl Ui {
         (rows, n as u8)
     }
 
+    /// There's a repeater on this channel: it talks on another frequency than it hears.
+    fn relayed(&self) -> bool {
+        self.here.talks != 0 && self.here.talks != self.here.hears
+    }
+
     fn change<M: Memory>(&mut self, row: Row, m: &mut M) {
         (self.came, self.came_row) = (self.screen, self.row);
+        // Whatever it is, it's about the channel as it really is, also while it hears the others directly.
+        let through = self.relayed();
+        self.look_again(m);
         let k = &mut self.kept;
         match row {
             Row::Code => {
@@ -1643,6 +1708,13 @@ impl Ui {
                 k.both = !k.both;
                 if self.kept.both && !self.has_other() {
                     self.tell(Notice::OnlyOne);
+                }
+            }
+            Row::Direct => {
+                self.go(Screen::Channel);
+                if through {
+                    (self.here.hears, self.here.wants, self.direct) = (self.here.talks, Tone::None, true);
+                    return;
                 }
             }
             Row::Language => {
@@ -1794,7 +1866,7 @@ impl Ui {
             }
         }
         self.here = c;
-        self.guest = false;
+        (self.guest, self.direct) = (false, false);
         self.stay();
         self.look_there(m);
     }
@@ -1813,7 +1885,7 @@ impl Ui {
     /// Something about the channel has changed, or it's another one now.
     fn look_again<M: Memory>(&mut self, m: &mut M) {
         if let Some(c) = self.book.at(m, self.on(), &self.kept) {
-            self.here = c;
+            (self.here, self.direct) = (c, false);
         }
         self.look_there(m);
     }

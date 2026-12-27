@@ -72,6 +72,17 @@ const PARTS = [
     await example(p, 'The nearest repeater');
     await wait(p, 3000);
     await shot(p, on + '-repeater');
+    await example(p, 'Hear them directly');
+    check(`${on}: hams on the repeater`, await says(p, /Hams on the repeater/, 9));
+    check(`${on}: one of them without it`, await says(p, /without the repeater/, 6));
+    await wait(p, 600);
+    await shot(p, on + '-direct');
+    check(`${on}: and through it again`, await says(p, /Hams on the repeater/, 8));
+    await example(p, 'Dial with touch tones');
+    for (const k of '146#') check(`${on}: touch tone ${k}`, await says(p, new RegExp(`Touch tone ${k}\\.`), 16));
+    await shot(p, on + '-tones');
+    await wait(p, 1500);
+    check(`${on}: the button is up again`, !/on the air/.test(await bubble(p)));
     await example(p, 'Everyone at once');
     await wait(p, 5000);
     await shot(p, on + '-busy');

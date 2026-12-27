@@ -74,7 +74,7 @@ bootloader is copied, the tests can run with it: `BOOTLOADER=bootloader.bin pyth
 python3 beside.py /dev/ttyUSB0 FOLDER      # needs unicorn, and a radio with the Beowulf from firmware/build
 ```
 
-`beside.py` copies the radio's memory chip into an emulated one, presses the same keys on both, and compares 53 screens dot by dot, the radio chip's
+`beside.py` copies the radio's memory chip into an emulated one, presses the same keys on both, and compares 56 screens dot by dot, the radio chip's
 registers and what was written down. What shows what's going on around the radio, such as the strength of a signal, it leaves out: a second twin hears a voice
 everywhere, and where the two twins differ nothing is compared. FOLDER gets a picture of every screen with the differences in pink. It can't make the
 radio transmit: the talk button isn't among the keys a computer can press.

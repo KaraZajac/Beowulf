@@ -245,6 +245,8 @@ fn main() -> ! {
 
         if radio.is_sending() {
             dark = light(&ui);
+            let finger = if ui.dials() { keys::dialing() } else { keys::NONE };
+            radio.dial(syst, ui.touch(finger));
             if round % 12 == 0 {
                 // In 24 steps.
                 status.voice = (radio.microphone().saturating_sub(24) / 7).min(24);

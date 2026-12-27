@@ -34,6 +34,8 @@ const REG_BANDWIDTH: u8 = 0x43;
 /// | [0]     | rxon                                         |
 const STATE_RX_ON: u16 = 0xBFF1; // 1 0 1111 1 11111 0001
 const STATE_TX_ON: u16 = 0xC1FE; // 1 1 0000 0 11111 1110
+/// The transmitter with the oscillators instead of the microphone, and with a sound output, so whoever dials hears it.
+const STATE_TX_TONE: u16 = 0xC3FA; // 1 1 0000 1 11111 1010
 
 const BANDWIDTH_WIDE: u16 = 0x3028;
 const BANDWIDTH_NARROW: u16 = 0x4048;
@@ -334,6 +336,9 @@ const TONE_GAIN_MASK: u16 = 0x70FF;
 /// above are forced, the rest of whatever REG 0x70 already held survives.
 const TONE_GAIN_ON_BITS: u16 = 0x8000 | (60 << 8);
 
+/// Both oscillators at once, as strong as Baofeng's own source for a sister of this radio sends touch tones.
+const TOUCH_GAIN: u16 = 0xE0E0;
+
 /// REG_STATE for a tone on the speaker: the oscillator and the audio output, nothing of the transmitter.
 const STATE_TONE: u16 = 0x0302;
 
@@ -593,6 +598,20 @@ impl<'a> Fd6818<'a> {
         } else {
             self.write_reg(syst, REG_CTCSS, 0x0000);
         }
+    }
+
+    /// While transmitting: a touch tone instead of the voice, by its place, or the voice again for 0. The wave stays on the air meanwhile.
+    pub fn dial(&mut self, syst: &mut SYST, place: u8) {
+        let i = place.wrapping_sub(1) as usize;
+        let (mut gain, mut state, mut sound) = (0, STATE_TX_ON, Sound::Mute);
+        if place > 0 {
+            (gain, state, sound) = (TOUCH_GAIN, STATE_TX_TONE, Sound::Beep);
+            self.write_reg(syst, REG_TONE_FREQ, codes::ROWS[i / 4 & 3]);
+            self.write_reg(syst, REG_FSK_BAUD, codes::COLUMNS[i & 3]);
+        }
+        self.write_reg(syst, REG_TONE_GAIN, gain);
+        self.write_reg(syst, REG_STATE, state);
+        self.sound(syst, sound, true);
     }
 
     /// A tone on the speaker. The transmitter stays off. `beep_off` goes back to listening.

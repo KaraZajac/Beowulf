@@ -1566,6 +1566,13 @@ fn anything(seed: u32) -> Vec<Screen> {
         if !seen.contains(&b.ui.screen) {
             seen.push(b.ui.screen);
         }
+        // A finger on a key while talking, or not: that's a touch tone, or not.
+        if b.ui.dials() {
+            let finger = b.ui.now / 7 % 20;
+            let tone = b.ui.touch(finger as u8);
+            assert!(tone <= 16 && b.ui.permit().is_some() && !b.ui.locked);
+            b.check(&st);
+        }
         if let Some(p) = b.ui.permit() {
             talks += 1;
             let here = b.ui.book.at(&mut b.chip, b.ui.on(), &b.ui.kept).unwrap();
@@ -1601,7 +1608,9 @@ fn anything(seed: u32) -> Vec<Screen> {
                 b.ui.stay();
             }
             assert!(!b.ui.other || b.ui.both());
-            let hears = b.ui.book.at(&mut b.chip, p, &b.ui.kept).unwrap().hears;
+            let c = b.ui.book.at(&mut b.chip, p, &b.ui.kept).unwrap();
+            assert!(!b.ui.direct || c.talks != 0 && c.talks != c.hears, "directly, but there's no repeater");
+            let hears = if b.ui.direct { c.talks } else { c.hears };
             if rules::is_music(hears) && b.ui.screen != Screen::Talking {
                 assert_eq!(b.ui.music(), hears, "the music is what the screen says");
                 assert_eq!(b.ui.tuning().hears, b.ui.there.hears, "calls come in where the blue key goes");
@@ -1911,6 +1920,160 @@ fn noise_is_nobody() {
     b.hold(Key::Ab);
     b.ui.kept.hands_free = 2;
     assert_eq!(b.ui.tuning().squelch, 1);
+}
+
+/// With the talk button down the keys are those of a telephone: a tone for as long as a finger is on one, and never too short to be understood.
+#[test]
+fn touch_tones() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    // What goes out while the fingers do this: the number of a key, 255 for none, and for how many milliseconds.
+    let out = |b: &mut Bench, fingers: &[(u8, u32)]| -> Vec<(char, u32)> {
+        let mut out: Vec<(char, u32)> = vec![];
+        for &(key, ms) in fingers {
+            for _ in 0..ms / 10 {
+                b.wait(10, &SILENCE);
+                let tone = if b.ui.dials() { b.ui.touch(key) } else { 0 };
+                let c = if tone == 0 { ' ' } else { codes::TOUCH[tone as usize - 1] as char };
+                match out.last_mut() {
+                    Some(l) if l.0 == c => l.1 += 10,
+                    _ => out.push((c, 10)),
+                }
+            }
+        }
+        out
+    };
+    b.keys("5");
+    b.wait(1_000, &SILENCE);
+    assert_eq!(out(&mut b, &[(5, 300)]), [(' ', 300)], "nobody talks");
+    b.talk(true);
+    b.check(&SILENCE);
+    // All sixteen, by the numbers the keys have on the wires and on the cable.
+    for (n, c) in "0123456789*#ADBC".chars().enumerate() {
+        assert_eq!(out(&mut b, &[(n as u8, 200), (255, 100)]), [(c, 200), (' ', 100)]);
+        b.check(&SILENCE);
+    }
+    assert_eq!((b.ui.digits, b.ui.code), (8, 0x9ACE_3F7B), "the last eight");
+    // Quick fingers: each tone lasts long enough, and so does the silence after it, but none of them is lost.
+    assert_eq!(out(&mut b, &[(1, 40), (255, 50), (1, 40), (255, 50), (2, 40), (255, 300)]), [('1', 100), (' ', 60), ('1', 100), (' ', 60), ('2', 100), (' ', 100)]);
+    // From one key right to the next. And a slow finger: three seconds of 0 are a call for help on some repeaters.
+    assert_eq!(out(&mut b, &[(4, 200), (6, 200), (255, 100), (0, 3_000), (255, 100)]), [('4', 200), (' ', 60), ('6', 140), (' ', 100), ('0', 3_000), (' ', 100)]);
+    // The other keys have none.
+    assert_eq!(out(&mut b, &[(16, 200), (18, 200), (20, 200)]), [(' ', 600)]);
+    // Near the end the time that's left is on the screen, and nothing else.
+    b.wait(b.ui.limit() - (b.ui.now.wrapping_sub(b.ui.since)) - 5_000, &SILENCE);
+    b.check(&SILENCE);
+    out(&mut b, &[(7, 100)]);
+    b.check(&SILENCE);
+    // Let go with a finger still on a key. The next time it begins anew.
+    b.talk(false);
+    assert!(!b.ui.dials());
+    b.talk(true);
+    assert_eq!((b.ui.digits, out(&mut b, &[(255, 200)])), (0, vec![(' ', 200)]));
+    b.talk(false);
+    // Not with locked keys, though talking works. And hands-free a finger ends the transmission instead.
+    b.hold(Key::Star);
+    b.talk(true);
+    assert!(b.ui.permit().is_some() && !b.ui.dials());
+    b.talk(false);
+    b.hold(Key::Star);
+    b.ui.kept.hands_free = 2;
+    b.wait(3_000, &SILENCE);
+    for _ in 0..10 {
+        b.ui.voice(200, &SILENCE, &mut b.chip);
+    }
+    assert!(b.ui.permit().is_some() && !b.ui.dials());
+}
+
+/// The frequencies of the standard, and the numbers for them in Baofeng's own source.
+#[test]
+fn touch_tones_are_right() {
+    let word = |hz: u32| (hz * 1_032_444 / 100_000) as u16;
+    assert_eq!(codes::ROWS, [697, 770, 852, 941].map(word));
+    assert_eq!(codes::COLUMNS, [1_209, 1_336, 1_477, 1_633].map(word));
+    let near = |a: u16, b: u16| a.abs_diff(b) <= 1;
+    assert!(codes::ROWS.iter().zip([0x1C1C, 0x1F0E, 0x225C, 0x25F3]).all(|(&a, b)| near(a, b)));
+    assert!(codes::COLUMNS.iter().zip([0x30C2, 0x35E1, 0x3B91, 0x41DC]).all(|(&a, b)| near(a, b)));
+}
+
+/// On a repeater's channel, the other person without the repeater: on the frequency they talk to it on.
+#[test]
+fn hearing_them_directly() {
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+    b.keys("b24");
+    b.wait(1_500, &SILENCE);
+    let c = b.ui.here;
+    assert!(c.talks != 0 && c.talks != c.hears && c.sends != Tone::None);
+    b.check(&SILENCE);
+    b.hold(Key::Vfo);
+    assert_eq!((b.at(), b.ui.tuning().hears, b.ui.tuning().tone), ((Group::Ham, 4), c.talks, Tone::None));
+    b.check(&SILENCE);
+    b.check(&SPEECH);
+    // It stays like that, and the same key ends it.
+    b.wait(30_000, &SILENCE);
+    assert_eq!(b.ui.tuning().hears, c.talks);
+    b.hold(Key::Vfo);
+    assert_eq!((b.ui.tuning().hears, b.ui.tuning().tone), (c.hears, c.wants));
+    b.check(&SILENCE);
+    // Whoever talks does it through the repeater, and hears the answer there.
+    b.hold(Key::Vfo);
+    b.talk(true);
+    assert_eq!(b.ui.permit().map(|p| (p.hz(), p.tone())), Some((c.talks, c.sends)));
+    b.talk(false);
+    assert_eq!((b.ui.tuning().hears, b.ui.direct), (c.hears, false));
+    // Another channel, a scan, another setting and the red key end it, too.
+    b.hold(Key::Vfo);
+    b.keys("ud");
+    assert_eq!((b.at(), b.ui.tuning().hears), ((Group::Ham, 4), c.hears));
+    b.hold(Key::Vfo);
+    b.hold(Key::Up);
+    assert!(!b.ui.direct);
+    b.keys("x");
+    b.hold(Key::Vfo);
+    b.hold(Key::Exit);
+    assert_eq!(b.ui.tuning().hears, c.hears);
+    // It's in the options where there is a repeater. What's kept from there is the repeater, not its other side.
+    let has = |b: &mut Bench| {
+        b.keys("m");
+        let (rows, n) = b.ui.rows();
+        let at = rows[..n as usize].iter().position(|&r| r == Row::Direct);
+        b.keys("x");
+        at
+    };
+    let at = has(&mut b).expect("not in the options");
+    b.keys("m");
+    b.keys(&"d".repeat(at));
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.ui.tuning().hears), (Screen::Channel, c.talks));
+    // The line is still there, to end it. Looking through the options does that as well.
+    assert!(b.ui.direct && has(&mut b).is_some() && !b.ui.direct);
+    b.hold(Key::Vfo);
+    b.ui.change(Row::Keep, &mut b.chip);
+    let Some(Notice::Kept(n)) = b.ui.notice() else { panic!("{:?}", b.ui.notice()) };
+    b.wait(3_000, &SILENCE);
+    let kept = b.ui.book.at(&mut b.chip, Place { group: Group::Mine, n }, &b.ui.kept).unwrap();
+    assert_eq!((kept.hears, kept.talks, b.ui.direct), (c.hears, c.talks, false));
+    // Nothing of that where there's none: family radio, listening, FM radio, a frequency without a shift.
+    for keys in ["b15", "*", "b6", "o146520"] {
+        b.keys(keys);
+        b.wait(2_100, &SILENCE);
+        let hears = b.ui.tuning().hears;
+        b.hold(Key::Vfo);
+        assert_eq!((b.ui.direct, b.ui.tuning().hears, has(&mut b)), (false, hears, None), "{keys}");
+        b.keys("b1");
+    }
+    // A repeater of family radio, and one that was typed.
+    b.keys("b1");
+    b.ui.tune(Place { group: Group::Family, n: 25 }, &mut b.chip);
+    b.hold(Key::Vfo);
+    assert_eq!(b.ui.tuning().hears, 467_600_000);
+    b.check(&SPEECH);
+    b.keys("o146940");
+    b.ui.kept.vfo.shift = Shift::Down;
+    b.ui.look_again(&mut b.chip);
+    b.hold(Key::Vfo);
+    assert_eq!((b.ui.tuning().hears, b.ui.kept.vfo.hz), (146_340_000, 146_940_000));
+    b.check(&SPEECH);
 }
 
 /// Six of them, and together they must have come to every screen.

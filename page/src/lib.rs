@@ -108,6 +108,8 @@ enum Kind {
     Music,
     /// The weather station's alarm.
     Storm,
+    /// Somebody who talks through a repeater, heard without it.
+    Close,
 }
 
 impl Station {
@@ -130,7 +132,7 @@ impl Station {
 
     /// Which of its transmissions this is.
     fn turn(&self, now: u32) -> u32 {
-        (now + self.shift).checked_div(self.every).unwrap_or(now / 9_000) + self.hz / 12_500
+        (now + self.shift).checked_div(self.every).unwrap_or(now / 9_000) + self.shift / 100
     }
 }
 
@@ -266,7 +268,10 @@ impl Page {
         let n = l.near(&mut self.chip, List::Repeaters, z.spot, units(75), &mut near[..40]);
         for o in &near[..n] {
             let r = l.repeater(&mut self.chip, o.at);
-            self.air.push(Station::new(r.hears, -58 - o.miles() as i16 * 3 / 4, r.tone, Kind::Ham));
+            let repeater = Station::new(r.hears, -58 - o.miles() as i16 * 3 / 4, r.tone, Kind::Ham);
+            // Whoever talks through it, on its other frequency. Farther away than the repeater they're soon too weak.
+            self.air.push(Station { hz: r.talks, dbm: -88 - o.miles() as i16 * 3 / 2, kind: Kind::Close, ..repeater });
+            self.air.push(repeater);
         }
         let n = l.near(&mut self.chip, List::Airports, z.spot, units(50), &mut near[..16]);
         for o in &near[..n] {
@@ -406,6 +411,15 @@ impl Page {
 
         if self.sending {
             self.dark = self.light();
+            // With the talk button down the keys are those of a telephone, and that's their whole work.
+            let finger = if self.ui.dials() && self.key < 16 { self.key as u8 } else { 255 };
+            if finger < 16 {
+                (self.held, self.down) = (true, 0);
+            }
+            self.info[11] = match self.ui.touch(finger) {
+                0 => 0,
+                place => beowulf_core::codes::TOUCH[place as usize - 1] as i32,
+            };
             if self.round % 12 == 0 {
                 self.status.voice = 6 + (self.round.wrapping_mul(2_654_435_761) >> 29) as u8;
             }
@@ -581,6 +595,17 @@ pub extern "C" fn storm() {
     }
 }
 
+/// Whoever uses the channel the radio is on says something, for some seconds from now on. For the examples.
+#[no_mangle]
+pub extern "C" fn somebody_talks() {
+    let Some(p) = page() else { return };
+    let (hears, now) = (p.ui.tuning().hears, p.now);
+    let Some(turn) = p.air.iter().find(|s| s.hz == hears && s.every > 0).map(|s| s.shift) else { return };
+    for s in p.air.iter_mut().filter(|s| s.shift == turn) {
+        (s.shift, s.lasts) = (s.every - now % s.every, s.lasts.max(8_500));
+    }
+}
+
 /// A long drive: from now on the radio is around this ZIP code, whatever it thinks.
 #[no_mangle]
 pub extern "C" fn drive(zip: u32) {
@@ -618,7 +643,7 @@ pub extern "C" fn screen() -> *const u32 {
 
 /// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on); who is heard, which transmission of theirs, on how many hertz,
 /// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; 1 if talking on family radio is
-/// switched on, and 2 if the storm alert is; 0; 0; 0; how many times something was saved; whether a notice is on the screen that talking is off.
+/// switched on, 2 if the storm alert is, and 4 with a ham license; the letter of the touch tone it sends, or 0; 0; 0; how many times something was saved; whether a notice is on the screen that talking is off.
 #[no_mangle]
 pub extern "C" fn info() -> *const i32 {
     let Some(p) = page() else { return std::ptr::null() };
@@ -631,11 +656,11 @@ pub extern "C" fn info() -> *const i32 {
         }
     }
     if !p.sending {
-        p.info[5] = 0;
+        (p.info[5], p.info[11]) = (0, 0);
     }
     p.info[8] = p.ui.kept.zip().unwrap_or(0) as i32;
     p.info[9] = p.air.iter().find(|s| s.kind == Kind::Ham).map_or(0, |s| s.hz as i32);
-    p.info[10] = p.ui.kept.owner.family_talk as i32 | (p.ui.kept.storm as i32) << 1;
+    p.info[10] = p.ui.kept.owner.family_talk as i32 | (p.ui.kept.storm as i32) << 1 | (p.ui.kept.owner.ham as i32) << 2;
     p.info[15] = matches!(p.ui.notice(), Some(Notice::NoTalking(_))) as i32;
     p.info.as_ptr()
 }

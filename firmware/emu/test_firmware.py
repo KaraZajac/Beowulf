@@ -947,6 +947,62 @@ def music(r):
     return r.fm.hz if r.speaker and r.fm.loud and r.fm.station() else 0
 
 
+def test_touch_tones():
+    """The talk button is down, and fingers press other keys: a repeater understands every one of them, and whoever dials hears it. Between them there's the
+    voice, and the wave is on the air all the time."""
+    r = owned(uses=7, group=1, at=(1, 1, 1, 1))
+    r.run_ms(500)
+    keys = ["1", "4", "6", "*", "0", "#", "9", "MENU", "UP", "DOWN", "EXIT"]
+    r.dial(*keys)
+    same(len(r.sent), 1, "transmissions")
+    tones = [s for s in r.sent[0].sounds if s[0] != "voice"]
+    same("".join(s for s, _ in tones), "146*0#9ABCD", "what a repeater hears")
+    assert all(110 <= ms <= 135 for _, ms in tones), tones
+    gaps = [ms for s, ms in r.sent[0].sounds[2:-2] if s == "voice"]
+    assert len(gaps) == len(keys) - 1 and min(gaps) >= 85, gaps
+    at(r, 146_520_000, "where it is afterwards")
+    assert r.rf.regs[0x70] == 0 and not r.speaker and r.rf.regs[0x30] & 1, "it doesn't listen again"
+    # Quick fingers. And the last key is still down when the button is let go: it's no channel number.
+    r.dial("7", "7", "3", ms=40, pause=70)
+    tones = [s for s in r.sent[-1].sounds if s[0] != "voice"]
+    same("".join(s for s, _ in tones), "773", "quick ones")
+    assert all(ms >= 95 for _, ms in tones) and all(ms >= 55 for s, ms in r.sent[-1].sounds if s == "voice"), r.sent[-1].sounds
+    screen = r.snap()
+    r.thumb = True
+    r.run_ms(300)
+    r.key = "8"
+    r.run_ms(200)
+    r.thumb = False
+    r.run_ms(300)
+    r.key = None
+    r.run_ms(1_500)
+    same([s for s, _ in r.sent[-1].sounds], ["voice", "8", "voice"], "the end of it")
+    assert r.snap() == screen and r.rf.regs[0x70] == 0 and not r.speaker, "the key counted once more"
+    return f"tones of {tones[0][1]} ms for a key that's down for 40"
+
+
+def test_hear_directly():
+    """The nearest repeater, and somebody who talks through it from close by: the orange key, held, hears them without it. Talking goes through the repeater, and
+    after that it listens there again."""
+    out, into = 444_550_000, 449_550_000
+    r = owned(memory=load_lists(calibrated()), zips=[98101], group=1, at=(1, 4, 1, 1), on_air=[Voice(into, -95, tone=1035)])
+    r.run_ms(2_500)
+    at(r, out, "the repeater")
+    assert not r.speaker
+    r.hold("VM")
+    until(r, lambda: r.speaker, 700)
+    at(r, into, "the other person")
+    r.talk(400)
+    same([(s.hz, s.tone) for s in r.sent], [(into, 1035)], "how it answers")
+    at(r, out, "after talking")
+    r.hold("VM")
+    until(r, lambda: r.speaker, 700)
+    r.hold("VM")
+    r.run_ms(300)
+    at(r, out, "back again")
+    assert not r.speaker
+
+
 def test_music():
     """FM stations by name, in the order of the dial. The other chip plays them, and a call on the last channel goes first."""
     kexp, kuow = 90_300_000, 94_900_000
