@@ -22,7 +22,7 @@ dependencies = [
 
 [[package]]
 name = "beowulf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "at32f421-pac",
  "beowulf-core",
@@ -32,7 +32,7 @@ dependencies = [
 
 [[package]]
 name = "beowulf-core"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "bitfield"

@@ -1,6 +1,6 @@
 # The first real radio
 
-**It was on 2026-12-27, and both radios run Beowulf 0.1.0 now.** Kara wanted the second one to have it on the same day.
+**It was on 2026-12-27.** Kara wanted the second radio to have Beowulf on the same day. In the evening both got 0.2.0, with everything repaired that the first hours had shown.
 
 | | How it went |
 |---|---|
@@ -9,8 +9,21 @@
 | 3 ✓ | The rehearsals with the real files passed. The bootloader is the one from the simulation |
 | 4 ✓ | Beowulf went on both at the first try, by the two small side keys. Each has its whole copy of the memory chip |
 | 5 ✓ | 52 of 55 screens are the same as in the emulator, dot by dot, and so is what the radio wrote down. In the busy view, noise looked like voices, at least at the computer's cable. And the FM radio showed what's in the next line |
-| 6 | Kara: weather, FM and everything else works. **Found at the cable: some strong FM stations stay silent.** Three of the first four had 17 to 24 of 24 bars, but the FM chip didn't call them stations, and Beowulf waits for that. **Open:** nothing heard from aircraft yet, and nobody knows whether anybody was talking. The bars with nothing but noise, without the cable. The storm alert. The rest of the list below wasn't asked about one by one |
+| 6 | Kara: weather, FM and everything else works, but strong FM stations stay silent, the busy view says "Talking now" where nobody talks, and nothing comes from aircraft. [What was behind it](HARDWARE.md#what-the-plain-chip-does-on-the-air): see below |
 | 7 | Talking works. Nobody has measured it yet: frequency, width, tone |
+
+**What the real radio taught, and 0.2.0 does about it.** The emulator had been too kind; now it has the real chip's habits, and 0.1.0 fails in it.
+
+| In 0.1.0 | In 0.2.0, tried on the real radio |
+|---|---|
+| The squelch took up to a second to open. Scans went past everybody; the battery saver, watching two and the storm alert missed them | It opens after 45 ms, and a scan stops at a real station. The battery saver, watching two and the alert are only tried in the emulator |
+| Most FM stations stayed silent | Everything strong enough plays |
+| The busy view took noise for voices, and the bars were green with nobody there | No voice where there's none, and the bars are gray until somebody talks |
+| Squelch 1 to 9 all did the same | Each level takes a cleaner voice than the one before. Tried in the emulator only |
+| A sent voice was shaped as in Baofeng's V0.14 | As in V0.22, the version these radios came with. Nobody has listened to it yet |
+
+**Open:** aircraft, away from the computer. A call while the battery saver sleeps, and on the second of two channels. The storm alert on a Wednesday. How a voice sounds that's sent. The frequency and
+width of what's sent, with an SDR.
 
 Below is the list as it was for that day.
 

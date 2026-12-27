@@ -21,6 +21,9 @@ const TUNE: u16 = 0x0018;
 const LOWEST: u16 = 760;
 /// Sounds as American stations want it, the volume at its highest: the knob is for that.
 const SOUND: [u16; 2] = [0x0400, 0x888F];
+/// So strong is a station, in decibels above a microvolt, whatever the chip thinks: it says "that's a station" only about the cleanest ones, a third of them on a real radio.
+/// Without an antenna it reads up to 32.
+const PLAYS: u8 = 33;
 
 pub struct Rda5807<'a> {
     pub gpioa: &'a pac::Gpioa,
@@ -101,7 +104,7 @@ impl Rda5807<'_> {
             *b = self.nine(syst, (i == 3) as u16, 0x1FE);
         }
         self.stop(syst);
-        // It has finished tuning, and it says that's a station. The strength is in decibels above a microvolt.
-        (b[0] & 0x40 != 0 && b[2] & 1 != 0, (b[2] >> 1) as i16 - 107)
+        // It has finished tuning, and it says that's a station, or it's strong enough.
+        (b[0] & 0x40 != 0 && (b[2] & 1 != 0 || b[2] >> 1 >= PLAYS), (b[2] >> 1) as i16 - 107)
     }
 }

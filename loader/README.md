@@ -1,7 +1,7 @@
 # The loader
 
 Puts Beowulf on the radio through a programming cable, and brings it up to date. **It has put Beowulf on two real radios
-(2026-12-27).** Updates, channels from a file and `restore` have only met simulated ones so far.
+(2026-12-27), and updated both, without any buttons.** Channels from a file and `restore` have only met simulated ones so far.
 
 ```sh
 python3 beowulf.py install             # the firmware, the lists, languages and letters; also for updates

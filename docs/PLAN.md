@@ -139,7 +139,7 @@ screen, so the talk button answers them, and it waits two seconds for more. Weat
 allowed anyway. While it's ready, the screen says "Speak" instead of "Quiet". It never talks into somebody else's words. The talk limit ends an endless noise, and so does
 any key, because nobody's finger is on the talk button then.
 
-**Battery saver:** on by default. After ten quiet seconds the receiver sleeps three quarters of the time, 0.3 seconds at a stretch, so the first syllable of a call may be missing.
+**Battery saver:** on by default. After ten quiet seconds the receiver sleeps more than two thirds of the time, 0.3 seconds at a stretch, so the first syllable of a call may be missing.
 Not together with hands-free.
 
 #### In an emergency

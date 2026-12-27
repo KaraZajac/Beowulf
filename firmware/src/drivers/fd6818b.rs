@@ -76,6 +76,14 @@ const REG_PLL_VCO_BIAS: u8 = 0x1F;
 const REG_FIXED_3E: u8 = 0x3E;
 const REG_ANTI_SPUR: u8 = 0x77;
 const REG_OOB_NOISE: u8 = 0x4F;
+/// The squelch, too: bits 13 to 11 are how long it waits before it opens, 10 and 9 before it closes, 7 to 0 how many glitches it takes for a voice. With the chip's own
+/// 5 and 3 a real FD6818 took up to a second to open, so a scan went past everybody. With 0 and 3 it takes 45 ms and stays open; with 0 and 0 it flutters (2026-12-27).
+const REG_SQL_DELAY: u8 = 0x4E;
+const SQL_QUICK: u16 = 0x4700;
+/// What it measures: how much noise there is beside the signal, and glitches. Noise alone reads 52 to 80 and 15 to 140, however strong it is, a station 16 to 43 and 0
+/// to 3, from 12 ms after tuning on.
+const REG_NOISE: u8 = 0x65;
+const REG_GLITCH: u8 = 0x63;
 const REG_DISTORTION: u8 = 0x26;
 const REG_RSSI: u8 = 0x67;
 
@@ -403,7 +411,7 @@ fn is_uhf(hz: u32) -> bool {
 
 /// What the plain chip is told at the start, as Baofeng does it. Left out: the filters that listen for dialing tones, which nobody here needs. Its own idea: the
 /// automatic frequency control is off (REG_73), because it lets a strong station next door pull the receiver over (UV-5RM-PLUS-Radio-Mod).
-static PLAIN_START: [[u8; 3]; 25] = [
+static PLAIN_START: [[u8; 3]; 26] = [
     set(REG_PA, PLAIN_PA_OFF),
     set(REG_RXAGC_1, 0x03BE),
     set(REG_RXAGC_2, 0x037B),
@@ -418,13 +426,15 @@ static PLAIN_START: [[u8; 3]; 25] = [
     set(REG_FSK_BAUD, FSK_BAUD_1200),
     set(REG_FSK_5C, FSK_5C_VALUE),
     set(REG_FSK_5D, FSK_5D_VALUE),
-    set(REG_AF_TX_3K, 0xFA02),
-    set(REG_AF_TX_300_D1, 0x8F88),
-    set(REG_AF_TX_300_D2, 0x3201),
+    // How a voice sounds that's sent: as in V0.22, the firmware these radios come with. V0.14 has FA02, 8F88 and 3201.
+    set(REG_AF_TX_3K, 0xFEF0),
+    set(REG_AF_TX_300_D1, 0x935A),
+    set(REG_AF_TX_300_D2, 0x2EFF),
     set(REG_PLL_VCO_BIAS, 0x5454),
     set(REG_FIXED_3E, 0xA037),
     set(REG_ANTI_SPUR, 0x88EF),
     set(REG_OOB_NOISE, 0x3732),
+    set(REG_SQL_DELAY, SQL_QUICK | 8),
     set(REG_DISTORTION, 0x13A0),
     set(REG_AFC_DISABLE, 0x4691),
     set(REG_SUBAUDIO_THRESH, 0x0292),
@@ -940,6 +950,11 @@ impl<'a> Fd6818<'a> {
     /// REG_STATUS, read once per squelch poll: the tail, squelch, tone and
     /// DTMF bits all come from this one read (each bus transaction is heard
     /// faintly while the speaker is on).
+    /// Is that a voice, or only strong noise? Known 20 ms after tuning.
+    pub fn clean(&mut self, syst: &mut SYST) -> bool {
+        !self.plain() || self.read_reg(syst, REG_NOISE) & 0x7F < 50 && self.read_reg(syst, REG_GLITCH) & 0xFF < 10
+    }
+
     pub fn status(&mut self, syst: &mut SYST) -> u16 {
         self.read_reg(syst, REG_STATUS)
     }
@@ -988,10 +1003,15 @@ impl<'a> Fd6818<'a> {
         };
         let rssi = ((th_in as u16) << 8) | th_out as u16;
         self.write_reg(syst, REG_SQUELCH, rssi);
-        if !self.plain() {
-            let noise = self.squelch_cal.noise_reg(freq_hz);
-            self.write_reg(syst, REG_OOB_NOISE, noise);
-        }
+        let noise = if self.plain() {
+            // In many places noise alone is stronger than all of the factory's limits, and then its levels do nothing. So here they say how clean it has to be. The third
+            // is Baofeng's for all of them.
+            self.write_reg(syst, REG_SQL_DELAY, SQL_QUICK | 11 - level as u16);
+            (67 - 4 * level as u16) << 8 | 62 - 4 * level as u16
+        } else {
+            self.squelch_cal.noise_reg(freq_hz)
+        };
+        self.write_reg(syst, REG_OOB_NOISE, noise);
     }
 
     fn squelch_band_offset(freq_hz: u32) -> Option<(SqlBand, usize)> {

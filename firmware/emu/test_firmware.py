@@ -671,6 +671,61 @@ def test_the_busy_view():
     return f"{each * 22:.0f} ms for all 22 channels"
 
 
+def lit(r, color):
+    """How many steps of the meter have this color."""
+    return sum(r.lcd.fb[84 * W + 7 + i * 4] == color for i in range(24))
+
+
+def test_a_noisy_place():
+    """As on Kara's desk, where noise alone is as strong as a voice, on every channel. It isn't taken for one, and whoever really talks is found."""
+    green, gray = 0xA714, 0x6BB0
+    r = owned()
+    r.rf.floor = -98
+    r.run_ms(1_500)
+    same((r.speaker, r.green, lit(r, green), lit(r, gray) >= 6), (False, False, 0, True), "speaker, light, green steps, and gray ones enough")
+    r.tap("SIDE1")
+    r.run_ms(2_000)
+    same(sum(dot == green for dot in r.lcd.fb), 0, "green dots in the busy view")
+    n = len(r.rf.tuned)
+    r.run_ms(1_000)
+    round_ = 22_000 / (len(r.rf.tuned) - n)
+    r.rf.voices = [Voice(family(12), -80)]
+    r.run_ms(1_500)
+    r.tap("MENU")
+    r.run_ms(400)
+    at(r, family(12), "the one who talks")
+    same((r.speaker, lit(r, gray), lit(r, green) >= 12), (True, 0, True), "speaker, gray steps, and green ones enough")
+    # A scan goes past the noise and stops at the voice.
+    r.rf.voices = []
+    r.tap("1")
+    r.run_ms(1_500)
+    r.hold("UP")
+    r.run_ms(3_500)
+    assert not r.speaker and len(set(r.rf.tuned[-25:])) == 22, "the scan stopped at nobody"
+    r.rf.voices = [Voice(family(9), -80)]
+    until(r, lambda: r.speaker, 4_000)
+    at(r, family(9), "where the scan stops")
+    return f"{round_:.0f} ms for all 22 channels in the busy view"
+
+
+def test_squelch_levels():
+    """From 1 to 9 it takes a cleaner and cleaner voice, also where noise is stronger than all of the factory's limits."""
+    def weakest(level):
+        r = owned(squelch=level)
+        r.rf.floor = -98
+        r.tap("5")
+        r.run_ms(1_000)
+        assert not r.speaker, f"noise opens level {level}"
+        for dbm in range(-90, -50):
+            r.rf.voices = [Voice(family(5), dbm)]
+            r.run_ms(150)
+            if r.speaker:
+                return dbm
+    heard = [weakest(level) for level in (1, 3, 5, 7, 9)]
+    assert heard == sorted(heard) and len(set(heard)) == 5 and heard[-1] - heard[0] >= 14, heard
+    return f"the weakest voice, in dBm, at 1, 3, 5, 7, 9: {heard}"
+
+
 def match(voice, after=0, early=0):
     """Somebody holds down talk next to this radio, `after` ms from now. `early`: the first time they let go after so many ms."""
     r = owned()
@@ -850,7 +905,7 @@ def test_the_battery_saver():
     before, picture, painted = asleep(r), list(r.lcd.fb), r.t_us
     r.run_ms(3_600)
     share = (asleep(r) - before) / ((r.t_us - painted) / 1_000)
-    assert 0.70 < share < 0.77, f"asleep {share:.0%} of the time"
+    assert 0.67 < share < 0.74, f"asleep {share:.0%} of the time"
     assert picture == list(r.lcd.fb), "the screen shows something of it"
     until(r, lambda: r.t_us > 17_300_000, 1_000)
     late = until(r, lambda: r.speaker, 500)
@@ -1082,7 +1137,7 @@ def test_music_after_the_weather():
     until(r, lambda: music(r) == kexp, 2_800)
     r.run_ms(500)
     strong = r.snap()
-    r.rf.voices = [Voice(162_550_000, -90), Voice(kexp, -90)]
+    r.rf.voices = [Voice(162_550_000, -90), Voice(kexp, -70)]
     r.run_ms(500)
     same(music(r), kexp, "the music")
     weak = r.snap()
@@ -1184,7 +1239,7 @@ def test_a_beep_is_no_storm():
 
 def test_music_by_hand():
     """Frequency mode, 9 0 3: the station at 90.3. With the arrow held it goes on to the next one there is."""
-    r = owned(on_air=[Voice(90_300_000, -50), Voice(91_700_000, -95)])
+    r = owned(on_air=[Voice(90_300_000, -50), Voice(91_700_000, -72)])
     r.run_ms(2_000)
     r.tap("VM", "9", "0", "3")
     until(r, lambda: music(r) == 90_300_000, 2_800)
@@ -1618,9 +1673,11 @@ def test_emergency():
     # A key ends it. So does the talk button, right away.
     r.tap("UP")
     r.sounds.clear()
-    r.tap("UP", after_ms=3_000)
-    assert not r.sounds and not r.flashlight, "the alarm goes on"
+    r.tap("UP")
+    # Right away: later it listens to the other one of the two in turn.
     at(r, BOATS_16, "two up")
+    r.run_ms(3_000)
+    assert not r.sounds and not r.flashlight, "the alarm goes on"
 
 
 def test_talking_in_an_emergency():

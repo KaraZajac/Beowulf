@@ -37,8 +37,11 @@ COUNTS = {PLAIN: 2.0649, WITH_B: 2.038}  # what it counts for a tenth of a hertz
 # All that Baofeng's own firmware ever writes to the plain one (factory.py), the frequency counter, and what switches the frequency control off.
 TOLD = {0x00, 0x07, 0x08, 0x09, *range(0x10, 0x15), 0x19, 0x1F, 0x21, 0x24, 0x26, 0x2A, 0x30, 0x31, 0x33, 0x36, 0x37, 0x38, 0x39, 0x3E, 0x3F, 0x40, 0x43, 0x44, 0x45, 0x47,
         0x48, 0x49, 0x4F, 0x50, 0x51, 0x52, 0x5C, 0x5D, 0x70, 0x71, 0x72, 0x74, 0x77, 0x78, 0x7B, 0x7D} | {COUNTER, 0x73}
+# And what was tried on a real one (2026-12-27): how soon the squelch opens.
+DELAYS, LIMITS = 0x4E, 0x4F
+TOLD |= {DELAYS}
 # Bits in there that are its own, and how it wakes up with them: nobody may change those.
-ITS_OWN = {0x33: (0x9000, 0x8787), 0x40: (0x34D0, 0xF000)}
+ITS_OWN = {0x33: (0x9700, 0x8787), 0x40: (0x34D0, 0xF000)}
 OSCILLATORS, FIRST, SECOND, ROUTE = 0x70, 0x71, 0x72, 0x47
 
 
@@ -134,13 +137,17 @@ class Chip(base.Rf):
 
     It takes its time: after it was set to a channel it knows only a moment later how strong the signal is, that somebody is there, and which tone is under the
     voice. The times fit what Kestrel's author found on real radios: a scan stays 70 ms on a channel, of which 30 are for being sure. Asleep it's deaf, and
-    it stays deaf if it's told to listen before its supplies are steady again."""
+    it stays deaf if it's told to listen before its supplies are steady again.
+
+    The plain one has the habits of Kara's two radios, measured over the cable on 2026-12-27: how long the squelch takes depends on what it's told, noise alone can be as
+    strong as a voice (`floor`), and only how much noise and how many glitches it reads says which of the two it is."""
     LEVEL, SOMEBODY, TONE = {True: 3_000, False: 11_000}, 40_000, 180_000  # microseconds
+    OPENS = [48_000, 95_000, 370_000] + [1_200_000] * 5
     STEADY = 1_800
 
     def __init__(self, radio, on_air, kind):
         super().__init__()
-        self.kind = kind
+        self.kind, self.floor = kind, -128
         self.radio, self.voices, self.tone_word, self.dcs_word, self.sending = radio, list(on_air), 0, [0, 0], None
         self.counts_since = self.hunts_since = 0
         self.since, self.woke, self.asleep, self.deaf, self.slept = 0, -1e9, False, False, 0
@@ -203,7 +210,18 @@ class Chip(base.Rf):
         """As the chip reads it. Below 174 MHz the plain one reads too much, more than the other one does (egzumer's and Kestrel's tables)."""
         self.reads += 1
         v, mhz = self.loudest(), self.freq_hz() / 1e6
-        return (v.dbm if v else -128 + self.reads * 7919 % 5) + (0 if self.kind != PLAIN or not 108 <= mhz < 174 else 9 if mhz < 137 else 10)
+        noise = self.floor + self.reads * 7919 % 5
+        return (max(v.dbm, noise) if v else noise) + (0 if self.kind != PLAIN or not 108 <= mhz < 174 else 9 if mhz < 137 else 10)
+
+    def unclean(self):
+        """How much noise the plain one reads, and how many glitches. That takes it a moment, and longer if a station was there just before."""
+        v, k = self.loudest(), self.reads * 7919 % 13
+        over = v.dbm - max(self.floor + 2, -122) if v else 0
+        if not self.hears(12_000):
+            return 50, 255
+        if over < 10:
+            return (62 + k, 40 + 5 * k) if self.hears(36_000) else (48, 17 + k)
+        return max(16, round(50 - (over - 10) * 1.6)), max(3 * (k == 0), 18 - round(over))
 
     def am(self):
         """Is it set for AM? The plain one shows it only by its gain as long as nobody talks."""
@@ -248,10 +266,20 @@ class Chip(base.Rf):
             return w >> 12 if a == 0x69 else w & 0xFFF
         if a == 0x67 and not self.hears(self.LEVEL[self.regs.get(WIDTH) == 0x3028]):
             return 0
+        if self.kind == PLAIN and a in (0x07, 0x63, 0x65):
+            # The first one never says what was written to it.
+            return 0 if a == 0x07 else self.unclean()[a == 0x63]
         if a != 0x0C:
             return super().read(a)
         v = self.loudest()
-        if not v or v.dbm <= -112 or not self.hears(self.SOMEBODY):
+        if not v:
+            return 0
+        if self.kind == PLAIN:
+            delays, (noise, glitches) = self.regs.get(DELAYS, 0x6F08), self.unclean()
+            if noise >= self.regs.get(LIMITS, 0) & 0x7F or glitches >= delays & 0xFF or not self.hears(self.OPENS[delays >> 11 & 7]):
+                return 0
+            assert delays >> 9 & 3 == 3, "the squelch would flutter"
+        elif v.dbm <= -112 or not self.hears(self.SOMEBODY):
             return 0
         if not self.hears(self.TONE):
             return 2
@@ -318,7 +346,8 @@ class Music(base.Fm):
         assert self.on, "asked while it's off"
         v, ready = self.station(), self.radio.t_us - self.since >= self.TUNES
         a = 0x4000 * ready | self.chan
-        b = (min(127, round(v.dbm + 107)) if v else 12) << 9 | 0x0100 * bool(v) | 0x0080
+        # As on a real radio: it calls hardly anything a station, and where there's none it reads up to 32.
+        b = (min(127, round(v.dbm + 107)) if v else 24 + self.chan * 7 % 9) << 9 | 0x0100 * bool(v and v.dbm > -42) | 0x0080
         return [a >> 8, a & 0xFF, b >> 8, b & 0xFF, 0, 0]
 
 

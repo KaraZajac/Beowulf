@@ -58,7 +58,7 @@ impl Rover {
     };
 
     pub fn probe(&self) -> Option<Probe> {
-        let level = |hz, wide| Some(Probe::Level(Tuning { hears: hz, wide, am: is_am(hz), tone: Tone::None, squelch: 1 }));
+        let level = |hz, wide| Some(Probe::Level(Tuning { hears: hz, wide, am: is_am(hz), tone: Tone::None, squelch: 0 }));
         match self.stage {
             Stage::Sweep => level(self.hz, true),
             Stage::Middle(i) => level(self.first() + i as u32 * LOOK, false),

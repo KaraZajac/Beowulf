@@ -129,8 +129,30 @@ Kara's two, `5RHNRF` with `V0.22`, were copied on 2026-12-27 with `loader/beowul
   300 Hz and at 3 kHz. It also writes the chip's own values into `0x54`, `0x55` and `0x75`, for what's heard. The processor's pins are set up the same.
 - **Asked over the cable while Beowulf runs,** the real chip gives back what was written to it, with two exceptions: `0x07` always reads 0, and in `0x33` the three bits `0700` are set, which are its
   own.
-- **At the computer's cable it hears a lot of noise.** With nobody on the air `0x67` says -76 to -84 dBm on 2 m, -86 to -99 on 70 cm, -62 to -82 among the aircraft (half the number, less 160). How
-  much of that is the computer's, only a look without the cable can tell. On 130.000 MHz there's a steady signal, probably the radio's own: five times 26 MHz.
+
+### What the plain chip does on the air
+
+Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. The emulator (`firmware/emu/radio.py`) has these habits since then.
+
+- **Strength (`0x67`) and cleanness (`0x65` noise, `0x63` glitches) are right 12 ms after tuning,** when a station was there just before after 36.
+- **The squelch is slow.** With the chip's own delays (`0x4E` = `6F08`, which Baofeng leaves as they are) it opened on a clear weather station within 0.9 s in one of seven tries. So a scan went past
+  everybody, and the battery saver, watching two channels and the storm alert missed them, too. Bits 13 to 11 are the wait before it opens: with 0 it takes 41 to 49 ms, with 1 mostly 47, with 2
+  some 300 or never. Bits 10 and 9 are the wait before it closes: with 0 it flutters, 3 is right. **Beowulf 0.2.0 uses 0 and 3** (`4708`).
+- **Noise can be as strong as a voice, but it's never clean.** Noise alone: `0x65` 52 to 80, `0x63` 15 to 140. A station: 16 to 43, and 0 to 3.
+- **The factory's squelch levels do nothing in a noisy place.** They're limits for the strength (`0x78`, in the units of `0x67`), 85 to 107, close to what the radio reads without an antenna. With one,
+  on Kara's desk, noise alone reads 116 to 212. So on this chip Beowulf's levels say how clean it has to be; the third is Baofeng's for all of them.
+
+| Noise alone reads in `0x67` | without an antenna | with one, on Kara's desk |
+|---|---|---|
+| Aircraft | 91 to 94 | 150 to 212 |
+| 2 m to weather | 87 to 115 | 143 to 173 |
+| 1.25 m, 350 to 390 MHz | 78 to 89 | 153 to 158 |
+| 70 cm, family radio | 79 to 97 | 116 to 150 |
+
+  Half the number, less 160, is about the strength in dBm; `radio.rs` has a correction for each band.
+- **Among the aircraft the noise there is almost 50 dB above the radio's own,** so nobody gets through. Turning the receiver down doesn't make it better, which speaks against a receiver
+  that's overloaded by FM stations, and for noise that comes in. Perhaps it's the computer's; a look far away from it would tell. On 130.000 MHz there's a steady signal, probably the radio's own: five times 26 MHz.
+- **The FM chip hardly ever says "that's a station":** about one in three of those that came in with 33 to 57 and more decibels above a microvolt. Without an antenna it reads 24 to 32. So Beowulf plays what has 33.
 
 ## Flash mode
 

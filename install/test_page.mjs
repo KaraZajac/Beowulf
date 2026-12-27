@@ -8,6 +8,7 @@ import path from "node:path";
 import {pathToFileURL} from "node:url";
 
 const pw = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-core");
+const VERSION = /^version = "(.+)"/m.exec(fs.readFileSync(path.join(import.meta.dirname, "../firmware/Cargo.toml"), "utf8"))[1];
 const pictures = process.argv[2], temp = fs.mkdtempSync(path.join(os.tmpdir(), "beowulf-page-"));
 const build = (name, ...options) => { const f = path.join(temp, name); execFileSync("python3", [path.join(import.meta.dirname, "build.py"), "--out", f, ...options]); return f; };
 const READY = build("ready.html", "--ready"), EARLY = build("early.html");
@@ -157,19 +158,19 @@ const tests = {
   async "an update"(name) {
     const page = await open(name, READY);
     // The same firmware with another number.
-    await page.evaluate(async () => {
+    await page.evaluate(async version => {
       const b = Uint8Array.from(atob(document.querySelector("#program").textContent), c => c.charCodeAt(0)), p = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
-      const at = new TextDecoder("latin1").decode(p).search(/0\.1\.0/);
+      const at = new TextDecoder("latin1").decode(p).indexOf(version);
       p.set([0x30, 0x2E, 0x30, 0x2E, 0x39], at);
       real.program = p;
       real.turnOn();
-    });
+    }, VERSION);
     await page.click("[data-do=connect]");
     await page.waitForSelector("#firmware [role=progressbar], #lists .what p");
     const warns = await page.evaluate(() => { const e = new Event("beforeunload", {cancelable: true}); dispatchEvent(e); return e.defaultPrevented; });
     check(`${name}: closing the page now would ask first`, warns);
     await page.waitForSelector("#ready .save");
-    check(`${name}: without buttons or questions`, (await text(page, "#connect .what")) === "It has Beowulf 0.0.9." && (await text(page, "#firmware .what")) === "Beowulf 0.1.0 is on it." && (await page.locator(".done svg").count()) === 3);
+    check(`${name}: without buttons or questions`, (await text(page, "#connect .what")) === "It has Beowulf 0.0.9." && (await text(page, "#firmware .what")) === `Beowulf ${VERSION} is on it.` && (await page.locator(".done svg").count()) === 3);
     await picture(page, "update");
   },
   async "flash mode without a copy"(name) {

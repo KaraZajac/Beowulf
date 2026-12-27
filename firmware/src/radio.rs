@@ -30,6 +30,9 @@ const HOLD: i8 = 20;
 /// How long the chip needs to know how strong a signal is, in milliseconds: narrow channels take longer (Kestrel).
 const SETTLE: u32 = 12;
 const SETTLE_WIDE: u32 = 4;
+/// And how long to know whether it's a voice at all. Noise alone can be stronger than this, in dBm, and then it reads so.
+const CLEAN: u32 = 20;
+const NOISE: i16 = -112;
 /// Where it listens while it counts frequencies, below and above 300 MHz.
 const FRONTS: [u32; 2] = [145_000_000, 435_000_000];
 /// So many times in a row, an eighth of a second apart, a music station may be missing before it's switched off.
@@ -122,9 +125,18 @@ impl<'a> Radio<'a> {
         match p {
             Probe::Level(t) => {
                 self.chip.glance(syst, t.hears, t.wide);
-                delay::ms(syst, if t.wide { SETTLE_WIDE } else { SETTLE });
+                let settle = if t.wide { SETTLE_WIDE } else { SETTLE };
+                delay::ms(syst, settle);
                 self.tuning = t;
-                Answer::Level(self.dbm(syst))
+                let mut dbm = self.dbm(syst);
+                // At squelch 0 it's asked how strong it is, whatever it is.
+                if dbm > NOISE && t.squelch > 0 {
+                    delay::ms(syst, CLEAN - settle);
+                    if !self.chip.clean(syst) {
+                        dbm = NOISE;
+                    }
+                }
+                Answer::Level(dbm)
             }
             Probe::Count { high } => {
                 if !matches!(asked, Some(Probe::Count { high: h }) if h == high) {

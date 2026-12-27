@@ -237,8 +237,8 @@ const OFFER: u32 = 6_000;
 /// The blue key goes back to a channel that was typed, talked on or listened to for this long, not to one only turned past.
 const STAYED: u32 = 3_000;
 
-/// A scan stays on a channel this long. The radio chip needs most of it to report a voice (Kestrel, on real radios).
-const HOP: u32 = 90;
+/// A scan stays on a channel this long. On Kara's radios it takes 60 to 80 ms until a voice is certain, the way there included.
+const HOP: u32 = 100;
 /// The music chip takes its time to tune, and it's asked only eight times a second.
 const MUSIC_HOP: u32 = 300;
 /// Somebody is there, but not with the right code: how long to wait for one.
@@ -256,10 +256,10 @@ const READ: u8 = 7;
 /// So many strange readings in a row, and it asks. Only once.
 const STRANGE: u8 = 3;
 /// The battery saver: when nobody has talked or touched a key for this long, the receiver sleeps, and wakes up for a moment to listen, again and again. The
-/// times are Kestrel's, from real radios.
+/// times are Kestrel's, from real radios, with a little more to listen: on Kara's it takes some 90 ms until a voice is certain.
 const CALM: u32 = 10_000;
 const NAP: u32 = 300;
-const AWAKE: u32 = 100;
+const AWAKE: u32 = 120;
 /// Watching two channels: how long to wait for the right code when somebody is there. Not longer, because the other one goes unheard in the meantime.
 const CODE_WAIT: u32 = 300;
 /// Hands-free, for a low, a medium and a high sensitivity: how loud it takes, of 255 (Kestrel, on real radios), and how much softer one may go on. So many
@@ -617,7 +617,7 @@ impl Ui {
             Screen::Busy => {
                 let i = self.next as u16;
                 let c = self.bar(i, m)?;
-                Some(Probe::Level(Tuning { hears: c.hears, wide: c.wide, am: c.am, tone: Tone::None, squelch: self.kept.squelch }))
+                Some(Probe::Level(Tuning { hears: c.hears, wide: c.wide, am: c.am, tone: Tone::None, squelch: 1 }))
             }
             _ => None,
         }
@@ -696,7 +696,8 @@ impl Ui {
             // The other chip does it all.
             return true;
         }
-        let round = NAP + if self.both() { 2 * AWAKE } else { AWAKE };
+        // Two channels get a turn each, the first one with the time it takes to wake up.
+        let round = NAP + if self.both() { 2 * HOP + 20 } else { AWAKE };
         self.saves() && (self.calm() - CALM) % round < NAP
     }
 

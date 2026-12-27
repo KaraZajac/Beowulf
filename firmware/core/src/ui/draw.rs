@@ -53,6 +53,7 @@ const DETAIL: usize = 6;
 const STATE: usize = 7;
 const HEARD: usize = 8;
 const KEYS: usize = 9;
+const METER: usize = 10;
 
 /// A colour, as its number in the palette. A number of four bits fits beside a text's place, a colour doesn't.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -519,8 +520,12 @@ impl Ui {
 
     /// The meter and one word about what's going on, standing on `y`.
     fn draw_signal<C: Canvas>(&mut self, c: &mut C, st: &Status, y: i16) {
-        // 24 steps of 3 dB from -122 dBm.
-        self.draw_meter(c, y - 8, ((st.dbm + 122) / 3).clamp(0, 24) as u8, GREEN, LINE);
+        // 24 steps of 3 dB from -122 dBm. Noise has a strength, too, a lot of it in some places. But nobody's there, so then they're gray.
+        let ink = if st.audio || st.signal || st.music { GREEN } else { DIM };
+        if self.shown.new(METER, ink.0 as u32) {
+            self.shown.meter = 0;
+        }
+        self.draw_meter(c, y - 8, ((st.dbm + 122) / 3).clamp(0, 24) as u8, ink, LINE);
         let (word, ink) = match (st.audio, st.signal) {
             _ if self.direct => (Word::Direct, ORANGE),
             _ if self.noisy() && (self.open || !st.signal) => (Word::Open, ORANGE),

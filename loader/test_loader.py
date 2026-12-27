@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import random
+import re
 import subprocess
 import sys
 import time
@@ -168,8 +169,9 @@ def test_two_radios_with_the_same_calibration():
 def older():
     """Another Beowulf: the same one with another number on it."""
     b = beowulf.Files().program()
-    assert b.count(b"0.1.0") == 1
-    return b.replace(b"0.1.0", b"0.0.9")
+    now = re.search(r'^version = "(.+)"', (PROJECT / "firmware/Cargo.toml").read_text(), re.M)[1].encode()
+    assert b.count(now) == 1 and len(now) == 5
+    return b.replace(now, b"0.0.9")
 
 
 def test_update_without_buttons():
