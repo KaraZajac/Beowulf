@@ -527,7 +527,7 @@ def first_start(code):
     """A new radio with the lists of the whole country: a ham answers the questions, and is on the nearest repeater."""
     zips, repeaters = plain("zips"), plain("repeaters")
     if not zips:
-        return "skipped: no lists (python3 lists/build.py makes them)"
+        return "skipped: no lists/us-plain (python3 lists/build.py --get makes it)"
     r = Radio(nor=bytes(load_lists(calibrated())))
     r.run_ms(330)
     r.tap("EXIT")
@@ -1344,18 +1344,17 @@ def weather_around(lat, lon):
     """The weather stations of the real list as they'd be heard somewhere."""
     hz = [162_550_000, 162_400_000, 162_475_000, 162_425_000, 162_450_000, 162_500_000, 162_525_000]
     best = {}
-    with open(LISTS.parent / "us-plain/weather.csv") as f:
-        for s in csv.DictReader(f):
-            d = max(1, miles(dict(lat=lat, lon=lon), s))
-            if d < 100:
-                best[int(s["channel"])] = max(best.get(int(s["channel"]), -130), -66 - 35 * math.log10(d / 5) - max(0, d - 45) * 0.35)
+    for s in plain("weather"):
+        d = max(1, miles(dict(lat=lat, lon=lon), s))
+        if d < 100:
+            best[int(s["channel"])] = max(best.get(int(s["channel"]), -130), -66 - 35 * math.log10(d / 5) - max(0, d - 45) * 0.35)
     return [Voice(hz[c - 1], dbm) for c, dbm in best.items()]
 
 
 def test_a_long_drive():
     """Set up in Chicago, turned on in Milwaukee: it notices, asks, and with the new ZIP code it knows what's around there."""
-    if not LISTS.exists():
-        return "skipped: no lists/us.pack"
+    if not plain("weather"):
+        return "skipped: no lists/us-plain (python3 lists/build.py --get makes it)"
     r = owned(memory=load_lists(calibrated()), zips=(60601,), on_air=weather_around(41.88, -87.62))
     r.run_ms(8_000)  # it learns what Chicago is like
     assert r.light, "the light went out early"
@@ -1373,8 +1372,7 @@ def test_a_long_drive():
     r.tap("MENU", "BAND", "2")
     r.tap("4")
     r.run_ms(1_600)
-    with open(LISTS.parent / "us-plain/repeaters.csv") as f:
-        there = {int(s["hz"]) for s in csv.DictReader(f) if miles(dict(lat=43.04, lon=-87.91), s) < 15}
+    there = {int(s["hz"]) for s in plain("repeaters") if miles(dict(lat=43.04, lon=-87.91), s) < 15}
     assert round(r.mhz * 1e6) in there, f"{r.mhz} isn't a repeater in Milwaukee"
     same(r.sent, [], "transmissions")
     # And it doesn't ask there again.

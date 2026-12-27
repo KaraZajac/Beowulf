@@ -1,6 +1,6 @@
 //! The real lists: is what the radio finds near a place what a plain calculation finds in the plain tables?
 //!
-//! Needs lists/us.pack and lists/us-plain from `python3 lists/build.py`. Without them there's nothing to test.
+//! The plain tables are lists/us-plain, which `python3 lists/build.py --get` makes together with lists/us.pack. They aren't in the repository, and without them there's nothing to compare with.
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -43,6 +43,15 @@ fn pack() -> Option<Pack> {
     })
 }
 
+/// The same, if the plain tables are there, too.
+fn with_tables() -> Option<Pack> {
+    if !folder().join("us-plain").exists() {
+        println!("skipped: no lists/us-plain (python3 lists/build.py --get makes it)");
+        return None;
+    }
+    pack()
+}
+
 /// A plain table: names have no commas in them.
 fn table(name: &str) -> Vec<Vec<String>> {
     let s = std::fs::read_to_string(folder().join("us-plain").join(name)).unwrap();
@@ -71,7 +80,7 @@ fn random(seed: &mut u64) -> usize {
 
 #[test]
 fn every_zip_code() {
-    let Some(mut m) = pack() else { return };
+    let Some(mut m) = with_tables() else { return };
     let l = Lists::open(&mut m).unwrap();
     let all = table("zips.csv");
     let known: HashMap<u32, &Vec<String>> = all.iter().map(|r| (r[0].parse().unwrap(), r)).collect();
@@ -99,7 +108,7 @@ fn every_zip_code() {
 /// 1,000 random ZIP codes: the same nearest stations as a plain calculation, with the same names, frequencies, distances and directions.
 #[test]
 fn the_nearest_stations() {
-    let Some(mut m) = pack() else { return };
+    let Some(mut m) = with_tables() else { return };
     let l = Lists::open(&mut m).unwrap();
     let (zips, mut seed) = (table("zips.csv"), 0x1234_5678_9ABCu64);
     for (list, name, reach, most) in [(List::Repeaters, "repeaters.csv", 75.0, 40), (List::Airports, "airports.csv", 50.0, 16), (List::Weather, "weather.csv", 100.0, 4)] {
@@ -177,7 +186,7 @@ fn the_nearest_stations() {
 
 #[test]
 fn the_music_of_a_place() {
-    let Some(mut m) = pack() else { return };
+    let Some(mut m) = with_tables() else { return };
     let l = Lists::open(&mut m).unwrap();
     let (zips, all) = (table("zips.csv"), table("fm.csv"));
     let mut seed = 88_100;
@@ -259,7 +268,7 @@ fn took(m: &mut Pack) -> f64 {
 /// Where the most is. The search gives up after a certain number of records, and that must be far more than any place needs.
 #[test]
 fn never_long() {
-    let Some(mut m) = pack() else { return };
+    let Some(mut m) = with_tables() else { return };
     let l = Lists::open(&mut m).unwrap();
     let mut longest = (0.0, 0);
     for r in table("zips.csv").iter().step_by(7) {
