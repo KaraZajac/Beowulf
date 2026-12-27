@@ -9,6 +9,7 @@ It runs the real firmware file, build/beowulf.bin. Nothing here talks to a real 
 """
 import collections
 import dataclasses
+import os
 import pathlib
 import re
 import sys
@@ -28,7 +29,16 @@ base.KEYS.update(PTT=None, POWER=None)
 
 # Registers of the radio chip.
 STATE, POWER_STAGE, SUPPLIES, ANTENNA, SUBTONE, SUBTONE_HZ, DCS, WIDTH, COUNTER = 0x30, 0x36, 0x37, 0x33, 0x51, 0x07, 0x08, 0x43, 0x32
-ANY_TONE = 0x0033  # in SUBTONE: look for one, instead of checking for a certain one
+# The two kinds of it, by what they say when they're asked. CHIP=4829 lets the tests run on the one with the B.
+PLAIN, WITH_B = 0x4819, 0x4829
+KIND = int(os.environ.get("CHIP", "4819"), 16)
+ANY_TONE = {PLAIN: 0x0300, WITH_B: 0x0033}  # in SUBTONE: look for one, instead of checking for a certain one
+COUNTS = {PLAIN: 2.0649, WITH_B: 2.038}  # what it counts for a tenth of a hertz then
+# All that Baofeng's own firmware ever writes to the plain one (factory.py), the frequency counter, and what switches the frequency control off.
+TOLD = {0x00, 0x07, 0x08, 0x09, *range(0x10, 0x15), 0x19, 0x1F, 0x21, 0x24, 0x26, 0x2A, 0x30, 0x31, 0x33, 0x36, 0x37, 0x38, 0x39, 0x3E, 0x3F, 0x40, 0x43, 0x44, 0x45, 0x47,
+        0x48, 0x49, 0x4F, 0x50, 0x51, 0x52, 0x5C, 0x5D, 0x70, 0x71, 0x72, 0x74, 0x77, 0x78, 0x7B, 0x7D} | {COUNTER, 0x73}
+# Bits in there that are its own, and how it wakes up with them: nobody may change those.
+ITS_OWN = {0x33: (0x9000, 0x8787), 0x40: (0x34D0, 0xF000)}
 OSCILLATORS, FIRST, SECOND, ROUTE = 0x70, 0x71, 0x72, 0x47
 
 
@@ -93,6 +103,10 @@ class Registers(dict):
 
     def __setitem__(self, reg, value):
         was = self.get(reg, 0)
+        if self.chip.kind == PLAIN:
+            assert reg in TOLD, f"nobody knows what {value:#06x} in register {reg:#04x} does to this chip"
+            now, bits = ITS_OWN.get(reg, (0, 0))
+            assert (value ^ now) & bits == 0, f"{value:#06x} in register {reg:#04x} changes bits that are the chip's own"
         super().__setitem__(reg, value)
         if reg == SUPPLIES:
             self.chip.power(value)
@@ -111,7 +125,7 @@ class Registers(dict):
             self.chip.tuned_at.append(self.chip.radio.t_us / 1000)
         if reg == COUNTER and value & 1:
             self.chip.counts_since = self.chip.radio.t_us
-        if reg == SUBTONE and value == ANY_TONE:
+        if reg == SUBTONE and value == ANY_TONE.get(self.chip.kind):
             self.chip.hunts_since = self.chip.radio.t_us
 
 
@@ -124,13 +138,16 @@ class Chip(base.Rf):
     LEVEL, SOMEBODY, TONE = {True: 3_000, False: 11_000}, 40_000, 180_000  # microseconds
     STEADY = 1_800
 
-    def __init__(self, radio, on_air):
+    def __init__(self, radio, on_air, kind):
         super().__init__()
+        self.kind = kind
         self.radio, self.voices, self.tone_word, self.dcs_word, self.sending = radio, list(on_air), 0, [0, 0], None
         self.counts_since = self.hunts_since = 0
         self.since, self.woke, self.asleep, self.deaf, self.slept = 0, -1e9, False, False, 0
         self.tuned, self.tuned_at = [], []  # every frequency it has listened to, and when, in milliseconds
         self.regs = Registers(self)
+        for reg, (value, _) in ITS_OWN.items() if kind == PLAIN else ():
+            dict.__setitem__(self.regs, reg, value)
         self.mix = None, 0.0  # what the wave carries right now, and since when
 
     def mixes(self, over=False):
@@ -153,7 +170,7 @@ class Chip(base.Rf):
         self.mix = new, now
 
     def power(self, value):
-        asleep, now = not value & 0x8000, self.radio.t_us
+        asleep, now = not value & 0x000F, self.radio.t_us
         if self.asleep and not asleep:
             self.woke, self.slept = now, self.slept + now - self.dozed
         elif asleep and not self.asleep:
@@ -183,9 +200,21 @@ class Chip(base.Rf):
         return max(near, key=lambda v: v.dbm, default=None)
 
     def dbm(self):
+        """As the chip reads it. Below 174 MHz the plain one reads too much, more than the other one does (egzumer's and Kestrel's tables)."""
         self.reads += 1
-        v = self.loudest()
-        return v.dbm if v else -128 + self.reads * 7919 % 5
+        v, mhz = self.loudest(), self.freq_hz() / 1e6
+        return (v.dbm if v else -128 + self.reads * 7919 % 5) + (0 if self.kind != PLAIN or not 108 <= mhz < 174 else 9 if mhz < 137 else 10)
+
+    def am(self):
+        """Is it set for AM? The plain one shows it only by its gain as long as nobody talks."""
+        return self.regs.get(0x14) == 0 if self.kind == PLAIN else bool(self.regs.get(0x31, 0) & 1)
+
+    def voice(self):
+        """Is the way from the receiver to the speaker open, and the right one for whoever talks there? Aircraft talk in AM."""
+        route, am = self.regs.get(ROUTE, 0) & 0x0F00, 108e6 <= self.freq_hz() < 137e6
+        if self.kind == PLAIN:
+            return route == (0x0700 if am else 0x0100)
+        return route == 0x0100 and self.am() == am
 
     def counted(self):
         """The frequency counter: a fifth of a second after it was started it has counted the strongest signal on this side of 300 MHz, if
@@ -201,14 +230,16 @@ class Chip(base.Rf):
         return 1_000_000 + self.reads * 7_654_321 % 50_000_000
 
     def read(self, a):
+        if a == 0x00:
+            return self.kind if self.regs.get(SUPPLIES, 0) & 0x000F else 0
         if a in (0x0D, 0x0E):
             n = self.counted()
             return 0x8000 * (a == 0x0D) if n is None else n >> 16 if a == 0x0D else n & 0xFFFF
         if a in (0x68, 0x69, 0x6A):
             # The tone detector, a quarter of a second after it was told to look for any.
-            v = self.loudest() if self.regs.get(SUBTONE) == ANY_TONE and self.radio.t_us - self.hunts_since > 250_000 else None
+            v = self.loudest() if self.regs.get(SUBTONE) == ANY_TONE.get(self.kind, -1) and self.radio.t_us - self.hunts_since > 250_000 else None
             if a == 0x68:
-                return round(v.tone * 2.038) if v and isinstance(v.tone, int) else 0x8000
+                return round(v.tone * COUNTS[self.kind]) if v and isinstance(v.tone, int) else 0x8000
             if not v or not isinstance(v.tone, str):
                 return 0x8000
             # The code goes round and round, so it's caught at any point.
@@ -541,9 +572,10 @@ class Sleep:
 
 
 class Radio(base.Radio):
-    def __init__(self, nor=None, on_air=(), battery_adc=2600, image=IMAGE, holding=None, works=False, letters=True):
+    def __init__(self, nor=None, on_air=(), battery_adc=2600, image=IMAGE, holding=None, works=False, letters=True, chip=KIND):
         """`works`: the processor's own work takes time, too, two cycles an instruction. That makes everything three times slower here, and in the radio
-        it's a few percent, so it's only for the tests that need it. `letters`: the memory chip has the large letters if nothing else is in their place."""
+        it's a few percent, so it's only for the tests that need it. `letters`: the memory chip has the large letters if nothing else is in their place.
+        `chip`: which of the two kinds of radio chip is inside."""
         nor = bytearray(nor or b"\xff" * base.NOR_SIZE)
         if letters and nor[0xB_D000:0xC_0000].count(0xFF) == 0x3000:
             load_letters(nor)
@@ -560,7 +592,7 @@ class Radio(base.Radio):
         self.mixed = 0  # for how long both chips have been in the speaker now, in microseconds
         super().__init__(str(image), nor=nor, battery_adc=battery_adc)
         self.key = holding
-        self.rf, self.fm = Chip(self, on_air), Music(self)
+        self.rf, self.fm = Chip(self, on_air, chip), Music(self)
         self.uc.mem_write(base.RAM_BASE, b"\xa5" * 0x4000)
         self.uc.mem_map(0x1FFF_F000, 0x1000)
         self.uc.mem_write(0x1FFF_F7E8, bytes(range(0xB1, 0xBD)))  # the processor's own number

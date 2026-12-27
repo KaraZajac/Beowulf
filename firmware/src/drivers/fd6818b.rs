@@ -1,13 +1,17 @@
-//! The radio chip, FD6818B (a BK4829 by its registers).
+//! The radio chip. There are two kinds of it in radios that look the same, and the chip says which one it is:
 //!
-//! From UV-5RM-Kestrel's driver (GPL-3.0), whose register values and order of steps run on real radios. Cut down to what Beowulf uses, and
-//! with one door to the transmitter: `transmit` is the only place that writes "transmitter on", and it takes a `Permit`.
+//! - **FD6818B**, a BK4829 by its registers, on boards that say `5RHNRFB`. Values and order of steps are from UV-5RM-Kestrel's driver (GPL-3.0), which runs on
+//!   real radios.
+//! - **FD6818**, a BK4819 by its registers, on boards that say `5RHNRF`: called the plain one here. Its values are the ones Baofeng's own firmware for that
+//!   board writes (versions 0.13 and 0.14, run in the emulator: `emu/factory.py`). N8-Baofeng-K5Plus (GPL-3.0) uses them too, on real radios.
+//!
+//! There's one door to the transmitter: `transmit` is the only place that writes "transmitter on", and it takes a `Permit`.
 
 use crate::board;
 use crate::hal::delay;
 use at32f421_pac as pac;
 use beowulf_core::codes::{self, Tone};
-use beowulf_core::rules::Permit;
+use beowulf_core::rules::{Permit, Power};
 use beowulf_core::ui::Tuning;
 use cortex_m::peripheral::SYST;
 
@@ -55,9 +59,11 @@ const REG_RXAGC_6: u8 = 0x49;
 
 const RXAGC_5_FM: u16 = 0x0210;
 const RXAGC_6_FM: u16 = 0x2AB2;
+const PLAIN_AGC_5_FM: u16 = 0x0019;
+const PLAIN_AGC_6_FM: u16 = 0x2A38;
 // AM: the AGC acts earlier and may take the gain one step lower, so strong
 // AM (airband) doesn't overload and distort; values from an airband
-// scanner on this chip (Apache-2.0).
+// scanner on this chip (Apache-2.0), and from egzumer's UV-K5 firmware for the plain one.
 const RXAGC_5_AM: u16 = 0x0000;
 const RXAGC_6_AM: u16 = (50 << 7) | 32;
 const REG_RSSI_TABLE_LO: u8 = 0x7B;
@@ -91,9 +97,8 @@ const FREQ_SCAN_BASE: u16 = 0x0244;
 const REG_FREQ_SCAN_HI: u8 = 0x0D;
 const REG_FREQ_SCAN_LO: u8 = 0x0E;
 /// REG_52 for a CTCSS tone, by its range as stock Baofeng firmware sets it
-/// on this chip (0x4829): up to 70 Hz (and the 55 Hz tail with no tone),
-/// to 100 Hz, under 200 Hz, then the rest. The old fixed 0x0292 is the
-/// BK4819 radios' value.
+/// on the FD6818B: up to 70 Hz (and the 55 Hz tail with no tone),
+/// to 100 Hz, under 200 Hz, then the rest.
 fn subaudio_thresh(tenths_hz: u16) -> u16 {
     match tenths_hz {
         0..=700 => 0x0049,
@@ -251,6 +256,12 @@ const PA_OFF_VALUE: u16 = 0x0022;
 const PA_GAIN_UHF: u16 = 0x00A2;
 /// PACTL on (bit7) + BK4829's VHF driver gain (bit[5:0] = 0x08).
 const PA_GAIN_VHF: u16 = 0x0088;
+/// On the plain chip's board the drive goes by the power, and the factory measured its tables with that: all of it, or less on low, and still less in a part
+/// of the lower band.
+const PLAIN_PA_OFF: u16 = 0x007F;
+const PLAIN_PA_FULL: u16 = 0x00FF;
+const PLAIN_PA_LOW: u16 = 0x00D7;
+const PLAIN_PA_LOWER: u16 = 0x00C3;
 
 /// DTMF Goertzel-style coefficient table.
 /// Same physical register (0x09) is
@@ -317,6 +328,9 @@ const AF_OUT_BASE: u16 = 0x6040;
 const AF_STATE_MUTE: u16 = 0x0000;
 const AF_STATE_RX_AUDIO: u16 = 0x0100;
 const AF_STATE_BEEP: u16 = 0x0300;
+/// Aircraft on the plain chip: another way out of it, with a volume of its own.
+const PLAIN_AF_AM: u16 = 0x0700;
+const PLAIN_AM_VOLUME: u16 = 0xB3AA;
 /// Beep tone volume is independent of the calibrated wideband/narrowband
 /// levels: fixed digital gain 10, analog gain 2.
 const AF_OUT_BEEP_VOLUME: u16 = 0xB800 | (10 << 4) | 2;
@@ -371,6 +385,15 @@ const DEVIATION_VALUE: u16 = 0x3516;
 /// Low 7 bits at 127: the loudest and clearest of the levels compared by ear
 /// on a real radio. They don't act as a simple volume: 63 was quieter than 40.
 const MIC_SENS_VALUE: u16 = 0xE97F;
+/// The plain chip takes what the factory measured, in the lowest bits.
+const PLAIN_MIC_SENS: u16 = 0xE940;
+const PLAIN_DEVIATION: u16 = 0x04E0;
+const PLAIN_POWER_UP: u16 = 0x1D0F;
+const PLAIN_POWER_RX: u16 = 0x1F0F;
+
+/// What the two kinds say when they're asked.
+const FD6818B: u16 = 0x4829;
+const FD6818: u16 = 0x4819;
 const DAC_GAIN: u16 = 15;
 
 /// The antenna's two paths part at 300 MHz.
@@ -378,10 +401,38 @@ fn is_uhf(hz: u32) -> bool {
     hz >= 300_000_000
 }
 
-/// What the chip is told at the start, in this order, from Kestrel. Before line `THEN` the scrambler is switched off.
-static START: [[u8; 3]; 55] = [
-    set(REG_SOFT_RESET, 0x8000), // start afresh
-    set(REG_SOFT_RESET, 0x0000),
+/// What the plain chip is told at the start, as Baofeng does it. Left out: the filters that listen for dialing tones, which nobody here needs. Its own idea: the
+/// automatic frequency control is off (REG_73), because it lets a strong station next door pull the receiver over (UV-5RM-PLUS-Radio-Mod).
+static PLAIN_START: [[u8; 3]; 25] = [
+    set(REG_PA, PLAIN_PA_OFF),
+    set(REG_RXAGC_1, 0x03BE),
+    set(REG_RXAGC_2, 0x037B),
+    set(REG_RXAGC_3, 0x027B),
+    set(REG_RXAGC_4, 0x007A),
+    set(REG_RXAGC_5, PLAIN_AGC_5_FM),
+    set(REG_RXAGC_6, PLAIN_AGC_6_FM),
+    set(REG_RSSI_TABLE_LO, 0x8420),
+    set(REG_PA_BIAS, 0x1041),
+    set(REG_2A, 0x4F18),
+    set(0x21, 0x06D8),
+    set(REG_FSK_BAUD, FSK_BAUD_1200),
+    set(REG_FSK_5C, FSK_5C_VALUE),
+    set(REG_FSK_5D, FSK_5D_VALUE),
+    set(REG_AF_TX_3K, 0xFA02),
+    set(REG_AF_TX_300_D1, 0x8F88),
+    set(REG_AF_TX_300_D2, 0x3201),
+    set(REG_PLL_VCO_BIAS, 0x5454),
+    set(REG_FIXED_3E, 0xA037),
+    set(REG_ANTI_SPUR, 0x88EF),
+    set(REG_OOB_NOISE, 0x3732),
+    set(REG_DISTORTION, 0x13A0),
+    set(REG_AFC_DISABLE, 0x4691),
+    set(REG_SUBAUDIO_THRESH, 0x0292),
+    set(0x50, 0x3B18), // the way from the microphone to the transmitter
+];
+
+/// What the FD6818B is told at the start, in this order, from Kestrel.
+static START: [[u8; 3]; 53] = [
     set(REG_POWER, POWER_UP_VALUE),
     set(REG_PA, PA_OFF_VALUE), // the output stage stays off
     set(REG_RXAGC_1, 0x03DF),
@@ -436,8 +487,6 @@ static START: [[u8; 3]; 55] = [
     set(REG_GPIO, 0x9000),
     set(REG_WORK_MODE, 0x0000),
 ];
-const THEN: usize = 33;
-
 /// A register and its value, in three bytes.
 const fn set(reg: u8, value: u16) -> [u8; 3] {
     [reg, (value >> 8) as u8, value as u8]
@@ -446,9 +495,12 @@ const fn set(reg: u8, value: u16) -> [u8; 3] {
 pub struct Fd6818<'a> {
     gpioa: &'a pac::Gpioa,
     gpioc: &'a pac::Gpioc,
+    /// What it says it is.
+    id: u16,
     xtal_adjust: u8,
     vol_wideband: u8,
     vol_narrowband: u8,
+    mic: u8,
     cts_mod_depth: u8,
     dcs_mod_depth: u8,
     /// The bit of REG_STATUS that says the wanted tone is there: CTCSS and the two kinds of DCS each have their own. 0: no tone is wanted.
@@ -468,9 +520,11 @@ impl<'a> Fd6818<'a> {
         Fd6818 {
             gpioa,
             gpioc,
+            id: 0,
             xtal_adjust: XTAL_ADJUST_ZERO_POINT,
             vol_wideband: 25,
             vol_narrowband: 25,
+            mic: 18,
             cts_mod_depth: 0,
             dcs_mod_depth: 0,
             wanted: 0,
@@ -513,8 +567,26 @@ impl<'a> Fd6818<'a> {
         self.set_gpio_bit(syst, GPIO6, false);
     }
 
+    /// The FD6818. Anything but the FD6818B is treated like it, but only the two known ones may transmit.
+    pub fn plain(&self) -> bool {
+        self.id != FD6818B
+    }
+
+    pub fn known(&self) -> bool {
+        matches!(self.id, FD6818 | FD6818B)
+    }
+
+    /// The first value for the FD6818B, the second for the plain one.
+    fn pick(&self, b: u16, plain: u16) -> u16 {
+        if self.plain() {
+            plain
+        } else {
+            b
+        }
+    }
+
     fn pa_off(&mut self, syst: &mut SYST) {
-        self.write_reg(syst, REG_PA, PA_OFF_VALUE);
+        self.write_reg(syst, REG_PA, self.pick(PA_OFF_VALUE, PLAIN_PA_OFF));
     }
 
     /// Everything off that makes a sound or a wave.
@@ -524,9 +596,10 @@ impl<'a> Fd6818<'a> {
         self.set_tx_band_off(syst);
     }
 
-    /// From the factory's block at 0xF210: how strong the two kinds of tone are sent, and the volume for wide and for narrow channels. Its
-    /// first byte, for the microphone, isn't used: too quiet (Kestrel).
-    pub fn set_audio_calibration(&mut self, cts_mod_depth: u8, dcs_mod_depth: u8, vol_wideband: u8, vol_narrowband: u8) {
+    /// From the factory's block at 0xF210: the microphone, how strong the two kinds of tone are sent, and the volume for wide and for narrow channels. The
+    /// first one is for the plain chip only: on the FD6818B it's too quiet (Kestrel).
+    pub fn set_audio_calibration(&mut self, mic: u8, cts_mod_depth: u8, dcs_mod_depth: u8, vol_wideband: u8, vol_narrowband: u8) {
+        self.mic = mic & 31;
         self.cts_mod_depth = cts_mod_depth;
         self.dcs_mod_depth = dcs_mod_depth;
         self.vol_wideband = vol_wideband;
@@ -540,7 +613,7 @@ impl<'a> Fd6818<'a> {
         self.idle(syst);
         self.pa_off(syst);
         self.set_tx_band_off(syst);
-        self.write_reg(syst, REG_POWER, POWER_RX_VALUE);
+        self.write_reg(syst, REG_POWER, self.pick(POWER_RX_VALUE, PLAIN_POWER_RX));
         if core::mem::take(&mut self.asleep) {
             delay::ms(syst, WAKE);
         }
@@ -554,8 +627,10 @@ impl<'a> Fd6818<'a> {
         self.select_band(syst);
         self.rx_on(syst);
         self.sound(syst, Sound::Mute, t.wide);
-        self.write_reg(syst, REG_DTMF_ENABLE, DTMF_ENABLE_BASE | (DTMF_THRESHOLD << 7));
-        self.write_reg(syst, REG_WORK_MODE, WORK_MODE_DTMF);
+        if !self.plain() {
+            self.write_reg(syst, REG_DTMF_ENABLE, DTMF_ENABLE_BASE | (DTMF_THRESHOLD << 7));
+            self.write_reg(syst, REG_WORK_MODE, WORK_MODE_DTMF);
+        }
     }
 
     /// Hears nothing, and takes next to no current.
@@ -571,7 +646,7 @@ impl<'a> Fd6818<'a> {
     pub fn transmit(&mut self, syst: &mut SYST, go: &Permit, drive: u8) {
         self.off(syst);
         self.idle(syst);
-        self.write_reg(syst, REG_POWER, POWER_UP_VALUE);
+        self.write_reg(syst, REG_POWER, self.pick(POWER_UP_VALUE, PLAIN_POWER_UP));
         if self.am {
             self.set_am_demod(syst, false);
         }
@@ -579,12 +654,17 @@ impl<'a> Fd6818<'a> {
         self.set_wide_bandwidth(syst, go.wide());
         self.send(syst, go.tone());
         self.scramble_off(syst);
-        self.write_reg(syst, REG_MIC_SENS, MIC_SENS_VALUE);
+        self.write_reg(syst, REG_MIC_SENS, self.pick(MIC_SENS_VALUE, PLAIN_MIC_SENS | self.mic as u16));
         let prefix = self.state_on_prefix();
         self.write_reg(syst, REG_STATE, prefix);
         self.write_reg(syst, REG_STATE, STATE_TX_ON);
         self.band_uhf = is_uhf(go.hz());
-        let gain = if self.band_uhf { PA_GAIN_UHF } else { PA_GAIN_VHF };
+        let gain = match go.power() {
+            _ if !self.plain() => if self.band_uhf { PA_GAIN_UHF } else { PA_GAIN_VHF },
+            Power::Low if (155_000_000..175_000_000).contains(&go.hz()) => PLAIN_PA_LOWER,
+            Power::Low => PLAIN_PA_LOW,
+            _ => PLAIN_PA_FULL,
+        };
         self.write_reg(syst, REG_PA, (drive as u16) << 8 | gain);
         self.set_gpio_bit(syst, GPIO3, !self.band_uhf);
         self.set_gpio_bit(syst, GPIO4, self.band_uhf);
@@ -659,7 +739,9 @@ impl<'a> Fd6818<'a> {
         self.write_reg(syst, REG_CTCSS, 0x9000 | alarm | (self.cts_mod_depth & 0x7F) as u16);
         self.write_reg(syst, REG_SUBAUDIO_FREQ, Self::subaudio_reg_word(tenths_hz) & 0x1FFF);
         self.write_reg(syst, REG_SUBAUDIO_FREQ, SUBAUDIO_TAIL_WORD);
-        self.write_reg(syst, REG_SUBAUDIO_THRESH, subaudio_thresh(tenths_hz));
+        if !self.plain() {
+            self.write_reg(syst, REG_SUBAUDIO_THRESH, subaudio_thresh(tenths_hz));
+        }
     }
 
     /// The tone sent along with the voice.
@@ -683,26 +765,35 @@ impl<'a> Fd6818<'a> {
         self.send(syst, if tone == Tone::None { Tone::Ctcss(551) } else { tone });
     }
 
+    /// And the voice as wide as it belongs: the plain chip keeps its own four bits above that.
     fn scramble_off(&mut self, syst: &mut SYST) {
         self.set_reg_bit(syst, REG_SCRAMBLE, 0x0002, false);
+        if self.plain() {
+            let its_own = self.read_reg(syst, REG_DEVIATION) & 0xF000;
+            self.write_reg(syst, REG_DEVIATION, its_own | PLAIN_DEVIATION);
+        }
     }
 
     /// What the audio output carries, and how loud.
     pub fn sound(&mut self, syst: &mut SYST, s: Sound, wide: bool) {
-        let state = match s {
-            Sound::Mute => AF_STATE_MUTE,
-            Sound::Voice => AF_STATE_RX_AUDIO,
-            Sound::Beep => AF_STATE_BEEP,
+        let volume = if wide { self.vol_wideband } else { self.vol_narrowband };
+        let volume = 0x8000 | ((volume & 0x3F) as u16) << 4 | DAC_GAIN;
+        let (state, volume) = match s {
+            Sound::Mute => (AF_STATE_MUTE, volume),
+            Sound::Voice if self.am && self.plain() => (PLAIN_AF_AM, PLAIN_AM_VOLUME),
+            Sound::Voice => (AF_STATE_RX_AUDIO, volume),
+            Sound::Beep => (AF_STATE_BEEP, AF_OUT_BEEP_VOLUME),
         };
         self.write_reg(syst, REG_AF_OUT, AF_OUT_BASE | state);
-        let volume = if wide { self.vol_wideband } else { self.vol_narrowband };
-        self.write_reg(syst, REG_VOLUME, if s == Sound::Beep { AF_OUT_BEEP_VOLUME } else { 0x8000 | ((volume & 0x3F) as u16) << 4 | DAC_GAIN });
+        self.write_reg(syst, REG_VOLUME, volume);
     }
 
     fn apply_modulation(&mut self, syst: &mut SYST, am: bool) {
-        self.write_reg(syst, REG_IF_SEL, IF_SEL_8K46);
-        self.set_reg_bit(syst, REG_AFC_DISABLE, AFC_DISABLE_BIT, am);
-        let (agc5, agc6) = if am { (RXAGC_5_AM, RXAGC_6_AM) } else { (RXAGC_5_FM, RXAGC_6_FM) };
+        if !self.plain() {
+            self.write_reg(syst, REG_IF_SEL, IF_SEL_8K46);
+            self.set_reg_bit(syst, REG_AFC_DISABLE, AFC_DISABLE_BIT, am);
+        }
+        let (agc5, agc6) = if am { (RXAGC_5_AM, RXAGC_6_AM) } else { (self.pick(RXAGC_5_FM, PLAIN_AGC_5_FM), self.pick(RXAGC_6_FM, PLAIN_AGC_6_FM)) };
         self.write_reg(syst, REG_RXAGC_5, agc5);
         self.write_reg(syst, REG_RXAGC_6, agc6);
         if am != self.am {
@@ -743,7 +834,8 @@ impl<'a> Fd6818<'a> {
 
     /// Listens for any tone instead of one certain tone.
     pub fn hunt_tone(&mut self, syst: &mut SYST) {
-        self.write_reg(syst, REG_CTCSS, 0x0033);
+        // With filters that find their width themselves, or, as UV-K5 firmware does it on the plain one, without.
+        self.write_reg(syst, REG_CTCSS, self.pick(0x0033, 0x0300));
         // At the bit rate of the digital codes, so those are found too.
         self.write_reg(syst, REG_SUBAUDIO_FREQ, DCS_BAUD_WORD);
     }
@@ -768,8 +860,9 @@ impl<'a> Fd6818<'a> {
         if raw & 0x8000 != 0 {
             return None;
         }
-        // The counter runs at 20.38 for each hertz (Kestrel). Within 0.9 Hz it's the usual tone.
-        let tenths = (((raw & 0x1FFF) as u32 * 10_000 + 10_190) / 20_380) as u16;
+        // The counter runs at 20.38 for each hertz (Kestrel), on the plain one at 20.65 (egzumer's UV-K5 firmware). Within 0.9 Hz it's the usual tone.
+        let hertz = self.pick(20_380, 20_649) as u32;
+        let tenths = (((raw & 0x1FFF) as u32 * 10_000 + hertz / 2) / hertz) as u16;
         (1..=50).map(codes::sorted).find(|&t| matches!(t, Tone::Ctcss(x) if x.abs_diff(tenths) < 10))
     }
 
@@ -827,6 +920,11 @@ impl<'a> Fd6818<'a> {
     /// the RX high-pass / de-emphasis off (REG_2B, see `write_af_filter`). The
     /// audio route stays the FM one. The FM values are put back as they were.
     fn set_am_demod(&mut self, syst: &mut SYST, on: bool) {
+        self.am = on;
+        if self.plain() {
+            // There it's a matter of the way out: `sound`.
+            return;
+        }
         if on {
             self.fm_42_2a = (self.read_reg(syst, 0x42), self.read_reg(syst, REG_2A));
             self.write_reg(syst, 0x42, 0x6F5C);
@@ -836,7 +934,6 @@ impl<'a> Fd6818<'a> {
             self.write_reg(syst, REG_2A, self.fm_42_2a.1);
         }
         self.set_reg_bit(syst, REG_SCRAMBLE, 0x0001, on);
-        self.am = on;
         self.write_af_filter(syst);
     }
 
@@ -891,8 +988,10 @@ impl<'a> Fd6818<'a> {
         };
         let rssi = ((th_in as u16) << 8) | th_out as u16;
         self.write_reg(syst, REG_SQUELCH, rssi);
-        let noise = self.squelch_cal.noise_reg(freq_hz);
-        self.write_reg(syst, REG_OOB_NOISE, noise);
+        if !self.plain() {
+            let noise = self.squelch_cal.noise_reg(freq_hz);
+            self.write_reg(syst, REG_OOB_NOISE, noise);
+        }
     }
 
     fn squelch_band_offset(freq_hz: u32) -> Option<(SqlBand, usize)> {
@@ -965,8 +1064,12 @@ impl<'a> Fd6818<'a> {
         }
     }
 
-    /// This radio's calibration has nothing about the audio filters, so all four get the driver's own flat setting (Kestrel).
+    /// This radio's calibration has nothing about the audio filters, so all four get the driver's own flat setting (Kestrel). The plain chip has its own from
+    /// the start.
     pub fn set_audio_response(&mut self, syst: &mut SYST) {
+        if self.plain() {
+            return;
+        }
         for (tx, f3k) in [(false, false), (false, true), (true, false), (true, true)] {
             self.set_af_response(syst, tx, f3k, 0);
         }
@@ -1058,7 +1161,7 @@ impl<'a> Fd6818<'a> {
     }
 
     fn set_wide_bandwidth(&mut self, syst: &mut SYST, wide: bool) {
-        let value = if self.am {
+        let value = if self.am && !self.plain() {
             BANDWIDTH_AM
         } else if wide {
             BANDWIDTH_WIDE
@@ -1089,8 +1192,10 @@ impl<'a> Fd6818<'a> {
     }
 
     fn write_af_filter(&mut self, syst: &mut SYST) {
-        let v = if self.am { AF_FILTER_DATA_VALUE } else { AF_FILTER_RX_VALUE };
-        self.write_reg(syst, REG_AF_FILTER, v);
+        if !self.plain() {
+            let v = if self.am { AF_FILTER_DATA_VALUE } else { AF_FILTER_RX_VALUE };
+            self.write_reg(syst, REG_AF_FILTER, v);
+        }
     }
 
     fn set_reg_bit(&mut self, syst: &mut SYST, reg: u8, bit: u16, on: bool) {
@@ -1103,11 +1208,20 @@ impl<'a> Fd6818<'a> {
     }
 
     pub fn init(&mut self, syst: &mut SYST) {
-        for (i, &[reg, high, low]) in START.iter().enumerate() {
-            if i == THEN {
-                self.scramble_off(syst);
+        // Afresh, and awake: this much wakes either kind. It may take a moment until it knows its name.
+        self.write_reg(syst, REG_SOFT_RESET, 0x8000);
+        self.write_reg(syst, REG_SOFT_RESET, 0x0000);
+        self.write_reg(syst, REG_POWER, PLAIN_POWER_UP);
+        for _ in 0..20 {
+            self.id = self.read_reg(syst, REG_SOFT_RESET);
+            if self.known() {
+                break;
             }
+            delay::ms(syst, 1);
+        }
+        for &[reg, high, low] in if self.plain() { &PLAIN_START[..] } else { &START[..] } {
             self.write_reg(syst, reg, (high as u16) << 8 | low as u16);
         }
+        self.scramble_off(syst);
     }
 }

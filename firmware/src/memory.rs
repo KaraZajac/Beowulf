@@ -105,7 +105,7 @@ pub fn calibrate(m: &mut NorFlash, chip: &mut Fd6818) {
     }
     let mut a = [0; 11];
     m.read_bytes(AUDIO, &mut a);
-    chip.set_audio_calibration(a[1], a[2], a[3], a[4]);
+    chip.set_audio_calibration(a[0], a[1], a[2], a[3], a[4]);
     chip.set_xtal_adjust(a[6]);
     let mut cal = SquelchCal::DEFAULT;
     m.read_bytes(SQUELCH_IN, &mut cal.th_in);

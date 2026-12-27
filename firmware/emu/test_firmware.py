@@ -1,6 +1,7 @@
 """Tests of the real firmware file in the emulated radio.    python firmware/emu/test_firmware.py [NAME ...]
 
 Needs unicorn (pip install unicorn). Every test runs in a process of its own, as many at the same time as the computer has processors.
+The radio has the plain chip, FD6818. The tests in ON_BOTH, which look at the chip closely, run a second time with an FD6818B; CHIP=4829 does that with all.
 """
 import binascii
 import collections
@@ -15,7 +16,7 @@ import sys
 import time
 
 import screen_emu
-from radio import CALIBRATION, FACTORY, LISTS, Radio, Voice, calibrated, digital, load_language, load_letters, load_lists, write_channel
+from radio import ANY_TONE, CALIBRATION, FACTORY, LISTS, Radio, Voice, calibrated, digital, load_language, load_letters, load_lists, write_channel
 
 W, H = 160, 128
 OURS = 0x14_C000
@@ -66,7 +67,7 @@ def started(nor=None, **k):
 
 def owned(owner=GMRS | HAM | FAMILY, memory=None, **k):
     """A radio with a calibration, whose owner has said what they may."""
-    air = {x: k.pop(x) for x in ("on_air", "battery_adc", "holding", "works") if x in k}
+    air = {x: k.pop(x) for x in ("on_air", "battery_adc", "holding", "works", "chip") if x in k}
     return started(nor=bytes(remember(memory or calibrated(), owner, **k)), **air)
 
 
@@ -268,10 +269,10 @@ def test_groups():
     r.tap("BAND", "4", "1")
     at(r, 121_500_000, "aircraft")
     r.run_ms(300)
-    assert r.speaker and r.rf.regs[0x31] & 1, "aircraft talk in AM"
+    assert r.speaker and r.rf.voice(), "aircraft talk in AM"
     r.tap("BAND", "9")
     at(r, 146_910_000, "the owner's first channel")
-    assert not r.rf.regs[0x31] & 1, "still AM"
+    assert not r.rf.am() and r.rf.regs[0x47] & 0x0F00 != 0x0700, "still AM"
     r.tap("UP")
     at(r, 155_700_000, "the owner's second channel")
     r.tap("AB")
@@ -459,6 +460,16 @@ def test_not_without_the_power_table():
     r.tap("EXIT", "BAND", "2")
     r.talk(500)
     same(r.sent, [], "transmissions")
+
+
+def test_not_with_a_chip_it_does_not_know():
+    """There are boards with other radio chips in the same case. Nobody knows what they'd make of our settings, so the transmitter stays off."""
+    for kind in (0x1846, 0x0000, 0xFFFF):
+        r = owned(chip=kind)
+        before = r.snap()
+        r.talk(500)
+        assert not r.rf.regs[0x36] & 0x80 and r.snap() != before, f"{kind:#06x}: the output stage is on, or nobody says why it's silent"
+        same(r.sent, [], "transmissions")
 
 
 def test_turning_off_while_sending():
@@ -675,7 +686,7 @@ def match(voice, after=0, early=0):
     while still < 4 and r.t_us < start + 14e6:
         r.run_ms(50)
         # Counting frequencies, or looking for a tone.
-        still = 0 if r.rf.regs.get(0x32, 0) & 1 or r.rf.regs.get(0x51) == 0x0033 else still + 1
+        still = 0 if r.rf.regs.get(0x32, 0) & 1 or r.rf.regs.get(0x51) == ANY_TONE[r.rf.kind] else still + 1
     took = (r.t_us - start) / 1e6 - 0.2
     r.run_ms(100)
     r.tap("MENU")
@@ -724,7 +735,7 @@ def test_frequency_mode():
     r.tap("UP")
     at(r, 146_915_000, "one step up")
     r.tap(*"121500")
-    assert r.rf.regs[0x31] & 1, "aircraft talk in AM"
+    assert r.rf.am(), "aircraft talk in AM"
     r.talk(200)
     r.tap("EXIT", *"4460")
     r.run_ms(2100)
@@ -1704,6 +1715,10 @@ def test_same_picture_as_on_the_computer():
     assert not wrong, f"{len(wrong)} dots differ, the first at {wrong[0] % W}, {wrong[0] // W}"
 
 
+ON_BOTH = ("codes_let", "match_a", "radio_sense_repeater", "groups_and", "a_voice_that", "the_battery_saver", "storm", "touch_tones", "hear_directly", "open_squelch",
+           "sends_on_ham", "frequency_mode", "talking_in_an", "somebody_answers", "random_keys_a")
+SECOND = " on the FD6818B"
+
 if __name__ == "__main__":
     tests = {k[5:]: v for k, v in globals().items() if k.startswith("test_")}
     if len(sys.argv) == 3 and sys.argv[1] == "--one":
@@ -1712,13 +1727,15 @@ if __name__ == "__main__":
         print(", ".join(filter(None, (note, f"{time.time() - t0:.0f} s"))))
         sys.exit()
     names = [n for n in tests if not sys.argv[1:] or any(a in n for a in sys.argv[1:])]
+    names += [n + SECOND for n in names if n.startswith(ON_BOTH) and "CHIP" not in os.environ]
     # The long ones first.
     names.sort(key=lambda n: not n.startswith(("radio", "sends", "a_new", "random", "switching", "codes", "first", "scan", "open", "match", "garbage", "noise", "zeros", "text")))
     t0, bad, waiting, running = time.time(), 0, list(names), {}
     while waiting or running:
         while waiting and len(running) < max(2, (os.cpu_count() or 4) - 2):
             n = waiting.pop(0)
-            running[n] = subprocess.Popen([sys.executable, __file__, "--one", n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            around = {**os.environ, "CHIP": "4829"} if n.endswith(SECOND) else None
+            running[n] = subprocess.Popen([sys.executable, __file__, "--one", n.removesuffix(SECOND)], env=around, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         time.sleep(0.05)
         for n in [n for n, p in running.items() if p.poll() is not None]:
             p = running.pop(n)

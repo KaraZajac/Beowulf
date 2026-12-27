@@ -1,0 +1,78 @@
+"""Does Beowulf set the plain radio chip, on boards that say 5RHNRF, the way Baofeng's own firmware does?
+
+    python firmware/emu/test_same_as_factory.py
+
+factory.py has written down what that one does. Here Beowulf gets the same channels and the same calibration, and every register of the radio chip is compared. What's
+different on purpose is in ON_PURPOSE, each with its reason.
+"""
+import json
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+from factory import CHANNELS, FILE
+from radio import PLAIN, Radio, Voice, calibrated, write_channel
+from test_firmware import HAM, remember
+
+ALWAYS, AIR = ("listening", "talking", "listening again", "hearing"), "aircraft"
+# Register, when (or on which channel), and why.
+ON_PURPOSE = [
+    (0x09, ALWAYS, "filters that listen for dialing tones, which Beowulf doesn't do"),
+    (0x73, ALWAYS, "no automatic frequency control: a strong station next door would pull the receiver over"),
+    (0x36, ("listening", "hearing"), "the output stage is off from the first moment, not only after the first transmission"),
+    (0x50, ("listening", "hearing"), "set at the start, not at the first transmission"),
+    (0x7D, ("listening", "hearing"), "the microphone's level: set when talking"),
+    (0x52, ("digital", "upside down"), "limits for the other kind of tone, unused with a digital code"),
+    (0x14, (AIR,), "AM: the gain goes down earlier, as in UV-K5 firmware, so strong stations don't distort"),
+    (0x49, (AIR,), "AM: the gain goes down earlier, as in UV-K5 firmware, so strong stations don't distort"),
+]
+
+
+def registers(channel):
+    name, hears, talks, tones, power, flags = channel
+    m = calibrated()
+    write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
+    r = Radio(nor=bytes(remember(m, HAM, group=8)), chip=PLAIN)
+    r.run_ms(2_600)
+    out = {"listening": dict(r.rf.regs)}
+    if talks:
+        r.key = "PTT"
+        r.run_ms(700)
+        assert r.rf.sending, f"it doesn't talk on {name}"
+        out["talking"] = dict(r.rf.regs)
+        r.key = None
+        r.run_ms(1_500)
+        out["listening again"] = dict(r.rf.regs)
+    r.rf.voices = [Voice(hears, -70, tone=r.rf.subtone() if tones[1] else None)]
+    r.run_ms(700)
+    assert r.speaker and r.rf.voice(), f"nothing is heard on {name}"
+    out["hearing"] = dict(r.rf.regs)
+    return name, out
+
+
+def main():
+    theirs = json.loads(FILE.read_text())["channels"]
+    bad, used = 0, set()
+    with ProcessPoolExecutor(max(2, (os.cpu_count() or 4) - 2)) as pool:
+        for name, mine in pool.map(registers, CHANNELS):
+            for state, regs in mine.items():
+                want = {int(k, 16): int(v, 16) for k, v in theirs[name].get(state, {}).items()}
+                # The oscillators are off, whether somebody has said so or not. Baofeng's has beeped at the start.
+                regs = {**dict.fromkeys((0x70, 0x71), 0), **regs}
+                assert want, f"nothing written down for {name}, {state}"
+                diff = {a: (want.get(a), regs.get(a)) for a in sorted(set(want) | set(regs)) if want.get(a) != regs.get(a)}
+                meant = {a: w for a in diff for r, when, w in ON_PURPOSE if r == a and (state in when or name in when)}
+                used |= set(meant)
+                rest = {a: d for a, d in diff.items() if a not in meant}
+                bad += bool(rest)
+                print(("ok    " if not rest else "DIFF  ") + f"{name}, {state}: {len(regs)} registers")
+                for a, pair in rest.items():
+                    print(f"        {a:#04x}: Baofeng {pair[0]}, Beowulf {pair[1]}" if None in pair else f"        {a:#04x}: Baofeng {pair[0]:#06x}, Beowulf {pair[1]:#06x}")
+    idle = {r for r, _, _ in ON_PURPOSE} - used
+    assert not idle, f"no longer different: {', '.join(f'{r:#04x}' for r in sorted(idle))}"
+    print("the same as Baofeng's own everywhere" if not bad else f"{bad} differences")
+    return bool(bad)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

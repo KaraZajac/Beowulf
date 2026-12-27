@@ -12,7 +12,7 @@ import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
 
-from radio import Radio, calibrated, write_channel
+from radio import WITH_B, Radio, calibrated, write_channel
 from test_firmware import HAM, remember
 
 RELEASE = pathlib.Path(__file__).resolve().parents[2] / "reference" / "UV-5RM-Kestrel" / "release" / "firmware.BF"
@@ -71,7 +71,7 @@ def registers(image, channel, ours):
         remember(m, HAM, group=8)
     else:
         kestrels_settings(m)
-    r = Radio(nor=bytes(m), image=image)
+    r = Radio(nor=bytes(m), image=image, chip=WITH_B)
     r.run_ms(2600)
     out = [("listening", dict(r.rf.regs))]
     if talks:
@@ -94,7 +94,7 @@ def sleeping(image, channel, ours):
         remember(m, HAM, group=8)
     else:
         kestrels_settings(m, saver=3)
-    r = Radio(nor=bytes(m), image=image)
+    r = Radio(nor=bytes(m), image=image, chip=WITH_B)
     out = []
     for what, asleep in (("asleep", True), ("awake again", False)):
         while r.rf.asleep != asleep:

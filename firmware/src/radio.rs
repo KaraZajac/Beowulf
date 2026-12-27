@@ -321,12 +321,17 @@ impl<'a> Radio<'a> {
         board::set_rx_led(self.gpioa, self.voice);
     }
 
-    /// The signal in dBm: the chip's reading with Kestrel's correction for each band.
+    /// The signal in dBm: the chip's reading with a correction for each band, from Kestrel, and for the plain chip from egzumer's UV-K5 firmware.
     pub fn dbm(&mut self, syst: &mut SYST) -> i16 {
-        const BANDS: [(u16, i16); 6] = [(108, -5), (137, -6), (174, 0), (350, 6), (400, 3), (470, 4)];
+        const BANDS: [(u16, i8, i8); 7] = [(108, -15, -15), (137, -16, -25), (174, -10, -20), (350, -4, -4), (400, -7, -7), (470, -6, -6), (u16::MAX, -1, -1)];
         let mhz = (self.tuning.hears / 1_000_000) as u16;
-        let fix = BANDS.iter().find(|b| mhz < b.0).map_or(9, |b| b.1);
-        self.chip.get_rssi(syst) as i16 + fix - 170
+        let fix = BANDS.iter().find(|b| mhz < b.0).map_or(0, |b| if self.chip.plain() { b.2 } else { b.1 });
+        self.chip.get_rssi(syst) as i16 + fix as i16 - 160
+    }
+
+    /// Is this a radio chip that Beowulf knows? No other one gets to transmit.
+    pub fn known(&self) -> bool {
+        self.chip.known()
     }
 
     /// How loud the microphone is, 0 to 255. Speech reads some 50 to 180 (from Kestrel's voice switch). Only while the speaker is off: it would hear that.

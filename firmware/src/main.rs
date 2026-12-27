@@ -189,7 +189,7 @@ fn main() -> ! {
         // The transmitter follows the permit: on with it, off without it, in every round of this loop.
         let mut elsewhere = false;
         match (ui.permit(), radio.is_sending()) {
-            (Some(go), false) => match memory::drive(&mut nor, go.hz(), go.power()) {
+            (Some(go), false) => match memory::drive(&mut nor, go.hz(), go.power()).filter(|_| radio.known()) {
                 Some(drive) => {
                     radio.send(syst, &go, drive);
                     elsewhere = true;

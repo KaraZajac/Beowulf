@@ -1,0 +1,89 @@
+"""What does Baofeng's own firmware tell the radio chip on a board that says 5RHNRF? It runs here, on a simulated radio, and every register is written down.
+
+    python firmware/emu/factory.py          makes factory-5rhnrf.json, a minute and a half
+
+test_same_as_factory.py compares Beowulf with that. The firmware is one of the two that are public for this board (amoxu's collection, in reference/). Only numbers are
+kept: which register holds what, for some channels, while it listens, talks, listens again, and hears somebody. Nothing here talks to a real radio.
+"""
+import json
+import os
+import pathlib
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parents[1] / "loader")]
+import stock  # noqa: E402
+from radio import ITS_OWN, PLAIN, calibrated, write_channel  # noqa: E402
+
+VERSION = "5RH_NRF_Fangti_V0.14_231124"
+FILE = HERE / "factory-5rhnrf.json"
+# name, hears, talks, tones, power (0 high, 1 low, 2 medium), flags (0x40 narrow, 4 scan)
+CHANNELS = [
+    ("2 m simplex", 146_520_000, 146_520_000, (0, 0), 0, 4),
+    ("2 m repeater, low", 146_910_000, 146_310_000, (0, 770), 1, 4),
+    ("both tones", 147_210_000, 147_810_000, (1000, 1000), 2, 4),
+    ("70 cm, narrow", 446_000_000, 446_000_000, (0, 0), 2, 0x44),
+    ("70 cm, low", 446_000_000, 446_000_000, (0, 0), 1, 4),
+    ("digital", 448_375_000, 443_375_000, (1, 1), 0, 4),
+    ("upside down", 443_000_000, 448_000_000, (120, 120), 1, 4),
+    ("1.25 m", 223_500_000, 223_500_000, (0, 0), 0, 4),
+    ("aircraft", 121_500_000, None, (0, 0), 0, 4),
+    ("weather", 162_550_000, None, (0, 0), 0, 4),
+]
+
+
+class Chip(stock.parts.Rf):
+    """The radio chip, which says it's the plain one and wakes up with its own bits in two registers."""
+
+    def __init__(self):
+        super().__init__()
+        self.regs = {reg: value for reg, (value, _) in ITS_OWN.items()}
+
+    def read(self, a):
+        # Whatever tone or code is wanted, that's the one.
+        return PLAIN if a == 0 else super().read(a) | 0xC400 * (a == 0x0C and self.tone_match)
+
+
+def recorded(channel):
+    name, hears, talks, tones, power, flags = channel
+    m = calibrated()
+    write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
+    stock.parts.Rf = Chip
+    r = stock.Stock(VERSION, bytes(m))
+
+    def listening():
+        """It goes back and forth between two places in its memory that both hold this channel. In between the antenna is on neither side."""
+        while not r.rf.regs[0x33] & 0x60:
+            r.run(5)
+        return dict(r.rf.regs)
+    r.run(2_300)
+    out = {"listening": listening()}
+    if talks:
+        r.keys = {("A", 10)}
+        r.run(500)
+        out["talking"] = dict(r.rf.regs)
+        r.keys = set()
+        r.run(800)
+        out["listening again"] = listening()
+    # Somebody talks there, with the right tone.
+    r.rf.signals, r.rf.tone_match = [(hears, 6_000, -70)], True
+    for _ in range(60):
+        r.run(10)
+        if r.rf.regs[0x47] & 0x0F00:
+            out["hearing"] = dict(r.rf.regs)
+            break
+    return name, {state: {f"{k:02x}": f"{v:04x}" for k, v in sorted(regs.items())} for state, regs in out.items()}
+
+
+def main():
+    with ProcessPoolExecutor(max(2, (os.cpu_count() or 4) - 4)) as pool:
+        channels = dict(pool.map(recorded, CHANNELS))
+    lines = [f'  {json.dumps(n)}: {{\n' + ",\n".join(f"    {json.dumps(s)}: {json.dumps(regs)}" for s, regs in states.items()) + "\n  }" for n, states in channels.items()]
+    FILE.write_text(f'{{"from": "{VERSION}.BF",\n "channels": {{\n' + ",\n".join(lines) + "\n}}\n")
+    for n, states in channels.items():
+        print(n, *(f"{s}: {len(regs)}" for s, regs in states.items()), sep=", ")
+
+
+if __name__ == "__main__":
+    main()
