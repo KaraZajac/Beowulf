@@ -35,9 +35,9 @@ async function core() {
 }
 
 // The radio speaks English and Spanish. On the Spanish pages it asks its first question in Spanish, and it's a radio of its own, so that nobody finds a Spanish one on the
-// other pages. The way there is anybody's: out of the questions, into the settings, "Language", and then "Set up again".
+// other pages. The way there is anybody's: out of the questions, into the settings, "Language", and then "Set up again". Both are counted from the end, where nothing new comes in.
 const spanishPage = document.documentElement.lang === "es", shelf = spanishPage ? "beowulf.es." : "beowulf.";
-const HOLD = 1150, SPANISH = [["exit", HOLD, 200], ["menu", HOLD], ...Array(6).fill(["down"]), ["menu"], ["exit", 90, 2600], ["menu", HOLD], ...Array(7).fill(["down"]), ["menu", 90, 900]];
+const HOLD = 1150, SPANISH = [["exit", HOLD, 200], ["menu", HOLD], ...Array(3).fill(["up"]), ["menu"], ["exit", 90, 2600], ["menu", HOLD], ...Array(2).fill(["up"]), ["menu", 90, 900]];
 const isNew = () => {
   try {
     return localStorage.getItem(shelf + "settings") === null;

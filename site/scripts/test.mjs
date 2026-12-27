@@ -134,7 +134,9 @@ const tests = [
     for (const [name, what] of Object.entries(EXPECT)) {
       await p.locator(`[data-example=${name}]`).click();
       if (what) check(`example ${name}`, await until(async () => what.test(await caption(p)), 22), await caption(p));
-      else await p.waitForTimeout(name === "match" ? 9500 : 4500);
+      // Whoever presses the friend's button ends the example, so this one has to be through first: its button is no longer lit.
+      else if (name === "match") check("the example with the friend comes to its end", await until(async () => !(await p.locator("[data-example=match].on").count()), 25));
+      else await p.waitForTimeout(4500);
       await shot(p, "test-" + name);
       if (name === "match") {
         await p.locator("#friend").dispatchEvent("pointerdown", { pointerId: 1 });

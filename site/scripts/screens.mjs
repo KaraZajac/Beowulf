@@ -75,7 +75,7 @@ const SCREENS = {
   everyone: (x) => x.zip(98101).steps(["band"], ["1"], ["side"]).best([0xb4, 0xbe, 0xff]),
   match: (x) => { x.zip(98101).steps(["band"], ["1"], ["menu"], ["up"], ["menu", 90, 1300]); x.core.friend(14, 7); x.run(3400); x.core.friend(0, 0); return x.run(300); },
   music: (x) => x.zip(98101).steps(["band"], ["5"], ["up"], ["up"]).run(900),
-  storm: (x) => { x.zip(98101).steps(["band"], ["1"], ["menu", HOLD], ...again(5, ["down"]), ["menu", 90, 900], ["exit"]); x.core.storm(); return x.until((i) => i[1] === 14).run(1500); },
+  storm: (x) => { x.zip(98101).steps(["band"], ["1"], ["menu", HOLD], ...again(4, ["up"]), ["menu", 90, 900], ["exit"]); x.core.storm(); return x.until((i) => i[1] === 14).run(1500); },
   repeater: (x) => { x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500]); x.core.somebody_talks(); return x.run(1500); },
   help: (x) => x.zip(98101).steps(["band"], ["8"], ...again(4, ["torch", 90, 180]), ["torch", 90, 1500]),
   alarm: (x) => x.zip(98101).steps(["band"], ["8"], ...again(4, ["torch", 90, 180]), ["torch", 90, 1500], ["menu", 90, 1500]),
@@ -106,7 +106,7 @@ const SCREENS = {
 };
 
 // Out of the questions, into the settings, "Language", and then "Set up again": as in src/scripts/radio.js.
-const SPANISH = [["exit", HOLD, 200], ["menu", HOLD], ...again(6, ["down"]), ["menu"], ["exit", 90, 2600], ["menu", HOLD], ...again(7, ["down"]), ["menu", 90, 900]];
+const SPANISH = [["exit", HOLD, 200], ["menu", HOLD], ...again(3, ["up"]), ["menu"], ["exit", 90, 2600], ["menu", HOLD], ...again(2, ["up"]), ["menu", 90, 900]];
 
 const only = process.argv.slice(2);
 for (const folder of [to, path.join(to, "es")]) {
