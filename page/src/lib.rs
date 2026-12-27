@@ -671,7 +671,8 @@ pub extern "C" fn info() -> *const i32 {
         (p.info[5], p.info[11]) = (0, 0);
     }
     p.info[8] = p.ui.kept.zip().unwrap_or(0) as i32;
-    p.info[9] = p.air.iter().find(|s| s.kind == Kind::Ham).map_or(0, |s| s.hz as i32);
+    // What an example types: the nearest repeater, right behind the one ham whom no list knows. Without lists it's that one.
+    p.info[9] = p.air.iter().filter(|s| s.kind == Kind::Ham).take(2).last().map_or(0, |s| s.hz as i32);
     p.info[10] = p.ui.kept.owner.family_talk as i32 | (p.ui.kept.storm as i32) << 1 | (p.ui.kept.owner.ham as i32) << 2;
     p.info[15] = matches!(p.ui.notice(), Some(Notice::NoTalking(_))) as i32;
     p.info.as_ptr()

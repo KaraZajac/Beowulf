@@ -60,7 +60,7 @@ const EXAMPLES={
  tones:[say("Dial with touch tones"),x=>[...OPENED,['band'],['2'],['4',90,1500],...x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],
   [on=>on&&x.button(true),0,600],...'146#'.split('').map(k=>[k==='#'?'hash':k,220,330]),[on=>on&&x.button(false),0,100]]],
  weather:[say("The weather"),()=>[...OPENED,['star']]],
- frequency:[say("Type a frequency"),x=>[...HOME,['vfo'],...String(Math.round(x.info()[9]/1000)).slice(0,6).split('').map(d=>[d,90,260])]],
+ frequency:[say("Type a frequency"),x=>[...HOME,['vfo'],...String(Math.floor(x.info()[9]/1000)).split('').map(d=>[d,90,260])]],
  talk:[say("Talk for the first time"),()=>[...HOME,['5'],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
  heard:[say("What's on the air?"),()=>[...HOME,['band'],['0']]],
  // The seventh line of the groups, over the end of the first page, and then through all of its channels.

@@ -105,6 +105,11 @@ const PARTS = [
     await example(p, 'Type a frequency');
     await wait(p, 8000);
     await shot(p, on + '-frequency');
+    // It types the nearest repeater, and what the lists know of it comes along: its tone. The radio writes that down when it has been left alone for a while.
+    await wait(p, 9000);
+    const dialed = await p.evaluate(() => { const s = atob(localStorage.getItem('beowulf.settings')), at = (i, n) => [...s.slice(i, i + n)].reduceRight((v, c) => v * 256 + c.charCodeAt(0), 0);
+      let last; for (let i = 0; s.charCodeAt(i) === 0xB7; i += 128) last = [at(i + 108, 4), at(i + 112, 2)]; return last });
+    check(`${on}: the nearest repeater is typed, and its tone comes along`, dialed[0] !== 146_595_000 && dialed[1] > 0, dialed);
     await example(p, 'Wait for a train');
     await wait(p, 4300);
     await shot(p, on + '-groups');
