@@ -135,6 +135,7 @@ fn the_nearest_stations() {
                         let x = l.station(&mut m, o.at);
                         (word(&x.town), vec![(x.channel as u32, 0)])
                     }
+                    List::Music => unreachable!(),
                 };
                 let far = o.far as f64 * 69.09 / 4096.0;
                 let same = |a: &&(f64, &Vec<String>)| {
@@ -152,6 +153,7 @@ fn the_nearest_stations() {
                                 what == r[3] && channels == c
                             }
                             List::Weather => what == r[4] && channels[0].0 == r[2].parse::<u32>().unwrap(),
+                            List::Music => unreachable!(),
                         }
                 };
                 // Its direction, unless it's so near that a few hundred yards turn it. Clubs have twins: same name, frequency and distance.
@@ -174,6 +176,42 @@ fn the_nearest_stations() {
 }
 
 #[test]
+fn the_music_of_a_place() {
+    let Some(mut m) = pack() else { return };
+    let l = Lists::open(&mut m).unwrap();
+    let (zips, all) = (table("zips.csv"), table("fm.csv"));
+    let mut seed = 88_100;
+    let (mut heard, mut most) = (0, 0);
+    for _ in 0..1_000 {
+        let r = &zips[random(&mut seed) % zips.len()];
+        let z = l.zip(&mut m, r[0].parse().unwrap()).unwrap();
+        let here = (17.0 + z.spot.y as f64 / 256.0, z.spot.x as f64 / 256.0 - 181.0);
+        // How far inside the reach of each station.
+        let plain: Vec<(f64, u16, String)> = all
+            .iter()
+            .filter(|a| (at(a, 0).0 - here.0).abs() < 1.5)
+            .map(|a| (a[3].parse::<f64>().unwrap() - miles(here, at(a, 0)), a[2].parse().unwrap(), a[4].clone()))
+            .filter(|a| a.0 > -1.5)
+            .collect();
+        let mut out = [Near::NOTHING; 64];
+        let n = l.near(&mut m, List::Music, z.spot, units(68), &mut out);
+        let out = &out[..n];
+        assert!(out.is_sorted_by_key(|o| o.far), "not in the order of the dial");
+        // Everything that's clearly in reach is there, and nothing that clearly isn't.
+        let name = |m: &mut Pack, o: &Near| (o.far, word(&l.music(m, o.at)));
+        let found: Vec<(u16, String)> = out.iter().map(|o| name(&mut m, o)).collect();
+        for (inside, channel, call) in &plain {
+            assert!(*inside < 1.2 || found.contains(&(*channel, call.clone())), "{}: {call} is missing, {inside:.1} miles inside", r[0]);
+        }
+        assert!(found.iter().all(|f| plain.iter().any(|p| (p.1, &p.2) == (f.0, &f.1))), "{}: {found:?}", r[0]);
+        heard += (n > 0) as u32;
+        most = most.max(n);
+    }
+    // Only the emptiest places have none, and nowhere are there more than the radio keeps.
+    assert!(heard > 970 && (40..=56).contains(&most), "{heard} {most}");
+}
+
+#[test]
 fn around_chicago() {
     let Some(mut m) = pack() else { return };
     let l = Lists::open(&mut m).unwrap();
@@ -187,8 +225,8 @@ fn around_chicago() {
 /// What the radio does with a place, wherever it is on the map.
 fn everything(m: &mut Pack, l: &Lists, code: u32) {
     let Some(z) = l.zip(m, code) else { return };
-    let mut out = [Near::NOTHING; 40];
-    for (list, reach, most) in [(List::Repeaters, 75, 40), (List::Airports, 50, 16), (List::Weather, 100, 4)] {
+    let mut out = [Near::NOTHING; 48];
+    for (list, reach, most) in [(List::Repeaters, 75, 40), (List::Airports, 50, 16), (List::Weather, 100, 4), (List::Music, 68, 48)] {
         let n = l.near(m, list, z.spot, units(reach), &mut out[..most]);
         for o in &out[..n] {
             match list {
@@ -202,6 +240,10 @@ fn everything(m: &mut Pack, l: &Lists, code: u32) {
                 }
                 List::Weather => {
                     l.station(m, o.at);
+                }
+                // Their names are read one by one, when they're on the screen.
+                List::Music => {
+                    l.music(m, o.at);
                 }
             }
         }
@@ -256,7 +298,7 @@ fn damaged_lists() {
             }
         }
         // The tables at the beginning of each list do the most harm.
-        for start in [36, 40, 44, 48].map(|i| u32::from_le_bytes(whole[i..i + 4].try_into().unwrap()) as usize) {
+        for start in [36, 40, 44, 48, 52].map(|i| u32::from_le_bytes(whole[i..i + 4].try_into().unwrap()) as usize) {
             if round % 3 == 0 {
                 for i in start..start + 2_000 {
                     m.bytes[i] = if round % 2 == 0 { random(&mut seed) as u8 } else { 0xFF };

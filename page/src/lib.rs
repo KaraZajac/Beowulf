@@ -24,7 +24,7 @@ const SQUELCH: u32 = 2;
 const PICTURE: u32 = 6;
 const SIGNAL: u32 = 24;
 const BATTERY: u32 = 50;
-const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0 };
+const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false };
 
 const KEYS: [Key; 11] = [Key::Star, Key::Hash, Key::Menu, Key::Exit, Key::Up, Key::Down, Key::Vfo, Key::Ab, Key::Band, Key::Side1, Key::Side2];
 const NO_KEY: u32 = 255;
@@ -104,6 +104,10 @@ enum Kind {
     Friend,
     Work,
     Trains,
+    /// An FM station, on the radio's other chip.
+    Music,
+    /// The weather station's alarm.
+    Storm,
 }
 
 impl Station {
@@ -111,7 +115,7 @@ impl Station {
     fn new(hz: u32, dbm: i16, tone: Tone, kind: Kind) -> Station {
         let h = (hz / 100).wrapping_mul(2_654_435_761) >> 8;
         let (every, lasts) = match kind {
-            Kind::Weather | Kind::AirWeather | Kind::Friend => (0, 0),
+            Kind::Weather | Kind::AirWeather | Kind::Friend | Kind::Music | Kind::Storm => (0, 0),
             Kind::Tower | Kind::Approach => (9_000 + h % 14_000, 2_500 + h % 2_500),
             Kind::Pilots | Kind::Ground => (24_000 + h % 40_000, 2_500 + h % 2_000),
             Kind::Family => (9_000 + h % 13_000, 3_000 + h % 3_500),
@@ -161,6 +165,11 @@ struct Page {
     place: Option<u32>,
     air: Vec<Station>,
     friend: Option<Station>,
+    /// The FM stations that reach this place, and which one the other chip plays, since when.
+    music: Vec<Station>,
+    plays: (u32, u32),
+    /// Until when the weather station sends its alarm.
+    alarm: u32,
     /// What the page wants to know: see `info`.
     info: [i32; 16],
 }
@@ -203,6 +212,9 @@ impl Page {
             place: None,
             air: vec![],
             friend,
+            music: vec![],
+            plays: (0, 0),
+            alarm: 0,
             info: [0; 16],
         }
     }
@@ -223,6 +235,7 @@ impl Page {
     fn settle(&mut self, zip: Option<u32>) {
         self.place = zip;
         self.air.clear();
+        self.music.clear();
         let code = |n: u16| beowulf_core::codes::tone(n as u8);
         for (n, dbm, tone) in [(1u8, -88, 0u16), (3, -76, 0), (7, -97, 7), (9, -70, 0), (12, -104, 0), (16, -82, 12), (19, -64, 22), (20, -91, 0), (22, -99, 3)] {
             self.air.push(Station::new(family::hears(n), dbm, code(tone), Kind::Family));
@@ -244,8 +257,13 @@ impl Page {
             self.air.push(Station::new(162_550_000, -80, Tone::None, Kind::Weather));
             return;
         };
-        let mut near = [Near::NOTHING; 40];
-        let n = l.near(&mut self.chip, List::Repeaters, z.spot, units(75), &mut near);
+        let mut near = [Near::NOTHING; 64];
+        let n = l.near(&mut self.chip, List::Music, z.spot, units(68), &mut near);
+        for o in &near[..n] {
+            let hz = 87_900_000 + o.far as u32 * 200_000;
+            self.music.push(Station::new(hz, -50 - (hz / 200_000 % 7) as i16 * 5, Tone::None, Kind::Music));
+        }
+        let n = l.near(&mut self.chip, List::Repeaters, z.spot, units(75), &mut near[..40]);
         for o in &near[..n] {
             let r = l.repeater(&mut self.chip, o.at);
             self.air.push(Station::new(r.hears, -58 - o.miles() as i16 * 3 / 4, r.tone, Kind::Ham));
@@ -370,15 +388,20 @@ impl Page {
             self.asked = None;
             let wanted = self.ui.tuning();
             if self.ui.naps() {
-                // The battery saver: asleep it hears nothing.
-                self.tuning = None;
+                // The battery saver, or music with nobody to wait for: asleep it hears nothing, not even whoever was there a moment ago.
+                elsewhere |= self.tuning.take().is_some();
             } else if !self.sending && self.tuning != Some(wanted) {
                 (self.tuning, elsewhere) = (Some(wanted), true);
             }
         }
         if elsewhere {
             (self.count, self.signals) = (0, 0);
-            self.status = NOTHING;
+            // The other chip's station stays where it is.
+            self.status = Status { music: self.status.music, dbm: if self.status.music { self.status.dbm } else { NOTHING.dbm }, ..NOTHING };
+        }
+        let music = if self.sending || self.status.audio { 0 } else { self.ui.music() };
+        if music != self.plays.0 {
+            (self.plays, self.status.music) = ((music, self.now), false);
         }
 
         if self.sending {
@@ -393,19 +416,26 @@ impl Page {
             if self.signals >= 2 {
                 (self.status.signal, self.signals) = (signal, 0);
             }
-            let audio = (signal || t.squelch == 0) && (t.tone == Tone::None || who.is_some_and(|s| s.tone == t.tone));
+            let alarm = who.is_some_and(|s| s.kind == Kind::Weather) && self.now < self.alarm;
+            let looks = t.tone == Tone::Ctcss(beowulf_core::codes::ALARM);
+            let audio = (signal || t.squelch == 0) && if looks { alarm } else { t.tone == Tone::None || who.is_some_and(|s| s.tone == t.tone) };
             self.count = if audio == self.status.audio { 0 } else { self.count + 1 };
             if self.count >= if audio { PATIENCE_OPEN } else { PATIENCE_CLOSE } {
                 (self.status.audio, self.count) = (audio, 0);
             }
-            if self.status.somebody() {
+            if self.status.somebody() && !looks {
                 self.dark = self.light();
             }
             if self.round % SIGNAL == 0 {
                 self.status.dbm = self.dbm(t.hears, t.wide);
             }
-            let heard = who.filter(|_| self.status.audio);
+            // A look at the weather station is silent.
+            let heard = who.filter(|_| self.status.audio && !looks).map(|s| if alarm { Station { kind: Kind::Storm, ..s } } else { s });
             (self.info[1], self.info[2], self.info[3], self.info[4]) = heard.map_or((0, 0, t.hears as i32, 0), |s| (s.kind as i32, s.turn(self.now) as i32, s.hz as i32, number(s.tone)));
+        }
+        if music != 0 && self.round % SIGNAL == 0 {
+            let there = self.music.iter().find(|s| s.hz == music && self.now - self.plays.1 > 60);
+            (self.status.music, self.status.dbm) = there.map_or((false, -95), |s| (true, s.dbm - (self.round / SIGNAL % 3) as i16));
         }
         if self.round % BATTERY == 0 && !self.sending && !self.status.somebody() {
             // A record is written into blank memory: fewer ones than before means something was saved.
@@ -543,6 +573,14 @@ pub extern "C" fn speak(on: bool) {
     }
 }
 
+/// The weather stations send their alarm: a tone of ten seconds, and then what's coming. For the example half a minute of it.
+#[no_mangle]
+pub extern "C" fn storm() {
+    if let Some(p) = page() {
+        p.alarm = p.now + 30_000;
+    }
+}
+
 /// A long drive: from now on the radio is around this ZIP code, whatever it thinks.
 #[no_mangle]
 pub extern "C" fn drive(zip: u32) {
@@ -579,8 +617,8 @@ pub extern "C" fn screen() -> *const u32 {
 }
 
 /// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on); who is heard, which transmission of theirs, on how many hertz,
-/// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; whether talking on family radio is
-/// switched on; 0; 0; 0; how many times something was saved; whether a notice is on the screen that talking is off.
+/// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; 1 if talking on family radio is
+/// switched on, and 2 if the storm alert is; 0; 0; 0; how many times something was saved; whether a notice is on the screen that talking is off.
 #[no_mangle]
 pub extern "C" fn info() -> *const i32 {
     let Some(p) = page() else { return std::ptr::null() };
@@ -588,13 +626,16 @@ pub extern "C" fn info() -> *const i32 {
     p.info[0] = p.status.audio as i32 | (p.sending as i32) << 1 | (lit as i32) << 2 | (p.flashlight as i32) << 3 | (p.on as i32) << 4;
     if !p.status.audio {
         p.info[1] = 0;
+        if p.status.music {
+            (p.info[1], p.info[2]) = (Kind::Music as i32, (p.now / 9_000 + p.plays.0 / 200_000) as i32);
+        }
     }
     if !p.sending {
         p.info[5] = 0;
     }
     p.info[8] = p.ui.kept.zip().unwrap_or(0) as i32;
     p.info[9] = p.air.iter().find(|s| s.kind == Kind::Ham).map_or(0, |s| s.hz as i32);
-    p.info[10] = p.ui.kept.owner.family_talk as i32;
+    p.info[10] = p.ui.kept.owner.family_talk as i32 | (p.ui.kept.storm as i32) << 1;
     p.info[15] = matches!(p.ui.notice(), Some(Notice::NoTalking(_))) as i32;
     p.info.as_ptr()
 }

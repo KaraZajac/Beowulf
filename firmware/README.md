@@ -48,7 +48,7 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
   against a plain calculation.
 - **In the emulated radio:** it listens before it paints; twelve keys a second, and none is lost; every channel and all 121 codes; every transmission's frequency, width, power and
   tone; the two-minute limit, a stuck button, an empty battery, a missing power table; the battery saver, two channels in turn, talking hands-free, and the
-  loudest noise there is without it; the first start in four places, with
+  loudest noise there is without it; FM stations, and calls that interrupt them; a weather station's alarm, and beeps that are none; the first start in four places, with
   the lists of the whole country; scanning, the busy view, frequency mode; finding out what another radio is set to; stations that are in no list; a drive
   to another city; random keys; noise, zeros and
   text on the cable; a memory chip full of garbage.
@@ -56,7 +56,7 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
 
 The emulated radio takes the time a real one takes: for the display's wire, the memory chip and waiting, and with `works=True` for the processor's own work, too.
 It sleeps as the manual says, and stops the test when a wake-up call could get lost. Its radio chip isn't too kind either: it needs its time for a level, a carrier
-and a tone, hears nothing while it sleeps, and complains when somebody transmits before its supplies are steady.
+and a tone, hears nothing while it sleeps, and complains when somebody transmits before its supplies are steady. The chip for FM stations takes its time to tune, and doesn't answer when it's off.
 
 What an emulator can't show: sound, range, heat, and how the keys feel. For the rest, [`loader/beside.py`](../loader/README.md) compares a real radio with it.
 

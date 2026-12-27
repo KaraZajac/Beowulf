@@ -18,7 +18,7 @@ SETS = [
     ("BODY", "DepartureMono.otf", 11, ASCII + EXTRA, "Text."),
     ("HEAD", "Jersey10.ttf", 1400 / 75, ASCII + EXTRA, "Headings and list entries."),
     ("NAME", "Jersey15.ttf", 27, ASCII + EXTRA, "Names of channels."),
-    ("BIG", "Jersey20.ttf", 34, "0123456789.-_BEOWULF", "Frequencies, channel numbers and the name when turning on."),
+    ("BIG", "Jersey20.ttf", 34, "0123456789.-_", "Frequencies and channel numbers."),
 ]
 
 

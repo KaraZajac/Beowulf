@@ -60,7 +60,7 @@ on: [the page](../page/README.md).
 So a family has two questions, and a ham four. Every step can be skipped, and holding the red key skips all of them: family channels and
 no talking. The radio listens all the while, and the talk button works.
 
-### The five groups
+### The six groups
 
 | Group | What's in it | Loaded by |
 |---|---|---|
@@ -69,6 +69,19 @@ no talking. The radio listens all the while, and the talk button works.
 | **Listen** | weather, aircraft, trains, boats, MURS, nearest first | place |
 | **Mine** | whatever the owner keeps, and all channels written by CHIRP | the owner |
 | **Heard** | who's on the air, on whatever frequency, in a list or not. Only for people who ticked ham radio or listening | radio sense |
+| **FM radio** | the FM stations that reach the place, by call sign, in the order of the dial. Only with a ZIP code | place |
+
+**FM radio** comes from the radio's other chip, and that's a receiver of its own. So while it plays, the radio waits for calls on the last channel, whose name
+stands beside the blue key. A call goes first: the music stops at once, on every screen. When it's more than a crackle and no finger is at the keys, that channel is on
+the screen, and the talk button answers there. Six seconds after the last word the music is back. The talk button calls that channel, too. In frequency mode, `8 8 5` is
+88.5, and holding an arrow goes on to the next station.
+
+**Storm alert:** when it's switched on in the settings, the radio looks at the nearest weather station every four seconds, for a third of a second and without a sound. A
+station sends its alarm, 1,050 Hz, for ten seconds before a warning; when the radio is sure, after one of them, it goes to the station and says so. It doesn't look while
+somebody talks, or within two seconds after that. Every Wednesday between 11 and noon the stations test their alarm.
+
+**An open squelch** (0 in the settings) means noise all the time, for whoever wants to hear the weakest ones. Music, scans, two channels in turn and hands-free have to know
+when it's quiet, so for them it's 1.
 
 **Radio sense** has two halves.
 
@@ -79,7 +92,7 @@ no talking. The radio listens all the while, and the talk button works.
   like at each of the owner's places. When that no longer fits three times in a row it asks for a new ZIP code, or "Back again? Home" if another
   place fits. Red means no, and it learns. **How sure that is,** worked out with the real stations and a model of their range: at home one or two spots in a hundred
   seem strange; far away two of three are noticed at the first spot, and every other spot is another chance. Many large cities have their main station
-  on the same channel, 162.550. FM broadcast stations would tell far more (100 channels, the radio has a chip for them), but need a driver and a list from the FCC. Later.
+  on the same channel, 162.550. FM stations would tell far more, and since step 6b the radio has the driver and the list. Later.
 
 ### The keys
 
@@ -124,27 +137,28 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
 | Scan | 90 ms a channel; stops when someone talks, goes on two seconds after |
 | Talking is off | says which kind of channel it is, and that you can listen |
-| Settings | light, key beep, talk limit, language, set up again, about |
+| Settings | light, key beep, talk limit, battery saver, hands-free, storm alert, language, set up again, about |
 
 ### Turning on
 
-A wave runs across and leaves the name. One second, drawn by calculation, so it needs a few hundred bytes and no picture. The receiver
-starts first, and any key ends it.
+A line runs across, and the name lights up behind it, letter by letter. One second, drawn by calculation, so it needs a few hundred bytes and no picture. The
+receiver starts first, and any key ends it.
 
 ## The lists
 
-Whole US, packed into less than half a megabyte. The format, the numbers and what's left out: [LISTS.md](LISTS.md).
+Whole US, packed into 0.6 megabytes. The format, the numbers and what's left out: [LISTS.md](LISTS.md).
 
 | List | Source | Free to include |
 |---|---|---|
 | ZIP codes | Census Bureau | yes, public domain |
 | Aircraft | FAA, new every 28 days | yes, public domain |
 | Weather stations | National Weather Service | yes, public domain |
+| FM stations | FCC, its license database | yes, public domain |
 | Family, MURS, trains, boats | fixed channel plans | yes |
 | Repeaters | see below | |
 
 The lists are sorted into squares of one degree. The radio looks up the ZIP code, reads the squares around it and keeps the nearest 40
-repeaters, 16 airports and 4 weather stations in its working memory. That takes the memory chip 5 to 35 ms, so it simply does it again
+repeaters, 16 airports, 4 weather stations and up to 48 FM stations in its working memory. That takes the memory chip 5 to 52 ms, so it simply does it again
 at every start. The owner's channels are elsewhere and aren't touched.
 
 ### The repeater list
@@ -206,9 +220,9 @@ Never, whatever is set: aircraft, weather, boats, trains, public safety, anythin
 rebuild it byte for byte. Writing that part again would take long and couldn't be tested without a radio. Its licence is GPL-3.0, so
 Beowulf's will be too. The lists and the loader are separate and can have another licence.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288. Beowulf with the battery saver, hands-free and
-watching two: **60,672**. The 768 bytes left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 10, 4 of
-them for the words of another language, and 15 while a computer works on it.
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288. Beowulf with the battery saver, hands-free, watching two, FM radio and the
+storm alert: **60,060**. The 1.4 KB left are for what a real radio teaches us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
+them for the words of another language, 11 for a moment at the start, and 13 while a computer works on it.
 
 So the first version fits. The first plan was to load the bigger screens from the memory chip when they're opened, as Kestrel does with its apps. That's more
 to go wrong. **The next big feature needs it, though,** or something has to go.
@@ -219,7 +233,7 @@ Kestrel's 24 apps can be rebuilt for Beowulf as extras later; Spectrum first.
 | From | Size | Use |
 |---|---|---|
 | `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", the loader or CHIRP |
-| `0x010000` | 672 KB | the lists, 441 KB of them; today the factory's Chinese font and empty space |
+| `0x010000` | 672 KB | the lists, 592 KB of them; today the factory's Chinese font and empty space |
 | `0x0B8000` | 32 KB | languages, up to 8 |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 720 KB | Beowulf's own. The first 16 KB hold what the owner set: record after record, the newest counts, so a power cut costs the last change at most. The rest is free |
@@ -269,6 +283,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 5a ✓ | **The page that installs it.** The same from the browser, for people who don't use Python, with a pretend radio to try it on ([install/](../install/README.md)) | done 2026-12-26; passes the loader's tests; real radios are only copied until step 7 is done |
 | 6 ✓ | **Radio sense.** Finds what's on the air, and shift and tone; notices being somewhere else and asks | done 2026-12-26; it finds scripted stations that are in no list, and a drive to another city |
 | 6a ✓ | **What every radio has.** Battery saver, hands-free (VOX), watching two channels in turn (Kara, 2026-12-26) | done 2026-12-26; asleep it's set like Kestrel, register by register, and noise alone never transmits |
+| 6b ✓ | **FM radio and storm alert** (Kara, 2026-12-26) | done 2026-12-26; the stations of 1,000 random places fit a plain calculation, a call interrupts the music, and only a real alarm is one |
 | 7 | **First radio.** ID screens, copies, then the first flash, only when Kara says go. [The list for that day](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 8 | **Computer companion and AIOC** | see below |
 

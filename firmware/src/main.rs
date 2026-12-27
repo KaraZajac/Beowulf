@@ -17,6 +17,7 @@ mod memory;
 mod radio;
 mod watchdog;
 
+use core::ffi::c_void;
 use at32f421_pac as pac;
 use beowulf_core::cable::{seal, Got, Reader, GAUGE, HELLO, KEY, SCREEN};
 use beowulf_core::kept::Kept;
@@ -27,6 +28,7 @@ use cortex_m_rt::entry;
 
 use drivers::fd6818b::Fd6818;
 use drivers::norflash::NorFlash;
+use drivers::rda5807::Rda5807;
 use drivers::st7735::{copied, St7735};
 use hal::clock::{self, SCLK_HZ};
 use hal::uptime;
@@ -41,7 +43,7 @@ const PICTURE: u32 = 6;
 const SIGNAL: u32 = 24;
 const BATTERY: u32 = 50;
 /// Before anything is known about a channel. The signal is below the first step of the meter.
-const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 4, flat: false, voice: 0 };
+const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 4, flat: false, voice: 0, music: false };
 
 /// The words of the language the owner chose.
 static mut WORDS: [u8; words::ROOM] = [0; words::ROOM];
@@ -73,7 +75,7 @@ fn main() -> ! {
     let kept = kept.filter(|_| held != Some(Key::Exit));
     let mut ui = Ui::start(kept.map_or(Kept::NEW, |b| Kept::read(&b)), &mut nor);
 
-    let mut radio = Radio::new(chip, &dp.gpioa, &dp.gpiob, &dp.adc, ui.tuning());
+    let mut radio = Radio::new(chip, Rda5807 { gpioa: &dp.gpioa, gpioc: &dp.gpioc }, &dp.gpioa, &dp.gpiob, &dp.adc, ui.tuning());
     // The radio listens from here on, before the first picture.
     radio.listen(syst, ui.tuning());
     // Read once, here, and never written again, so nobody holds words that change.
@@ -223,6 +225,8 @@ fn main() -> ! {
             told = now;
             let wanted = ui.tuning();
             if ui.naps() {
+                // Asleep it hears nothing, not even whoever was there a moment ago.
+                elsewhere |= !radio.rests();
                 radio.rest(syst);
             } else if !radio.is_sending() && !radio.listens_to(&wanted) {
                 radio.listen(syst, wanted);
@@ -230,7 +234,13 @@ fn main() -> ! {
             }
         }
         if elsewhere {
-            status = Status { battery: status.battery, flat: status.flat, ..NOTHING };
+            // The other chip's station stays where it is.
+            status = Status { battery: status.battery, flat: status.flat, music: status.music, dbm: if status.music { status.dbm } else { NOTHING.dbm }, ..NOTHING };
+        }
+        // A call goes first, whatever is on the screen.
+        let music = if radio.is_sending() || status.audio { 0 } else { ui.music() };
+        if radio.play(syst, music) {
+            status.music = false;
         }
 
         if radio.is_sending() {
@@ -250,6 +260,9 @@ fn main() -> ! {
             if round % SIGNAL == 0 {
                 status.dbm = radio.dbm(syst);
             }
+        }
+        if round % SIGNAL == 0 && music != 0 {
+            (status.music, status.dbm) = radio.station(syst);
         }
         if round % BATTERY == 0 {
             battery.reading(radio.battery(), radio.is_sending());
@@ -341,6 +354,18 @@ unsafe extern "C" fn __aeabi_memcpy(d: *mut u8, s: *const u8, n: usize) {
 #[no_mangle]
 unsafe extern "C" fn __aeabi_memcpy4(d: *mut u8, s: *const u8, n: usize) {
     __aeabi_memcpy(d, s, n)
+}
+
+#[no_mangle]
+unsafe extern "C" fn memcmp(a: *const c_void, b: *const c_void, n: usize) -> i32 {
+    let (a, b) = (a.cast::<u8>(), b.cast::<u8>());
+    for i in 0..n {
+        let (x, y) = (core::ptr::read_volatile(a.add(i)), core::ptr::read_volatile(b.add(i)));
+        if x != y {
+            return x as i32 - y as i32;
+        }
+    }
+    0
 }
 
 #[no_mangle]

@@ -1,6 +1,7 @@
 //! Drawing letters. The bitmaps are in `fonts.rs`.
 
 use crate::paint::{fill, Canvas, Color, H, W};
+use crate::within;
 
 pub struct Font {
     /// Height of a letter's cell, and how much of it is above the line the letters stand on.
@@ -20,7 +21,7 @@ const ASCII: usize = 95;
 
 impl Font {
     fn index(&self, ch: char) -> Option<usize> {
-        if self.ascii && (' '..='~').contains(&ch) {
+        if self.ascii && within(ch, ' ', '~') {
             return Some(ch as usize - ' ' as usize);
         }
         self.chars.chars().position(|c| c == ch).map(|i| if self.ascii { i + ASCII } else { i })

@@ -53,6 +53,10 @@ class Voice:
     lasts: float = 0
     at: float = 0
     half: int = 6_000  # family channels are 12.5 kHz wide: heard on its own channel only
+    storm: float = None  # a weather station that sends its alarm from this second on, for ten seconds
+
+    def alarm(self, now):
+        return self.storm is not None and 0 <= now - self.storm < 10
 
     def on(self, now):
         return not self.every or (now - self.at) % self.every < self.lasts
@@ -189,7 +193,11 @@ class Chip(base.Rf):
         if not self.hears(self.TONE):
             return 2
         want, match = self.subtone(), False
-        if isinstance(want, int) and isinstance(v.tone, int):
+        if self.regs.get(SUBTONE, 0) & 0x0400:
+            # Looking for a weather station's alarm: 1,050 Hz in the voice, and it has to be told a quarter of that.
+            assert want is not None and abs(want - 2_625) < 5, "the alarm's frequency is set wrong"
+            match = v.alarm(self.radio.t_us / 1e6)
+        elif isinstance(want, int) and isinstance(v.tone, int):
             match = abs(want - v.tone) <= v.tone * 0.006
         elif isinstance(want, str):
             match = want == v.tone
@@ -210,6 +218,43 @@ class Chip(base.Rf):
             self.sending = None
         if r.get(STATE, 0) & 1 and self.radio.first_rx is None:
             self.radio.first_rx = self.radio.t_us / 1000
+
+
+class Music(base.Fm):
+    """The chip that plays FM stations, stricter than Kestrel's: it takes its time to tune, plays only when it's on, and what's on the air is what the
+    test says. Off is off: then it doesn't answer."""
+    TUNES = 50_000  # microseconds
+
+    def __init__(self, radio):
+        super().__init__()
+        self.radio, self.on, self.loud, self.since = radio, None, False, 0
+        self.said = []  # every word to it: when, in milliseconds, and the station, or 0 for off
+
+    @property
+    def hz(self):
+        return 76_000_000 + self.chan * 100_000 if self.on else 0
+
+    def _written(self):
+        w = [self.wregs[i] << 8 | self.wregs[i + 1] for i in range(0, len(self.wregs) - 1, 2)]
+        assert w and not w[0] & 0x0102, "no word, a seek or a reset: nobody has asked for that"
+        self.on, self.loud = bool(w[0] & 1), bool(w[0] & 0x4000)
+        if len(w) > 1:
+            assert w[1] & 0x3F == 0x18, "not to a new station from 76 MHz in steps of 100 kHz"
+            self.chan, self.since = w[1] >> 6, self.radio.t_us
+        self.said.append((self.radio.t_us / 1000, self.hz))
+
+    def station(self):
+        """Who is on this frequency, once the chip has settled there."""
+        now = self.radio.t_us
+        if self.on and now - self.since >= self.TUNES:
+            return max((v for v in self.radio.rf.voices if abs(v.hz - self.hz) <= v.half and v.on(now / 1e6)), key=lambda v: v.dbm, default=None)
+
+    def _status(self):
+        assert self.on, "asked while it's off"
+        v, ready = self.station(), self.radio.t_us - self.since >= self.TUNES
+        a = 0x4000 * ready | self.chan
+        b = (min(127, round(v.dbm + 107)) if v else 12) << 9 | 0x0100 * bool(v) | 0x0080
+        return [a >> 8, a & 0xFF, b >> 8, b & 0xFF, 0, 0]
 
 
 def calibrated():
@@ -465,9 +510,10 @@ class Radio(base.Radio):
         self.cable = Cable(self)
         self.sleep = Sleep(self)
         self.sounds = []  # every time the speaker was on: from, to, in milliseconds
+        self.mixed = 0  # for how long both chips have been in the speaker now, in microseconds
         super().__init__(str(image), nor=nor, battery_adc=battery_adc)
         self.key = holding
-        self.rf = Chip(self, on_air)
+        self.rf, self.fm = Chip(self, on_air), Music(self)
         self.uc.mem_write(base.RAM_BASE, b"\xa5" * 0x4000)
         self.uc.mem_map(0x1FFF_F000, 0x1000)
         self.uc.mem_write(0x1FFF_F7E8, bytes(range(0xB1, 0xBD)))  # the processor's own number
@@ -528,11 +574,15 @@ class Radio(base.Radio):
         self.until = self.t_us + ms * 1000
         while self.t_us < self.until:
             # With the speaker on the firmware doesn't rest, it waits by looking at the clock. Small steps, or that runs past the end.
+            began = self.t_us
             try:
                 self.uc.emu_start(self.pc | 1, 0xFFFF_FFFF, count=500 if self.speaker else 100_000)
             except base.UcError as e:
                 raise RuntimeError(f"stopped at {self.uc.reg_read(base.UC_ARM_REG_PC):#010x}: {e}") from None
             self.pc = self.uc.reg_read(base.UC_ARM_REG_PC)
+            both = self.speaker and self.fm.loud and self.rf.regs[0x47] & 0x0F00 and self.fm.station()
+            self.mixed = self.mixed + self.t_us - began if both else 0
+            assert self.mixed < 30_000, "somebody's voice and music at once"
 
     def _gpio_idt(self, port):
         # A bouncing contact: for the first `bounce` ms after a change it reads now one way, now the other.
@@ -672,6 +722,11 @@ class Radio(base.Radio):
     @property
     def flashlight(self):
         return bool(self.odt["F"] >> 7 & 1)
+
+    @property
+    def green(self):
+        """The light that says somebody is heard."""
+        return bool(self.odt["A"] >> 14 & 1)
 
     @property
     def light(self):

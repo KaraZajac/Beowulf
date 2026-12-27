@@ -5,7 +5,8 @@
 **Status, 2026-12-26:** the firmware exists and runs in an emulator. Type a ZIP code and it knows the ham repeaters,
 airports and weather stations around you, for the whole US and without a computer. Family radio has its codes, and it finds out
 by itself which channel and code a friend's radio is on. It wanders through the bands and finds who's on the air, and asks for a new ZIP code when it seems to be
-somewhere else. It can watch two channels, talk hands-free, and lets the receiver sleep while nobody is on the air. Talking is behind a switch and the licenses.
+somewhere else. It can watch two channels, talk hands-free, and lets the receiver sleep while nobody is on the air. It plays the FM stations around you, by name, until a call comes in,
+and wakes up when the weather station sends a storm warning. Talking is behind a switch and the licenses.
 The program that puts it on a radio works against a simulated one. **It hasn't been on a real radio.**
 
 - **The firmware:** [firmware/](firmware/README.md), how to build and test it
@@ -14,7 +15,7 @@ The program that puts it on a radio works against a simulated one. **It hasn't b
 - **A page to press it on:** [page/](page/README.md), the real screens and keys in a browser
 - **What it will be, step by step:** [docs/PLAN.md](docs/PLAN.md)
 - **Beside the factory firmware and other handhelds, up to $750:** [docs/COMPARISON.md](docs/COMPARISON.md), the sources of the chart on that page
-- **The lists of the whole US in less than half a megabyte:** [docs/LISTS.md](docs/LISTS.md)
+- **The lists of the whole US in 0.6 megabytes:** [docs/LISTS.md](docs/LISTS.md)
 - **The first real radio:** the list for that day, [docs/FIRST-RADIO.md](docs/FIRST-RADIO.md)
 - **Copying the factory firmware off the radio:** [docs/STOCK-DUMP.md](docs/STOCK-DUMP.md)
 

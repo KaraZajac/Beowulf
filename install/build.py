@@ -34,10 +34,10 @@ def squeezed(b):
 
 
 def count(pack):
-    """How many repeaters, airports and weather stations are in the lists. docs/LISTS.md describes them."""
-    starts = [*struct.unpack_from("<4I", pack, 36), len(pack)]
+    """How many repeaters, airports, weather and FM stations are in the lists. docs/LISTS.md describes them."""
+    starts = [*struct.unpack_from("<5I", pack, 36), len(pack)]
     out = {}
-    for i, (name, size) in enumerate((("repeaters", 21), ("airports", None), ("weather", 19)), 1):
+    for i, (name, size) in enumerate((("repeaters", 21), ("airports", None), ("weather", 19), ("music", 7)), 1):
         b = pack[starts[i]:starts[i + 1]]
         squares, = struct.unpack_from("<H", b)
         at, n = 2 + 5 * (squares + 1), 0

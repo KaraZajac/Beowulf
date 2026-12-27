@@ -306,7 +306,7 @@ def lists_cut(share, cable=False):
     same(round(r.mhz, 4), 467.5875, "it's on channel 9")
     head = bytes(t.body.nor[0x1_0000:0x1_0040])
     whole = bytes(t.body.nor[0x1_0000:0x1_0000 + len(t.files.lists())]) == t.files.lists()
-    assert whole or head[:5] != b"BEOL\x01", "half of the lists look like whole ones"
+    assert whole or head[:5] != b"BEOL\x02", "half of the lists look like whole ones"
     then_again(t)
 
 
@@ -512,6 +512,19 @@ def beside_its_twin(body, steps):
     body.run(1_500)
     beside.FIRST, beside.WALK = steps, [("family 1", "EXIT! BAND 1 1", 1.8, "chip"), ("own channels", "EXIT! BAND UP MENU", 0.7)]
     return beside.beside(body, testrun.folder(), person=Owner(body))
+
+
+def test_beside_knows_a_record():
+    """beside.py looks at two things in what the radio has written down: they're where the firmware puts them."""
+    import beside
+    sys.path.insert(0, str(PROJECT / "firmware" / "emu"))
+    from test_firmware import remember
+
+    def record(**k):
+        return beside.newest(bytes(remember(bytearray(b"\xff" * 0x20_0000), **k)))
+    a, b = record(set_up=0), record(set_up=1)
+    same([i for i in range(120) if a[i] != b[i]], [beside.SET_UP], "where it says that the first questions are answered")
+    same((bytes(a[i] for i in beside.AREAS), a[beside.AREAS.start - 1] != 0xFF, a[beside.AREAS.stop] != 0xFF), (b"\xff" * 20, True, True), "what the weather channels are like")
 
 
 def test_beside_its_twin():

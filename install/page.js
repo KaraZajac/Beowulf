@@ -201,7 +201,7 @@ const owner = {
     if (what === "lists" && work === "chip") { go("lists", "lists"); }
     // The languages are one small block after the lists: no bar of their own.
     if (what === "languages") return;
-    if (what === "lists") result("lists", "Repeaters, airports and weather stations are on it.");
+    if (what === "lists") result("lists", "Repeaters, airports, weather and FM stations are on it.");
     progress(what, share);
   },
 };
@@ -373,5 +373,5 @@ document.addEventListener("input", e => {
 addEventListener("beforeunload", e => { if ((state === "flashing" || state === "lists") && !$(".now [role=alert]")) e.preventDefault(); });
 
 $("#early").hidden = about.ready;
-$("#footer").textContent = `Beowulf ${about.version}, free software under the GPL 3. Lists of ${about.date}: repeaters from HearHam and from the clubs that run them, airports from the FAA, weather stations from the National Weather Service.`;
+$("#footer").textContent = `Beowulf ${about.version}, free software under the GPL 3. Lists of ${about.date}: repeaters from HearHam and from the clubs that run them, airports from the FAA, FM stations from the FCC, weather stations from the National Weather Service.`;
 fresh();

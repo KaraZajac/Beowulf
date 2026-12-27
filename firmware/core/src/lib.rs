@@ -24,3 +24,10 @@ pub mod start;
 pub mod typing;
 pub mod ui;
 pub mod words;
+
+/// From `least` to `most`, both of them included. The language's own ranges can do that, too, but they carry a flag around, and that takes room in the
+/// radio wherever one is used.
+#[inline(always)]
+pub(crate) fn within<T: PartialOrd>(v: T, least: T, most: T) -> bool {
+    v >= least && v <= most
+}

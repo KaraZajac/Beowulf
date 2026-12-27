@@ -43,7 +43,11 @@ First turn it on with the **red key held**: all settings are new again.
 11. Leave it alone for ten seconds, then talk to it from another radio: how much of the first word is missing? Hold `3`: the battery saver off, and once more.
 12. Two channels: `BAND 1 5`, `1 2`, hold the blue key. The bottom line says "Channel 5". Talk on 5 from another radio: it shows it, within a second.
 13. With ordinary walkie-talkies, if there are any: green key, "Match a radio", and hold down talk on one of them right beside it.
-14. **The talk button: it has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
+14. FM radio: `BAND 6`. Are the stations right, and does a strong one sound clear, without a hum or a whistle? Is it as loud as a channel, and quiet between two stations? Then
+    a call from another radio on the channel beside the blue key: the music has to stop for it, and come back.
+15. The storm alert: hold the green key, "Storm alert" on. The channel must stay quiet, without a click every four seconds. On a Wednesday between 11 and noon the weather
+    station tests its alarm: does the radio go there? Until it has done that once, nobody should rely on it.
+16. **The talk button: it has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
 
 ### 7. Talking, with a license
 

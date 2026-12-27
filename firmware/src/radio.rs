@@ -3,6 +3,7 @@
 //! The squelch and its timing come from UV-5RM-Kestrel (GPL-3.0), where they were tuned by ear on real radios.
 
 use at32f421_pac as pac;
+use beowulf_core::codes::{self, Tone};
 use beowulf_core::copying::{Answer, Probe};
 use beowulf_core::rules::Permit;
 use beowulf_core::ui::Tuning;
@@ -10,6 +11,7 @@ use cortex_m::peripheral::SYST;
 
 use crate::board;
 use crate::drivers::fd6818b::{Fd6818, Sound};
+use crate::drivers::rda5807::Rda5807;
 use crate::hal::adc::Adc;
 use crate::hal::debounce::Debouncer;
 use crate::hal::delay;
@@ -30,9 +32,16 @@ const SETTLE: u32 = 12;
 const SETTLE_WIDE: u32 = 4;
 /// Where it listens while it counts frequencies, below and above 300 MHz.
 const FRONTS: [u32; 2] = [145_000_000, 435_000_000];
+/// So many times in a row, an eighth of a second apart, a music station may be missing before it's switched off.
+const FADES: u8 = 8;
 
 pub struct Radio<'a> {
     chip: Fd6818<'a>,
+    fm: Rda5807<'a>,
+    /// The station the music chip plays, 0 if it's off.
+    plays: u32,
+    /// Its sound is in the speaker as long as this isn't 0.
+    fades: u8,
     gpioa: &'a pac::Gpioa,
     gpiob: &'a pac::Gpiob,
     adc: Adc<'a>,
@@ -51,9 +60,13 @@ pub struct Radio<'a> {
 }
 
 impl<'a> Radio<'a> {
-    pub fn new(chip: Fd6818<'a>, gpioa: &'a pac::Gpioa, gpiob: &'a pac::Gpiob, adc: &'a pac::Adc, tuning: Tuning) -> Self {
+    pub fn new(chip: Fd6818<'a>, fm: Rda5807<'a>, gpioa: &'a pac::Gpioa, gpiob: &'a pac::Gpiob, adc: &'a pac::Adc, tuning: Tuning) -> Self {
         Radio {
             chip,
+            fm,
+            // After a crash it could still be playing. So the first word to it is always spoken.
+            plays: 1,
+            fades: 0,
             gpioa,
             gpiob,
             adc: Adc::new(adc),
@@ -77,6 +90,7 @@ impl<'a> Radio<'a> {
     /// The battery saver: the receiver sleeps until there's something to do. `listen` wakes it, too.
     pub fn rest(&mut self, syst: &mut SYST) {
         if !self.chip.asleep {
+            self.quiet(syst);
             self.chip.sleep(syst);
         }
     }
@@ -95,11 +109,10 @@ impl<'a> Radio<'a> {
     /// `listen` ends it.
     pub fn answer(&mut self, syst: &mut SYST, p: Probe) -> Answer {
         self.wake(syst);
-        let new = self.asked != Some(p);
         if self.asked.is_none() {
             self.quiet(syst);
         }
-        self.asked = Some(p);
+        let asked = self.asked.replace(p);
         match p {
             Probe::Level(t) => {
                 self.chip.glance(syst, t.hears, t.wide);
@@ -108,14 +121,14 @@ impl<'a> Radio<'a> {
                 Answer::Level(self.dbm(syst))
             }
             Probe::Count { high } => {
-                if new {
+                if !matches!(asked, Some(Probe::Count { high: h }) if h == high) {
                     self.chip.glance(syst, FRONTS[high as usize], true);
                     self.chip.count(syst, true);
                 }
                 Answer::Count(self.chip.counted(syst))
             }
             Probe::Tone { hz, least } => {
-                if new {
+                if !matches!(asked, Some(Probe::Tone { hz: h, .. }) if h == hz) {
                     self.chip.count(syst, false);
                     self.chip.glance(syst, hz, true);
                     self.chip.hunt_tone(syst);
@@ -169,6 +182,7 @@ impl<'a> Radio<'a> {
     /// Transmits, on what the permit says. `drive` comes from the factory's power table.
     pub fn send(&mut self, syst: &mut SYST, go: &Permit, drive: u8) {
         self.wake(syst);
+        self.play(syst, 0);
         self.speaker(false);
         self.voice = false;
         self.signal = false;
@@ -188,6 +202,7 @@ impl<'a> Radio<'a> {
 
     /// Nothing on the air and nothing in the speaker.
     pub fn off(&mut self, syst: &mut SYST) {
+        self.play(syst, 0);
         self.speaker(false);
         self.chip.off(syst);
     }
@@ -208,6 +223,26 @@ impl<'a> Radio<'a> {
         }
         self.speaker(false);
         self.chip.beep_off(syst);
+    }
+
+    /// Plays an FM station beside everything else, or none: 0. True if that's new.
+    pub fn play(&mut self, syst: &mut SYST, hz: u32) -> bool {
+        let new = hz != self.plays;
+        if new {
+            // Silent until it's there: no noise on the way from one to the next.
+            (self.plays, self.fades) = (hz, 0);
+            self.speaker(self.speaks());
+            self.fm.tune(syst, hz);
+        }
+        new
+    }
+
+    /// Is the station there, and how strong? Eight times a second.
+    pub fn station(&mut self, syst: &mut SYST) -> (bool, i16) {
+        let (there, dbm) = self.fm.station(syst);
+        self.fades = if there { FADES } else { self.fades.saturating_sub(1) };
+        self.speaker(self.speaks());
+        (self.fades > 0, dbm)
     }
 
     /// Opens and closes the speaker. Every 10 ms.
@@ -239,6 +274,7 @@ impl<'a> Radio<'a> {
             if self.voice_count >= if voice { OPEN } else { CLOSE } {
                 self.voice = voice;
                 self.voice_count = 0;
+                let voice = self.speaks();
                 self.chip.sound(syst, if voice { Sound::Voice } else { Sound::Mute }, self.tuning.wide);
                 self.speaker(voice);
             }
@@ -272,7 +308,12 @@ impl<'a> Radio<'a> {
         self.button.sample(board::read_ptt(self.gpioa) && !bytes)
     }
 
+    /// A voice belongs in the speaker. A look at the weather station stays silent until it's certain that this is its alarm.
+    fn speaks(&self) -> bool {
+        self.voice && self.tuning.tone != Tone::Ctcss(codes::ALARM)
+    }
+
     fn speaker(&mut self, on: bool) {
-        board::set_speaker_switch(self.gpiob, on);
+        board::set_speaker_switch(self.gpiob, on || self.fades > 0);
     }
 }

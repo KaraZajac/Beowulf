@@ -33,16 +33,14 @@ def family(n):
     return (462_562_500 + (n - 1) * 25_000 if n <= 7 else 467_562_500 + (n - 8) * 25_000 if n <= 14 else 462_550_000 + (n - 15 - 8 * (n > 22)) * 25_000)
 
 
-def remember(memory, owner=0, lang=0, group=0, at=(1, 1, 1, 1), codes=None, power=(0, 2), squelch=3, uses=7, set_up=1, zips=(), place=0):
+def remember(memory, owner=0, lang=0, group=0, at=(1, 1, 1, 1), codes=None, power=(0, 2), squelch=3, uses=7, set_up=1, zips=(), place=0, beep=0, saver=1,
+             both=0, storm=0, hands_free=0):
     """A record as the radio writes it, worked out here a second time."""
-    d = bytearray(b"\xff" * 120)
-    d[:4] = bytes([1, owner, lang, group])
-    d[4:12] = struct.pack("<4H", *at)
-    d[12:16] = bytes([1, 0, squelch, power[0] | power[1] << 2])
-    d[16:46] = bytes((codes or {}).get(n, 0) for n in range(1, 31))
-    d[46:49] = bytes([uses, set_up, place])
-    for i in range(5):
-        d[49 + 3 * i:52 + 3 * i] = (zips[i] if i < len(zips) else 0).to_bytes(3, "little")
+    d = bytes([2, *(owner >> i & 1 for i in range(3)), *(uses >> i & 1 for i in range(3)), set_up, beep, saver, both, storm, lang, group, 0])
+    d += struct.pack("<7H", *at, 1, 1, 1) + bytes([0, *power]) + bytes((codes or {}).get(n, 0) for n in range(1, 31))
+    d += b"".join((zips[i] if i < len(zips) else 0).to_bytes(3, "little") for i in range(5)) + b"\xff" * 20
+    d += struct.pack("<IH", 146_520_000, 0) + bytes([0, 2, 1, 1, squelch, place, 1, 2, hands_free])
+    d = d.ljust(120, b"\xff")
     b = bytes([0xB7, 0xFF]) + struct.pack("<I", 1) + d
     crc = 0xFFFF
     for x in b:
@@ -748,7 +746,7 @@ def test_choosing_spanish():
     r = started(nor=bytes(remember(load_language(calibrated(), 3, pathlib.Path(file).read_bytes()))))
     r.tap("5")
     r.hold("MENU")
-    r.tap("DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "MENU")
+    r.tap(*["DOWN"] * 6, "MENU")
     try:
         r.tap("EXIT")
         r.run_ms(200)
@@ -939,6 +937,188 @@ def test_hands_free():
     r.run_ms(5_000)
     same(len(r.sent), before, "transmissions after holding the red key")
     return f"on after {late:.0f} ms, off {900 + after:.0f} ms after the last word"
+
+
+MUSIC = 6  # the group's number in the list, for somebody who uses all of them
+
+
+def music(r):
+    """The FM station in the speaker, or 0. Its chip can play with the speaker off, and the speaker can be on without it."""
+    return r.fm.hz if r.speaker and r.fm.loud and r.fm.station() else 0
+
+
+def test_music():
+    """FM stations by name, in the order of the dial. The other chip plays them, and a call on the last channel goes first."""
+    kexp, kuow = 90_300_000, 94_900_000
+    talks = [Voice(kexp, -50), Voice(kuow, -60), Voice(family(5), -85, every=20, lasts=2)]
+    r = owned(memory=load_lists(calibrated()), on_air=talks, zips=[98101])
+    r.run_ms(2_500)
+    same(r.fm.said, [(r.fm.said[0][0], 0)], "the first word to the music chip")
+    r.tap("5")
+    r.run_ms(4_000)
+    r.tap("BAND", str(MUSIC))
+    r.run_ms(300)
+    for _ in range(40):
+        if r.fm.hz == kexp:
+            break
+        assert not music(r) and not r.speaker, "noise between the stations"
+        r.tap("UP")
+        r.run_ms(200)
+    late = until(r, lambda: music(r) == kexp, 400)
+    at(r, family(5), "where calls come in")
+    # Twenty seconds, one call: the music stops for it, and comes back.
+    r.run_ms(500)
+    until(r, lambda: r.t_us > 20_000_000, 20_000)
+    same(music(r), kexp, "the music")
+    hears = until(r, lambda: r.speaker and not r.fm.on, 900)
+    r.run_ms(1_000)
+    assert r.speaker and r.rf.regs[0x47] & 0x0F00 == 0x0100, "no voice from channel 5"
+    r.run_ms(1_500)
+    assert not r.speaker
+    r.talk(300, after_ms=100)
+    same([s.hz for s in r.sent], [family(5)], "the answer")
+    back = until(r, lambda: music(r) == kexp, 9_000)
+    assert 5_000 < back < 7_500, back
+    # The talk button in the middle of the music: silence first, then channel 5.
+    r.press("PTT", ms=500, after_ms=0)
+    same(([s.hz for s in r.sent], r.fm.on), ([family(5)] * 2, False), "what's sent, and whether the music is on")
+    # And off: nothing plays on.
+    r.run_ms(1_000)
+    r.tap("BAND", "1")
+    r.run_ms(200)
+    assert not r.fm.on and not r.speaker, "it plays on"
+    return f"plays {late:.0f} ms after the key, a call interrupts it after {hears:.0f} ms"
+
+
+def test_music_after_the_weather():
+    """From a station that never stops talking there's nobody to wait for. The radio chip sleeps at once, and the music has its own strength on the screen."""
+    kexp = 90_300_000
+    r = owned(memory=load_lists(calibrated()), on_air=[Voice(162_550_000, -90), Voice(kexp, -50)], zips=[98101])
+    r.run_ms(2_500)
+    r.tap("*")
+    r.run_ms(4_000)
+    assert r.speaker and r.green and not r.fm.on, "no weather"
+    r.tap("BAND", str(MUSIC))
+    r.run_ms(30)
+    assert not r.speaker and not r.green, "it still hears the weather"
+    r.tap("VM", "9", "0", "3")
+    until(r, lambda: music(r) == kexp, 2_800)
+    r.run_ms(500)
+    strong = r.snap()
+    r.rf.voices = [Voice(162_550_000, -90), Voice(kexp, -90)]
+    r.run_ms(500)
+    same(music(r), kexp, "the music")
+    weak = r.snap()
+    assert strong != weak, "the strength on the screen isn't the station's"
+    r.run_ms(12_000)
+    n = len(r.rf.tuned)
+    r.run_ms(2_000)
+    same((len(r.rf.tuned) - n, music(r)), (0, kexp), "what the radio chip does meanwhile, and the music")
+
+
+def test_a_call_in_a_menu():
+    """Music, a menu is open, and somebody calls: the menu stays, the music stops at once, and it's back right after them."""
+    kexp = 90_300_000
+    r = owned(on_air=[Voice(kexp, -50), Voice(family(5), -85, every=6, lasts=2, at=12)])
+    r.run_ms(1_500)
+    r.tap("5")
+    r.run_ms(4_000)
+    r.tap("VM", "9", "0", "3")
+    until(r, lambda: music(r) == kexp, 2_800)
+    r.tap("MENU")
+    r.run_ms(200)
+    menu = r.snap()
+    for _ in range(2):
+        stops = until(r, lambda: not r.fm.on, 9_000)
+        r.run_ms(200)
+        assert r.speaker and r.rf.regs[0x47] & 0x0F00 == 0x0100, "no voice from channel 5"
+        back = until(r, lambda: music(r) == kexp, 2_500)
+    assert r.snap() == menu, "the menu is gone"
+    r.tap("EXIT")
+    until(r, lambda: not r.fm.on, 9_000)
+    r.run_ms(1_000)
+    at(r, family(5), "the call")
+    assert r.snap() != menu
+    return f"the music is back {back - 1_800:.0f} ms after the last word"
+
+
+def test_an_open_squelch():
+    """Squelch 0: noise all the time, on purpose. FM stations play without it, and the storm alert comes through."""
+    station = Voice(162_550_000, -85, storm=20)
+    r = owned(memory=load_lists(calibrated()), on_air=[station, Voice(90_300_000, -50)], zips=[98101], storm=1, squelch=0)
+    r.run_ms(2_500)
+    r.tap("5")
+    r.run_ms(4_000)
+    assert r.speaker, "no noise"
+    r.tap("VM", "9", "0", "3")
+    until(r, lambda: music(r) == 90_300_000, 2_800)
+    r.run_ms(3_000)
+    same(music(r), 90_300_000, "the music")
+    r.tap("BAND", "1")
+    until(r, lambda: r.t_us > 20_000_000, 20_000)
+    assert r.speaker, "no noise"
+    at(r, family(5), "where it is before the storm")
+    r.run_ms(6_000)
+    for _ in range(20):
+        r.run_ms(100)
+        at(r, station.hz, "where it is six seconds later")
+        assert r.speaker
+
+
+def test_storm_alert():
+    """Now and then a look at the nearest weather station, and nobody notices. Its alarm brings the radio there, and the owner hears the rest of it."""
+    station = Voice(162_550_000, -85, storm=20)
+    talks = [station, Voice(family(5), -85, every=40, lasts=6, at=8)]
+    r = owned(memory=load_lists(calibrated()), on_air=talks, zips=[98101], storm=1)
+    r.run_ms(2_500)
+    r.tap("5")
+    r.rf.tuned.clear()
+    r.rf.tuned_at.clear()
+    until(r, lambda: r.t_us > 7_900_000, 20_000)
+    looks = [t for hz, t in zip(r.rf.tuned, r.rf.tuned_at) if hz == station.hz]
+    assert 1 <= len(looks) <= 2 and not r.speaker, looks
+    # Six seconds of somebody on channel 5: not a word of it gets lost.
+    until(r, lambda: r.speaker, 700)
+    n = len(r.rf.tuned)
+    r.run_ms(5_000)
+    assert r.speaker and len(r.rf.tuned) == n, "it cuts into a voice"
+    # With the battery saver at work, the alarm.
+    until(r, lambda: r.t_us > 20_000_000, 20_000)
+    assert not r.speaker
+    late = until(r, lambda: r.speaker, 6_000)
+    at(r, station.hz, "where it is")
+    r.run_ms(12_000)
+    assert r.speaker, "it doesn't stay for the message"
+    r.tap("AB")
+    r.run_ms(100)
+    at(r, family(5), "back again")
+    return f"{late / 1000:.1f} s after the alarm begins, of the ten it lasts"
+
+
+def test_a_beep_is_no_storm():
+    """A forecaster's beeps have the right pitch, but none of them lasts. Nobody hears anything of that."""
+    station = Voice(162_550_000, -85)
+    r = owned(memory=load_lists(calibrated()), on_air=[station], zips=[98101], storm=1)
+    station.alarm = lambda now: now % 1.3 < 0.7
+    r.run_ms(25_000)
+    looks = sum(hz == station.hz for hz in r.rf.tuned)
+    assert looks >= 5 and not r.sounds, (looks, r.sounds)
+
+
+def test_music_by_hand():
+    """Frequency mode, 9 0 3: the station at 90.3. With the arrow held it goes on to the next one there is."""
+    r = owned(on_air=[Voice(90_300_000, -50), Voice(91_700_000, -95)])
+    r.run_ms(2_000)
+    r.tap("VM", "9", "0", "3")
+    until(r, lambda: music(r) == 90_300_000, 2_800)
+    r.hold("UP")
+    until(r, lambda: music(r) == 91_700_000, 7_000)
+    r.run_ms(3_000)
+    same(music(r), 91_700_000, "where the scan stays")
+    # A beep over the music doesn't switch it off.
+    r.tap("MENU")
+    r.run_ms(300)
+    same(music(r), 91_700_000, "after a key")
 
 
 def test_noise_alone_never_transmits():
@@ -1244,7 +1424,8 @@ def random_keys(child):
             break
         r.hold("*")  # the child has locked the keys
     assert 162.4 <= r.mhz <= 162.55, f"it doesn't do what it's told: {r.mhz}"
-    assert r.stack_used() < 7168, f"the stack used {r.stack_used()} bytes"
+    # Most of it for a moment at the start. There are 12 KB; with a computer at the cable it takes some 9.
+    assert r.stack_used() < 8192, f"the stack used {r.stack_used()} bytes"
     assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
     return f"{n} keys, talked {len(r.sent)} times, the stack used {r.stack_used()} bytes"
 

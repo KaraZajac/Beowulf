@@ -50,7 +50,7 @@ UNIT = 256             # positions are in 1/256 degree, about a quarter mile
 LETTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'"
 CALL = "\0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 NAME = 16
-
+MUSIC_REACH = 68       # miles: the largest FM stations
 # Tones by number: 1 to 121 are the privacy codes of family radios, then the CTCSS tones and digital codes that have none.
 CTCSS = [670, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188, 1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1622, 1679,
          1738, 1799, 1862, 1928, 2035, 2107, 2181, 2257, 2336, 2418, 2503]
@@ -426,19 +426,36 @@ def weather():
     return list(out.values())
 
 
-def pack(name, zip_places, ham, air, wx):
+def music():
+    """FM stations, relays with the call sign of the station they repeat. A handheld hears a little farther than the FCC protects a station."""
+    out = []
+    for r in csv.DictReader(open(CACHE / "fcc-fm.csv")):
+        la, lo = float(r["lat"]), float(r["lon"])
+        if in_us(la, lo):
+            out.append((la, lo, round((float(r["mhz"]) - 87.9) / 0.2), min(float(r["reach"]) * 1.15, MUSIC_REACH), r["call"].split("-")[0][:4]))
+    print(f"{len(out)} FM stations")
+    return out
+
+
+def station(a):
+    la, lo, channel, reach, call = a
+    # How far it reaches, in 1/128 degree of latitude: about half a mile.
+    return *place(la, lo), bytes([channel, max(1, round(reach / 69.09 * 128))]) + text(call)[:3]
+
+
+def pack(name, zip_places, ham, air, wx, fm):
     zip_part, state = zip_table(zip_places)
     parts = [zip_part, squares(map(repeater, ham)), squares(map(airport, air)),
-             squares((*place(la, lo), bytes([n]) + struct.pack("<I", call_number(call, 6)) + text(name)) for la, lo, n, call, name in wx)]
+             squares((*place(la, lo), bytes([n]) + struct.pack("<I", call_number(call, 6)) + text(name)) for la, lo, n, call, name in wx), squares(map(station, fm))]
     today = int(datetime.date.fromtimestamp((CACHE / "hearham-repeaters.json").stat().st_mtime).strftime("%Y%m%d"))
     body, starts, at = b"", [], 64
     for p in parts:
         starts.append(at + len(body))
         body += p
-    head = b"BEOL" + bytes([1, len(parts), 0xFF, 0xFF]) + name.encode().ljust(16)[:16] + struct.pack("<III4I", today, 64 + len(body), zlib.crc32(body), *starts)
+    head = b"BEOL" + bytes([2, len(parts), 0xFF, 0xFF]) + name.encode().ljust(16)[:16] + struct.pack("<III5I", today, 64 + len(body), zlib.crc32(body), *starts)
     head = head.ljust(62, b"\xff")
     head += struct.pack("<H", checksum(head))
-    print("the pack:", ", ".join(f"{n} {len(p) / 1024:.0f} KB" for n, p in zip(("ZIP codes", "repeaters", "airports", "weather"), parts)), f"= {(64 + len(body)) / 1024:.0f} KB of 704")
+    print("the pack:", ", ".join(f"{n} {len(p) / 1024:.0f} KB" for n, p in zip(("ZIP codes", "repeaters", "airports", "weather", "FM"), parts)), f"= {(64 + len(body)) / 1024:.0f} KB of 672")
     return head + body, state
 
 
@@ -447,13 +464,13 @@ def main():
         get()
     PLAIN.mkdir(exist_ok=True)
     zip_places = zips()
-    ham, air, wx = repeaters(zip_places), airports(), weather()
+    ham, air, wx, fm = repeaters(zip_places), airports(), weather(), music()
     if "--around" in sys.argv:
         code, reach, file = sys.argv[sys.argv.index("--around") + 1:][:3]
         near = lambda a: miles(zip_places[code], a[:2]) < float(reach)
         some = {k: v for k, v in zip_places.items() if near(v)}
-        return pathlib.Path(file).write_bytes(pack(f"near {code}", some, *(list(filter(near, x)) for x in (ham, air, wx)))[0])
-    data, state = pack("United States", zip_places, ham, air, wx)
+        return pathlib.Path(file).write_bytes(pack(f"near {code}", some, *(list(filter(near, x)) for x in (ham, air, wx, fm)))[0])
+    data, state = pack("United States", zip_places, ham, air, wx, fm)
     (HERE / "us.pack").write_bytes(data)
     # The same data, plain.
     def save(name, columns, rows):
@@ -465,6 +482,7 @@ def main():
     save("repeaters.csv", "lat lon hz shift tone call town", sorted(ham))
     save("airports.csv", "lat lon ident name channels", ((la, lo, i, n, " ".join(f"{hz}:{k}" for k, hz in c)) for la, lo, i, n, c in sorted(air)))
     save("weather.csv", "lat lon channel call name", sorted(wx))
+    save("fm.csv", "lat lon channel reach call", sorted(fm))
     # Do the states fit? Every ZIP code's nearest airport should mostly be in the same state.
     where = [(float(r["LAT_DECIMAL"]), float(r["LONG_DECIMAL"]), r["STATE_CODE"]) for r in table("APT_BASE.csv") if r["COUNTRY_CODE"] == "US" and r["LAT_DECIMAL"]]
     near = collections.defaultdict(list)

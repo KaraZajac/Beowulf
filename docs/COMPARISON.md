@@ -16,7 +16,7 @@ others come from.
 - **Nothing of this goes public before Beowulf has run on a real radio.** Its column is what it does in the emulator.
 - Look everything up again before that, prices first. The date is on the page.
 - An empty ring means: it isn't there, or we didn't find it. Somebody who owns one may know better.
-- What Beowulf lacks is in the chart, too: music stations and a storm alert, which this radio's hardware could do, and everything that takes other hardware.
+- What Beowulf lacks is in the chart, too: everything that takes other hardware.
 
 It fits only one of the boards sold as "UV-5RM". The UV-5RM Plus, which Baofeng itself sells now, has another chip inside ([README](../README.md#first-which-radio-is-it)).
 

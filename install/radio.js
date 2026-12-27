@@ -282,7 +282,7 @@ export function checked({program, lists, languages}) {
   const name = letters("BEOWULF");
   const named = program.some((b, i) => b === name[0] && same(program.subarray(i, i + name.length), name));
   if (!(named && program.length <= PROGRAM_ROOM && word(0) > 0x2000_0000 && word(0) <= 0x2000_4000 && word(4) > 0x0800_1000 && word(4) < 0x0801_0000 && word(4) & 1)) throw damaged("The firmware");
-  if (!begins(lists, "BEOL\x01") || lists.length > LISTS_ROOM || get32le(lists, 28) !== lists.length || get32le(lists, 32) !== crc32(lists.subarray(64))) throw damaged("The list of repeaters");
+  if (!begins(lists, "BEOL\x02") || lists.length > LISTS_ROOM || get32le(lists, 28) !== lists.length || get32le(lists, 32) !== crc32(lists.subarray(64))) throw damaged("The list of repeaters");
   if (!begins(languages, "BEOW") || languages.length > SECTOR) throw damaged("The language file");
   return {program: padded(program, 1024, 0), lists: padded(lists, SECTOR, 255), languages: padded(padded(languages, SECTOR, 255), SLOTS * SECTOR, 255)};
 }

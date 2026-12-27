@@ -637,7 +637,7 @@ class Files:
 
     def lists(self):
         b = self.find("us.pack", "lists/us.pack")
-        if b[:5] != b"BEOL\x01" or len(b) > LISTS_ROOM or int.from_bytes(b[28:32], "little") != len(b) or int.from_bytes(b[32:36], "little") != crc(b[64:]):
+        if b[:5] != b"BEOL\x02" or len(b) > LISTS_ROOM or int.from_bytes(b[28:32], "little") != len(b) or int.from_bytes(b[32:36], "little") != crc(b[64:]):
             raise Trouble("us.pack is damaged. Nothing was changed.")
         return b.ljust(-(-len(b) // SECTOR) * SECTOR, b"\xff")
 
@@ -940,7 +940,7 @@ class Loader:
         names = [b[8:24].decode("utf-8", "replace").strip() for b in (self.radio.read(LANGUAGES + i * SECTOR, 64) for i in range(SLOTS)) if b[:4] == b"BEOW"]
         channels = sum(to_row(0, b) is not None for b in self.channels())
         self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {date // 10000}-{date // 100 % 100:02}-{date % 100:02}"
-                        if head[:5] == b"BEOL\x01" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels\n  processor  {h.number}")
+                        if head[:5] == b"BEOL\x02" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels\n  processor  {h.number}")
         self.radio.restart()
 
     def channels(self):

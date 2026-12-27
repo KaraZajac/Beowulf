@@ -629,7 +629,9 @@ impl<'a> Fd6818<'a> {
     }
 
     fn ctcss(&mut self, syst: &mut SYST, tenths_hz: u16) {
-        self.write_reg(syst, REG_CTCSS, 0x9000 | (self.cts_mod_depth & 0x7F) as u16);
+        // For a weather station's alarm the detector looks at the voice itself (BK4819's register table, as UV-K5 firmware uses it).
+        let alarm = if tenths_hz == codes::ALARM { 0x0400 } else { 0 };
+        self.write_reg(syst, REG_CTCSS, 0x9000 | alarm | (self.cts_mod_depth & 0x7F) as u16);
         self.write_reg(syst, REG_SUBAUDIO_FREQ, Self::subaudio_reg_word(tenths_hz) & 0x1FFF);
         self.write_reg(syst, REG_SUBAUDIO_FREQ, SUBAUDIO_TAIL_WORD);
         self.write_reg(syst, REG_SUBAUDIO_THRESH, subaudio_thresh(tenths_hz));

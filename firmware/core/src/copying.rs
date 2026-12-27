@@ -5,6 +5,7 @@
 
 use crate::codes::Tone;
 use crate::ui::Tuning;
+use crate::within;
 
 /// A question to the receiver. While somebody asks, it does nothing else.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -98,7 +99,7 @@ const GONE: u32 = 150;
 
 /// What a reading means. Strong signals below 300 MHz can read as twice their frequency; anything outside the bands is a mistake.
 fn plausible(high: bool, hz: u32) -> Option<u32> {
-    let hz = if !high && (272_000_000..=348_000_000).contains(&hz) { hz / 2 } else { hz };
+    let hz = if !high && within(hz, 272_000_000, 348_000_000) { hz / 2 } else { hz };
     let band = if high { 400_000_000..=520_000_000 } else { 136_000_000..=260_000_000 };
     band.contains(&hz).then_some(hz)
 }

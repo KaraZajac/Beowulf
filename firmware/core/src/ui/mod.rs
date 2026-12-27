@@ -16,10 +16,11 @@ use crate::family;
 use crate::kept::{Kept, Vfo, HIGHEST, LIGHT, LIMITS, LOWEST, SQUELCH, STEPS};
 use crate::lists::Zip;
 use crate::memory::Memory;
-use crate::rules::{self, shift_of, Permit, Power, Shift, Use, Why};
+use crate::rules::{self, is_music, shift_of, Permit, Power, Shift, Use, Why};
 use crate::sense::{self, Rover, UNKNOWN};
 use crate::start;
 use crate::typing::Typing;
+use crate::within;
 use crate::words::{self, Lang, Line, Word};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -104,6 +105,8 @@ pub struct Status {
     pub flat: bool,
     /// How loud the microphone is, 0 to 24, while the transmitter is on.
     pub voice: u8,
+    /// The station the other chip plays is there. The strength is that station's then.
+    pub music: bool,
 }
 
 impl Status {
@@ -182,6 +185,8 @@ pub enum Notice {
     BackAgain(u8),
     /// There's no second channel to watch yet.
     OnlyOne,
+    /// The weather station has sent its alarm.
+    Storm,
 }
 
 /// The names of the five places.
@@ -207,6 +212,7 @@ enum Row {
     Limit,
     Saver,
     Voice,
+    Storm,
     Both,
     Language,
     Questions,
@@ -224,6 +230,8 @@ const STAYED: u32 = 3_000;
 
 /// A scan stays on a channel this long. The radio chip needs most of it to report a voice (Kestrel, on real radios).
 const HOP: u32 = 90;
+/// The music chip takes its time to tune, and it's asked only eight times a second.
+const MUSIC_HOP: u32 = 300;
 /// Somebody is there, but not with the right code: how long to wait for one.
 const TONE_WAIT: u32 = 700;
 /// How long a scan waits for an answer after somebody stopped talking.
@@ -252,6 +260,16 @@ const SOFTER: u8 = 8;
 const MOMENTS: u8 = 3;
 const PAUSE: u32 = 1_200;
 const DEAF: u32 = 500;
+/// Music stops for a call at once. If that goes on for so long, it's more than a crackle, and the screen follows. The music comes back when nobody has
+/// said anything for a while.
+const CRACKLE: u32 = 300;
+const BACK: u32 = 6_000;
+/// The storm alert. A weather station sends its alarm, a tone of 1,050 Hz, for ten seconds. So a look every four seconds can't miss it. It takes the radio
+/// chip so long to know, or to know that there's no station at all; and if the tone goes on for so long, it's no accident.
+const LOOKS: u32 = 4_000;
+const LOOK: u32 = 300;
+const NOBODY: u32 = 100;
+const ALARM: u32 = 1_000;
 /// The most bars of the busy view, and in frequency mode how many of them are left of the middle.
 const BARS: usize = 50;
 const LEFT: u32 = 24;
@@ -330,6 +348,9 @@ pub struct Ui {
     /// The scan, and watching two: since when it has been quiet or on this channel. The frequency the scan began on.
     hopped: u32,
     from: u32,
+    /// The storm alert: when it last looked, and the weather station it's looking at right now, in hertz.
+    looked_out: u32,
+    outlook: u32,
     /// A ZIP code or a frequency being typed.
     code: u32,
     shown: draw::Shown,
@@ -359,6 +380,8 @@ pub struct Ui {
     sure: bool,
     /// How many readings of the weather channels were strange.
     strange: u8,
+    /// A call has interrupted the music.
+    guest: bool,
     /// Hands-free: a voice holds the talk button, and so many loud moments so far.
     by_voice: bool,
     loud: u8,
@@ -376,7 +399,8 @@ pub struct Ui {
 }
 
 impl Ui {
-    /// Starts on the channel the radio was turned off on.
+    /// Starts on the channel the radio was turned off on. Never inlined: then it's built where it stays, and not in the working memory twice.
+    #[inline(never)]
     pub fn start<M: Memory>(kept: Kept, m: &mut M) -> Ui {
         let mut ui = Ui {
             kept,
@@ -405,6 +429,8 @@ impl Ui {
             left_out: [0; 16],
             left_in: Group::Family,
             from: 0,
+            looked_out: 0,
+            outlook: 0,
             rover: Rover::NEW,
             sure: false,
             reading: READ,
@@ -413,6 +439,7 @@ impl Ui {
             news: None,
             touched: 0,
             busy: 0,
+            guest: false,
             by_voice: false,
             loud: 0,
             spoke: 0,
@@ -433,7 +460,7 @@ impl Ui {
             shown: draw::Shown::NOTHING,
         };
         let mut p = kept.here();
-        if matches!(p.group, Group::Ham | Group::Listen) {
+        if matches!(p.group, Group::Ham | Group::Listen | Group::Music) {
             ui.look_around(m);
             if !ui.book.exists(p, kept.owner.gmrs) {
                 p.n = ui.book.opens(p.group);
@@ -495,21 +522,49 @@ impl Ui {
 
     // --- what the radio should do ---
 
+    /// What the radio chip listens to. While the other chip plays music, it waits for calls on the channel the blue key goes to.
     pub fn tuning(&self) -> Tuning {
-        let c = if self.other { &self.there } else { &self.here };
-        let mut t = Tuning { hears: c.hears, wide: c.wide, am: c.am, tone: c.wants, squelch: self.kept.squelch };
+        if self.outlook != 0 {
+            Tuning { hears: self.outlook, wide: true, am: false, tone: Tone::Ctcss(codes::ALARM), squelch: 1 }
+        } else if self.music() != 0 {
+            self.wanted(&self.there)
+        } else {
+            self.wanted(if self.other { &self.there } else { &self.here })
+        }
+    }
+
+    /// The FM station to play, in hertz, or 0.
+    pub fn music(&self) -> u32 {
+        if self.here.is_music() && self.screen != Screen::Talking {
+            self.here.hears
+        } else {
+            0
+        }
+    }
+
+    /// Music plays, and a call on the other channel would interrupt it.
+    fn guards(&self) -> bool {
+        self.music() != 0 && self.has_other() && !self.there.never_quiet()
+    }
+
+    fn wanted(&self, c: &Channel) -> Tuning {
+        // At 0 the squelch never closes, and everybody is heard. That's no use to whatever has to know when it's quiet.
+        let closes = self.screen == Screen::Scan || self.music() != 0 || self.guest || self.kept.both || self.kept.hands_free > 0;
+        let mut t = Tuning { hears: c.hears, wide: c.wide, am: c.am, tone: c.wants, squelch: self.kept.squelch.max(closes as u8) };
         match self.screen {
             Screen::Code => t.tone = codes::numbered(self.value as u8),
             Screen::Squelch => t.squelch = self.value as u8,
-            // With an open squelch it would stay on the first channel for good.
-            Screen::Scan => t.squelch = t.squelch.max(1),
             _ => {}
         }
-        if self.open {
-            // At 0 the squelch never closes, and everybody is heard.
+        if self.open && self.music() == 0 {
             (t.squelch, t.tone) = (0, Tone::None);
         }
         t
+    }
+
+    /// The squelch is open: there's noise when nobody talks.
+    fn noisy(&self) -> bool {
+        self.wanted(&self.here).squelch == 0
     }
 
     /// What the busy view or the copying of another radio wants to know. The receiver is theirs while they ask.
@@ -564,12 +619,44 @@ impl Ui {
 
     /// The battery saver is at work. Not while something else goes on, and not with an ear on the microphone.
     fn saves(&self) -> bool {
-        let listens = !matches!(self.screen, Screen::Scan | Screen::Busy | Screen::Match | Screen::Talking | Screen::Cable);
-        self.kept.saver && self.kept.hands_free == 0 && listens && self.reading == READ && self.calm() >= CALM
+        self.kept.saver && self.kept.hands_free == 0 && self.idle() && self.calm() >= CALM && !self.noisy()
+    }
+
+    /// The receiver only waits for somebody, and has time for something else.
+    fn idle(&self) -> bool {
+        !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Match | Screen::Talking | Screen::Cable) && self.reading == READ
+    }
+
+    /// Looks at the weather station every few seconds, and says when it sends its alarm. True while the receiver is there and not on its channel.
+    fn looks_out<M: Memory>(&mut self, st: &Status, m: &mut M) -> bool {
+        let t = self.now.wrapping_sub(self.looked_out);
+        let station = Place { group: Group::Listen, n: 1 };
+        if self.outlook != 0 {
+            if st.audio && t >= ALARM {
+                self.meant();
+                self.tune(station, m);
+                self.tell(Notice::Storm);
+            } else if !st.audio && t >= if st.signal { LOOK } else { NOBODY } {
+                self.outlook = 0;
+            }
+        } else if self.kept.storm && t >= LOOKS && self.calm() >= GRACE && !st.signal && self.idle() {
+            // Somebody may still answer, so it isn't right after a voice, or after a key. Noise is nobody.
+            self.looked_out = self.now;
+            // Not when it's playing already.
+            self.outlook = self.book.at(m, station, &self.kept).map_or(0, |c| if c.hears == self.here.hears { 0 } else { c.hears });
+        }
+        self.outlook != 0
     }
 
     /// The receiver should sleep right now.
     pub fn naps(&self) -> bool {
+        if self.outlook != 0 {
+            return false;
+        }
+        if self.music() != 0 && !self.guards() {
+            // The other chip does it all.
+            return true;
+        }
         let round = NAP + if self.both() { 2 * AWAKE } else { AWAKE };
         self.saves() && (self.calm() - CALM) % round < NAP
     }
@@ -591,9 +678,7 @@ impl Ui {
             (self.other, self.stopped, self.hopped) = (false, false, self.now);
         } else if st.audio {
             if self.other {
-                self.meant();
-                self.tune(self.kept.last, m);
-                self.meant();
+                self.swap(m);
             }
             self.stay();
         } else if self.now.wrapping_sub(self.hopped) >= if self.stopped { GRACE } else if st.signal { CODE_WAIT } else { HOP } {
@@ -601,9 +686,16 @@ impl Ui {
         }
     }
 
+    /// To the channel the blue key goes to. Both are worth coming back to.
+    fn swap<M: Memory>(&mut self, m: &mut M) {
+        self.meant();
+        self.tune(self.kept.last, m);
+        self.meant();
+    }
+
     /// Watching two, it stays with this one for a moment: somebody may answer.
     fn stay(&mut self) {
-        (self.other, self.stopped, self.hopped) = (false, true, self.now);
+        (self.other, self.stopped, self.hopped, self.outlook) = (false, true, self.now, 0);
     }
 
     /// A voice would switch the transmitter on here.
@@ -713,6 +805,11 @@ impl Ui {
             self.tune(self.pick, m);
         }
         self.typing.stop();
+        if self.music() != 0 && self.has_other() {
+            // Nobody talks to a music station.
+            self.swap(m);
+            self.guest = true;
+        }
         match self.leave() {
             Err(why) => self.tell(Notice::NoTalking(why)),
             Ok(_) if st.flat => self.tell(Notice::Flat),
@@ -730,22 +827,40 @@ impl Ui {
     /// changed the channel, what was heard before it no longer counts.
     pub fn tick<M: Memory>(&mut self, ms: u32, st: &Status, m: &mut M) {
         self.now = self.now.wrapping_add(ms);
-        if st.signal || st.audio {
+        // What it hears from the weather station isn't on the channel.
+        let nobody = Status { audio: false, signal: false, ..*st };
+        let away = self.looks_out(st, m);
+        let st = if away { &nobody } else { st };
+        if st.signal {
             self.busy = self.now;
         }
-        if self.both() {
+        if self.both() && !away {
             self.watch(st, m);
         } else {
             self.other = false;
         }
+        if self.screen == Screen::Channel && (self.guest || self.guards()) {
+            // A call is on the screen when no finger goes from station to station: the next press would change its channel instead.
+            let called = self.now.wrapping_sub(self.hopped) >= CRACKLE && self.now.wrapping_sub(self.touched) >= GRACE;
+            if if self.guest { self.calm() >= BACK } else { st.audio && called } {
+                let back = self.guest;
+                self.swap(m);
+                self.guest = !back;
+            } else if !st.audio {
+                self.hopped = self.now;
+            }
+        }
         if st.somebody() && self.screen != Screen::Talking {
-            self.heard.mark(self.on().key(), self.minute());
+            let there = if self.music() != 0 { self.kept.last } else { self.on() };
+            self.heard.mark(there.key(), self.minute());
         }
         let here = self.now.wrapping_sub(self.since);
         match self.screen {
             Screen::Start if here >= start::RUN + start::STAY || st.somebody() => self.begin(),
             Screen::Talking if here >= self.limit() => self.tell(Notice::TimesUp),
-            Screen::Scan => self.scan_on(st, m),
+            // Music plays on where it finds some.
+            Screen::Scan if self.music() != 0 && st.music => self.take(m),
+            Screen::Scan => self.scan_on(&self.heard_here(st), m),
             Screen::Channel if self.news.is_some() && (self.light() == 0 || self.now.wrapping_sub(self.touched) < self.light() as u32 * 1_000) => self.break_news(),
             // Nothing else is going on: a look at where it is.
             Screen::Channel if !st.signal && self.reading == READ && self.now.wrapping_sub(self.check) < CHECK && self.kept.zip().is_some() => self.reading = 0,
@@ -764,6 +879,15 @@ impl Ui {
             } else {
                 self.digits = 0;
             }
+        }
+    }
+
+    /// The station's strength and presence instead of the other channel's, if there's music.
+    fn heard_here(&self, st: &Status) -> Status {
+        if self.music() != 0 {
+            Status { audio: st.music, signal: st.music, ..*st }
+        } else {
+            *st
         }
     }
 
@@ -790,7 +914,7 @@ impl Ui {
             self.go(Screen::Channel);
         }
         self.touched = self.now;
-        if self.other {
+        if self.other || self.outlook != 0 {
             // Whatever the key does, it does it to the channel on the screen.
             self.stay();
         }
@@ -860,8 +984,8 @@ impl Ui {
         let row = self.row;
         match (self.screen, go) {
             (Screen::Groups, Go::Lime) => self.row = (row + 1) % lines,
-            (Screen::Groups, Go::Ok) => self.enter(self.groups().0[row as usize % 5], m),
-            (Screen::Groups, Go::Digit(d)) if (1..=lines).contains(&d) => self.enter(self.groups().0[d as usize - 1], m),
+            (Screen::Groups, Go::Ok) => self.enter(self.groups().0[row as usize % 6], m),
+            (Screen::Groups, Go::Digit(d)) if within(d, 1, lines) => self.enter(self.groups().0[d as usize - 1], m),
 
             (Screen::Options | Screen::Settings, Go::Ok | Go::Digit(_)) => {
                 let what = self.rows().0[row as usize % ROWS];
@@ -1071,7 +1195,7 @@ impl Ui {
             // Orange: frequency mode and back.
             (Key::Vfo, Press::Tap) => {
                 let to = if dial {
-                    Place { group: self.kept.left, n: self.kept.at[self.kept.left as usize % 6] }
+                    Place { group: self.kept.left, n: self.kept.at[self.kept.left as usize % 7] }
                 } else {
                     self.kept.left = here.group;
                     Place { group: Group::Vfo, n: 1 }
@@ -1079,13 +1203,15 @@ impl Ui {
                 self.digits = 0;
                 self.tune(if self.book.exists(to, gmrs) { to } else { Place::FIRST }, m);
             }
+            // The radio chip can't see FM stations, and they have no squelch.
+            (Key::Side1, _) if self.here.is_music() => {}
             (Key::Side1, Press::Tap) => {
                 self.levels = [-128; BARS];
                 (self.next, self.follow) = (0, true);
                 self.rank = if dial { LEFT as u16 } else { self.book.rank(here).min(self.bars() - 1) };
                 self.go(Screen::Busy);
             }
-            (Key::Side1, Press::Hold) => self.open = !self.open,
+            (Key::Side1, Press::Hold) => (self.open, self.guest) = (!self.open, false),
             (Key::Band, Press::Tap) => {
                 let (groups, n) = self.groups();
                 self.row = groups[..n].iter().position(|&g| g == here.group).unwrap_or(0) as u8;
@@ -1113,9 +1239,7 @@ impl Ui {
             }
             (Key::Ab, Press::Tap) => {
                 if self.book.exists(self.kept.last, gmrs) {
-                    self.meant();
-                    self.tune(self.kept.last, m);
-                    self.meant();
+                    self.swap(m);
                 }
             }
             (Key::Ab, Press::Hold) => self.change(Row::Both, m),
@@ -1132,7 +1256,7 @@ impl Ui {
     /// One step up or down, round and round what the chip can tune to.
     fn turn(&mut self, up: bool) {
         let v = &mut self.kept.vfo;
-        let step = STEPS[v.step as usize % STEPS.len()];
+        let step = if is_music(v.hz) { 100_000 } else { STEPS[v.step as usize % STEPS.len()] };
         // Onto the grid of the step first, then along it.
         let hz = if up { (v.hz / step + 1) * step } else { (v.hz - 1) / step * step };
         v.hz = if hz > HIGHEST { LOWEST } else if hz < LOWEST { HIGHEST } else { hz };
@@ -1141,12 +1265,15 @@ impl Ui {
 
     /// Six digits are megahertz and kilohertz: 146520. Fewer are filled up with zeros.
     fn dialed<M: Memory>(&mut self, m: &mut M) {
+        let whole = self.digits == 6;
         let khz = self.code * 10u32.pow(6 - self.digits as u32);
         // 462562 is 462.5625: nobody is on a frequency that ends with 2 or 7 kHz.
         let hz = khz * 1_000 + if khz % 5 == 2 { 500 } else { 0 };
+        // 885 is 88.5.
+        let hz = if !whole && is_music(hz / 10) { hz / 10 } else { hz };
         self.digits = 0;
         self.code = 0;
-        if (LOWEST..=HIGHEST).contains(&hz) {
+        if within(hz, LOWEST, HIGHEST) {
             self.dial(hz, m);
         }
     }
@@ -1214,7 +1341,7 @@ impl Ui {
         } else if self.pick.group == Group::Vfo {
             // Within its band, or it would take a day.
             let hz = self.kept.vfo.hz;
-            let (low, high) = [(108, 137), (137, 174), (200, 260), (350, 390), (400, 520)].map(|(a, b)| (a * 1_000_000, b * 1_000_000)).into_iter().find(|&(a, b)| (a..b).contains(&hz)).unwrap_or((LOWEST, HIGHEST));
+            let (low, high) = [(87, 108), (108, 137), (137, 174), (200, 260), (350, 390), (400, 520)].map(|(a, b)| (a * 1_000_000, b * 1_000_000)).into_iter().find(|&(a, b)| (a..b).contains(&hz)).unwrap_or((LOWEST, HIGHEST));
             self.turn(self.up);
             if !(low..high).contains(&self.kept.vfo.hz) {
                 self.kept.vfo.hz = if self.up { low } else { high - STEPS[self.kept.vfo.step as usize % STEPS.len()] };
@@ -1226,7 +1353,7 @@ impl Ui {
                 // Repeater channels sound the same as 15 to 22.
                 let twice = self.pick.group == Group::Family && n > family::CHANNELS as usize;
                 let out = self.left_out.get(n / 8).is_some_and(|b| b >> (n % 8) & 1 != 0);
-                if !twice && !out && self.book.at(m, self.pick, &self.kept).is_some_and(|c| c.scan && !c.never_quiet()) {
+                if !twice && !out && self.book.at(m, self.pick, &self.kept).is_some_and(|c| c.scan && (c.is_music() || !c.never_quiet())) {
                     break;
                 }
             }
@@ -1272,7 +1399,7 @@ impl Ui {
         if st.audio {
             self.stopped = true;
             self.hopped = self.now;
-        } else if here >= if self.stopped { GRACE } else if st.signal { TONE_WAIT } else { HOP } {
+        } else if here >= if self.stopped { GRACE } else if self.music() != 0 { MUSIC_HOP } else if st.signal { TONE_WAIT } else { HOP } {
             self.hop(m);
         }
     }
@@ -1342,11 +1469,12 @@ impl Ui {
     }
 
     /// The groups the owner wants to see.
-    fn groups(&self) -> ([Group; 5], usize) {
+    fn groups(&self) -> ([Group; 6], usize) {
         let mut out = Group::ALL;
         let mut n = 0;
         for g in Group::ALL {
-            if self.kept.uses.has(g) {
+            // Without lists there's no music by name, only in frequency mode.
+            if self.kept.uses.has(g) && (g != Group::Music || self.book.last(g, false) > 0) {
                 out[n] = g;
                 n += 1;
             }
@@ -1396,9 +1524,10 @@ impl Ui {
         const L: u8 = 4;
         const M: u8 = 8;
         const V: u8 = 16;
-        const C: u8 = 32;
-        const S: u8 = 64;
-        const ALL: [(Row, u8); 21] = [
+        const P: u8 = 32;
+        const C: u8 = 64;
+        const S: u8 = 128;
+        const ALL: [(Row, u8); 22] = [
             (Row::Code, F),
             (Row::Shift, V),
             (Row::Tone, V),
@@ -1407,16 +1536,17 @@ impl Ui {
             (Row::Power, F | H | V),
             (Row::Talking, F),
             (Row::License, F | H),
-            (Row::Squelch, F | H | L | M | V | C),
+            (Row::Squelch, F | H | L | M | V | P | C),
             (Row::Both, F | H | L | M | V | C),
             (Row::Match, F | V),
-            (Row::Keep, H | L | V | C),
-            (Row::Edit, H | L | M | C),
+            (Row::Keep, H | L | V | P | C),
+            (Row::Edit, H | L | M | P | C),
             (Row::Light, S),
             (Row::Beep, S),
             (Row::Limit, S),
             (Row::Saver, S),
             (Row::Voice, S),
+            (Row::Storm, L | S),
             (Row::Language, S),
             (Row::Questions, S),
             (Row::About, S),
@@ -1508,6 +1638,7 @@ impl Ui {
             Row::Limit => k.limit = k.limit % LIMITS + 1,
             Row::Saver => k.saver = !k.saver,
             Row::Voice => k.hands_free = (k.hands_free + 1) % 4,
+            Row::Storm => k.storm = !k.storm,
             Row::Both => {
                 k.both = !k.both;
                 if self.kept.both && !self.has_other() {
@@ -1650,9 +1781,10 @@ impl Ui {
         self.typing.stop();
         let was = self.kept.here();
         let Some(c) = self.book.at(m, p, &self.kept) else { return };
-        self.here = c;
+        let stayed = self.now.wrapping_sub(self.arrived) >= STAYED;
         if p != was {
-            if self.now.wrapping_sub(self.arrived) >= STAYED {
+            // From one music station to the next, calls still come in on the same channel.
+            if stayed && !(self.here.is_music() && c.is_music()) {
                 self.kept.last = was;
             }
             self.arrived = self.now;
@@ -1661,6 +1793,8 @@ impl Ui {
                 *at = p.n;
             }
         }
+        self.here = c;
+        self.guest = false;
         self.stay();
         self.look_there(m);
     }
@@ -1721,6 +1855,7 @@ impl Notice {
                             Use::Boats => Word::WhyBoats,
                             Use::Trains => Word::WhyTrains,
                             Use::Murs => Word::WhyMurs,
+                            Use::Music => Word::WhyMusic,
                             Use::Other => Word::WhyOther,
                             Use::Family | Use::GmrsRepeater | Use::Ham => Word::WhyLocked,
                         },
@@ -1740,6 +1875,7 @@ impl Notice {
             Notice::Elsewhere => [Word::Elsewhere, Word::Elsewhere1, Word::Elsewhere2],
             Notice::BackAgain(i) => [Word::BackAgain, PLACES[i as usize % 5], Word::Blank],
             Notice::OnlyOne => [Word::OptBoth, Word::Both1, Word::Both2],
+            Notice::Storm => [Word::SetStorm, Word::Storm1, Word::Storm2],
         }
     }
 }

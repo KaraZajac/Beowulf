@@ -10,6 +10,7 @@ use crate::font::Font;
 use crate::lists::Near;
 use crate::memory::{checksum, Memory};
 use crate::pairs::PAIRS;
+use crate::rules::is_music;
 
 /// The words of one language, one after the other, each closed by a zero.
 #[derive(Clone, Copy)]
@@ -176,6 +177,7 @@ words! {
     Listen       HEAD  70  "Listen"              "Escuchar";
     Mine         HEAD  70  "Mine"                "Míos";
     Caught       HEAD  70  "Heard"               "Oídos";
+    Music        HEAD  70  "FM radio"            "Radio FM";
     Groups       BODY  84  "Groups"              "Grupos";
     Nothing      BODY  60  "none"                "ninguno";
     // channels that come with the radio
@@ -238,6 +240,7 @@ words! {
     WhyBoats     BODY 156  "Boat channel."       "Canal de barcos.";
     WhyTrains    BODY 156  "Train channel."      "Canal de trenes.";
     WhyMurs      BODY 156  "MURS channel."       "Canal MURS.";
+    WhyMusic     BODY 156  "FM station."         "Emisora FM.";
     WhyOther     BODY 156  "Not for this radio." "No es para este radio.";
     WhyLocked    BODY 156  "Set to listen only." "Solo para escuchar.";
     HamNeeds     BODY 156  "Talking here takes"  "Hablar aquí requiere";
@@ -316,6 +319,9 @@ words! {
     SetLimit     BODY  80  "Talk limit"          "Límite";
     SetSaver     BODY 100  "Battery saver"       "Ahorro";
     SetVoice     BODY  90  "Hands-free"          "Manos libres";
+    SetStorm     BODY 100  "Storm alert"         "Aviso tormenta";
+    Storm1       BODY 156  "Listen to what the"  "Escucha lo que dice";
+    Storm2       BODY 156  "station says."       "la emisora.";
     SetLanguage  BODY  80  "Language"            "Idioma";
     SetQuestions BODY 130  "Set up again"        "Empezar otra vez";
     SetAbout     BODY 100  "About"               "Acerca de";
@@ -464,8 +470,11 @@ impl Line {
         self
     }
 
-    /// A frequency as 146.520, 462.6625 or 446.00625: three decimals, and more if it has them.
+    /// A frequency as 146.520, 462.6625 or 446.00625: three decimals, and more if it has them. FM stations are known by one: 88.5.
     pub fn frequency(&mut self, hz: u32) -> &mut Self {
+        if is_music(hz) {
+            return self.number(hz / 1_000_000, 1).add(".").number(hz / 100_000 % 10, 1);
+        }
         self.number(hz / 1_000_000, 1).add(".").number(hz / 1_000 % 1_000, 3);
         if hz % 1_000 != 0 {
             self.number(hz / 100 % 10, 1);

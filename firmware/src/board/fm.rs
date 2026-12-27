@@ -7,3 +7,11 @@ pub fn init_rda5807_scl_pin(gpioc: &pac::Gpioc) {
     gpioc.scr().write(|w| unsafe { w.bits(RDA_SCL_BIT) });
 }
 
+
+pub fn set_rda5807_scl(gpioc: &pac::Gpioc, high: bool) {
+    if high {
+        gpioc.scr().write(|w| unsafe { w.bits(RDA_SCL_BIT) });
+    } else {
+        gpioc.clr().write(|w| unsafe { w.bits(RDA_SCL_BIT) });
+    }
+}

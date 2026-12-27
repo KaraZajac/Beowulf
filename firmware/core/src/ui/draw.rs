@@ -195,8 +195,11 @@ impl Ui {
     /// Lists read their channels from the memory chip while they're drawn.
     pub fn draw<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M) {
         // The meter would come and go with the receiver, or show the other channel's noise. So it waits until somebody is there.
-        let quiet = Status { signal: false, dbm: -125, ..*st };
-        let st = if self.other || !st.signal && (self.both() || self.saves()) { &quiet } else { st };
+        let mut seen = if st.audio { *st } else { self.heard_here(st) };
+        if self.music() == 0 && (self.other || self.outlook != 0 || !st.signal && (self.both() || self.saves())) {
+            (seen.audio, seen.signal, seen.dbm) = (false, false, -125);
+        }
+        let st = &seen;
         let fresh = self.shown.screen != self.screen as u8 + 1;
         if fresh {
             let paper = if self.screen == Screen::Talking { GLOW } else { PAPER };
@@ -296,7 +299,7 @@ impl Ui {
         if fresh {
             fill(c, 5, 72, 150, 1, LINE);
         }
-        let both = self.both();
+        let both = self.both() || self.guards();
         if self.shown.new(KEYS, if both { self.kept.last.key() as u32 } else { 0 }) {
             if scan {
                 self.keys(c, Cap::Menu, Word::KeyStay, Cap::Exit, Word::KeyStop);
@@ -331,9 +334,11 @@ impl Ui {
         };
         let near = self.here.near;
         if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13) {
+            // With music it says nothing here: somebody always plays.
             let words = if near.is_some() { [Word::Now, Word::Minutes, Word::Hours, Word::NotYet] } else { [Word::HeardNow, Word::HeardMinutes, Word::HeardHours, Word::NothingYet] };
             let mut t = Line::new();
             match ago {
+                _ if self.here.is_music() => &mut t,
                 0 => t.word(words[0], self.lang, 0),
                 1..=59 => t.word(words[1], self.lang, ago),
                 60..=5_999 => t.word(words[2], self.lang, ago / 60),
@@ -516,7 +521,7 @@ impl Ui {
         // 24 steps of 3 dB from -122 dBm.
         self.draw_meter(c, y - 8, ((st.dbm + 122) / 3).clamp(0, 24) as u8, GREEN, LINE);
         let (word, ink) = match (st.audio, st.signal) {
-            _ if self.open || self.kept.squelch == 0 && !st.signal => (Word::Open, ORANGE),
+            _ if self.noisy() && (self.open || !st.signal) => (Word::Open, ORANGE),
             (true, _) => (Word::Hearing, GREEN),
             (_, true) => (Word::Others, SOFT),
             _ if self.invites() => (Word::Speak, INK),
@@ -587,7 +592,7 @@ impl Ui {
             self.keys(c, Cap::Menu, Word::KeyOpen, Cap::UpDown, Word::KeyChoose);
         }
         let (groups, count) = self.groups();
-        let high = if count > 4 { 19 } else { 24 };
+        let high = [24, 24, 24, 24, 24, 19, 16][count];
         for (i, &g) in groups[..count].iter().enumerate() {
             let chosen = self.row == i as u8;
             if !self.shown.new(i, chosen as u32) {
@@ -740,8 +745,12 @@ impl Ui {
         let mut t = Line::new();
         t.add(self.text(Word::NearBy)).add(" ").number(self.kept.zip().unwrap_or(0), 5);
         let state = self.kept.zip().and_then(|code| self.book.zip(m, code)).map_or([b' '; 2], |z| z.state);
-        bar(c, t.as_str(), core::str::from_utf8(&state).unwrap_or(""));
-        for (i, ((n, near, name), what)) in self.book.found(m).into_iter().zip([Word::Repeaters, Word::Airports, Word::Stations]).enumerate() {
+        let mut right = Line::new();
+        right.own(&state);
+        bar(c, t.as_str(), right.as_str());
+        for i in 0..3 {
+            let (n, near, name) = self.book.found(m, i);
+            let what = [Word::Repeaters, Word::Airports, Word::Stations][i];
             let y = 28 + i as i16 * 32;
             let mut t = Line::new();
             t.number(n as u32, 1);
@@ -887,6 +896,7 @@ impl Ui {
                     (Word::SetLimit, Word::Blank)
                 }
                 Row::Saver => (Word::SetSaver, switch(kept.saver)),
+                Row::Storm => (Word::SetStorm, switch(kept.storm)),
                 Row::Voice => (Word::SetVoice, [Word::Off, Word::Low, Word::Mid, Word::High][kept.hands_free as usize & 3]),
                 Row::Language => {
                     words::name_of(m, kept.lang, &mut value);
@@ -1016,7 +1026,7 @@ impl Ui {
 
     fn draw_about<C: Canvas>(&self, c: &mut C) {
         bar(c, self.text(Word::SetAbout), "");
-        put(c, start::NAME, at(W / 2, 46).big().mid());
+        put(c, start::NAME, at(W / 2, 46).head().double().mid());
         put(c, env!("CARGO_PKG_VERSION"), at(W / 2, 64).head().mid().ink(MARK));
         if let Some(date) = self.book.date() {
             let mut t = Line::new();
@@ -1165,7 +1175,8 @@ fn bar<C: Canvas>(c: &mut C, title: &str, right: &str) {
 fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, what: &str, value: &str) {
     let (paper, ink, soft) = if chosen { (MARK, PAPER, SOFT_ON_MARK) } else { (PAPER, INK, SOFT) };
     fill(c, 0, y, W, h, paper);
-    let base = y + (h + FONTS[f as usize & 3].ascent as i16 - 1) / 2 + 1;
+    // Six groups are a tight fit.
+    let base = y + (h + FONTS[f as usize & 3].ascent as i16 - 1) / 2 + (h > 15) as i16;
     put(c, what, at(8, base).font(f).ink(ink).on(paper));
     put(c, value, at(152, base).right().ink(soft).on(paper));
 }

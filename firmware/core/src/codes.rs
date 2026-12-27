@@ -15,6 +15,10 @@ pub enum Tone {
     DcsInverted(u16),
 }
 
+/// The alarm of a weather station. It's no tone under the voice, but 1,050 Hz, loud and clear. The radio chip finds it with the same detector, if it's
+/// told a quarter of that. No tone under a voice is this high, so it can't be mistaken for one.
+pub const ALARM: u16 = 2_625;
+
 pub const CODES: u8 = 121;
 
 const CTCSS: [u16; 38] = [

@@ -9,7 +9,7 @@ use crate::picture::Picture;
 use crate::rules::Owner;
 use crate::typing::WAIT;
 
-const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0 };
+const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false };
 const SPEECH: Status = Status { audio: true, signal: true, dbm: -80, voice: 9, ..SILENCE };
 const EVERYTHING: Owner = Owner { gmrs: true, ham: true, family_talk: true };
 
@@ -540,7 +540,7 @@ fn it_starts_where_it_stopped() {
     let kept = b.ui.kept;
     let mut blank = Chip::blank();
     assert_eq!((Ui::start(kept, &mut blank).kept.here(), Ui::start(kept, &mut blank).tuning().hears), (Place::FIRST, family::hears(1)));
-    let gone = Kept { owner: Owner::NEW, group: Group::Family, at: [30, 1, 1, 1, 1, 1], ..kept };
+    let gone = Kept { owner: Owner::NEW, group: Group::Family, at: [30, 1, 1, 1, 1, 1, 1], ..kept };
     assert_eq!(Ui::start(gone, &mut blank).kept.here(), Place::FIRST);
 }
 
@@ -1185,7 +1185,7 @@ fn settings() {
     assert_eq!((b.ui.light(), b.ui.kept.beep, b.ui.limit()), (30, true, 180_000));
     // No other language in this chip, so there's no line for it.
     let (rows, n) = b.ui.rows();
-    assert_eq!(rows[..n as usize], [Row::Light, Row::Beep, Row::Limit, Row::Saver, Row::Voice, Row::Questions, Row::About]);
+    assert_eq!(rows[..n as usize], [Row::Light, Row::Beep, Row::Limit, Row::Saver, Row::Voice, Row::Storm, Row::Questions, Row::About]);
     b.keys("um");
     assert!(!b.ui.kept.beep);
     b.keys("uum");
@@ -1199,7 +1199,7 @@ fn settings() {
     b.hold(Key::Exit);
     b.ui.settle(&mut b.chip);
     b.hold(Key::Menu);
-    b.keys("ddddd");
+    b.keys("dddddd");
     b.check(&SILENCE);
     assert!(!b.ui.wants_restart());
     b.keys("m");
@@ -1520,6 +1520,7 @@ fn anything(seed: u32) -> Vec<Screen> {
     b.ui.speak(if seed % 2 == 0 { Lang::ENGLISH } else { Lang::SPANISH });
     b.ui.kept.hands_free = seed as u8 % 4;
     b.ui.kept.both = seed % 3 == 0;
+    b.ui.kept.storm = seed % 2 == 0;
     let keys = [Key::Up, Key::Down, Key::Menu, Key::Menu, Key::Menu, Key::Exit, Key::Band, Key::Band, Key::Ab, Key::Vfo, Key::Vfo, Key::Star, Key::Hash, Key::Hash, Key::Side1];
     let (mut seen, mut talks, mut caught) = (Vec::new(), 0, 0);
     for _ in 0..8_000 {
@@ -1541,7 +1542,8 @@ fn anything(seed: u32) -> Vec<Screen> {
                 b.ui.voice(loud, &st, &mut b.chip);
             }
         }
-        if b.ui.naps() {
+        // With music, and nobody to wait for, the receiver sleeps all the time.
+        if b.ui.naps() && (b.ui.music() == 0 || b.ui.guards()) {
             assert!(b.ui.permit().is_none() && !st.signal && b.ui.kept.saver && b.ui.kept.hands_free == 0 && b.ui.probe(&mut b.chip).is_none() && !b.ui.other);
         }
         if b.ui.wanders() && random(2) == 0 {
@@ -1573,7 +1575,8 @@ fn anything(seed: u32) -> Vec<Screen> {
         }
         // Some screens are far from the beginning: somebody goes there now and then.
         if b.ui.screen == Screen::Channel && !b.ui.locked && random(20) == 0 {
-            match random(6) {
+            match random(7) {
+                6 => b.keys("b6"),
                 4 => b.keys("b5"),
                 5 => b.hold(Key::Band),
                 0 => b.keys("mum"),
@@ -1592,9 +1595,19 @@ fn anything(seed: u32) -> Vec<Screen> {
         if !b.ui.wanders() {
             // Watching two it's on the other one for a moment, as long as nobody talks.
             let p = if b.ui.other { b.ui.kept.last } else { b.ui.on() };
+            // Or at the weather station.
+            if b.ui.outlook != 0 {
+                assert!(b.ui.kept.storm && !b.ui.other && b.ui.permit().is_none() && rules::used_for(b.ui.tuning().hears) == Use::Weather);
+                b.ui.stay();
+            }
             assert!(!b.ui.other || b.ui.both());
             let hears = b.ui.book.at(&mut b.chip, p, &b.ui.kept).unwrap().hears;
-            assert_eq!(b.ui.tuning().hears, hears, "the radio is where the screen says");
+            if rules::is_music(hears) && b.ui.screen != Screen::Talking {
+                assert_eq!(b.ui.music(), hears, "the music is what the screen says");
+                assert_eq!(b.ui.tuning().hears, b.ui.there.hears, "calls come in where the blue key goes");
+            } else {
+                assert_eq!((b.ui.tuning().hears, b.ui.music()), (hears, 0), "the radio is where the screen says");
+            }
         }
         // What radio sense has found is gone when the radio is turned off.
         let mut kept = b.ui.kept;
@@ -1621,6 +1634,283 @@ fn anything(seed: u32) -> Vec<Screen> {
     assert!(seed < 3 || talks > 30, "talked only {talks} times");
     assert!(caught >= 3, "radio sense found only {caught}");
     seen
+}
+
+/// The storm alert: a look at the nearest weather station every four seconds. Its alarm, and only that, takes the radio there.
+#[test]
+fn storm_alert() {
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], storm: true, saver: false, ..USED });
+    b.keys("b15");
+    (b.ui.reading, b.ui.check) = (READ, b.ui.now.wrapping_add(10_000_000));
+    let (five, station) = (family::hears(5), b.ui.book.at(&mut b.chip, Place { group: Group::Listen, n: 1 }, &b.ui.kept).unwrap().hears);
+    // What it hears where, in steps of 10 ms. Returns how often it looked, the longest look, and after how long it said something.
+    let run = |b: &mut Bench, ms: u32, there: &Status, here: &Status| {
+        let (mut looks, mut longest, mut now, mut said) = (0, 0, 0, None);
+        for i in 0..ms / 10 {
+            let t = b.ui.tuning();
+            assert!(t.hears == b.ui.here.hears && t.tone != Tone::Ctcss(codes::ALARM) || (t.hears, t.tone) == (station, Tone::Ctcss(codes::ALARM)));
+            let looking = b.ui.outlook != 0;
+            // The chip needs a moment to know: 60 ms for a signal, 200 for a tone.
+            now = if looking { now + 10 } else { 0 };
+            (looks, longest) = (looks + (now == 10) as u32, longest.max(now));
+            let st = if !looking { *here } else { Status { signal: there.signal && now > 60, audio: there.audio && now > 200, ..SILENCE } };
+            b.wait(10, &st);
+            if b.ui.notice() == Some(Notice::Storm) && said.is_none() {
+                said = Some(i * 10);
+            }
+        }
+        (looks, longest, said)
+    };
+    let talks = Status { signal: true, ..SILENCE };
+    let alarm = Status { signal: true, audio: true, ..SILENCE };
+    // The forecast goes on day and night: a short look every four seconds, and the channel stays.
+    let (looks, longest, _) = run(&mut b, 60_000, &talks, &SILENCE);
+    assert!((14..=16).contains(&looks) && longest <= LOOK + 20 && b.at() == (Group::Family, 5), "{looks} {longest}");
+    b.check(&SILENCE);
+    // No station in reach: a very short one.
+    assert!(run(&mut b, 20_000, &SILENCE, &SILENCE).1 <= NOBODY + 20);
+    // Nobody is cut off for it.
+    run(&mut b, 200, &SILENCE, &SILENCE);
+    assert_eq!(run(&mut b, 20_000, &talks, &SPEECH).0, 0);
+    // The alarm lasts ten seconds, and begins whenever it likes.
+    for begins in [0, 1_000, 2_500, 3_990] {
+        b.keys("b15");
+        run(&mut b, 5_000 + begins, &talks, &SILENCE);
+        // Five seconds at most, and there are five more for the owner's ears.
+        let said = run(&mut b, 5_100, &alarm, &SILENCE).2;
+        assert_eq!((b.at(), b.ui.tuning().hears, b.ui.tuning().tone), ((Group::Listen, 1), station, Tone::None));
+        assert!(said.is_some(), "nobody was told");
+        b.check(&alarm);
+        // Then it stays there: no more looks, and the station is heard.
+        b.wait(EXPLAIN, &alarm);
+        assert_eq!((b.at(), run(&mut b, 20_000, &talks, &alarm).0), ((Group::Listen, 1), 0));
+        // The blue key leads back, and right after a key there's no look.
+        b.keys("a");
+        assert_eq!(run(&mut b, GRACE - 100, &talks, &SILENCE).0, 0);
+        assert_eq!(b.at(), (Group::Family, 5));
+    }
+    // A bit of a tone, in music or in a voice, isn't an alarm.
+    for _ in 0..200 {
+        run(&mut b, 600, &alarm, &SILENCE);
+        run(&mut b, 700, &talks, &SILENCE);
+        assert_eq!(b.ui.notice(), None);
+    }
+    // A key or the talk button in the middle of a look: the radio is back on its channel at once.
+    for what in 0..2 {
+        while b.ui.outlook == 0 {
+            b.wait(10, &SILENCE);
+        }
+        if what == 0 {
+            b.keys("m");
+        } else {
+            b.talk(true);
+            assert_eq!(b.ui.permit().map(|p| p.hz()), Some(five));
+        }
+        assert_eq!((b.ui.outlook, b.ui.tuning().hears), (0, five));
+        b.talk(false);
+        b.keys("x");
+    }
+    // Music goes on meanwhile, and gives way to the alarm.
+    b.keys("b6");
+    let music = b.ui.music();
+    assert!(music != 0 && b.ui.guards());
+    for _ in 0..800 {
+        let st = if b.ui.outlook != 0 { talks } else { SILENCE };
+        b.wait(10, &st);
+        assert_eq!(b.ui.music(), music);
+    }
+    for _ in 0..600 {
+        let st = if b.ui.outlook != 0 { alarm } else { SILENCE };
+        b.wait(10, &st);
+    }
+    assert_eq!((b.at(), b.ui.music()), ((Group::Listen, 1), 0));
+    // Switched off, it never looks.
+    b.keys("b15");
+    b.ui.kept.storm = false;
+    assert_eq!(run(&mut b, 30_000, &alarm, &SILENCE).0, 0);
+}
+
+/// Music plays on the radio's other chip. Meanwhile the radio chip waits for calls on the last channel, and a call goes first.
+#[test]
+fn music_and_calls() {
+    const PLAYING: Status = Status { music: true, dbm: -60, ..SILENCE };
+    const CALL: Status = Status { audio: true, signal: true, ..PLAYING };
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+    b.keys("b15");
+    b.wait(4_000, &SILENCE);
+    // The sixth group, with the green key: the first five are above it.
+    b.keys("bdddddm");
+    let five = family::hears(5);
+    assert_eq!((b.at(), b.ui.tuning().hears, b.ui.naps()), ((Group::Music, 1), five, false));
+    let first = b.ui.music();
+    assert!(rules::is_music(first));
+    b.check(&PLAYING);
+    b.check(&SILENCE);
+    // From station to station, for as long as they like: calls still come in on channel 5.
+    for _ in 0..4 {
+        b.keys("u");
+        b.wait(5_000, &PLAYING);
+        b.check(&PLAYING);
+        assert!(b.ui.music() > first && b.ui.tuning().hears == five);
+    }
+    let station = b.ui.music();
+    // With nobody around the receiver sleeps most of the time, and the music doesn't notice.
+    (b.ui.reading, b.ui.check) = (READ, b.ui.now.wrapping_add(60_000));
+    let naps = nap(&mut b, 12_000, &PLAYING);
+    assert!(naps.contains(&true) && naps.contains(&false) && b.ui.music() == station);
+    // A call while fingers are at the keys: the next press is still for the music. Then the call comes through.
+    b.keys("d");
+    b.wait(GRACE - 100, &CALL);
+    b.keys("u");
+    b.wait(GRACE - 100, &CALL);
+    assert_eq!((b.at().0, b.ui.music()), (Group::Music, station));
+    b.wait(200, &CALL);
+    assert_eq!((b.at(), b.ui.music()), ((Group::Family, 5), 0));
+    b.wait(BACK + 100, &SILENCE);
+    assert_eq!(b.ui.music(), station);
+    // A crackle isn't one.
+    for _ in 0..20 {
+        b.wait(CRACKLE - 50, &CALL);
+        b.wait(10, &PLAYING);
+    }
+    assert_eq!(b.ui.music(), station);
+    // A call: channel 5, and no music. It comes back when it has been quiet for a while.
+    b.wait(CRACKLE, &CALL);
+    assert_eq!((b.at(), b.ui.music(), b.ui.tuning().hears), ((Group::Family, 5), 0, five));
+    b.check(&SPEECH);
+    b.wait(2_000, &SPEECH);
+    b.talk(true);
+    assert_eq!(b.ui.permit().map(|p| p.hz()), Some(five));
+    b.wait(3_000, &SILENCE);
+    b.talk(false);
+    b.wait(BACK - 100, &SILENCE);
+    assert_eq!(b.ui.music(), 0);
+    b.wait(200, &SILENCE);
+    assert_eq!((b.ui.music(), b.ui.tuning().hears), (station, five));
+    // The talk button calls channel 5, too. Nobody talks to a music station.
+    b.talk(true);
+    assert_eq!((b.ui.permit().map(|p| p.hz()), b.ui.music()), (Some(five), 0));
+    b.talk(false);
+    b.wait(BACK + 100, &SILENCE);
+    assert_eq!(b.ui.music(), station);
+    // Somebody who goes elsewhere after a call stays there.
+    b.wait(CRACKLE, &CALL);
+    assert_eq!(b.at(), (Group::Family, 5));
+    b.keys("9");
+    b.wait(20_000, &SILENCE);
+    assert_eq!((b.at(), b.ui.music()), ((Group::Family, 9), 0));
+    // In a menu a call doesn't take the screen away.
+    b.keys("b6");
+    b.keys("m");
+    let (here, there) = (b.ui.kept.here().key(), b.ui.kept.last.key());
+    let before = b.ui.heard.at(there);
+    b.wait(120_000, &SILENCE);
+    b.wait(GRACE + 1_000, &CALL);
+    assert!(b.ui.screen == Screen::Options && b.ui.music() != 0);
+    assert!(b.ui.heard.at(there) > before && b.ui.heard.at(here).is_none(), "whose voice it was");
+    b.keys("x");
+    // Coming from the weather, which never stops talking, there's nobody to wait for, and nobody to talk to.
+    b.keys("*");
+    b.wait(4_000, &SILENCE);
+    b.keys("b6");
+    assert!(b.ui.music() != 0 && b.ui.naps());
+    b.wait(GRACE + 1_000, &CALL);
+    assert_eq!(b.at().0, Group::Music);
+    b.talk(true);
+    assert_eq!(b.ui.permit(), None);
+    b.talk(false);
+}
+
+/// The dial of an FM radio: 885 is 88.5, the arrows go in steps of 0.1, and a scan stops where there's a station.
+#[test]
+fn music_by_hand() {
+    const PLAYING: Status = Status { music: true, dbm: -60, ..SILENCE };
+    let mut b = bench(USED);
+    b.keys("o885");
+    b.wait(2_100, &SILENCE);
+    assert_eq!(b.ui.music(), 88_500_000);
+    b.check(&PLAYING);
+    b.keys("u");
+    assert_eq!(b.ui.music(), 88_600_000);
+    b.keys("1013");
+    b.wait(2_100, &SILENCE);
+    assert_eq!(b.ui.music(), 101_300_000);
+    // Up through the dial. Nobody's there, until 101.9.
+    b.hold(Key::Up);
+    let mut heard = vec![];
+    for _ in 0..400 {
+        let st = if b.ui.music() == 101_900_000 { PLAYING } else { SILENCE };
+        b.wait(10, &st);
+        heard.push(b.ui.music());
+    }
+    heard.dedup();
+    assert_eq!(heard, [101_400_000, 101_500_000, 101_600_000, 101_700_000, 101_800_000, 101_900_000]);
+    // It plays on there like any other, also when it fades for a while.
+    b.wait(5_000, &SILENCE);
+    assert_eq!((b.ui.screen, b.ui.music()), (Screen::Channel, 101_900_000));
+    b.check(&PLAYING);
+}
+
+/// Who opens the squelch wants the noise. But it mustn't take away what has to know when it's quiet: music, the storm alert, two channels in turn,
+/// hands-free.
+#[test]
+fn noise_is_nobody() {
+    const NOISE: Status = Status { audio: true, ..SILENCE };
+    const PLAYING: Status = Status { music: true, dbm: -60, ..SILENCE };
+    for held in [false, true] {
+        // For good in the settings, or for a while with the button on the side.
+        let squelch = if held { 3 } else { 0 };
+        let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], storm: true, squelch, ..USED });
+        b.keys("b15");
+        b.wait(4_000, &SILENCE);
+        if held {
+            b.hold(Key::Side1);
+        }
+        (b.ui.reading, b.ui.check) = (READ, b.ui.now.wrapping_add(10_000_000));
+        // The battery saver leaves it alone, and still it looks at the weather station.
+        let mut looks = 0;
+        for _ in 0..6_000 {
+            let looking = b.ui.outlook != 0;
+            b.wait(10, if looking { &SILENCE } else { &NOISE });
+            looks += (!looking && b.ui.outlook != 0) as u32;
+            assert!(!b.ui.naps() && b.at() == (Group::Family, 5));
+            assert!(b.ui.tuning().squelch == 0 || b.ui.outlook != 0);
+        }
+        assert!((14..=16).contains(&looks), "{looks}");
+        b.check(&NOISE);
+        // Music plays, whatever that button does.
+        b.keys("b6");
+        b.hold(Key::Side1);
+        b.hold(Key::Side1);
+        for _ in 0..1_000 {
+            b.wait(10, &PLAYING);
+            assert!(b.ui.outlook != 0 || (b.ui.music() != 0 && b.ui.tuning().squelch == squelch.max(1)));
+        }
+        b.check(&PLAYING);
+        // A call, and then the music again.
+        b.wait(CRACKLE, &SPEECH);
+        assert_eq!(b.at(), (Group::Family, 5));
+        b.wait(BACK, &SILENCE);
+        assert!(b.ui.music() != 0);
+        // Whoever wants to hear more of that caller stays.
+        b.wait(CRACKLE, &SPEECH);
+        b.ui.open = false;
+        b.hold(Key::Side1);
+        assert_eq!(b.ui.tuning().squelch, 0);
+        for _ in 0..1_000 {
+            b.wait(10, if b.ui.outlook != 0 { &SILENCE } else { &NOISE });
+        }
+        assert_eq!(b.at(), (Group::Family, 5));
+        b.hold(Key::Side1);
+    }
+    let mut b = bench(Kept { squelch: 0, ..USED });
+    b.keys("7");
+    assert_eq!(b.ui.tuning().squelch, 0);
+    b.hold(Key::Ab);
+    assert_eq!(b.ui.tuning().squelch, 1);
+    b.hold(Key::Ab);
+    b.ui.kept.hands_free = 2;
+    assert_eq!(b.ui.tuning().squelch, 1);
 }
 
 /// Six of them, and together they must have come to every screen.

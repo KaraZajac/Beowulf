@@ -4,9 +4,11 @@
 
 use crate::codes::Tone;
 use crate::family;
+use crate::within;
 
 /// What the owner said about themselves.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(C)]
 pub struct Owner {
     pub gmrs: bool,
     pub ham: bool,
@@ -20,6 +22,7 @@ impl Owner {
 
 /// The radio's three power levels.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+#[repr(u8)]
 pub enum Power {
     Low,
     Mid,
@@ -38,6 +41,8 @@ pub enum Use {
     Boats,
     Trains,
     Murs,
+    /// FM stations. Another chip in the radio plays them.
+    Music,
     Other,
 }
 
@@ -83,7 +88,7 @@ pub const MURS: [u32; 5] = [151_820_000, 151_880_000, 151_940_000, 154_570_000, 
 
 /// How far apart a ham repeater's two frequencies usually are. 0 where there are none.
 pub fn usual_shift(hz: u32) -> u32 {
-    match HAM.iter().position(|&(lo, hi)| (lo..=hi).contains(&hz)) {
+    match HAM.iter().position(|&(lo, hi)| within(hz, lo, hi)) {
         Some(0) => 600_000,
         Some(1) => 1_600_000,
         Some(_) => 5_000_000,
@@ -92,6 +97,7 @@ pub fn usual_shift(hz: u32) -> u32 {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
 pub enum Shift {
     None,
     Down,
@@ -118,13 +124,19 @@ pub fn shift_of(hears: u32, talks: u32) -> Shift {
     }
 }
 
+/// The FM band.
+pub fn is_music(hz: u32) -> bool {
+    (87_500_000..108_000_000).contains(&hz)
+}
+
 pub fn used_for(hz: u32) -> Use {
     match hz {
+        _ if is_music(hz) => Use::Music,
         108_000_000..=136_999_999 => Use::Aircraft,
         162_387_500..=162_562_500 => Use::Weather,
         156_000_000..=157_437_500 => Use::Boats,
         159_800_000..=161_575_000 => Use::Trains,
-        _ if HAM.iter().any(|&(lo, hi)| (lo..=hi).contains(&hz)) => Use::Ham,
+        _ if HAM.iter().any(|&(lo, hi)| within(hz, lo, hi)) => Use::Ham,
         _ if MURS.contains(&hz) => Use::Murs,
         _ => match family::on(hz) {
             Some(n) if hz == family::hears(n) => Use::Family,
@@ -150,7 +162,7 @@ pub fn permit(hz: u32, wide: bool, power: Power, tone: Tone, owner: &Owner) -> R
         },
         Use::GmrsRepeater => (true, Power::High),
         Use::Ham if !owner.ham => return Err(Why::NeedsHam),
-        Use::Ham if HAM.iter().any(|&(lo, hi)| (lo + EDGE..=hi - EDGE).contains(&hz)) => (true, Power::High),
+        Use::Ham if HAM.iter().any(|&(lo, hi)| within(hz, lo + EDGE, hi - EDGE)) => (true, Power::High),
         _ => return Err(Why::OnlyListening(what)),
     };
     Ok(Permit { hz, wide: wide && may_wide, power: power.min(most), tone })

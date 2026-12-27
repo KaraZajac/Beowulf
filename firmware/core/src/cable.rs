@@ -7,6 +7,7 @@
 //! everything after the `A6` (2). The answer looks the same.
 
 use crate::memory::{checksum, Memory, CHANNELS, SECTOR};
+use crate::within;
 
 /// The most data in one frame.
 pub const MOST: usize = 1_024;
@@ -212,11 +213,11 @@ impl Desk {
         }
         let n = u16::from_be_bytes([room[0], room[1]]) as usize;
         match what {
-            READ if data == 2 && (1..=MOST).contains(&n) && at + n as u32 <= CHIP => {
+            READ if data == 2 && within(n, 1, MOST) && at + n as u32 <= CHIP => {
                 m.read(at, &mut room[..n]);
                 Ok(n)
             }
-            CHECK if data == 2 && (1..=MOST / 4).contains(&n) && at % SECTOR == 0 && at + n as u32 * SECTOR <= CHIP => {
+            CHECK if data == 2 && within(n, 1, MOST / 4) && at % SECTOR == 0 && at + n as u32 * SECTOR <= CHIP => {
                 for (i, sum) in room[..n * 4].chunks_exact_mut(4).enumerate() {
                     let (mut crc, mut b) = (0, [0; 64]);
                     for k in 0..SECTOR / 64 {

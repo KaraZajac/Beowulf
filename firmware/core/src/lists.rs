@@ -61,6 +61,9 @@ pub enum List {
     Repeaters = 1,
     Airports,
     Weather,
+    /// FM stations. Each one says how far it reaches, and only those that reach here are near. Instead of its distance `far` is its channel, so they
+    /// come in the order of the dial.
+    Music,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -93,8 +96,8 @@ pub struct Station {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Lists {
-    /// ZIP codes, then the three lists of `List`.
-    starts: [u32; 4],
+    /// ZIP codes, then the four lists of `List`.
+    starts: [u32; 5],
     /// When the sources were read: year, month and day as one number.
     pub date: u32,
 }
@@ -102,17 +105,13 @@ pub struct Lists {
 const LETTERS: &[u8; 64] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'";
 const CALL: &[u8; 37] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
-/// The cosine of 17 to 73 degrees, 32,768 for 1: a degree of longitude is that much shorter than one of latitude.
-const COSINE: [u16; 57] = [
-    31336, 31164, 30983, 30792, 30591, 30382, 30163, 29935, 29698, 29451, 29197, 28932, 28660, 28378, 28088, 27789, 27482, 27166, 26842, 26510, 26170, 25822, 25466,
-    25102, 24730, 24351, 23965, 23571, 23170, 22763, 22348, 21926, 21498, 21063, 20622, 20174, 19720, 19261, 18795, 18324, 17847, 17364, 16877, 16384, 15886, 15384,
-    14876, 14365, 13848, 13328, 12803, 12275, 11743, 11207, 10668, 10126, 9580,
-];
-
+/// The cosine of a row, 32,768 for 1: a degree of longitude is that much shorter than one of latitude. By Bhaskara's rule, 1,400 years old, which is
+/// off by half a percent where it's worst.
 fn cosine(y: i32) -> i32 {
-    let y = y.clamp(0, 55 * 256);
-    let (i, part) = ((y >> 8) as usize, y & 255);
-    (COSINE[i] as i32 * (256 - part) + COSINE[i + 1] as i32 * part) >> 8
+    // 180 degrees in the same units, squared.
+    const TURN: u32 = (180 * 256) * (180 * 256);
+    let y = y.clamp(0, 55 * 256) as u32 + 17 * 256;
+    ((TURN - 4 * y * y) / ((TURN + y * y) >> 15)) as i32
 }
 
 fn root(n: u32) -> u32 {
@@ -160,10 +159,10 @@ impl Lists {
         let mut b = [0; 64];
         m.read(AT, &mut b);
         let word = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
-        if &b[..5] != b"BEOL\x01" || checksum(&b[..62]) != u16::from_le_bytes([b[62], b[63]]) || word(28) > ROOM {
+        if &b[..5] != b"BEOL\x02" || checksum(&b[..62]) != u16::from_le_bytes([b[62], b[63]]) || word(28) > ROOM {
             return None;
         }
-        Some(Lists { starts: [word(36), word(40), word(44), word(48)], date: word(24) })
+        Some(Lists { starts: [36, 40, 44, 48, 52].map(word), date: word(24) })
     }
 
     fn read<M: Memory, const N: usize>(&self, m: &mut M, at: u32) -> [u8; N] {
@@ -243,14 +242,17 @@ impl Lists {
                     let dx = ((corner.x + b[1] as i32 - here.x) * cosine(here.y + dy / 2)) >> 11;
                     let dy = dy << 4;
                     let far = dy * dy + dx * dx;
-                    if far <= (reach * reach) << 8 {
-                        let new = Near { at: start + at, far: root(far as u32) as u16, way: way(dy, dx) };
+                    let music = list == List::Music;
+                    let most = if music { (b[3] as i32) << 5 } else { reach << 4 };
+                    if far <= most * most {
+                        let new = Near { at: start + at, far: if music { b[2] as u16 } else { root(far as u32) as u16 }, way: way(dy, dx) };
                         found = insert(out, found, new);
                     }
                     at += match list {
                         List::Repeaters => 21,
                         List::Airports => 18 + b[5] as u32 * 2,
                         List::Weather => 19,
+                        List::Music => 7,
                     };
                 }
             }
@@ -303,6 +305,13 @@ impl Lists {
         (118_000_000 + (v & 0x3FF) as u32 * 25_000, what[(v >> 10) as usize % 5])
     }
 
+    /// An FM station's call sign. A relay has the one of the station it repeats.
+    pub fn music<M: Memory>(&self, m: &mut M, at: u32) -> [u8; 16] {
+        let mut letters = [0; 12];
+        letters[..3].copy_from_slice(&self.read::<M, 3>(m, at + 4));
+        text(&letters)
+    }
+
     pub fn station<M: Memory>(&self, m: &mut M, at: u32) -> Station {
         let b: [u8; 19] = self.read(m, at);
         Station { channel: b[2].clamp(1, 7), town: text(&b[7..]) }
@@ -337,7 +346,7 @@ mod tests {
         }
         for y in 0..55 * 256 {
             let real = ((17.0 + y as f64 / 256.0).to_radians().cos() * 32_768.0) as i32;
-            assert!((cosine(y) - real).abs() < 8, "{y}: {} {real}", cosine(y));
+            assert!((cosine(y) - real).abs() < 60, "{y}: {} {real}", cosine(y));
         }
         assert_eq!((units(75), Near { far: 4_446, ..Near::NOTHING }.miles(), Near { far: 29, ..Near::NOTHING }.miles()), (277, 75, 0));
     }
@@ -368,7 +377,7 @@ mod tests {
     fn nothing_there() {
         let mut m = crate::memory::Chip::blank();
         assert_eq!(Lists::open(&mut m), None);
-        m.bytes[AT as usize..AT as usize + 5].copy_from_slice(b"BEOL\x01");
+        m.bytes[AT as usize..AT as usize + 5].copy_from_slice(b"BEOL\x02");
         assert_eq!(Lists::open(&mut m), None, "a header without its checksum");
     }
 }

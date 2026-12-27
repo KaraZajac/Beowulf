@@ -1,5 +1,7 @@
 //! What the radio remembers while it's off.
 
+use core::mem::offset_of;
+
 use crate::channels::{Group, Place, MINE};
 use crate::codes::{NUMBERED, SORTED};
 use crate::family::WITH_REPEATERS;
@@ -8,46 +10,52 @@ use crate::rules::{usual_shift, Owner, Power, Shift};
 use crate::sense::{Area, UNKNOWN};
 use crate::words::SLOTS;
 
+/// In this order, because what follows the same rule stands together: `FIELDS` needs one line for it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(C)]
 pub struct Kept {
-    pub owner: Owner,
-    /// 0 for English, or which of the languages in the memory chip.
-    pub lang: u8,
-    pub group: Group,
-    /// The channel of each group, by its number. Only the first four are written down.
-    pub at: [u16; 6],
+    /// The ZIP codes of the five places, 0 where there's none.
+    pub zips: [u32; 5],
+    /// What the weather channels are like at each place, see `sense`.
+    pub areas: [Area; 5],
+    /// Frequency mode.
+    pub vfo: Vfo,
+    /// The channel of each group, by its number. What radio sense found is gone when the radio is turned on again.
+    pub at: [u16; 7],
     /// Where the blue key goes.
     pub last: Place,
-    /// The code of each family channel, 0 for none.
-    pub codes: [u8; WITH_REPEATERS as usize],
+    pub group: Group,
+    /// The group the orange key leads back to.
+    pub left: Group,
     /// How strong it talks: family radio, ham radio.
     pub power: [Power; 2],
-    /// 0 hears everything, 9 only strong signals.
-    pub squelch: u8,
+    pub owner: Owner,
     /// What the owner uses the radio for. The other groups stay out of sight.
     pub uses: Uses,
     /// The first questions are answered, or were skipped.
     pub set_up: bool,
-    /// The ZIP codes of the five places, 0 where there's none, and the one the radio is at.
-    pub zips: [u32; 5],
-    pub place: u8,
-    /// Frequency mode, and the group the orange key leads back to.
-    pub vfo: Vfo,
-    pub left: Group,
-    /// How long the light stays on, which `LIGHT`.
-    pub light: u8,
     /// The keys make a sound.
     pub beep: bool,
-    /// The longest transmission, in minutes.
-    pub limit: u8,
-    /// What the weather channels are like at each place, see `sense`.
-    pub areas: [Area; 5],
     /// While nobody talks the receiver sleeps most of the time.
     pub saver: bool,
-    /// A voice is as good as the talk button: 0 never, 1 only a loud one, 3 a quiet one, too.
-    pub hands_free: u8,
     /// Listens to the channel the blue key goes to, too, in turn.
     pub both: bool,
+    /// Looks at the weather station now and then, for its alarm.
+    pub storm: bool,
+    /// The code of each family channel, 0 for none.
+    pub codes: [u8; WITH_REPEATERS as usize],
+    /// 0 for English, or which of the languages in the memory chip.
+    pub lang: u8,
+    /// 0 hears everything, 9 only strong signals.
+    pub squelch: u8,
+    /// Which of the five places the radio is at.
+    pub place: u8,
+    /// How long the light stays on, which `LIGHT`.
+    pub light: u8,
+    /// The longest transmission, in minutes.
+    pub limit: u8,
+    /// A voice is as good as the talk button: 0 never, 1 only a loud one, 3 a quiet one, too.
+    pub hands_free: u8,
 }
 
 /// Seconds the light stays on after a key or a voice; 0 is always.
@@ -56,14 +64,15 @@ pub const LIMITS: u8 = 5;
 
 /// What the owner dials by hand.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(C)]
 pub struct Vfo {
     pub hz: u32,
-    /// Where it talks: right there, or the band's usual step down or up.
-    pub shift: Shift,
     /// The tone sent along, as `codes::sorted` counts them.
     pub tone: u16,
-    pub wide: bool,
+    /// Where it talks: right there, or the band's usual step down or up.
+    pub shift: Shift,
     pub power: Power,
+    pub wide: bool,
     /// Which `STEPS` the arrows make.
     pub step: u8,
 }
@@ -85,11 +94,8 @@ impl Vfo {
     }
 }
 
-fn power(raw: u8) -> Option<Power> {
-    [Power::Low, Power::Mid, Power::High].get(raw as usize).copied()
-}
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(C)]
 pub struct Uses {
     pub family: bool,
     pub ham: bool,
@@ -108,23 +114,65 @@ impl Uses {
             Group::Listen => self.listen,
             // Radio sense is for curious ears.
             Group::Caught => self.ham || self.listen,
-            Group::Mine | Group::Vfo => true,
+            Group::Mine | Group::Vfo | Group::Music => true,
         }
     }
 }
 
-/// Goes up when a field moves or changes its meaning. New fields at the end don't need it: unwritten bytes are 0xFF.
-const VERSION: u8 = 1;
-/// Beside the setting that lets a voice switch the transmitter on, so that hardly any other byte passes for it.
-const VOICE: u8 = 0xA0;
+/// Goes up when a field moves or changes its meaning.
+const VERSION: u8 = 2;
 pub const SQUELCH: u8 = 9;
+
+/// `count` numbers of `size` bytes, from `at` on in `Kept`, and what they may be. In the record they stand one after the other, in this order.
+struct Field {
+    at: u8,
+    size: u8,
+    count: u8,
+    least: u8,
+    most: u32,
+}
+
+const fn field(at: usize, size: u8, count: u8, least: u8, most: u32) -> Field {
+    assert!(at < 256);
+    Field { at: at as u8, size, count, least, most }
+}
+
+const FIELDS: [Field; 21] = [
+    // Switches, eleven of them: what the owner may, what they use the radio for, and the five after it.
+    field(offset_of!(Kept, owner), 1, 11, 0, 1),
+    field(offset_of!(Kept, lang), 1, 1, 0, SLOTS as u32),
+    field(offset_of!(Kept, group), 1, 1, 0, Group::Music as u32),
+    field(offset_of!(Kept, left), 1, 1, 0, Group::Music as u32),
+    field(offset_of!(Kept, at), 2, 1, 1, WITH_REPEATERS as u32),
+    // The other groups' channels, and `last.n`.
+    field(offset_of!(Kept, at) + 2, 2, 5, 1, MINE as u32),
+    field(offset_of!(Kept, last.n), 2, 1, 1, MINE as u32),
+    field(offset_of!(Kept, last.group), 1, 1, 0, Group::Music as u32),
+    field(offset_of!(Kept, power), 1, 2, 0, Power::High as u32),
+    field(offset_of!(Kept, codes), 1, WITH_REPEATERS, 0, NUMBERED as u32),
+    // Three bytes are enough.
+    field(offset_of!(Kept, zips), 3, 5, 0, 99_999),
+    // Seven times four bits: the highest four are zero.
+    field(offset_of!(Kept, areas), 4, 5, 0, 0x0FFF_FFFF),
+    field(offset_of!(Kept, vfo.hz), 4, 1, 0, HIGHEST),
+    field(offset_of!(Kept, vfo.tone), 2, 1, 0, SORTED as u32),
+    // Shift and power.
+    field(offset_of!(Kept, vfo.shift), 1, 2, 0, 2),
+    field(offset_of!(Kept, vfo.wide), 1, 1, 0, 1),
+    field(offset_of!(Kept, vfo.step), 1, 1, 0, STEPS.len() as u32 - 1),
+    field(offset_of!(Kept, squelch), 1, 1, 0, SQUELCH as u32),
+    // And `light`, of which there are as many.
+    field(offset_of!(Kept, place), 1, 2, 0, LIGHT.len() as u32 - 1),
+    field(offset_of!(Kept, limit), 1, 1, 1, LIMITS as u32),
+    field(offset_of!(Kept, hands_free), 1, 1, 0, 3),
+];
 
 impl Kept {
     pub const NEW: Kept = Kept {
         owner: Owner::NEW,
         lang: 0,
         group: Group::Family,
-        at: [1; 6],
+        at: [1; 7],
         last: Place::FIRST,
         codes: [0; WITH_REPEATERS as usize],
         power: [Power::Low, Power::High],
@@ -142,6 +190,7 @@ impl Kept {
         saver: true,
         hands_free: 0,
         both: false,
+        storm: false,
     };
 
     /// The ZIP code of the place the radio is at.
@@ -153,107 +202,45 @@ impl Kept {
         Place { group: self.group, n: self.at.get(self.group as usize).copied().unwrap_or(1) }
     }
 
+    /// Carries every field over, into the record or out of it. What can't be right stays as it is in `self`.
+    fn carry(&mut self, b: &mut [u8; ROOM], reads: bool) {
+        let (kept, mut at) = ((self as *mut Kept).cast::<u8>(), 1);
+        for f in &FIELDS {
+            let (size, apart) = (f.size as usize, if f.size == 3 { 4 } else { f.size as usize });
+            for i in 0..f.count as usize {
+                let theirs = &mut b[at..at + size];
+                at += size;
+                let v = theirs.iter().rev().fold(0, |v, &x| v << 8 | x as u32);
+                let fits = v >= f.least as u32 && v <= f.most;
+                for (j, x) in theirs.iter_mut().enumerate() {
+                    // The offsets are the compiler's own, and only what `FIELDS` allows gets into `Kept`.
+                    let mine = unsafe { &mut *kept.add(f.at as usize + i * apart + j) };
+                    if !reads {
+                        *x = *mine;
+                    } else if fits {
+                        *mine = *x;
+                    }
+                }
+            }
+        }
+    }
+
     pub fn write(&self) -> [u8; ROOM] {
-        let mut b = [0xFF; ROOM];
+        let (mut k, mut b) = (*self, [0xFF; ROOM]);
         b[0] = VERSION;
-        b[1] = self.owner.gmrs as u8 | (self.owner.ham as u8) << 1 | (self.owner.family_talk as u8) << 2;
-        b[2] = self.lang;
-        b[3] = self.group as u8;
-        for (i, n) in self.at[..4].iter().enumerate() {
-            b[4 + i * 2..6 + i * 2].copy_from_slice(&n.to_le_bytes());
-        }
-        b[12..14].copy_from_slice(&self.last.key().to_le_bytes());
-        b[14] = self.squelch;
-        b[15] = self.power[0] as u8 | (self.power[1] as u8) << 2;
-        b[16..46].copy_from_slice(&self.codes);
-        b[46] = self.uses.family as u8 | (self.uses.ham as u8) << 1 | (self.uses.listen as u8) << 2;
-        b[47] = self.set_up as u8;
-        b[48] = self.place;
-        for (i, z) in self.zips.iter().enumerate() {
-            b[49 + i * 3..52 + i * 3].copy_from_slice(&z.to_le_bytes()[..3]);
-        }
-        let v = &self.vfo;
-        b[64..68].copy_from_slice(&v.hz.to_le_bytes());
-        b[68] = v.shift as u8 | (v.wide as u8) << 2 | v.step << 4;
-        b[69] = v.power as u8;
-        b[70..72].copy_from_slice(&v.tone.to_le_bytes());
-        b[72] = self.left as u8;
-        b[73] = self.light;
-        b[74] = self.beep as u8;
-        b[75] = self.limit;
-        for (i, a) in self.areas.iter().enumerate() {
-            b[76 + i * 4..80 + i * 4].copy_from_slice(&a.to_le_bytes());
-        }
-        b[96] = self.saver as u8;
-        b[97] = VOICE | self.hands_free;
-        b[98] = self.both as u8;
+        k.carry(&mut b, false);
         b
     }
 
     /// Whatever can't be right becomes what a new radio has, one by one.
     pub fn read(b: &[u8; ROOM]) -> Kept {
-        let mut k = Kept::NEW;
-        if b[0] != VERSION {
-            return k;
-        }
-        let word = |i: usize| u16::from_le_bytes([b[i], b[i + 1]]);
-        // The three switches that let the radio talk count only if the byte has nothing else in it.
-        if b[1] < 8 {
-            k.owner = Owner { gmrs: b[1] & 1 != 0, ham: b[1] & 2 != 0, family_talk: b[1] & 4 != 0 };
-        }
-        if b[2] <= SLOTS {
-            k.lang = b[2];
-        }
-        if let Some(&g) = Group::LASTING.get(b[3] as usize) {
-            k.group = g;
-        }
-        for (i, n) in k.at[..4].iter_mut().enumerate() {
-            let end = if i == 0 { WITH_REPEATERS as u16 } else { MINE };
-            *n = Some(word(4 + i * 2)).filter(|n| (1..=end).contains(n)).unwrap_or(1);
-        }
-        let last = word(12);
-        if let Some(&group) = Group::LASTING.get((last >> 12) as usize) {
-            if (1..=MINE).contains(&(last & 0xFFF)) {
-                k.last = Place { group, n: last & 0xFFF };
+        let (mut k, mut b) = (Kept::NEW, *b);
+        if b[0] == VERSION {
+            k.carry(&mut b, true);
+            if k.vfo.hz < LOWEST {
+                k.vfo.hz = LOWEST;
             }
         }
-        if b[14] <= SQUELCH {
-            k.squelch = b[14];
-        }
-        for (i, p) in k.power.iter_mut().enumerate() {
-            *p = power(b[15] >> (i * 2) & 3).unwrap_or(*p);
-        }
-        for (to, &from) in k.codes.iter_mut().zip(&b[16..]) {
-            *to = if from <= NUMBERED { from } else { 0 };
-        }
-        k.uses = if b[46] < 8 { Uses { family: b[46] & 1 != 0, ham: b[46] & 2 != 0, listen: b[46] & 4 != 0 } } else { Uses::ALL };
-        k.set_up = b[47] == 1;
-        for (i, z) in k.zips.iter_mut().enumerate() {
-            *z = Some(u32::from_le_bytes([b[49 + i * 3], b[50 + i * 3], b[51 + i * 3], 0])).filter(|&z| z < 100_000).unwrap_or(0);
-        }
-        k.place = if b[48] < 5 { b[48] } else { 0 };
-        let hz = u32::from_le_bytes([b[64], b[65], b[66], b[67]]);
-        if (LOWEST..=HIGHEST).contains(&hz) && hz % 10 == 0 {
-            k.vfo = Vfo {
-                hz,
-                shift: [Shift::None, Shift::Down, Shift::Up, Shift::None][b[68] as usize & 3],
-                tone: Some(word(70)).filter(|&t| t <= SORTED).unwrap_or(0),
-                wide: b[68] & 4 != 0,
-                power: power(b[69]).unwrap_or(Power::Low),
-                step: b[68] >> 4 & 7,
-            };
-        }
-        k.left = Group::LASTING[..4].get(b[72] as usize).copied().unwrap_or(Group::Family);
-        k.light = if b[73] < LIGHT.len() as u8 { b[73] } else { 1 };
-        k.beep = b[74] == 1;
-        k.limit = if (1..=LIMITS).contains(&b[75]) { b[75] } else { 2 };
-        for (i, a) in k.areas.iter_mut().enumerate() {
-            // Seven times four bits: the highest four are zero.
-            *a = Some(u32::from_le_bytes([b[76 + i * 4], b[77 + i * 4], b[78 + i * 4], b[79 + i * 4]])).filter(|a| a >> 28 == 0).unwrap_or(UNKNOWN);
-        }
-        k.saver = b[96] != 0;
-        k.hands_free = if b[97] & !3 == VOICE { b[97] & 3 } else { 0 };
-        k.both = b[98] == 1;
         k
     }
 }
@@ -270,7 +257,7 @@ mod tests {
             owner: Owner { gmrs: true, ham: false, family_talk: true },
             lang: 1,
             group: Group::Mine,
-            at: [30, 3, 25, 1_000, 1, 1],
+            at: [30, 3, 25, 1_000, 1, 12, 1],
             last: Place { group: Group::Listen, n: 25 },
             codes: [121; 30],
             power: [Power::Mid, Power::Low],
@@ -288,6 +275,7 @@ mod tests {
             saver: false,
             hands_free: 3,
             both: true,
+            storm: true,
         };
         for i in 0..30 {
             k.codes[i] = i as u8 * 4;
@@ -297,6 +285,24 @@ mod tests {
         k.last = Place { group: Group::Vfo, n: 1 };
         assert_eq!((Kept::read(&k.write()), k.here()), (k, Place { group: Group::Vfo, n: 1 }));
         assert_eq!((codes::sorted(k.vfo.tone), k.vfo.talks()), (codes::Tone::DcsInverted(0o754), 451_006_250));
+    }
+
+    /// Every byte of the settings is written down, and only once: turned over in the record, each one changes something else.
+    #[test]
+    fn nothing_is_forgotten() {
+        let used: usize = 1 + FIELDS.iter().map(|f| f.size as usize * f.count as usize).sum::<usize>();
+        assert!(used <= ROOM, "{used}");
+        let whole: Vec<usize> = FIELDS.iter().flat_map(|f| (0..f.count as usize).flat_map(move |i| (0..f.size as usize).map(move |j| f.at as usize + i * if f.size == 3 { 4 } else { f.size as usize } + j))).collect();
+        let mut sorted = whole.clone();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!(sorted.len(), whole.len(), "two fields share a byte");
+        // The rest: the highest byte of the ZIP codes, what radio sense stood on, and the gaps of `vfo`, `last` and the end.
+        let rest = core::mem::size_of::<Kept>() - whole.len();
+        assert_eq!(rest, 5 + 2 + 2 + 1 + (4 - (whole.len() + 10) % 4) % 4, "a new setting has no line in FIELDS");
+        for b in [Kept::NEW.write(), Kept { hands_free: 3, limit: 5, ..Kept::NEW }.write()] {
+            assert!(b[used..].iter().all(|&x| x == 0xFF));
+        }
     }
 
     /// Blank memory, noise, and what another firmware left: nothing impossible, and never a radio that talks by accident.
@@ -313,7 +319,8 @@ mod tests {
             }
             b[0] = VERSION;
             let k = Kept::read(&b);
-            assert!(b[1] < 8 || k.owner == Owner::NEW);
+            // The three switches that let the radio talk count only if the byte has nothing else in it.
+            assert_eq!([k.owner.gmrs, k.owner.ham, k.owner.family_talk], [b[1] == 1, b[2] == 1, b[3] == 1]);
             assert!(k.squelch <= SQUELCH && k.codes.iter().all(|&c| c <= NUMBERED) && k.at.iter().all(|n| (1..=MINE).contains(n)) && k.at[0] <= 30);
             assert!(k.place < 5 && k.zips.iter().all(|&z| z < 100_000));
             assert!((LOWEST..=HIGHEST).contains(&k.vfo.hz) && (1..=LIMITS).contains(&k.limit) && k.vfo.step < 8 && k.vfo.tone <= SORTED);
