@@ -121,12 +121,16 @@ const tests = [
     // On a slow line: typed before the radio is there.
     const c = await browser.newContext({ viewport: { width: 1280, height: 860 } }), p = await c.newPage();
     p.on("pageerror", (e) => check("typing early: no errors", false, e.message));
-    await p.route(/\.(pack|wasm)$/, async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); });
-    await p.goto(base() + "/");
+    // The large files only come when this test says so, however busy the computer is.
+    let arrive;
+    const line = new Promise((ok) => (arrive = ok));
+    await p.route(/\.(pack|wasm)$/, async (r) => { await line; await r.continue(); });
+    await p.goto(base() + "/", { waitUntil: "domcontentloaded" });
     await p.waitForTimeout(400);
     await p.locator("#zip input").pressSequentially("98101", { delay: 40 });
     check("the boxes show what's typed at once", (await p.locator("#zip .boxes").innerText()).replace(/\s/g, "") === "98101", await p.locator("#zip .boxes").innerText());
     check("the radio isn't there yet", !(await p.evaluate(() => document.getElementById("stage").radio)));
+    arrive();
     check("and sets itself up when it is", await until(async () => (await zip(p)) === 98101, 14), await zip(p));
   },
   async function stories() {
