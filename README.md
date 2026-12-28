@@ -16,10 +16,10 @@
 whole United States are inside, so that takes no computer, no phone and no internet.
 
 <p align="center">
-  <img src="site/src/radio/screens/near.png" width="158" alt="Near 98101: 40 repeaters, 16 airports, 4 weather stations">
-  <img src="site/src/radio/screens/family.png" width="158" alt="Family channel 15, no code">
-  <img src="site/src/radio/screens/everyone.png" width="158" alt="All channels as bars. Somebody is talking on channel 19">
-  <img src="site/src/radio/screens/weather.png" width="158" alt="Weather radio Seattle, 162.550, hearing">
+  <img src="docs/img/near.png" width="158" alt="Near 98101: 40 repeaters, 16 airports, 4 weather stations">
+  <img src="docs/img/family.png" width="158" alt="Family channel 15, no code">
+  <img src="docs/img/everyone.png" width="158" alt="All channels as bars. Somebody is talking on channel 19">
+  <img src="docs/img/weather.png" width="158" alt="Weather radio Seattle, 162.550, hearing">
   <br><sub>What's near you · Family radio by number · Who's talking? · The weather</sub>
 </p>
 
