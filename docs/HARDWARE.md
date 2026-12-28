@@ -60,7 +60,7 @@ On boards that say `5RHNRF`. It calls itself `0x4819` and has the registers of a
 
 ### The modem
 
-The radio chip has one of its own, 1,200 bits a second, for data like short texts. Baofeng's firmware never touches it. **On this board, with the plain chip, Beowulf uses it for its messages, and that seems to work** (Kara, 2026-12-28). As far as we know nobody had tried it there before. Nobody has measured how far it carries or how many texts get lost.
+The radio chip has one of its own, 1,200 bits a second, for data like short texts. Baofeng's firmware never touches it. **On this board, with the plain chip, it works:** on 2026-12-28 a text went from one of Kara's two radios to the other, and the receipt came back. As far as we know nobody had tried it there before. Nobody has measured how far it carries or how many texts get lost.
 What it takes was known from three sides that agree.
 [Fudan's list of registers](https://github.com/cnt7/BAOFENG-UV-K6-Firmware/issues/1) is for the FD6818B; [k5njm](https://github.com/k5njm/uv-5rm-research) went through it with a real one; and Quansheng's UV-K5, whose chip
 calls itself `4819` like the plain one, copies its channels from radio to radio with the very values that Kestrel uses for its texts, and Beowulf, too.

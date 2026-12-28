@@ -13,6 +13,7 @@
 | The installer in the browser | It brought both from 0.2.0 to 0.4.0, on 2026-12-28. A first installation on a radio with Baofeng's own firmware, and the way back from the browser: only with simulated radios |
 | The screens | A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot, and so was what the radio wrote down. The other three led to two faults, and those are repaired |
 | What's new since 0.2.0: the extras, the languages, the call sign | On 2026-12-28, the morning they went on both radios, Kara tried them: all of the new functions seem to work. Nobody has measured anything yet |
+| Messages | A text from one radio showed up on the other, and the first one said "delivered" (Kara, 2026-12-28). So the modem of the plain chip works, in both directions |
 | Receiving | Weather and FM stations come in clearly. A scan stops at a real station. With all channels shown at once, noise isn't taken for a voice |
 | Talking | It works. Nobody has measured it yet: the frequency, the width, the tone, how a voice sounds |
 
@@ -25,7 +26,7 @@
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from CHIRP and from a file.
-- **The new functions in depth.** They seem to work, and nobody knows more than that: how far a message carries and how many get lost, how well a voice in SSB can be understood, whether the Morse is written down right.
+- **The new functions in depth.** Messages work and the others seem to, and nobody knows more than that: how far a message carries and how many get lost, how well a voice in SSB can be understood, whether the Morse is written down right.
 - "Find a transmitter" with a real one: where the chip's meter ends, and what its filter holds back beside a signal. One radio with "Hide a radio" and the other one looking for it shows both.
 - What it sends, measured with a receiver on a computer.
 - Radios whose first line ends with a B.

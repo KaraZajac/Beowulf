@@ -15,7 +15,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   the animation, "Match a radio" and all of the extras. Kara wanted five of them (2026-12-27), and then "the other apps, and more" and a setting for the call sign (the night to 2026-12-28). Besides English there are
   fifteen languages. No voice.
 - **0.4.0 is the last release on GitHub** (Kara's yes of 2026-12-28). It runs on both radios, and Kara says that all the new functions seem to work there. Two of them use what nobody had tried on this board before, as far as we know:
-  [the plain chip's modem](docs/HARDWARE.md#the-modem) and [its SSB](docs/HARDWARE.md#ssb-and-morse), and nobody has measured either. The installer on the website has the newest version that passed every test, `install/test_whole.py` included.
+  [the plain chip's modem](docs/HARDWARE.md#the-modem), which works (a text went from one radio to the other, and its receipt back), and [its SSB](docs/HARDWARE.md#ssb-and-morse). Nobody has measured either. The installer on the website has the newest version that passed every test, `install/test_whole.py` included.
 
 - `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
 

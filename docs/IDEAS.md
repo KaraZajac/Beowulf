@@ -15,7 +15,7 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 | **Pager:** the computer texts the radio one carries: storm warning, doorbell, server down | yes | home base | to build |
 | **Switches:** lights or the garage by text, with a one-time code so that nobody can fake it | yes | home base | to build |
 | **Quick messages:** "On my way", "Need help" with one key and a receipt | yes | firmware | built, with a few keys: eight phrases in "Messages" |
-| **Messages that arrive while something else is on the screen** | no | firmware | to build, once the modem has been on a real radio: does it disturb what one hears? |
+| **Messages that arrive while something else is on the screen** | no | firmware | to build: the modem works on real radios since 2026-12-28. Does it disturb what one hears? |
 | **Car mode:** big letters, a loud tone for a new message, one key to answer, no typing | yes | quick messages | to build |
 | **Robot voice:** reads messages aloud | yes | quick messages | not wanted (Kara, 2026-12-27); the factory firmware plays its voice through `PA11`, so the hardware could speak |
 | **Find my car:** one radio stays in the car, the other shows warmer or colder | yes | firmware | built, "Hide a radio" and "Find a transmitter", for an hour at a time |
