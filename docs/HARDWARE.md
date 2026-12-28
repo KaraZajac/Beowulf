@@ -60,7 +60,8 @@ On boards that say `5RHNRF`. It calls itself `0x4819` and has the registers of a
 
 ### The modem
 
-The radio chip has one of its own, 1,200 bits a second, for data like short texts. **On the plain chip nobody has tried it on this board yet:** Baofeng's firmware never touches it. What's known is from three sides that agree.
+The radio chip has one of its own, 1,200 bits a second, for data like short texts. Baofeng's firmware never touches it. **On this board, with the plain chip, Beowulf uses it for its messages, and that seems to work** (Kara, 2026-12-28). As far as we know nobody had tried it there before. Nobody has measured how far it carries or how many texts get lost.
+What it takes was known from three sides that agree.
 [Fudan's list of registers](https://github.com/cnt7/BAOFENG-UV-K6-Firmware/issues/1) is for the FD6818B; [k5njm](https://github.com/k5njm/uv-5rm-research) went through it with a real one; and Quansheng's UV-K5, whose chip
 calls itself `4819` like the plain one, copies its channels from radio to radio with the very values that Kestrel uses for its texts, and Beowulf, too.
 
@@ -79,7 +80,7 @@ anybody talks, or it would be in their voice.
 ### SSB and Morse
 
 The chip has no receiver for a single sideband, but it can mix what's there down to sound directly, and then a voice in SSB can be understood and Morse is a tone. Kestrel does that on real radios with the FD6818B, and UV-K5
-firmwares do it on the chip that calls itself `4819`. **On this board nobody has tried it yet.** `0x3D` is the way from the receiver to the sound, `2AAB` usually, and 0 for this; `0x47` = `6540` puts it on the speaker; `0x73`
+firmwares do it on the chip that calls itself `4819`. **On this board it seems to work, too** (Kara, 2026-12-28), and nobody has measured it. `0x3D` is the way from the receiver to the sound, `2AAB` usually, and 0 for this; `0x47` = `6540` puts it on the speaker; `0x73`
 bit 4 switches off the frequency control, which would look for a carrier; `0x43` = `2058` is the narrowest filter, 3 kHz to each side. The chip tunes in steps of 10 Hz. Mixed down like that, one probably hears both sidebands at once.
 
 Morse is read from the strength in `0x67`, not from the sound, which never reaches the processor. Open: does the chip still say it right with `0x3D` at 0? If not, the usual way will do for reading, and the radio's own tone for the ears.

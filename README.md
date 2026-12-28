@@ -43,7 +43,7 @@ whole United States are inside, so that takes no computer, no phone and no inter
 ## Where it stands
 
 **Beowulf 0.4.0 runs on two real radios since December 28, 2026,** put there from the browser. Before that they had 0.2.0. Part of what it does has only been tried in an emulator so far, the storm alert and the emergency
-mode among it. Until those have worked on a real radio, don't rely on them. The same goes for most of what's new since 0.2.0, such as the messages, SSB and the other extras.
+mode among it. Until those have worked on a real radio, don't rely on them. What's new since 0.2.0, the sixteen languages, the call sign and all of the extras, seems to work on both.
 [What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens)
 
 ## Does it fit your radio?

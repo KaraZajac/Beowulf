@@ -12,6 +12,7 @@
 | Installing Beowulf | On both at the first try, holding the two small side keys. Updates go on without any keys |
 | The installer in the browser | It brought both from 0.2.0 to 0.4.0, on 2026-12-28. A first installation on a radio with Baofeng's own firmware, and the way back from the browser: only with simulated radios |
 | The screens | A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot, and so was what the radio wrote down. The other three led to two faults, and those are repaired |
+| What's new since 0.2.0: the extras, the languages, the call sign | On 2026-12-28, the morning they went on both radios, Kara tried them: all of the new functions seem to work. Nobody has measured anything yet |
 | Receiving | Weather and FM stations come in clearly. A scan stops at a real station. With all channels shown at once, noise isn't taken for a voice |
 | Talking | It works. Nobody has measured it yet: the frequency, the width, the tone, how a voice sounds |
 
@@ -24,9 +25,7 @@
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from CHIRP and from a file.
-- **How everything does that's new since 0.2.0.** It's on the radios now, but nobody has tried it there one by one, and that's a lot: whatever is fetched from the memory chip, the picture of the band, who was on the air, one's own channels changed on the radio, messages, SSB and Morse, finding a
-  transmitter and hiding one, the lessons in Morse and the questions for the license, the quietest channel and the QR code; the fifteen languages; the call sign; and "Places" in the settings.
-- Messages between two radios, which need the modem of the plain chip, and SSB. Nobody has tried either on this board.
+- **The new functions in depth.** They seem to work, and nobody knows more than that: how far a message carries and how many get lost, how well a voice in SSB can be understood, whether the Morse is written down right.
 - "Find a transmitter" with a real one: where the chip's meter ends, and what its filter holds back beside a signal. One radio with "Hide a radio" and the other one looking for it shows both.
 - What it sends, measured with a receiver on a computer.
 - Radios whose first line ends with a B.
@@ -82,7 +81,7 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 4. Hold `4`, hands-free, medium: does it hear a normal voice at arm's length, and does it keep quiet when nobody talks? Holding the red key ends it.
 5. Touch tones: hold the talk button and press `1`, `4`, `6`. The other radio hears three clear tones, this one's speaker plays them softly, and in between the voice is back.
 6. Messages, with two radios that have them: both on the same channel, green key, "Extras", "Messages", and the call sign. One of them sends "OK" (green, down, green). Does it say "delivered" within four seconds,
-   and does the other one show it? Then the other way round, ten times, and from the next room. Nobody has tried the modem of the plain chip yet: if nothing arrives, what does another radio hear, a short rattle or
+   and does the other one show it? Then the other way round, ten times, and from the next room. If nothing arrives, what does another radio hear, a short rattle or
    nothing at all?
 
 `python3 loader/beside.py /dev/ttyUSB0 FOLDER` presses the same keys on a radio and on an emulated one, and compares every dot and what the radio chip was told ([more](../loader/README.md#a-radio-and-its-emulated-twin)).
