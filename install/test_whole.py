@@ -37,6 +37,7 @@ from beowulf import EXAMS, LANGUAGES, LISTS, LISTS_END, WORDS  # noqa: E402
 from simulated import Body, at32emu, without_list  # noqa: E402
 
 OURS = 0x14_C000  # from here on Beowulf keeps what the owner set
+LEARNED = slice(0x1A_5000, 0x1A_7000)  # how far one has got: in Morse, and with the questions of the Technician exam
 W, H = 160, 128
 
 CABLE = """{
@@ -234,10 +235,11 @@ class Life:
         self.shop = bytes(nor)
         if old:
             older = (old / "beowulf.bin").read_bytes().ljust(61_440, b"\0")
-            for name_, end in (("us.pack", None), ("words.pack", LISTS_END)):
-                b = (old / name_).read_bytes()
-                at = end - len(b) if end else LISTS
-                nor[at:at + len(b)] = b
+            for name_, at in (("us.pack", LISTS), ("words.pack", None), ("languages.pack", LANGUAGES)):
+                if (old / name_).exists():
+                    b = (old / name_).read_bytes()
+                    at = LISTS_END - len(b) if at is None else at
+                    nor[at:at + len(b)] = b
         else:
             now = self.version.encode()
             assert self.program.count(now) == 1 and len(now) == 5
@@ -245,6 +247,9 @@ class Life:
             for at, b in self.packs[:2]:
                 nor[at:at + len(b)] = b
         self.set = settings(nor)
+        # Somebody has learned with it: some letters, and with the sum of the questions in front the first hundred of them, as 0.4.0 writes it down.
+        nor[LEARNED] = (bytes(range(1, 200)).ljust(4096, b"\xff") + b"\xbd\xb2" + bytes(12) + b"\xf0").ljust(8192, b"\xff")
+        self.learned = bytes(nor[LEARNED])
         # The simulated radio knows its factory firmware by its first bytes: here it's the real V0.22.
         self.body = Body(older, nor=bytes(nor))
         self.body.factory, self.data = stock.unpacked(self.v022)
@@ -283,7 +288,7 @@ class Life:
             name = {"updated": "the update", "again": "Beowulf once more, after the cable"}[what]
             self.say(f"{name}: Beowulf {self.version} runs", isinstance(b.state, simulated.Beowulf) and flash[0x1000:0x1000 + len(self.program)] == self.program, time_)
             self.say("its lists, letters, languages and license questions are on it", all(nor[at:at + len(x)] == x for at, x in self.packs))
-            self.say("what the owner had set is still there", nor[OURS:OURS + 128] == self.set)
+            self.say("what the owner had set and learned is still there", nor[OURS:OURS + 128] == self.set and nor[LEARNED] == self.learned)
             self.say("channels, settings, calibration and voices are as they came from the shop", without_list(nor)[:LISTS] == without_list(self.shop)[:LISTS] and nor[LISTS_END:OURS] == self.shop[LISTS_END:OURS])
             self.picture(what)
         self.say("nobody has touched the bootloader", flash[:0x1000] == self.first)

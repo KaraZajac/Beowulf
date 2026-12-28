@@ -15,7 +15,8 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   the animation, "Match a radio" and all of the extras. Kara wanted five of them (2026-12-27), and then "the other apps, and more" and a setting for the call sign (the night to 2026-12-28). Besides English there are
   fifteen languages. No voice.
 - **0.5.0 is in here since 2026-12-28 and isn't on any radio yet:** "License practice" with all three ham exams, and one chooses which (Kara's yes to building it, 2026-12-28). The questions have a file and a place of their own
-  in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write. Until Kara says otherwise the website and the release stay at 0.4.0.
+  in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write. Until Kara says otherwise the website and the release stay at 0.4.0. When the website takes it, its own radio needs that file, too:
+  `mountRadio` has `exams` for it, and without it the practice there says "No lists yet".
 - **0.4.0 is the last release on GitHub** (Kara's yes of 2026-12-28). It runs on both radios, and Kara says that all the new functions work there. Two of them use what nobody had tried on this board before, as far as we know:
   [the plain chip's modem](docs/HARDWARE.md#the-modem), which works (a text went from one radio to the other, and its receipt back), and [its SSB](docs/HARDWARE.md#ssb-and-morse). Nobody has measured either. The installer on the website has the newest version that passed every test, `install/test_whole.py` included.
 

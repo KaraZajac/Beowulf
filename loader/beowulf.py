@@ -1199,9 +1199,12 @@ class Loader:
         tongues = self.radio.read(LANGUAGES, 512)
         names = [n.decode("utf-8", "replace") for n in tongues[8 + 4 * tongues[6]:].split(b"\0")[:tongues[6]]] if tongues[:4] == b"BEOT" else []
         exams = self.radio.read(EXAMS, 512)
-        asked = [exams[18 + 40 * i:30 + 40 * i].split(b"\0")[0].decode("ascii", "replace") for i in range(min(exams[5], 3))] if exams[:5] == b"BEOX\x01" else []
-        if not asked and tongues[:4] == b"BEOT" and 0 < tongues[7] < 64:
-            asked = ["Technician"]  # 0.4.0 had only this one, behind the languages
+        heads = exams[8:8 + 40 * exams[5]] if exams[:5] == b"BEOX\x01" and exams[5] <= 3 else b""
+        if binascii.crc_hqx(heads, 0xFFFF) != int.from_bytes(exams[6:8], "little"):
+            heads = b""
+        asked = [heads[i + 10:i + 22].split(b"\0")[0].decode("ascii", "replace") for i in range(0, len(heads), 40)]
+        if h.version == "0.4.0" and tongues[:4] == b"BEOT" and 0 < tongues[7] < 64:
+            asked = ["Technician"]  # it had only this one, behind the languages
         channels = sum(to_row(0, b) is not None for b in self.channels())
         self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {date // 10000}-{date // 100 % 100:02}-{date % 100:02}"
                         if head[:5] == b"BEOL\x03" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  exams      {', '.join(asked) or 'none'}\n  Mine       {channels} channels"

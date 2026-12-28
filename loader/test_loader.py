@@ -245,13 +245,26 @@ def test_what_is_on_it():
     t.body.run(3_000)
     same(bytes(t.body.nor[:OURS]) == t.before[:OURS], True, "the factory's part of the memory chip")
     assert isinstance(t.body.state, Beowulf), "Beowulf doesn't run"
-    # 0.4.0 had the questions of one exam, behind the languages: the eighth byte says where. Since 0.5.0 they have a place of their own.
-    pack = t.files.exams()
-    for at, b, says in ((0x16_0000, b"BEOT\x05\0\0\x2c", "Technician"), (0x1B_0000, pack, "Technician, General, Extra"), (0x1B_0000, b"\xff" * 64, "Technician"), (0x16_0000, b"BEOT\x05\0\0\0", "none")):
+    # The license exams, as far as the radio itself believes in them: not if the power went while the first sector was written, and not what 0.4.0 had behind the languages, where the eighth byte says so.
+    pack, behind = t.files.exams(), b"BEOT\x05\0\0\x2c"
+    for at, b, says in ((0x16_0000, behind, "none"), (0x1B_0000, pack, "Technician, General, Extra"), (0x1B_0000, pack[:70].ljust(4096, b"\xff"), "none")):
         t.body.nor[at:at + len(b)] = b
         t.again()
         t.loader.check()
         assert f"exams      {says}\n" in t.owner.text, f"{says}: {t.owner.text}"
+    # The same radio, if it says that it has 0.4.0.
+    t.body.nor[0x1B_0000:0x1B_0100] = b"\xff" * 256
+    t.again()
+    hello = t.loader.radio.hello
+
+    def older_one(**how):
+        h = hello(**how)
+        if h:
+            h.version = "0.4.0"
+        return h
+    t.loader.radio.hello = older_one
+    t.loader.check()
+    assert "Beowulf 0.4.0\n" in t.owner.text and "exams      Technician\n" in t.owner.text, t.owner.text
 
 
 def starts_late(*delays):
