@@ -13,7 +13,7 @@ const pw = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-
 const VERSION = /^version = "(.+)"/m.exec(fs.readFileSync(path.join(import.meta.dirname, "../firmware/Cargo.toml"), "utf8"))[1];
 const pictures = process.argv[2], temp = fs.mkdtempSync(path.join(os.tmpdir(), "beowulf-page-"));
 const build = (name, ...options) => { const f = path.join(temp, name); execFileSync("python3", [path.join(import.meta.dirname, "build.py"), "--out", f, ...options]); return f; };
-const READY = build("ready.html", "--ready"), EARLY = build("early.html");
+const READY = build("ready.html"), EARLY = build("early.html", "--early");
 // Something in the place of Baofeng's two files, and somebody in the place of GitHub who gives them away.
 const baofengs = new Pretend({pace: 0}).baofengs(), names = {firmware: "Baofeng_UV-5RM_5RHNRF_V0.22.BF", letters: "Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin"};
 for (const [k, b] of Object.entries(baofengs)) fs.writeFileSync(path.join(temp, names[k]), b);
@@ -23,7 +23,7 @@ const server = http.createServer((q, a) => {
   a.end(a.statusCode === 200 ? fs.readFileSync(path.join(temp, name)) : "");
 }).listen(0, "127.0.0.1");
 await new Promise(done => server.on("listening", done));
-const FROM = `http://127.0.0.1:${server.address().port}/stock/`, STOCK = build("stock.html", "--ready", "--stock", temp, FROM);
+const FROM = `http://127.0.0.1:${server.address().port}/stock/`, STOCK = build("stock.html", "--stock", temp, FROM);
 const parts = /<script type="module">([\s\S]*?)<\/script>/.exec(fs.readFileSync(READY, "utf8"))[1].split("// ----- page.js -----")[0];
 const browser = await pw.chromium.launch();
 let bad = 0;
@@ -198,9 +198,14 @@ const tests = {
     await page.waitForSelector("#ready .save");
     check(`${name}: again, there's nothing to do`, (await text(page, "#lists .what")) === "It has all of them already." && (await onIt(page)).wrote === after.wrote);
   },
+  async "nobody has tried it yet"(name) {
+    const page = await open(name, READY), tried = await page.evaluate(() => JSON.parse(document.querySelector("#about").textContent).tried);
+    check(`${name}: it says so, until somebody has`, (await page.isVisible("#untried")) === !tried && !(await page.isVisible("#early")) && (tried || /No real radio/.test(await text(page, "#untried"))));
+    await picture(page, "untried");
+  },
   async "too early for real radios"(name) {
     const page = await open(name, EARLY), before = await onIt(page);
-    check(`${name}: it says so`, (await text(page, "#early")).startsWith("Not ready yet"));
+    check(`${name}: it says so`, (await text(page, "#early")).startsWith("Not ready yet") && !(await page.isVisible("#untried")));
     await page.click("[data-do=connect]");
     await page.waitForSelector("#copy .save");
     const after = await onIt(page);

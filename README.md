@@ -63,8 +63,8 @@ Plus can say `5RHNRF`, too; nobody has tried Beowulf on one yet. Beowulf asks th
 
 It takes the programming cable for Baofeng radios with the two-pin plug, a full battery, and about five minutes. Everything the radio gives away is copied first.
 
-- **From the browser,** with Chrome, Edge or Firefox on a computer: [beowulf.karazajac.io/install](https://beowulf.karazajac.io/install/). This page hasn't been on a real radio yet. Until it has, it
-  copies yours and replaces nothing.
+- **From the browser,** with Chrome, Edge or Firefox on a computer: [beowulf.karazajac.io/install](https://beowulf.karazajac.io/install/). This page is new: with
+  simulated radios everything works, both ways, but no real radio has been through it yet.
 - **With Python,** which has put Beowulf on both real radios. Take the [latest release](https://github.com/KaraZajac/Beowulf/releases/latest), unpack it, and in its folder:
 
   ```sh

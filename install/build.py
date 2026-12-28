@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the page: build/index.html, one file with everything in it. Nothing is loaded from anywhere, so it also works saved on a disk.
 
-  python3 build.py [--ready] [--preview] [--stock FOLDER URL] [--out FILE]
+  python3 build.py [--early] [--preview] [--stock FOLDER URL] [--out FILE]
 
 It needs firmware/build (firmware/build.sh) and lists/us.pack.
 """
@@ -17,8 +17,10 @@ import zlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 PROJECT = HERE.parent
-# Until Beowulf has been on a real radio, the page says so, and only copies real ones. The pretend radio gets everything.
-READY = False
+# It writes to real radios: Kara's decision of 2026-12-27, after the whole page had been through it with an emulated radio in two browsers (test_whole.py).
+READY = True
+# A real radio has been through it. As long as that's False, the page says so.
+TRIED = False
 # For the preview: what a search among pages may find it by.
 SEARCH = ("A page that puts Beowulf, a free firmware, on a Baofeng UV-5RM handheld radio through its programming cable, like a web flasher. Six steps on a lilac page, beside a drawn radio "
           "that shows which buttons to press. It can be tried with a pretend radio, without any hardware.")
@@ -75,7 +77,7 @@ def module(name):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--ready", action="store_true", default=READY, help="lets it replace the firmware of real radios")
+    a.add_argument("--early", action="store_true", default=not READY, help="only copies real radios, and changes nothing on them")
     a.add_argument("--preview", action="store_true", help="leaves out the page's own rules on what it may load, for places that wrap pages in theirs")
     a.add_argument("--stock", nargs=2, metavar=("FOLDER", "URL"), help="for tests: gets Baofeng's files from there, and takes the ones in this folder for the right ones")
     a.add_argument("--out", type=pathlib.Path, default=HERE / "build/index.html")
@@ -87,7 +89,7 @@ def main():
     space = {}
     exec(names, space)
     day = str(struct.unpack_from("<I", pack, 24)[0])
-    about = {"version": re.search(r'^version = "([\d.]+)"', (PROJECT / "firmware/Cargo.toml").read_text(), re.M)[1], "date": f"{day[:4]}-{day[4:6]}-{day[6:]}", "ready": a.ready,
+    about = {"version": re.search(r'^version = "([\d.]+)"', (PROJECT / "firmware/Cargo.toml").read_text(), re.M)[1], "date": f"{day[:4]}-{day[4:6]}-{day[6:]}", "ready": not a.early, "tried": TRIED,
              "pictures": space["NAMES"], "stock": stock(a.stock), **count(pack)}
     assert about["version"].encode() in program, "firmware/build is of another version"
     page = (HERE / "page.html").read_text()

@@ -8,8 +8,9 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - **Both of Kara's radios run Beowulf 0.2.0 since 2026-12-27.**
 - Kara has two radios. Both say `5RHNRF`, `V0.22`, `Factory`: the board **without** the B, radio chip FD6818. Beowulf fits both boards and asks the chip. **Kestrel doesn't fit Kara's.**
 - **Both have the same calibration, byte for byte.** Programs that tell radios apart need more than that ([how](docs/HARDWARE.md#two-real-radios)).
-- **The way back to the factory firmware** (`loader/beowulf.py stock`, and `#back` on the page in `install/`) and **the page itself** have only met simulated radios. `READY` in `install/build.py` stays
-  `False` until the page has been on a real one.
+- **The page in `install/` writes to real radios since the night to 2026-12-28:** Kara's decision, after the finished page had taken an emulated radio through update, way back and first install in two browsers
+  (`install/test_whole.py`, the last test before a new version goes online). **No real radio has been through it yet, nor through the way back** (`loader/beowulf.py stock`, and `#back` on the page). `TRIED` in
+  `install/build.py` stays `False` until one has, and the page says so.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
 - 560 of the program's 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`): "See the
   band", "Who was on the air", "My channels", "Messages", "SSB and Morse", "Match a radio", the animation. That's everything Kara wanted (2026-12-27). Besides English there are fifteen languages (Kara wanted twelve or more, 2026-12-27). No voice. Version 0.3.0 with all this hasn't

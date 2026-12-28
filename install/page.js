@@ -481,5 +481,6 @@ addEventListener("beforeunload", e => { if (busy()) e.preventDefault(); });
 addEventListener("hashchange", () => { if (busy() || $(".now .bar.waits")) history.replaceState(null, "", "#" + way); else { fresh(); scrollTo({top: 0}); } });
 
 $("#early").hidden = about.ready;
+$("#untried").hidden = !about.ready || about.tried;
 $("#footer").textContent = `Beowulf ${about.version}, free software under the GPL 3. Lists of ${about.date}: repeaters from HearHam and from the clubs that run them, airports from the FAA, FM stations from the FCC, weather stations from the National Weather Service.`;
 fresh();

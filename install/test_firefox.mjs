@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "beowulf-firefox-")), file = path.join(temp, "page.html");
-execFileSync("python3", [path.join(import.meta.dirname, "build.py"), "--ready", "--preview", "--out", file]);
+execFileSync("python3", [path.join(import.meta.dirname, "build.py"), "--preview", "--out", file]);
 const html = fs.readFileSync(file, "utf8"), [, code] = /<script type="module">([\s\S]*?)<\/script>/.exec(html);
 
 // Runs in the page: a radio at a cable, and somebody who presses what has to be pressed.
@@ -80,6 +80,8 @@ const server = http.createServer((q, a) => {
   }
 }).listen(0, "127.0.0.1", () => {
   fs.mkdirSync(path.join(temp, "profile"));
+  // The copies it saves: not among the owner's own downloads.
+  fs.writeFileSync(path.join(temp, "profile/user.js"), `user_pref("browser.download.folderList", 2);\nuser_pref("browser.download.dir", ${JSON.stringify(temp)});\n`);
   firefox = spawn(process.argv[2] || "firefox", ["--headless", "--no-remote", "--profile", path.join(temp, "profile"), `http://127.0.0.1:${server.address().port}/`], {stdio: "ignore"});
   firefox.on("error", e => { console.log("no Firefox here: " + e.message); process.exit(1); });
 });
