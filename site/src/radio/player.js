@@ -61,14 +61,18 @@ const EXAMPLES={
   [on=>on&&x.button(true),0,600],...'146#'.split('').map(k=>[k==='#'?'hash':k,220,330]),[on=>on&&x.button(false),0,100]]],
  // S, A, M: the radio only asks once who one is.
  message:[say("Send a message"),x=>[...OPENED,['band'],['2'],['1',90,1500],...x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],
-  ['menu'],...again(3,['up',90,330]),['menu'],...again(2,['up',90,330]),['menu',90,900],...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,1300]],
+  ['menu'],...again(3,['up',90,330]),['menu'],...again(3,['down',90,330]),['menu',90,900],...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,1300]],
   ['menu',90,900],...again(4,['down',90,500]),['menu',90,600]]],
- morse:[say("Read Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],['up'],['menu',90,1100],['menu']]],
+ morse:[say("Read Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(4,['down',90,330]),['menu',90,1100],['menu']]],
  weather:[say("The weather"),()=>[...OPENED,['star']]],
  frequency:[say("Type a frequency"),x=>[...HOME,['vfo'],...String(Math.floor(x.info()[9]/1000)).split('').map(d=>[d,90,260])]],
  talk:[say("Talk for the first time"),()=>[...HOME,['5'],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
  heard:[say("What's on the air?"),()=>[...HOME,['band'],['0']]],
  // The seventh line of the groups, over the end of the first page, and then through all of its channels.
+ hunt:[say("Find a transmitter"),x=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(5,['down',90,260]),['menu',90,1100],[()=>x.core.hide(),0,100]]],
+ learn:[say("Learn Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(7,['down',90,220]),['menu',90,1100]]],
+ exam:[say("Practice for the license"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(8,['down',90,200]),['menu',90,3500],['1',90,3000]]],
+ share:[say("Share a channel"),()=>[...HOME,['5',90,1100],['menu'],['up'],['up'],['menu'],...again(10,['down',90,180]),['menu',90,1100]]],
  train:[say("Wait for a train"),()=>[...HOME,['band',90,900],...again(6,['down',90,330]),['menu',90,900],['up',HOLD]]],
  // Three and nine: two families.
  two:[say("Listen to two channels"),()=>[...HOME,['3'],['9'],['ab',HOLD]]],
@@ -76,13 +80,13 @@ const EXAMPLES={
   [x.speak,0,3200]]],
  // A family talks on 3 now and then.
  music:[say("Music, until a call comes"),()=>[...HOME,['3',90,3300],['band'],['5'],['up'],['up']]],
- storm:[say("A storm warning"),x=>[...HOME,['3'],...x.info()[10]&2?[]:[['menu',HOLD],...again(4,['up']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
+ storm:[say("A storm warning"),x=>[...HOME,['3'],...x.info()[10]&2?[]:[['menu',HOLD],...again(5,['up']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
  // The second time the radio doesn't ask any more: every channel is open until it's turned off.
  help:[say("Call for help"),x=>[...OPENED,['band'],['8'],...again(4,['torch',90,180]),...x.info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['2',90,1700],
   [on=>on&&x.button(true),0,2600],[on=>on&&x.button(false),0,300],[()=>x.core.somebody_talks(),0,100]]],
  // First it has to know what home is like.
  drive:[say("A long drive"),x=>[['exit',HOLD,3200],[x.drives,0,300]]],
- language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(3,['up']),['menu'],['down'],['down'],['menu'],['exit']]]};
+ language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(4,['up']),['menu'],['down'],['down'],['menu'],['exit']]]};
 
 // Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists` and `words` are the files for its memory chip. The page hears of what's on the
 // air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
@@ -112,6 +116,8 @@ async function mountRadio(box,{core,lists,words,keeps='beowulf.',says=()=>{},tou
     i[11]?say("Touch tone {key}.",{key:String.fromCharCode(i[11])})+' '+on:speaks?say("“Both my hands are full, and I can still talk.”")+' '+on:on,'out')}
   else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,say("“{words}”",{words:all[Math.abs(i[2])%all.length]}),'in')}
   else if(i[12])tell(say("Your friend writes back"),say("Their radio has confirmed your message by itself. Both need “Messages” open, on the same channel."),'in');
+  else if(i[13]&2)tell(say("Somebody has hidden a transmitter"),say("You hold the radio to your chest and turn around once. Where the signal is weakest, it's behind you."),'in');
+  else if(i[13]&4)tell(say("That way!"),say("The closer you get, the higher the number, and the faster the radio beeps."),'in');
   else if(i[13])tell(say("A beacon, far away"),say("It sends Morse, day and night, so that others know how far the waves carry. The radio reads it for you."),'in');
   else if(l&32)tell(say("The alarm"),say("Light and loudspeaker say SOS: three short, three long, three short. Any key ends it."),'alarm');
   else if(trip)tell(say("A long drive later"),say("You turn the radio on again in {city}. It takes some seconds to find out.",{city:trip}),'trip');
@@ -131,7 +137,12 @@ async function mountRadio(box,{core,lists,words,keeps='beowulf.',says=()=>{},tou
  showOn(cv);
  const paint=()=>{picture.data.set(new Uint8ClampedArray(r.memory.buffer,r.screen(),81920));dx.putImageData(picture,0,0);glasses.forEach(enlarge)};
  let was=0,rest=0;
- const frame=now=>{requestAnimationFrame(frame);const ms=Math.min(250,now-was)+rest;was=now;rest=ms%1;if(r.run(ms|0))paint();look()};
+ // Morse, for whoever learns it: the only sound this page makes. The tone goes on and off a twentieth of a second later than in the radio, but as evenly.
+ let audio=null,loud=null;
+ const sound=()=>{const t=new Uint32Array(r.memory.buffer,r.tones(),64);if(!t[0]||typeof AudioContext==='undefined')return;
+  if(!audio){audio=new AudioContext();loud=audio.createGain();loud.gain.value=0;const o=audio.createOscillator();o.frequency.value=700;o.connect(loud).connect(audio.destination);o.start()}
+  for(let i=1;i<=t[0];i++)loud.gain.setTargetAtTime(t[i]&1?.12:0,Math.max(audio.currentTime,audio.currentTime+.05-(t[i]>>>1)/1000),.003)};
+ const frame=now=>{requestAnimationFrame(frame);const ms=Math.min(250,now-was)+rest;was=now;rest=ms%1;if(r.run(ms|0))paint();sound();look()};
 
  // Fingers.
  const show=(k,on)=>{$(`[data-k="${k}"]`)?.classList.toggle('hit',on);fingers(k,on)};

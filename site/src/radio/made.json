@@ -1,7 +1,7 @@
 {
-  "version": "0.3.0",
-  "commit": "741c53902967f6d1f140a191eaf7e53b775627a2",
-  "date": "2026-12-27",
+  "version": "0.4.0",
+  "commit": "76dca5aad5fdde804a9a5a02554df949722b41d4",
+  "date": "2026-12-28",
   "lists": {
     "date": "2026-12-26",
     "bytes": 607716,
@@ -86,8 +86,8 @@
     "zh": 14
   },
   "sha256": {
-    "radio.wasm": "519f342244ab979622450eed16a0d899cf9c46cf7bb02190d4722884659e379d",
-    "languages.pack": "6c1756c88237803a59105fe811eb2f960ba36541f19a120da8ae5051c4b1f9af",
-    "plain.js": "6899628ea9fbd444fe906fe432aec731785f4fda2faee87e125ebd41d12bad0e"
+    "radio.wasm": "fd68a9a6bb832f4b814a096ee4bc66594c3522d84ecbf64d37960778d4072023",
+    "languages.pack": "81ceab437511207d5a31c365fb0f64f9474ae20f645d1aaa20f5f05f96c0d8f5",
+    "plain.js": "a2f8f56ea24aa5f4a49353383c33ef227046f57610bbd4f685e33cbc706955eb"
   }
 }

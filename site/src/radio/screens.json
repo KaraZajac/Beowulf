@@ -1,5 +1,5 @@
 {
-  "version": "c9e34f4e",
+  "version": "8fd985e3",
   "names": [
     "first",
     "uses",
@@ -33,6 +33,12 @@
     "mychannels",
     "message",
     "morse",
+    "find",
+    "hide",
+    "learn",
+    "practice",
+    "quiet",
+    "share",
     "options",
     "settings",
     "code",

@@ -1,7 +1,7 @@
 // Where Beowulf stands. The one place to change when more has been tried on a real radio, or when something opens; every sentence about it on the site hangs on this.
 // What has been tried: ../../../docs/FIRST-RADIO.md.
 
-// For the translators only: SAYS=later npm run build makes the site as it will be one day, with every extra and everything tried. Never for the server.
+// For the translators only: SAYS=later npm run build makes the site as it will be one day, with everything tried. Never for the server.
 export const later = globalThis.process?.env.SAYS === "later";
 
 /** The day Beowulf first ran on real radios: on two of them. */
@@ -16,11 +16,9 @@ export const INSTALLS = true;
 export const PUBLIC = true;
 
 /** What the extras of the version on the site are, in the order of the radio's own list. The pages show no others. */
-export const EXTRAS = later
-  ? ["band", "calls", "mychannels", "messages", "sideband", "find", "hide", "learn", "practice", "quiet", "share"]
-  : ["band", "calls", "mychannels", "messages", "sideband"];
+export const EXTRAS = ["band", "calls", "mychannels", "messages", "sideband", "find", "hide", "learn", "practice", "quiet", "share"];
 /** Whether that version has "My call sign" in its settings. */
-export const CALLSIGN = later;
+export const CALLSIGN = true;
 
 /**
  * What only the simulated radio has seen so far. Whoever takes a word out of here also takes the note away that stands beside that function on the front page and on

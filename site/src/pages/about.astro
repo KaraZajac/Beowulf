@@ -124,14 +124,14 @@ const LISTS = [
       <table class="table versions">
         <tbody>
           {
-            VERSIONS.map(([v, on, what]) => (
+            VERSIONS.map(([v, on, what], i) => (
               <tr>
                 <th scope="row">
                   {v} <small>{day(on)}</small>
                 </th>
                 <td>
                   {what}
-                  {newer && v === made.version && <p class="untried"><i aria-hidden="true" /><span>It hasn't been on a real radio yet.</span></p>}
+                  {newer && i < VERSIONS.findIndex(([v]) => v === ON_RADIOS) && <p class="untried"><i aria-hidden="true" /><span>It hasn't been on a real radio yet.</span></p>}
                 </td>
               </tr>
             ))

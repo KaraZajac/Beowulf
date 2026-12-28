@@ -136,7 +136,7 @@ const tests = [
   async function stories() {
     const p = await open("the stories", "/", { reducedMotion: "reduce" });
     await on(p);
-    const EXPECT = { everyone: null, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, message: /Your friend writes back/, morse: /A beacon, far away/, band: null, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/, language: null };
+    const EXPECT = { everyone: null, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, message: /Your friend writes back/, morse: /A beacon, far away/, band: null, hunt: /hidden a transmitter/, learn: null, exam: null, share: null, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/, language: null };
     for (const [name, what] of Object.entries(EXPECT)) {
       await p.locator(`[data-example=${name}]`).click();
       if (what) check(`example ${name}`, await until(async () => what.test(await caption(p)), 40), await caption(p));

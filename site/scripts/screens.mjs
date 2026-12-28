@@ -77,6 +77,9 @@ const HOLD = 1150, digits = (s) => [...s].map((d) => [d, 90, 170]), again = (n, 
 // On a ham channel: the options, and in them the extras, the third line from the end. There one goes down to `name`.
 const extra = (x, name) => x.steps(["band"], ["2"], ["1", 90, 1500], ["menu"], ...again(3, ["up", 90, 330]), ["menu", 90, 900], ...again(EXTRAS.indexOf(name), ["down", 90, 330]));
 const HAM = [["band"], ["2"], ["1", 90, 1500], ["ptt", 90, 1800], ["menu", 90, 900], ["down"], ["menu", 90, 900], ["exit", 90, 900]];
+// A letter with the number keys, as on an old telephone, and a call sign that nobody can have: after the digit it begins with X.
+const press = (key, times) => [...again(times - 1, [key, 90, 160]), [key, 90, 1300]];
+const CALL = [["menu", HOLD], ...again(3, ["up"]), ["menu", 90, 900], ...press("9", 1), ...press("7", 5), ...press("9", 2), ...press("9", 3), ...press("9", 4), ["menu", 90, 900], ["exit", HOLD, 400]];
 const SCREENS = {
   first: (x) => x.run(2200),
   uses: (x) => x.run(2200).steps(["menu", 90, 900]),
@@ -85,7 +88,7 @@ const SCREENS = {
   everyone: (x) => x.zip(98101).steps(["band"], ["1"], ["side"]).best([0xb4, 0xbe, 0xff]),
   match: (x) => { x.zip(98101).steps(["band"], ["1"], ["menu"], ["up"], ["menu", 90, 1300]); x.core.friend(14, 7); x.run(3400); x.core.friend(0, 0); return x.run(300); },
   music: (x) => x.zip(98101).steps(["band"], ["5"], ["up"], ["up"]).run(900),
-  storm: (x) => { x.zip(98101).steps(["band"], ["1"], ["menu", HOLD], ...again(4, ["up"]), ["menu", 90, 900], ["exit"]); x.core.storm(); return x.until((i) => i[1] === 14).run(1500); },
+  storm: (x) => { x.zip(98101).steps(["band"], ["1"], ["menu", HOLD], ...again(5, ["up"]), ["menu", 90, 900], ["exit"]); x.core.storm(); return x.until((i) => i[1] === 14).run(1500); },
   repeater: (x) => { x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500]); x.core.somebody_talks(); return x.run(1500); },
   help: (x) => x.zip(98101).steps(["band"], ["8"], ...again(4, ["torch", 90, 180]), ["torch", 90, 1500]),
   alarm: (x) => x.zip(98101).steps(["band"], ["8"], ...again(4, ["torch", 90, 180]), ["torch", 90, 1500], ["menu", 90, 1500]),
@@ -113,6 +116,15 @@ const SCREENS = {
   mychannels: (x) => { x.zip(98101); for (const n of ["4", "6", "8"]) x.steps(["band"], ["2"], [n, 90, 1500], ["menu"], ["up"], ["up"], ["menu", 90, 2600], ["exit", HOLD, 400]); return extra(x, "mychannels").steps(["menu", 90, 900], ["menu", 90, 900]); },
   message: (x) => extra(x.zip(98101).steps(...HAM), "messages").steps(["menu", 90, 900], ...again(4, ["7", 90, 160]), ["2", 90, 330], ["6", 90, 1300], ["menu", 90, 1300], ["menu", 90, 900], ...again(4, ["down", 90, 500]), ["menu", 90, 9000]),
   morse: (x) => extra(x.zip(98101), "sideband").steps(["menu", 90, 1100], ["menu", 90, 44_000]),
+  // Somebody has hidden a transmitter: ten seconds they turn around, then they walk to it.
+  find: (x) => { extra(x.zip(98101), "find").steps(["menu", 90, 1100]); x.core.hide(); return x.run(21_000); },
+  hide: (x) => extra(x.zip(98101).steps(...HAM, ...CALL), "hide").steps(["menu", 90, 1100], ["menu", 90, 2200]),
+  // Two letters are new, and then the first questions.
+  learn: (x) => extra(x.zip(98101), "learn").steps(["menu", 90, 2600], ...again(4, ["2", 90, 3000])),
+  practice: (x) => extra(x.zip(98101), "practice").steps(["menu", 90, 3500]),
+  // A family channel: there the extras are the last line of the options but one.
+  quiet: (x) => x.zip(98101).steps(["band"], ["1"], ["5", 90, 1100], ["menu"], ["up"], ["up"], ["menu"], ...again(EXTRAS.indexOf("quiet"), ["down", 90, 330]), ["menu", 90, 75_000]),
+  share: (x) => x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500], ["menu"], ...again(3, ["up", 90, 330]), ["menu", 90, 900], ...again(EXTRAS.indexOf("share"), ["down", 90, 330]), ["menu", 90, 1500]),
   options: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900], ["menu", 90, 900]),
   settings: (x) => x.zip(98101).steps(["menu", HOLD, 900]),
   code: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900], ["menu"], ["menu"], ...again(7, ["up", 90, 120]), [() => {}, 0, 500]),

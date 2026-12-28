@@ -78,29 +78,32 @@ const ALL: Record<string, { name: string; says: string[]; shows: string; alt: st
     name: "Hide a radio",
     says: ["The other half of a fox hunt: this radio sends your call sign in Morse code again and again, and the others look for it. It takes a ham license, and you have to stay in control of the radio: any key ends it, and after an hour it stops by itself."],
     shows: "hide",
-    alt: "Hide a radio: it sends the call sign in Morse code.",
+    alt: "Hide a radio: W7XYZ, on the air. Any key ends it.",
   },
   learn: {
     name: "Learn Morse",
     says: ["The radio plays a letter, and you pick the right one on the screen. It begins with two letters and adds the next one when you know those. Nothing goes on the air."],
     shows: "learn",
-    alt: "Learn Morse: four letters to pick from.",
+    alt: "Learn Morse: which letter was it, K or M?",
   },
   practice: {
     name: "License practice",
-    says: ["The official questions of the exam for the first ham license, Technician. They're used until June 30, 2030. What you got wrong comes up again. In English only, because the exam is. Questions that need a drawing are left out."],
+    says: [
+      "The official questions of the exam for the first ham license, Technician, as they're used until June 30, 2030. What you got wrong comes up again. The 12 that need a drawing are left out.",
+      "The lime key starts an exam like the real one: 35 questions, and 26 right answers pass. In English only, because the exam is.",
+    ],
     shows: "practice",
     alt: "License practice: a question with four answers.",
   },
   quiet: {
     name: "A quiet channel",
-    says: ["Listens to all family channels for a minute and suggests the one with the least going on. It can't know who comes later."],
+    says: ["Listens for a minute to all family channels, or to the usual ones where hams talk without a repeater, and suggests the one with the least going on. It can't know who comes later."],
     shows: "quiet",
     alt: "A quiet channel: the one with the least going on.",
   },
   share: {
     name: "Share this channel",
-    says: ["A QR code with the channel's name, its frequency, shift and tone, for the camera of any phone."],
+    says: ["A QR code for the camera of any phone: the channel's frequency, and what else has to be set, such as its code or a repeater's tone. It takes no app and no internet."],
     shows: "share",
     alt: "Share this channel: a QR code.",
   },
@@ -335,7 +338,7 @@ const NUMBERS = [
             <li>
               <h3>Your call sign</h3>
               <div>
-                <p>Type it in once, in the settings. It's on the screen when you turn the radio on, and it goes out with every message. After ten minutes of talking on a ham channel the radio reminds you to say it.</p>
+                <p>The radio asks a ham for it once, and after that it's in the settings. It's on the screen when you turn the radio on, and it goes out with every message. After ten minutes of talking on a ham channel the radio reminds you to say it.</p>
                 <Untried what="callsign" />
               </div>
               <p class="caps">

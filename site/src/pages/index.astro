@@ -133,7 +133,7 @@ const LAYERS = [
 
       {
         EXTRAS.includes("practice") && (
-          <Story title="Practice for your ham license" example="practice" shows="practice" alt="The radio's screen: License practice. A question with four answers.">
+          <Story title="Practice for your ham license" example="exam" shows="practice" alt="The radio's screen: License practice. A question with four answers.">
             <p>
               The official questions of the exam for the first ham license, Technician, are in the radio. Keys 1 to 4 answer, and what you got wrong comes up again. In English only, because the exam is.
             </p>
@@ -184,6 +184,9 @@ const LAYERS = [
           <button class="button quiet" type="button" data-example="frequency">Type a frequency</button>
           <button class="button quiet" type="button" data-example="weather">The weather</button>
           <button class="button quiet" type="button" data-example="band">See the band</button>
+          {EXTRAS.includes("find") && <button class="button quiet" type="button" data-example="hunt">Find a transmitter</button>}
+          {EXTRAS.includes("learn") && <button class="button quiet" type="button" data-example="learn">Learn Morse</button>}
+          {EXTRAS.includes("share") && <button class="button quiet" type="button" data-example="share">Share a channel</button>}
         </div>
         <p class="next"><a class="arrow" href="/features/">Everything it can do</a> <a class="arrow" href="/keys/">What every key does</a></p>
       </section>
