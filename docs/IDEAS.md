@@ -73,7 +73,9 @@ As [Quansheng Dock](https://github.com/nicsure/QuanshengDock) does it for the UV
   sending when the computer goes quiet, it knows where it may send and how strong, and a key takes it back. Tried with an empty app: it takes 68 of the program's last 112 bytes, and there's room for it in the memory chip. **It waits for an AIOC:** first it has to show that the radio's
   answers and its sound come through one.
 - What such a program can't be is a receiver of its own: the radio gives away the sound it hears, not the signal. A receiver stick beside it could, with 2.4 MHz at once, and the radio would do the talking.
-- With the lists that are here already: a map of the repeaters, airports and stations nearby, and a click tunes the radio.
+- **What Kara has in mind (2026-12-28):** type a ZIP code or click the exact spot, and a map shows what's nearby. A click tunes the radio, and one sees it on the picture of the radio in the program and on the radio itself. The program keeps the lists up to date, and there's room for messages, APRS, email and talking.
+  **The click works with 0.4.0 as it is,** without any app in the radio: over the normal cable a computer presses the orange key and types the frequency. On the emulated radio that takes a tenth of a second, the picture of the screen half a second more, and the radio adds shift, tone and AM from its own lists.
+  Talking, APRS and email need the sound, so the AIOC. The map should be drawn from shapes of its own, so it works without the internet, and nobody else learns where one is.
 
 ## Small faults that are known
 
