@@ -76,6 +76,8 @@ Found by reading on 2026-12-28, and not repaired yet. None of them does any harm
 
 - **Two weather stations on one channel:** the group shows that channel twice, once under each name. The nearer one is what's heard. Leaving out the other takes 112 bytes of the program.
 - **Holding 1 or 5 on an ordinary channel** (step and width) does nothing, because they're for frequency mode, and the radio doesn't say so. That takes a new word in all languages.
+- **While one of one's own channels is being changed in frequency mode,** the talk button uses the band's usual shift, as the screen says. A satellite's channel, or a GMRS repeater's, has its own frequency to talk on again
+  once it's back in "Mine".
 - **The storm alert during a scan:** it doesn't look then, and nothing on the screen says so.
 - **Two radios fresh from one box** can have the same calibration and the same list of channels, and then the loader and the page take them for one: the second one gets no copy of its own memory chip, and `restore` doesn't
   ask whose copy it is. The processor's own number (`Hello.number`) would tell them apart as soon as Beowulf runs. Kara's two radios have the same calibration too, but their lists differ, so they're never mixed up.

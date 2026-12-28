@@ -1290,6 +1290,28 @@ def test_storm_alert():
     return f"{late / 1000:.1f} s after the alarm begins, of the ten it lasts"
 
 
+def test_storm_alert_while_the_battery_saver_sleeps():
+    """The station is on the air all day, and the receiver sleeps all the same. Three alarms, each at another moment of that: every one is heard within six seconds."""
+    alarms, late, share = (45.0, 100.3, 155.7), [], []
+    station = Voice(162_550_000, -85)
+    station.alarm = lambda now: any(a <= now < a + 10 for a in alarms)
+    r = owned(memory=load_lists(calibrated()), on_air=[station], zips=[98101], storm=1)
+    r.tap("5")
+    for a in alarms:
+        r.run_ms((a - 25) * 1_000 - r.t_us / 1_000)
+        before, began = asleep(r), r.t_us
+        r.run_ms(a * 1_000 - r.t_us / 1_000)
+        share.append((asleep(r) - before) / ((r.t_us - began) / 1_000))
+        late.append(until(r, lambda: r.speaker, 6_500))
+        at(r, station.hz, "where it is")
+        r.run_ms(12_000)
+        r.tap("AB")
+        r.run_ms(100)
+        at(r, family(5), "back again")
+    assert min(share) > 0.5, f"asleep {share}"
+    return f"asleep {min(share):.0%} of the time, heard after {', '.join(f'{x / 1_000:.1f}' for x in late)} s"
+
+
 def test_a_beep_is_no_storm():
     """A forecaster's beeps have the right pitch, but none of them lasts. Nobody hears anything of that."""
     station = Voice(162_550_000, -85)

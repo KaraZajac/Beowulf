@@ -370,7 +370,8 @@ impl Ui {
                 // which way it goes, and only if that leads to the same kind of frequency as before: 5 MHz above family channel 1 is another family channel, not a repeater.
                 let far = (c.hears + talks).wrapping_sub(hears);
                 let nameless = usual_shift(hears) == 0 && usual_shift(c.hears) == 0;
-                let odd = nameless || v.shift == shift_of(hears, talks) && talks.abs_diff(hears) != usual_shift(hears);
+                // Further than a megahertz away it's no longer the same repeater or satellite: there the screen is right.
+                let odd = c.hears.abs_diff(hears) < 1_000_000 && (nameless || v.shift == shift_of(hears, talks) && talks.abs_diff(hears) != usual_shift(hears));
                 if talks == 0 {
                     // Only for listening, and that's what it stays. But on the same frequency nobody else than the owner has chosen a shift.
                     if c.hears != hears || v.shift == Shift::None {

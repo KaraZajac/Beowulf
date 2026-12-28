@@ -1426,6 +1426,8 @@ fn what_frequency_mode_does_not_know() {
         // A satellite, and a split that nobody else has.
         ((436_795_000, Some(145_850_000), (0, 770)), "", None, (436_795_000, Some(145_850_000), Some((0, 770)))),
         ((146_900_000, Some(146_000_000), (0, 0)), "146620", None, (146_620_000, Some(145_720_000), None)),
+        // A satellite's channel becomes a repeater's: then its distance has nothing to say there.
+        ((145_960_000, Some(435_250_000), (0, 770)), "147300", None, (147_300_000, Some(147_900_000), None)),
         // With the arrows, for the Doppler shift: distance and tone go along. And there and back again is nothing.
         ((436_795_000, Some(145_850_000), (0, 770)), "u", None, (436_800_000, Some(145_855_000), Some((0, 770)))),
         ((436_795_000, Some(145_850_000), (0, 770)), "uudd", None, (436_795_000, Some(145_850_000), Some((0, 770)))),
@@ -3552,7 +3554,9 @@ fn where_the_storm_alert_looks() {
     b.keys("**b1");
     for part in [Part::Exam, Part::Calls, Part::Share, Part::Edit] {
         b.open(part);
-        assert!(looks(&mut b).contains(&station(2)), "{part:?}");
+        // Nobody is at either of them, so it goes on trying both.
+        let at = looks(&mut b);
+        assert!(at.contains(&station(2)) && at.contains(&station(1)), "{part:?}: {at:?}");
         // There it is: the tone for a second, and it says so.
         while b.ui.outlook != station(2) {
             b.wait(10, &SILENCE);
@@ -3572,6 +3576,10 @@ fn where_the_storm_alert_looks() {
         for _ in 0..1_000 {
             b.wait(10, &SILENCE);
             looked += (b.ui.outlook != 0) as u32;
+            // As in the main loop: whoever asks has the receiver.
+            if b.ui.probe(&mut b.chip).is_some() {
+                b.ui.answer(Answer::Level(-120), 10);
+            }
             assert!(!b.ui.astray, "{part:?}");
         }
         assert!(looked > 0, "{part:?}");
@@ -3822,6 +3830,29 @@ fn what_was_set_by_hand_goes_along() {
         b.keys("sm");
         assert_eq!((b.ui.screen, b.ui.kept.vfo, b.ui.here.sends), (Screen::Channel, was, codes::sorted(mine.1)));
     }
+    // Nor does it when a list or a picture leads there, from frequency mode or from another group.
+    for (mut b, group) in [(only_a_tone("146960"), "x"), (begin(), "x"), (only_a_tone("146960"), "b1"), (begin(), "b2")] {
+        let was = b.ui.kept.vfo;
+        b.keys(group);
+        b.ui.to_frequency(was.hz, &mut b.chip);
+        assert_eq!((b.at().0, b.ui.kept.vfo, b.ui.here.sends), (Group::Vfo, was, codes::sorted(mine.1)));
+        b.ui.to_frequency(146_520_000, &mut b.chip);
+        assert_eq!(set(&b), (Shift::None, 0, true));
+    }
+    // A GMRS repeater of the owner's in frequency mode: its shift isn't on the screen there and has no effect, so it doesn't come along into a ham band.
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    write_mine(&mut b.chip.bytes, 1, "Mine", 462_550_000, Some(467_550_000), (0, 770), 0, 4);
+    b.ui = Ui::start(b.ui.kept, &mut b.chip);
+    b.ui.settle(&mut b.chip);
+    b.keys("xb9mumdm");
+    assert_eq!((b.at().0, b.ui.mends), (Group::Vfo, 1));
+    // Another place changes nothing about the owner's channel.
+    let was = b.ui.kept.vfo;
+    b.ui.kept.zips = [98101, 98399, 0, 0, 0];
+    b.ui.travel(1, &mut b.chip);
+    assert_eq!((b.ui.kept.vfo, b.ui.mends), (was, 1));
+    goes(&mut b, 446_000_000);
+    assert_eq!((set(&b), b.ui.here.talks), ((Shift::None, codes::place(Tone::Ctcss(770)), true), 446_000_000));
     let mut b = begin();
     let was = b.ui.kept.vfo;
     // Turned off in the middle of a scan, or a computer takes over: what's written down is how it was before.

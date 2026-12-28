@@ -736,6 +736,8 @@ impl Ui {
 
     /// The answer, and the milliseconds since the last one.
     pub fn answer(&mut self, a: Answer, ms: u32) {
+        // Whoever asked had the receiver, so it wasn't at the weather station, and nobody can say who's there.
+        self.outlook = 0;
         match (self.screen, a) {
             (Screen::Extra, a) => self.extra_answer(a, ms),
             (Screen::Scan, a) => self.rover.hear(a, ms, self.book.finds()),
@@ -792,8 +794,7 @@ impl Ui {
                 self.tell(Notice::Storm);
             } else if !st.audio && t >= if st.signal { LOOK } else { NOBODY } {
                 self.outlook = 0;
-                // Some extras have the receiver for themselves. Then it wasn't there at all.
-                self.astray ^= !st.signal && self.screen != Screen::Extra;
+                self.astray ^= !st.signal;
             }
         } else if self.kept.storm && t >= LOOKS && self.calm() >= GRACE && !st.signal && self.idle() {
             // Somebody may still answer, so it isn't right after a voice, or after a key. Noise is nobody.
@@ -1599,7 +1600,9 @@ impl Ui {
             self.kept.left = self.kept.group;
         }
         self.tune(Place { group: Group::Vfo, n: 1 }, m);
-        self.dial(hz, self.kept.vfo, m);
+        if hz != self.kept.vfo.hz {
+            self.dial(hz, self.kept.vfo, m);
+        }
         self.meant();
     }
 
@@ -1614,7 +1617,8 @@ impl Ui {
         let was = self.kept.vfo;
         let mut v = self.book.usual(m, hz, Tone::None);
         if v.step != 0 || hz == was.hz {
-            if was.shift != usual.shift {
+            // Outside of the ham bands a shift means nothing, and isn't on the screen.
+            if was.shift != usual.shift && rules::usual_shift(was.hz) != 0 {
                 v.shift = was.shift;
             }
             if was.tone != usual.tone {
@@ -2149,8 +2153,12 @@ impl Ui {
                 self.kept.last = Place::FIRST;
             }
         }
-        // The shift and the tone of a repeater there mean nothing here.
-        self.dial(self.kept.vfo.hz, usual, m);
+        // The shift and the tone of a repeater there mean nothing here. But what one of the owner's channels is set to is theirs, wherever they are.
+        if self.mends == 0 {
+            self.dial(self.kept.vfo.hz, usual, m);
+        } else {
+            self.look_again(m);
+        }
         self.go(Screen::Found);
     }
 

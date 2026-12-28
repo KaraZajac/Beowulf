@@ -101,7 +101,8 @@ when it's quiet, so for them it's 1.
 
 - **Heard:** entering the empty group starts it, holding an arrow there starts it again. The receiver looks at 3,210 frequencies between 118 and 470 MHz, 5 ms each, so
   a round takes some 17 seconds. Where something stands out of the noise it stops, finds the exact frequency and the tone, and plays it for up to 8
-  seconds. It remembers 16 finds until the radio is turned off. "Keep in Mine" keeps one for good. A repeater's shift is the band's usual one, or the list's.
+  seconds. It remembers 16 finds until the radio is turned off. "Keep in Mine" keeps one for good. A repeater from the lists
+  comes with its own shift and tone, any other one with the band's usual shift and the tone that was heard. Where a repeater listens there's no shift.
 - **Somewhere new?** Every four minutes, while nothing else goes on, it reads the seven weather channels, which takes a twentieth of a second. It learns what they're
   like at each of the owner's places. When that no longer fits three times in a row it asks for a new ZIP code, or "Back again? Home" if another
   place fits. Red means no, and it learns. **How sure that is,** worked out with the real stations and a model of their range: at home one or two spots in a hundred
@@ -298,7 +299,7 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,304**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,328**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
 day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
 while a computer works on it.
 
