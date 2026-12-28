@@ -21,7 +21,7 @@ const TROUBLE = [
   ["The radio doesn't answer", "It has to be on, with its normal screen, and the plug all the way in."],
   [
     "The browser finds no cable",
-    "Windows may need the driver for the chip inside the cable: a CH340, PL2303, CP210x or FTDI. On Linux your account has to be in the group dialout, or uucp on Arch.",
+    "Windows may need the driver for the chip inside the cable: a CH340, PL2303, CP210x or FTDI. On Linux your account has to be in the group dialout, or uucp on Arch, and a browser installed as a Flatpak or Snap may not see the cable at all.",
   ],
   ["The radio starts transmitting as soon as the cable is in", "Unplug it. That cable is made for another radio."],
 ];
@@ -132,7 +132,7 @@ const TROUBLE = [
           ))
         }
       </ol>
-      <p class="after">Before the first step your browser asks which port the cable is on. Firefox also wants to know once whether this page may use such ports at all. That's as it should be: without your yes, no page gets at a cable.</p>
+      <p class="after">Before the first step your browser asks which port the cable is on: choose the line with your cable. Firefox hands out that permission as an add-on, so the first time it also asks whether to install one. Say yes: without it, no page gets at a cable.</p>
       <p class="after">Updates go on the same way later. You don't have to hold any button then, and your settings stay.</p>
     </section>
 
