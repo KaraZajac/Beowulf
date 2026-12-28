@@ -141,8 +141,8 @@ const PARTS = [
     await shot(p, on + '-frequency');
     // It types the nearest repeater, and what the lists know of it comes along: its tone. The radio writes that down when it has been left alone for a while.
     await wait(p, 9000);
-    const dialed = await p.evaluate(() => { const s = atob(localStorage.getItem('beowulf.settings')), at = (i, n) => [...s.slice(i, i + n)].reduceRight((v, c) => v * 256 + c.charCodeAt(0), 0);
-      let last; for (let i = 0; s.charCodeAt(i) === 0xB7; i += 128) last = [at(i + 108, 4), at(i + 112, 2)]; return last });
+    const dialed = await p.evaluate(() => { const c = document.getElementById('radio').radio.core, s = new Uint8Array(c.memory.buffer, c.chip_at() + c.settings_at(), 16384), at = (i, n) => s.slice(i, i + n).reduceRight((v, b) => v * 256 + b, 0);
+      let last; for (let i = 0; s[i] === 0xB7; i += 128) last = [at(i + 108, 4), at(i + 112, 2)]; return last });
     check(`${on}: the nearest repeater is typed, and its tone comes along`, dialed[0] !== 146_595_000 && dialed[1] > 0, dialed);
     await example(p, 'Wait for a train');
     await wait(p, 4300);
@@ -194,7 +194,12 @@ const PARTS = [
     await wait(p, 13_000);
     await shot(p, on + '-spanish');
     // The radio's own words can't be read from here, but the setting is there: its language is Spanish now.
-    check(`${on}: Spanish`, await p.evaluate(() => { const s = atob(localStorage.getItem('beowulf.settings')); let last = 0; for (let i = 0; s.charCodeAt(i) === 0xB7; i += 128) last = s.charCodeAt(i + 18); return last }) === 1);
+    const tongue = () => p.evaluate(() => { const c = document.getElementById('radio').radio.core, s = new Uint8Array(c.memory.buffer, c.chip_at() + c.settings_at(), 16384); let last = 0; for (let i = 0; s[i] === 0xB7; i += 128) last = s[i + 18]; return last });
+    check(`${on}: Spanish`, await tongue() === 1);
+    // An example only borrows the radio: nothing of it is saved, and whoever presses a key has their own language back.
+    check(`${on}: an example isn't saved`, await p.evaluate(() => { const s = atob(localStorage.getItem('beowulf.settings') ?? ''); let last = 0; for (let i = 0; s.charCodeAt(i) === 0xB7; i += 128) last = s.charCodeAt(i + 18); return last }) === 0);
+    await p.keyboard.press('*', { delay: 60 });
+    check(`${on}: a finger at the keys, and it's English again`, await tongue() === 0);
     if (on !== 'desktop') return;
     // A page in another language sets the radio's language itself, before it's turned on or later. Two more radios, one of them always in English.
     const [first, french, back] = await p.evaluate(async () => {
