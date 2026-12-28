@@ -16,7 +16,7 @@ import sys
 import time
 
 import screen_emu
-from radio import (ANY_TONE, CALIBRATION, FACTORY, LANGUAGES, LISTS, PARTS, STACK, Radio, Text, Voice, calibrated, digital, languages, load_letters, load_lists, packet, parts, unpacked,
+from radio import (ANY_TONE, CALIBRATION, FACTORY, LANGUAGES, LISTS, PARTS, STACK, Key, Radio, Text, Voice, calibrated, digital, languages, load_letters, load_lists, packet, parts, unpacked,
                    write_channel)
 
 W, H = 160, 128
@@ -1368,7 +1368,7 @@ def test_radio_sense_repeater():
 ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, half=9_000), Voice(147_555_000, -92, half=9_000)]
 
 
-SMALL, BAND, MATCH, EDIT, TEXTING = range(5)  # the numbers of the parts
+SMALL, BAND, MATCH, EDIT, TEXTING, SIDEBAND = range(6)  # the numbers of the parts
 
 
 def extras(r):
@@ -1692,9 +1692,9 @@ def said_who(memory, name=b"KJ7XQZ", family=0):
 
 
 def messages(r):
-    """From a ham channel: the last one of the extras."""
+    """From a ham channel: the last but one of the extras."""
     extras(r)
-    r.tap("UP", "MENU")
+    r.tap("UP", "UP", "MENU")
     r.run_ms(300)
 
 
@@ -1769,21 +1769,24 @@ def test_messages():
 
 
 def test_texts_while_somebody_types():
-    """Keys, beeps and new pictures all the time, and other radios' texts in between. Each one has to get through, at whatever moment it comes."""
+    """Keys and new pictures all the time, and other radios' texts in between. Each one has to get through, at whatever moment it comes. The keys would beep, but not in here: that makes the
+    modem deaf for a moment."""
     r = owned(memory=said_who(calibrated()), group=1, beep=1)
     messages(r)
     r.tap("MENU")
-    rnd, want = random.Random(3), []
-    for n in range(8):
-        somebody_sends(r, packet(1, 50 + n, b"N7XYZ", b"No. %d" % n), later=1 + 5 * n + rnd.random())
+    rnd, want = random.Random(int(os.environ.get("SEED", 3))), []
+    for n in range(7):
+        # Never into the receipt for the one before, which may take five seconds until it's through: a radio listens first.
+        somebody_sends(r, packet(1, 50 + n, b"N7XYZ", b"No. %d" % n), later=1 + 6.2 * n + rnd.random())
         want.append(b"No. %d" % n)
-    end = r.t_us + 41e6
+    end = r.t_us + 43e6
     while r.t_us < end:
         # Now and then back to the list and to writing again: whole new pictures.
         r.tap(*rnd.choice([["EXIT", "MENU"], ["DOWN"], ["BAND"], ["#"], [rnd.choice("0123456789")], [rnd.choice("0123456789")]]), after_ms=rnd.choice((20, 60, 150)))
     same([t[4] for t in kept_texts(r) if not t[0]], want, "what came in")
     same(r.rf.modem.lost, 0, "words that nobody fetched in time")
-    same([unpacked(s.texts[0].words)[:2] for s in r.sent], [(2, 50 + n) for n in range(8)], "a receipt for each")
+    r.run_ms(3_000)
+    same([unpacked(s.texts[0].words)[:2] for s in r.sent], [(2, 50 + n) for n in range(7)], "a receipt for each")
 
 
 def test_texts_that_are_not_whole():
@@ -1815,7 +1818,7 @@ def test_texts_on_family_channels():
     r.run_ms(400)
     r.talk(500)
     voice = r.sent.pop()
-    r.tap("MENU", "UP", "UP", "MENU", "UP", "MENU")
+    r.tap("MENU", "UP", "UP", "MENU", "UP", "UP", "MENU")
     r.run_ms(300)
     same(r.fetched(), TEXTING, "there")
     r.tap("MENU")
@@ -1848,6 +1851,61 @@ def test_wild_keys_in_the_messages():
     assert len(r.sent) > 3, f"only {len(r.sent)} went out"
     assert bytes(r.nor.mem[0x8000:0x14_C000]) == before[0x8000:0x14_C000], "something of the factory's has changed, or of the lists"
     return f"{len(r.sent)} texts and receipts went out; {said}"
+
+
+# --- SSB and Morse ---
+
+def test_morse_is_written_down():
+    """A beacon, sent by hand, on the second of the places. It's in the speaker all the time, and on the display letter by letter. Afterwards the radio chip is as it was before."""
+    r = owned(group=1)
+    before = {0x3D: 0x2AAB, **r.rf.regs}
+    extras(r)
+    r.tap("UP", "MENU")
+    r.run_ms(300)
+    same((r.fetched(), r.speaker, r.rf.regs[0x47], r.rf.regs[0x3D], r.rf.regs[0x73] >> 4 & 1), (SIDEBAND, True, 0x6540, 0, 1), "how it listens")
+    at(r, 144_200_000, "the first place")
+    r.tap("MENU")
+    r.run_ms(300)
+    at(r, 144_280_000, "the second one")
+    r.rf.voices.append(Key(144_280_000, -95, at=r.t_us / 1e6 + 0.3, text="VVV DE W1XQZ BEACON", wpm=18, shaky=0.05))
+    clicks = len(r.sounds)
+    r.run_ms(14_000)
+    # Its text lies in the part's own piece of the working memory.
+    there = bytes(r.uc.mem_read(0x2000_0E00, 0x1800))
+    assert b"VVV DE W1XQZ BEACON " in there, "it hasn't read it"
+    same((r.speaker, len(r.sounds)), (True, clicks), "the speaker is on all the time")
+    # The arrows: a hundred hertz, without anything else changing but the frequency.
+    r.tap("UP", "UP", "DOWN", "UP")
+    r.run_ms(100)
+    at(r, 144_280_200, "two steps up")
+    r.tap(*"144300")
+    r.run_ms(100)
+    at(r, 144_300_000, "typed")
+    # Red, red, red.
+    r.tap("EXIT", "EXIT", "EXIT")
+    r.run_ms(500)
+    at(r, 146_520_000, "where it was")
+    same({x: (hex(before.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, 0)}, {}, "what's different afterwards")
+    same((r.speaker, r.sent), (False, []), "quiet again, and nothing was sent")
+    # From an aircraft channel, which is AM, straight to its own channel with the talk button.
+    r.tap("BAND", "2", "1")
+    extras(r)
+    r.tap("UP", "MENU")
+    r.run_ms(300)
+    r.talk(600)
+    same([(s.hz, [x for x, _ in s.sounds]) for s in r.sent], [(146_520_000, ["voice"])], "talking right out of it")
+    same(r.rf.regs[0x3D], before[0x3D], "the usual way")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"the stack used {r.stack_used()} bytes"
+
+
+def test_wild_keys_in_ssb():
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Key(144_200_000, -90, at=2, text="CQ CQ DE W1XQZ " * 20)])
+
+    def opens(r, _):
+        extras(r)
+        r.tap("UP", "MENU")
+    return wild_keys(r, 11, 60, opens, [*ANY_KEY, "MENU", "MENU", "UP", "DOWN"])
 
 
 def weather_around(lat, lon):
@@ -2280,7 +2338,7 @@ def test_same_picture_as_on_the_computer():
     assert not wrong, f"{len(wrong)} dots differ, the first at {wrong[0] % W}, {wrong[0] // W}"
 
 
-ON_BOTH = ("messages", "texts_", "codes_let", "match_a", "radio_sense_repeater", "groups_and", "a_voice_that", "the_battery_saver", "storm", "touch_tones", "hear_directly", "open_squelch",
+ON_BOTH = ("messages", "texts_", "morse_", "codes_let", "match_a", "radio_sense_repeater", "groups_and", "a_voice_that", "the_battery_saver", "storm", "touch_tones", "hear_directly", "open_squelch",
            "sends_on_ham", "frequency_mode", "talking_in_an", "somebody_answers", "random_keys_a")
 SECOND = " on the FD6818B"
 

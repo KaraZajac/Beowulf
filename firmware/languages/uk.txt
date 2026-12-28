@@ -257,6 +257,12 @@ Phrase5        | 22 | Where are you?           | De vy?
 Phrase6        | 22 | Call me, please          | Vyklychte mene
 Phrase7        | 22 | I need help              | Potribna dopomoha
 Phrase8        | 22 | Thank you                | Dyakuyu
+Sideband       | 14 | SSB and Morse            | SSB і Морзе
+OfVoices       | 12 | voices                   | голоси
+OfBeacons      | 12 | beacons                  | маяки
+OfMorse        | 12 | Morse                    | Морзе
+OfTime         | 12 | the time                 | час
+MorseHere      | 21 | Morse turns up here.     | Морзе з'явиться тут.
 About          | 14 | About                    | Про рацію
 Lists          | 11 | Lists of                 | Списки від
 Free           | 22 | Free software, GPL 3     | Вільна програма, GPL 3

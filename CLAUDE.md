@@ -11,9 +11,9 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - **The way back to the factory firmware** (`loader/beowulf.py stock`, and `#back` on the page in `install/`) and **the page itself** have only met simulated radios. `READY` in `install/build.py` stays
   `False` until the page has been on a real one.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
-- 800 of the program's 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`): "See the
-  band", "Who was on the air", "My channels", "Messages", "Match a radio", the animation. Kara wants one more, SSB and Morse to listen to. Besides English there are fifteen languages (Kara wanted twelve or more, 2026-12-27). No voice. Version 0.3.0 with all this hasn't
-  been on a real radio yet, and nobody has tried the plain chip's modem, which the messages need ([what's known](docs/HARDWARE.md#the-modem)). **0.2.0 is the released version,** on the website, too.
+- 560 of the program's 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`): "See the
+  band", "Who was on the air", "My channels", "Messages", "SSB and Morse", "Match a radio", the animation. That's everything Kara wanted (2026-12-27). Besides English there are fifteen languages (Kara wanted twelve or more, 2026-12-27). No voice. Version 0.3.0 with all this hasn't
+  been on a real radio yet, and nobody has tried two things on the plain chip that they need: [its modem](docs/HARDWARE.md#the-modem) and [SSB](docs/HARDWARE.md#ssb-and-morse). **0.2.0 is the released version,** on the website, too.
 - `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
 
 ## What only Kara decides

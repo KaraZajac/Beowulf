@@ -44,9 +44,11 @@ pub enum Part {
     Edit,
     /// Short texts.
     Texts,
+    /// Listening to SSB and Morse.
+    Sideband,
 }
 /// So many parts.
-pub const PARTS: usize = Part::Texts.number() + 1;
+pub const PARTS: usize = Part::Sideband.number() + 1;
 
 impl Part {
     /// Which part it's in.

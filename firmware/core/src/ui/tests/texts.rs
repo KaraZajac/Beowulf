@@ -113,7 +113,9 @@ fn named(b: &mut Bench, name: &str) {
     b.keys("m");
     let (rows, n) = b.ui.rows();
     b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Extras).unwrap()));
-    b.keys("mum");
+    b.keys("m");
+    b.keys(&"d".repeat((0..).position(|n| Ui::other(n).1 == Part::Texts).unwrap()));
+    b.keys("m");
     assert_eq!((b.ui.part, b.ui.value), (Part::Asks, super::super::asks::WHO));
     b.check(&SILENCE);
     b.write(name);

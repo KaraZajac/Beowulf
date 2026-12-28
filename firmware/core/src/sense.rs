@@ -286,7 +286,7 @@ mod tests {
                         Some(s) => (Answer::Tone(Some(s.2).filter(|t| *t != Tone::None && random(&mut seed) % 15 == 0)), 5),
                     }
                 }
-                Probe::Count { .. } => unreachable!(),
+                Probe::Count { .. } | Probe::Sideband(_) => unreachable!(),
             };
             r.hear(a, took, &known);
             t += took;

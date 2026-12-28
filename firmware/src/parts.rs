@@ -24,17 +24,38 @@ part!(MATCH, 2, ".extra2.doors");
 part!(EDIT, 3, ".extra3.doors");
 
 type Round = fn(&mut Radio, &mut SYST, &mut Ui, &Status, &mut NorFlash);
+type Hear = fn(&mut Radio, &mut SYST, u32) -> i16;
 
-/// The one for texts has a sixth door, for the modem.
+/// Two of them have a sixth door, for what they do with the radio chip.
 #[repr(C)]
-struct WithModem(Doors, Round);
+struct AndOne<F>(Doors, F);
 
 #[used]
 #[link_section = ".extra4.doors"]
-static TEXTS: WithModem = WithModem(Doors::of::<St7735<'static>, NorFlash<'static>>(4), modem::round);
+static TEXTS: AndOne<Round> = AndOne(Doors::of::<St7735<'static>, NorFlash<'static>>(4), modem::round);
+#[used]
+#[link_section = ".extra5.doors"]
+static SIDEBAND: AndOne<Hear> = AndOne(Doors::of::<St7735<'static>, NorFlash<'static>>(5), hear);
 
-/// Through that. Only while `Ui::texts` says that the part is there.
+#[link_section = ".extra5"]
+fn hear(radio: &mut Radio, syst: &mut SYST, hz: u32) -> i16 {
+    radio.sideband(syst, hz)
+}
+
+/// What's behind it: an address in the part that's there right now.
+#[inline(always)]
+fn sixth() -> usize {
+    unsafe { core::ptr::read_volatile((RUNS_AT as *const usize).add(5)) }
+}
+
+/// Only while `Ui::texts` says that the part is there.
 pub fn modem(radio: &mut Radio, syst: &mut SYST, ui: &mut Ui, st: &Status, m: &mut NorFlash) {
-    let round: Round = unsafe { core::mem::transmute(core::ptr::read_volatile((RUNS_AT as *const usize).add(5))) };
+    let round: Round = unsafe { core::mem::transmute(sixth()) };
     round(radio, syst, ui, st, m)
+}
+
+/// Only when the part itself has asked for it.
+pub fn sideband(radio: &mut Radio, syst: &mut SYST, hz: u32) -> i16 {
+    let hear: Hear = unsafe { core::mem::transmute(sixth()) };
+    hear(radio, syst, hz)
 }

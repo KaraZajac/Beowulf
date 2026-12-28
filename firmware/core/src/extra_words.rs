@@ -84,6 +84,13 @@ extra_words! {
     Phrase6      BODY 156  "Call me, please";
     Phrase7      BODY 156  "I need help";
     Phrase8      BODY 156  "Thank you";
+    // SSB and Morse
+    Sideband     BODY  98  "SSB and Morse";
+    OfVoices     BODY  84  "voices";
+    OfBeacons    BODY  84  "beacons";
+    OfMorse      BODY  84  "Morse";
+    OfTime       BODY  84  "the time";
+    MorseHere    BODY 150  "Morse turns up here.";
     // about the radio
     About        BODY 100  "About";
     Lists        BODY  77  "Lists of";

@@ -52,11 +52,12 @@ on: [the page](../page/README.md).
 
 ### The first start
 
-1. **What's it for?** Family and friends, ham radio, just listening. Any of them. Family or ham channels that aren't ticked stay hidden and can be
+1. **Which language?** A list, each one by the name it gives itself, since 0.3.0. The questions after it are in that language.
+2. **What's it for?** Family and friends, ham radio, just listening. Any of them. Family or ham channels that aren't ticked stay hidden and can be
    switched on later. What there is to listen to is for everybody.
-2. **Where are you?** Five digits. Red key deletes, green key accepts, or skips it.
-3. **Found near you:** how many of each and the nearest one, to see that it's the right place.
-4. **Which licenses do you have?** GMRS, ham, both or none.
+3. **Where are you?** Five digits. Red key deletes, green key accepts, or skips it.
+4. **Found near you:** how many of each and the nearest one, to see that it's the right place.
+5. **Which licenses do you have?** GMRS, ham, both or none.
 
 Every step can be skipped, and holding the red key skips all of them: family channels and
 no talking. The radio listens all the while, and the talk button works.
@@ -169,6 +170,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Who was on the air | the second: every call the radio has heard since it was turned on, the newest first, with its channel, how long ago and for how long. A pause of less than half a minute doesn't end a call. Green goes there. It's gone when the radio is turned off, and it can't know who talked |
 | My channels | the third: all of the owner's channels. Each one can get another name, written with the number keys as on a telephone, another frequency and tone, another place in the list, be left out of scans, or be deleted. "Change it" on one's own channel leads there, too. If the power goes in the middle, it's all of the change or nothing of it |
 | Messages | the fourth: short texts, 36 letters at most, to everybody who has this open on the same channel, Kestrel's Messages included. The other radio confirms by itself, and then it says "delivered". Up and down go through eight phrases that are ready to send. [What the rules say](#short-texts) |
+| SSB and Morse | the fifth, for listening only: what hams with large antennas do beside the repeaters, and shortwave from 18 MHz on. Green goes through 14 places worth a visit, voices, beacons and the time station WWV; the arrows tune by 10 Hz to 10 kHz; digits type a frequency. **Morse is written down as text:** the sender switches the wave on and off, the radio reads 200 times a second how strong it is, and works out the speed by itself. With made-up senders, noise and a shaky hand included, one or two letters of a hundred are wrong up to 20 words a minute, three or four at 30 |
 | Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
@@ -270,7 +272,7 @@ Several texts wait in line. What still waits when "Messages" is closed stays "no
   went out just before. So a text may have to wait there for half a minute.
 - **Not over a repeater:** the modem's signal has parts that are too low for one, so it would hardly get through (nobody has tried). And where GMRS repeaters listen nobody may send data at all.
 
-They arrive only while "Messages" is open. The last 192 at least stay in the memory chip, until the owner erases them: lime, in the list. The hash key there changes the name.
+They arrive only while "Messages" is open. The keys make no sound there, even if they do elsewhere: a beep makes the modem deaf for a moment, and a text that begins just then is lost. The last 192 at least stay in the memory chip, until the owner erases them: lime, in the list. The hash key there changes the name.
 
 **The rule for family radio.** Only certified transmitters may be used on FRS, GMRS and MURS (47 CFR 95.335), and a radio that also works on the ham bands can't be certified for GMRS (95.1761(c)). So talking
 there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That's why talking there is off until the owner switches it on, after one plain sentence about the rule.
@@ -281,15 +283,15 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,652**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,884**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
 day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
 while a computer works on it.
 
 **What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs 5.5 KB of its stack while it runs, so 6 KB of
-the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", "My channels", "Messages", and in one part together the animation, the list of
+the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", "My channels", "Messages", "SSB and Morse", and in one part together the animation, the list of
 the extras, "About", the languages and who was on the air. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
 else, starts without the animation, and says that a computer can bring what's missing. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once,
-so there's less to go wrong. They take 22 of the 28 KB they have there, and there's room for more behind them.
+so there's less to go wrong. They take 25 of the 28 KB they have there, and the 20 KB behind their words are free for more.
 
 **The memory chip, 2,048 KB:**
 
@@ -361,7 +363,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6f ✓ | **The other radio chip.** Kara's radio says `5RHNRF`, not `5RHNRFB`: another chip inside. Beowulf asks which one it is and fits both ([hardware](HARDWARE.md#the-other-radio-chip-fd6818)) | done 2026-12-27; on ten channels every register is as Baofeng's own firmware for that board sets it, and what's different is on purpose |
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 ✓ | **First radio.** Copies, the factory firmware out of both and back on one, then Beowulf, each step when Kara said go. [How it went, and what's open](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
-| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, messages from radio to radio ✓, then SSB and Morse to listen to | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
+| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, messages from radio to radio ✓, SSB and Morse to listen to ✓ | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
 | 8 | **Computer companion and AIOC** | see below |
 
 ## Computer companion, later

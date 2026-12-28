@@ -257,6 +257,12 @@ Phrase5        | 13 | Where are you?           | Doko desu ka?
 Phrase6        | 13 | Call me, please          | Yonde kudasai
 Phrase7        | 13 | I need help              | Tasukete
 Phrase8        | 13 | Thank you                | Arigatou
+Sideband       |  8 | SSB and Morse            | SSBとモールス
+OfVoices       |  7 | voices                   | 音声
+OfBeacons      |  7 | beacons                  | ビーコン
+OfMorse        |  7 | Morse                    | モールス
+OfTime         |  7 | the time                 | 時報
+MorseHere      | 12 | Morse turns up here.     | モールスはここに出ます。
 About          |  8 | About                    | 情報
 Lists          |  6 | Lists of                 | リスト
 Free           | 13 | Free software, GPL 3     | フリーソフト、GPL 3

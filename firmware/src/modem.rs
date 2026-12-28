@@ -154,6 +154,8 @@ pub fn round(radio: &mut Radio, syst: &mut SYST, ui: &mut Ui, st: &Status, m: &m
     ui.text_round(st.signal, st.flat, m);
     if modem.news && !st.audio && !st.signal {
         modem.news = false;
+        // The modem goes off for that. Whoever has just sent something waits for the receipt now.
+        radio.chip.idle(syst);
         radio.beep(syst, &NEWS);
     }
 }

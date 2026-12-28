@@ -10,11 +10,12 @@ use beowulf_core::ui::Tuning;
 use cortex_m::peripheral::SYST;
 
 use crate::board;
-use crate::drivers::fd6818b::{Fd6818, Sound};
+use crate::drivers::fd6818b::{Fd6818, Sound, AFC_DISABLE_BIT, REG_AFC_DISABLE, REG_AF_OUT, REG_BANDWIDTH, REG_IF_SEL};
 use crate::drivers::rda5807::Rda5807;
 use crate::hal::adc::Adc;
 use crate::hal::debounce::Debouncer;
 use crate::hal::delay;
+use crate::parts;
 
 const MICROPHONE: u8 = 0;
 const BATTERY: u8 = 1;
@@ -37,6 +38,9 @@ const NOISE: i16 = -112;
 const FRONTS: [u32; 2] = [145_000_000, 435_000_000];
 /// So many times in a row, an eighth of a second apart, a music station may be missing before it's switched off.
 const FADES: u8 = 8;
+/// For SSB: the chip's narrowest filter, 3 kHz to each side (Kestrel), and its sound mixed down directly, without a carrier.
+const NARROWEST: u16 = 0x2058;
+const DIRECT: u16 = 0x6540;
 
 pub struct Radio<'a> {
     pub chip: Fd6818<'a>,
@@ -158,7 +162,33 @@ impl<'a> Radio<'a> {
                 }
                 Answer::Tone(self.chip.hunted(syst))
             }
+            Probe::Sideband(hz) => Answer::Level(parts::sideband(self, syst, hz)),
         }
+    }
+
+    /// SSB and Morse from this frequency, in the speaker all the time, and how strong it is. It's in the part of the program for that (`core/src/ui/sideband.rs`), behind its sixth door.
+    /// `listen` ends it: that puts the chip's usual way back. How the chip has to be set is from Kestrel, whose USB is this.
+    #[link_section = ".extra5"]
+    pub fn sideband(&mut self, syst: &mut SYST, hz: u32) -> i16 {
+        let first = self.chip.usual_way == 0;
+        if first {
+            // Whatever it was set to, AM for example: from here on it's known.
+            self.chip.listen(syst, &Tuning { hears: hz, wide: false, am: false, tone: Tone::None, squelch: 1 });
+            self.chip.usual_way = self.chip.read_reg(syst, REG_IF_SEL).max(1);
+            self.chip.write_reg(syst, REG_IF_SEL, 0);
+            // There's no carrier to follow.
+            let afc = self.chip.read_reg(syst, REG_AFC_DISABLE);
+            self.chip.write_reg(syst, REG_AFC_DISABLE, afc | AFC_DISABLE_BIT);
+        }
+        if first || self.tuning.hears != hz {
+            self.tuning.hears = hz;
+            self.chip.glance(syst, hz, false);
+            self.chip.write_reg(syst, REG_BANDWIDTH, NARROWEST);
+            self.chip.sound(syst, Sound::Voice, false);
+            self.chip.write_reg(syst, REG_AF_OUT, DIRECT);
+            self.speaker(true);
+        }
+        self.dbm(syst)
     }
 
     /// The speaker off, and nothing heard any more.
@@ -262,9 +292,10 @@ impl<'a> Radio<'a> {
         }
     }
 
-    /// Short tones on the speaker, hertz and milliseconds: a key was pressed, or something ended. Not while somebody is heard.
+    /// Short tones on the speaker, hertz and milliseconds: a key was pressed, or something ended. Not while somebody is heard, nor while the modem waits for a text: it would be deaf for a
+    /// moment, and if that's when one begins, it's lost.
     pub fn beep(&mut self, syst: &mut SYST, tones: &[(u16, u8)]) {
-        if self.voice || self.sending || self.asked.is_some() {
+        if self.voice || self.sending || self.asked.is_some() || self.chip.modem {
             return;
         }
         self.wake(syst);

@@ -20,7 +20,7 @@ const BIT_DELAY_US: u32 = 1;
 const REG_FREQ_LO: u8 = 0x38;
 const REG_FREQ_HI: u8 = 0x39;
 pub const REG_STATE: u8 = 0x30; // REG_03H in datasheet
-const REG_BANDWIDTH: u8 = 0x43;
+pub const REG_BANDWIDTH: u8 = 0x43;
 
 /// REG 0x30 is the master block-enable word (datasheet prints it as
 /// "REG_03H", but the bit layout matches these values bit-for-bit):
@@ -331,7 +331,7 @@ const AF_FILTER_DATA_VALUE: u16 = 0x0500;
 /// state bitfields below -- confirmed against the *stock* K6/5RH firmware's
 /// own `Rfic_SetAfout()` (`src/Driver/DevFD6818.c`), same base, same state
 /// table. `REG_VOLUME` (0x48) is switched alongside it.
-const REG_AF_OUT: u8 = 0x47;
+pub const REG_AF_OUT: u8 = 0x47;
 const AF_OUT_BASE: u16 = 0x6040;
 const AF_STATE_MUTE: u16 = 0x0000;
 const AF_STATE_RX_AUDIO: u16 = 0x0100;
@@ -342,11 +342,11 @@ const PLAIN_AM_VOLUME: u16 = 0xB3AA;
 /// Beep tone volume is independent of the calibrated wideband/narrowband
 /// levels: fixed digital gain 10, analog gain 2.
 const AF_OUT_BEEP_VOLUME: u16 = 0xB800 | (10 << 4) | 2;
-const REG_IF_SEL: u8 = 0x3D;
+pub const REG_IF_SEL: u8 = 0x3D;
 const IF_SEL_8K46: u16 = 0x2AAB;
 
-const REG_AFC_DISABLE: u8 = 0x73;
-const AFC_DISABLE_BIT: u16 = 0x0010;
+pub const REG_AFC_DISABLE: u8 = 0x73;
+pub const AFC_DISABLE_BIT: u16 = 0x0010;
 
 /// REG 0x71: single-tone oscillator frequency (shared by the UI key-beep,
 /// the 1750Hz repeater tone, and the roger beep).
@@ -528,6 +528,8 @@ pub struct Fd6818<'a> {
     pub asleep: bool,
     /// The modem is on.
     pub modem: bool,
+    /// The way from the receiver to the sound that it had before SSB took it over (`Radio::sideband`), or 0.
+    pub usual_way: u16,
 }
 
 impl<'a> Fd6818<'a> {
@@ -550,6 +552,7 @@ impl<'a> Fd6818<'a> {
             band_uhf: true,
             asleep: false,
             modem: false,
+            usual_way: 0,
         }
     }
 
@@ -1229,9 +1232,13 @@ impl<'a> Fd6818<'a> {
         self.write_reg(syst, reg, if on { v | bit } else { v & !bit });
     }
 
-    /// Neither hears nor sends, and the modem is off.
-    fn idle(&mut self, syst: &mut SYST) {
+    /// Neither hears nor sends, and what the extras have changed is as before.
+    pub fn idle(&mut self, syst: &mut SYST) {
         self.write_reg(syst, REG_STATE, Self::STATE_PREFIX_NARROW);
+        let way = core::mem::take(&mut self.usual_way);
+        if way != 0 {
+            self.write_reg(syst, REG_IF_SEL, way);
+        }
         if core::mem::take(&mut self.modem) {
             self.tell(syst, &MODEM_OFF);
         }

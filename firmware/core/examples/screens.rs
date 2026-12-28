@@ -56,10 +56,27 @@ impl Radio {
         self
     }
 
+    /// So strong for so many milliseconds.
+    fn morse(&mut self, dbm: i16, ms: u32) -> &mut Self {
+        for _ in 0..ms / 5 {
+            self.ui.tick(5, &QUIET, &mut self.chip);
+            self.ui.answer(Answer::Level(dbm), 5);
+        }
+        self
+    }
+
     fn save(&mut self, name: &str, st: &Status) -> &mut Self {
         self.ui.draw(&mut self.p, st, &mut self.chip);
         self.p.png(&format!("{}/{}-{name}.png", self.dir, self.lang), 3).unwrap();
         self
+    }
+}
+
+fn codes_of(c: u8) -> &'static str {
+    match c {
+        b'=' => "-...-",
+        b'0'..=b'9' => ["-----", ".----", "..---", "...--", "....-", ".....", "-....", "--...", "---..", "----."][c as usize - 48],
+        _ => [".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--.."][c as usize - 65],
     }
 }
 
@@ -150,7 +167,7 @@ fn main() {
         // Short texts, on the ham calling channel first.
         let me = beowulf_core::rules::Owner { gmrs: true, ham: true, family_talk: true, ..beowulf_core::rules::Owner::NEW };
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, group: beowulf_core::channels::Group::Ham, uses: beowulf_core::kept::Uses::ALL, owner: me, ..Kept::NEW });
-        r.press(&[Exit, Menu, Down, Down, Down, Down, Menu, Up]).save("c0-extras", &QUIET).press(&[Menu]).save("c1-who", &QUIET);
+        r.press(&[Exit, Menu, Down, Down, Down, Down, Menu, Up, Up]).save("c0-extras", &QUIET).press(&[Menu]).save("c1-who", &QUIET);
         // KJ7XQZ, letter by letter.
         for (key, times) in [(5, 2), (5, 1), (7, 5), (9, 2), (7, 2), (9, 4)] {
             for _ in 0..times {
@@ -167,10 +184,24 @@ fn main() {
         r.text(texts::TEXT, 1, b"KJ7XYZ\0\0", b"At the trailhead in ten minutes. OK?").wait(200_000, &QUIET).text(texts::TEXT, 2, b"KG7QRS\0\0", b"Bring water!");
         r.save("c9-list", &QUIET).press(&[Band]).save("d0-erase", &QUIET).press(&[Exit]);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
-        r.press(&[Band, d(1), d(5), Menu, Up, Up, Menu, Up, Menu, Menu]).save("d1-family", &QUIET);
+        r.press(&[Band, d(1), d(5), Menu, Up, Up, Menu, Up, Up, Menu, Menu]).save("d1-family", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
         // "Long Lake" is a repeater.
-        r.press(&[Band, d(9), Menu, Up, Up, Menu, Up, Menu, Menu]).save("d2-repeater", &QUIET);
+        r.press(&[Band, d(9), Menu, Up, Up, Menu, Up, Up, Menu, Menu]).save("d2-repeater", &QUIET);
+        r.ui.key(Exit, Press::Hold, &mut r.chip);
+        // SSB and Morse: a beacon.
+        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu, Up, Menu]).save("e0-ssb", &QUIET).press(&[Menu]);
+        for c in "VVV DE W1XQZ BEACON SEATTLE = 10 WATTS".split(' ').map(str::as_bytes) {
+            for &c in c {
+                let k = codes_of(c);
+                for s in k.chars() {
+                    r.morse(-88, if s == '-' { 180 } else { 60 }).morse(-122, 60);
+                }
+                r.morse(-122, 120);
+            }
+            r.morse(-122, 240);
+        }
+        r.save("e1-morse", &QUIET).press(&[d(4), d(3), d(2), d(1)]).save("e2-typing", &QUIET);
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, ..Kept::NEW });
         for i in 0..5 {
             r.save(&format!("00-start{i}"), &QUIET).wait(230, &QUIET);

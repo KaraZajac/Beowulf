@@ -53,9 +53,9 @@ async function open(name, file, {radio = "{pace: 0}", serial = true, ...options}
 const picture = async (page, name) => { if (pictures) { await page.waitForTimeout(1000); await page.screenshot({path: path.join(pictures, name + ".png")}); } };
 const now = page => page.locator(".now").getAttribute("id");
 const text = (page, q) => page.locator(q).innerText();
-/** What's on the radio now: sums of its parts, to compare. */
+/** What's on the radio now: sums of its parts, to compare. `voices` is what the factory has behind the lists, what Beowulf keeps there, and everything behind the languages. */
 const onIt = page => page.evaluate(() => { const {crc32} = T["radio.js"], m = real.memory; return {program: real.program && crc32(real.program), all: crc32(m), channels: crc32(m.subarray(0, 0x1_0000)),
-  lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), voices: crc32(m.subarray(0xC_0000)), wrote: real.wrote.size, runs: real.runs}; });
+  lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), voices: [crc32(m.subarray(0xC_0000, 0x16_0000)), crc32(m.subarray(0x1A_0000))].join(), wrote: real.wrote.size, runs: real.runs}; });
 
 async function answer(page, line = "5rhnrf b") {
   await page.fill("#check input", line);
@@ -75,7 +75,7 @@ async function wayBack(name, options = {}) {
   const page = await open(name, STOCK, options);
   await page.evaluate(async () => {
     const unpack = async id => new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(document.querySelector("#" + id).textContent), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
-    window.shop = T["radio.js"].crc32(real.memory);
+    window.shop = T["radio.js"].crc32(real.memory.subarray(0, 0x14_C000));
     real.program = await unpack("program");
     real.memory.set(await unpack("pack"), 0x1_0000);
     real.memory.set(await unpack("words"), 0xB_0000);
@@ -86,7 +86,8 @@ async function wayBack(name, options = {}) {
   await page.waitForSelector("#files [data-do=get]");
   return page;
 }
-const asFromTheShop = page => page.evaluate(() => real.runs === "factory" && T["radio.js"].crc32(real.memory) === shop && real.block?.length === 4096);
+// All that's the factory's. Behind it are Beowulf's own things, which stay where they are: Baofeng's firmware doesn't look there.
+const asFromTheShop = page => page.evaluate(() => real.runs === "factory" && T["radio.js"].crc32(real.memory.subarray(0, 0x14_C000)) === shop && real.block?.length === 4096);
 
 const tests = {
   async "back to the factory firmware"(name) {

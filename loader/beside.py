@@ -31,7 +31,8 @@ PINK = 0xF81F
 # A name, the keys (! holds one), the seconds until the screen stands still, and "chip" where the radio chip's registers are compared, too.
 # These come first on a radio that has never been set up,
 FIRST = [
-    ("first question", "", 0.5),
+    ("which language", "", 0.5),
+    ("first question", "MENU", 0.5),
     ("everything", "DOWN MENU DOWN MENU", 0.4),
     ("where", "BAND", 0.4),
     ("ZIP code", "9 8 1 0 1", 0.5),
@@ -56,6 +57,7 @@ WALK = [
     ("further down", "DOWN DOWN DOWN DOWN DOWN", 0.4),
     ("battery saver", "EXIT! 3!", 0.5),
     ("hands-free", "EXIT! 4!", 0.5),
+    ("languages", "EXIT! MENU! UP UP UP MENU", 0.6),
     ("about", "EXIT! MENU! UP MENU", 0.5),
     ("places", "EXIT! BAND!", 0.5),
     ("a place", "MENU", 0.6),
@@ -70,6 +72,11 @@ WALK = [
     ("its options", "EXIT MENU", 0.5),
     ("the extras", "UP UP UP MENU", 0.6),
     ("see the band", "MENU", 4.5),
+    # The first time it asks who one is. Either way red leads back to the list.
+    ("messages", "EXIT DOWN DOWN DOWN MENU", 0.8, "chip"),
+    ("SSB and Morse", "EXIT DOWN MENU", 0.8, "chip"),
+    ("its next place", "MENU", 0.6, "chip"),
+    ("normal again", "EXIT EXIT EXIT", 0.8, "chip"),
     ("aircraft", "EXIT! BAND 4", 0.7),
     ("FM radio", "BAND 5", 0.8),
     ("next FM station", "UP", 0.7),

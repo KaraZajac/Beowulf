@@ -257,6 +257,12 @@ Phrase5        | 13 | Where are you?           | Where are you?
 Phrase6        | 13 | Call me, please          | Call me, please
 Phrase7        | 13 | I need help              | I need help
 Phrase8        | 13 | Thank you                | Thank you
+Sideband       |  8 | SSB and Morse            | SSB와 모스
+OfVoices       |  7 | voices                   | 음성
+OfBeacons      |  7 | beacons                  | 비컨
+OfMorse        |  7 | Morse                    | 모스
+OfTime         |  7 | the time                 | 시보
+MorseHere      | 12 | Morse turns up here.     | 모스가 여기 나옵니다.
 About          |  8 | About                    | 정보
 Lists          |  6 | Lists of                 | 목록
 Free           | 13 | Free software, GPL 3     | 자유 소프트웨어 GPL 3

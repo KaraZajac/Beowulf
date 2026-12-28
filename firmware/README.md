@@ -40,6 +40,8 @@ What everything goes through:
 - **Short texts:** `core/src/ui/texts.rs` decides what goes out and when, and keeps what comes in. The chip's modem has a driver of its own, `src/modem.rs`, which lies in the same part, behind a sixth door that the main loop goes
   through in every round while the messages are open. A text sets `Ui::texting`, and that only asks for the transmitter: it comes with a permit or not at all. The questions around it are in the part with the small
   ones (`core/src/ui/asks.rs`), because this one is full to the last hundred bytes.
+- **SSB and Morse:** `core/src/ui/sideband.rs` asks for the receiver in every round, and `Radio::sideband`, behind that part's sixth door, sets the chip up for it. `listen` puts everything back. `core/src/morse.rs` makes text of how
+  strong the signal is, and its tests say how good it has to be.
 - **The keys:** `look` in `src/keys.rs` reads them. Everything that takes longer than a few milliseconds calls it in between, or a quick finger is missed.
 - **The cable:** its receiving wire is the talk button's, too. `button` in `src/radio.rs` doesn't believe the button while bytes arrive; without
   that, data can switch the transmitter on, and the tests show it.
@@ -64,7 +66,7 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
   against a plain calculation.
 - **In the emulated radio:** it listens before it paints; twelve keys a second, and none is lost; every channel and all 121 codes; every transmission's frequency, width, power and
   tone; the two-minute limit, a stuck button, an empty battery, a missing power table; the battery saver, two channels in turn, talking hands-free, and the
-  loudest noise there is without it; the emergency mode, its light and alarm as Morse code, and that it's gone after turning off; FM stations, and calls that interrupt them; a weather station's alarm, and beeps that are none; touch tones, as a repeater's decoder hears them; short texts, also while somebody types, damaged ones, and what's left of the modem afterwards; the first start in four places, with
+  loudest noise there is without it; the emergency mode, its light and alarm as Morse code, and that it's gone after turning off; FM stations, and calls that interrupt them; a weather station's alarm, and beeps that are none; touch tones, as a repeater's decoder hears them; short texts, also while somebody types, damaged ones, and what's left of the modem afterwards; a beacon's Morse, which has to turn up as text; the first start in four places, with
   the lists of the whole country; scanning, the busy view, frequency mode; finding out what another radio is set to; stations that are in no list; a drive
   to another city; random keys; noise, zeros and
   text on the cable; a memory chip full of garbage.

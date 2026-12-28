@@ -42,6 +42,9 @@ whole United States are inside, so that takes no computer, no phone and no inter
 **Beowulf 0.2.0 runs on two real radios since December 27, 2026.** Before that it only ran in an emulator, and part of what it does still has, the storm alert and the emergency mode among it. Until those
 have worked on a real radio, don't rely on them. [What has been tried, and what hasn't](docs/FIRST-RADIO.md)
 
+**What's in this repository is already the next version, 0.3.0,** and that one has only run in the emulator. New in it: sixteen languages, and a list of extras. A picture of the band, who was on the air, your channels
+changed on the radio itself, short messages from radio to radio with a receipt, and SSB and Morse to listen to, with the Morse written down as text. [All of them](docs/PLAN.md#the-screens)
+
 ## Does it fit your radio?
 
 Turn the radio off, hold **8**, turn it on, and read the first line. It takes ten seconds, and nothing has to be opened.

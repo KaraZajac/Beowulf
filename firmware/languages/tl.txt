@@ -257,6 +257,12 @@ Phrase5        | 22 | Where are you?           | Nasaan ka?
 Phrase6        | 22 | Call me, please          | Tawagan mo ako
 Phrase7        | 22 | I need help              | Kailangan ko ng tulong
 Phrase8        | 22 | Thank you                | Salamat
+Sideband       | 14 | SSB and Morse            | SSB at Morse
+OfVoices       | 12 | voices                   | mga boses
+OfBeacons      | 12 | beacons                  | mga beacon
+OfMorse        | 12 | Morse                    | Morse
+OfTime         | 12 | the time                 | ang oras
+MorseHere      | 21 | Morse turns up here.     | Dito ang Morse.
 About          | 14 | About                    | Tungkol
 Lists          | 11 | Lists of                 | Listahan
 Free           | 22 | Free software, GPL 3     | Free software, GPL 3

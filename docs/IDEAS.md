@@ -2,7 +2,7 @@
 
 Collected with Kara on 2026-12-26 and sorted out since. **Nothing here is decided,** except that Kara wants the data link one day. What has been built is in [the plan](PLAN.md).
 
-What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). There's room for one more part where they lie now, and for many behind it.
+What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). There's room for four more like the ones there are, and for many behind them.
 
 "License" means sending, which takes a ham license. Listening takes none.
 
@@ -31,6 +31,7 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 
 | Idea | Needs | State |
 |---|---|---|
+| **Morse from a repeater:** they give their call sign that way, as a tone in an ordinary FM channel. "SSB and Morse" reads only what switches the wave itself on and off | firmware | to build, if the chip says how loud a tone is |
 | **Weather alarm** for one county | firmware | the chip lists the mode for the alert codes, unproven here |
 | **Where am I?** from the FM stations that come in, instead of the weather stations | firmware | the radio has the driver and the list |
 | **What the FM stations play:** their own text, RDS | firmware | the FM chip should be able to read it |

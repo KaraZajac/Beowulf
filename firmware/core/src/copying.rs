@@ -16,6 +16,8 @@ pub enum Probe {
     Count { high: bool },
     /// Which tone does the signal on this frequency carry? Ask until there's an answer. Weaker than `least`, in dBm, is nobody.
     Tone { hz: u32, least: i16 },
+    /// SSB and Morse from this frequency into the speaker, for as long as somebody asks, and how strong is it?
+    Sideband(u32),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -186,6 +188,7 @@ mod tests {
                     assert_eq!(on, hz);
                     Answer::Tone(if tone != Tone::None && c.ear.spent > 300 { Some(tone) } else { None })
                 }
+                Probe::Sideband(_) => unreachable!(),
                 Probe::Level(_) => unreachable!(),
             };
             c.found(a, 10);

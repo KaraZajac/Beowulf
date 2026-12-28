@@ -11,6 +11,7 @@ use crate::rules::Owner;
 use crate::tongues;
 use crate::typing::WAIT;
 
+mod sideband;
 mod texts;
 
 const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false };
@@ -2062,7 +2063,7 @@ fn somebody_on_the_air(b: &mut Bench, hz: u32) {
         let a = match p {
             Probe::Level(t) => Answer::Level(-60 - (t.hears.abs_diff(hz) / 300).min(62) as i16),
             Probe::Tone { .. } => Answer::Tone(Some(Tone::Ctcss(1148))),
-            Probe::Count { .. } => panic!(),
+            Probe::Count { .. } | Probe::Sideband(_) => panic!(),
         };
         b.ui.answer(a, 6);
         b.wait(6, &SILENCE);
@@ -2160,6 +2161,10 @@ fn anything(seed: u32) -> Vec<Screen> {
                 Probe::Level(_) => Answer::Level(-130 + random(90) as i16),
                 Probe::Count { .. } => Answer::Count(Some(462_550_000 + random(2) * 12_500).filter(|_| random(3) > 0)),
                 Probe::Tone { .. } => Answer::Tone(Some(codes::sorted(random(3) as u16 * 90)).filter(|&t| t != Tone::None)),
+                Probe::Sideband(hz) => {
+                    assert!(b.ui.screen == Screen::Extra && (LOWEST..=HIGHEST).contains(&hz) && hz % 10 == 0);
+                    Answer::Level(-130 + random(90) as i16)
+                }
             };
             b.ui.answer(a, 200);
         }

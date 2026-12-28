@@ -24,6 +24,8 @@ pub struct Rooms {
     pub(super) texts: texts::Texts,
     #[cfg(not(target_arch = "arm"))]
     pub(super) caller: asks::Caller,
+    #[cfg(not(target_arch = "arm"))]
+    pub(super) sideband: sideband::Sideband,
 }
 
 impl Rooms {
@@ -40,6 +42,8 @@ impl Rooms {
         texts: texts::Texts::NEW,
         #[cfg(not(target_arch = "arm"))]
         caller: asks::Caller::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        sideband: sideband::Sideband::NEW,
     };
 }
 
@@ -91,6 +95,7 @@ impl Doors {
             2 => doors!(match_open match_key match_probe match_answer draw_match),
             3 => doors!(edit_open edit_key edit_probe edit_answer draw_edit),
             4 => doors!(texts_open texts_key texts_probe texts_answer draw_texts),
+            5 => doors!(sideband_open sideband_key sideband_probe sideband_answer draw_sideband),
             _ => panic!(),
         }
     }
@@ -136,7 +141,8 @@ impl Ui {
             1 => self.band_open(m),
             2 => self.match_open(m),
             3 => self.edit_open(m),
-            _ => self.texts_open(m),
+            4 => self.texts_open(m),
+            _ => self.sideband_open(m),
         }
     }
     pub(super) fn extra_key<M: Memory>(&mut self, go: Go, m: &mut M) {
@@ -145,7 +151,8 @@ impl Ui {
             1 => self.band_key(go, m),
             2 => self.match_key(go, m),
             3 => self.edit_key(go, m),
-            _ => self.texts_key(go, m),
+            4 => self.texts_key(go, m),
+            _ => self.sideband_key(go, m),
         }
     }
     pub(super) fn extra_probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
@@ -154,7 +161,8 @@ impl Ui {
             1 => self.band_probe(m),
             2 => self.match_probe(m),
             3 => self.edit_probe(m),
-            _ => self.texts_probe(m),
+            4 => self.texts_probe(m),
+            _ => self.sideband_probe(m),
         }
     }
     pub(super) fn extra_answer(&mut self, a: Answer, ms: u32) {
@@ -163,7 +171,8 @@ impl Ui {
             1 => self.band_answer(a, ms),
             2 => self.match_answer(a, ms),
             3 => self.edit_answer(a, ms),
-            _ => self.texts_answer(a, ms),
+            4 => self.texts_answer(a, ms),
+            _ => self.sideband_answer(a, ms),
         }
     }
     pub(super) fn draw_extra<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
@@ -172,7 +181,8 @@ impl Ui {
             1 => self.draw_band(c, st, m, fresh),
             2 => self.draw_match(c, st, m, fresh),
             3 => self.draw_edit(c, st, m, fresh),
-            _ => self.draw_texts(c, st, m, fresh),
+            4 => self.draw_texts(c, st, m, fresh),
+            _ => self.draw_sideband(c, st, m, fresh),
         }
     }
 }
@@ -194,7 +204,7 @@ impl Ui {
 // --- the small ones: the animation, the list of the extras, what there is to say about the radio, who was on the air (`calls.rs`), the languages, and what short texts ask (`asks.rs`) ---
 
 /// How many lines the list has.
-const OTHERS: u8 = 4;
+const OTHERS: u8 = 5;
 
 impl Ui {
     /// What stands in a line of the list, and what it opens.
@@ -204,7 +214,8 @@ impl Ui {
             0 => (Say::SeeBand, Part::Band),
             1 => (Say::WhoWas, Part::Calls),
             2 => (Say::MyChannels, Part::Edit),
-            _ => (Say::Messages, Part::Texts),
+            3 => (Say::Messages, Part::Texts),
+            _ => (Say::Sideband, Part::Sideband),
         }
     }
 

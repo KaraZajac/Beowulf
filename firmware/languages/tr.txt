@@ -257,6 +257,12 @@ Phrase5        | 22 | Where are you?           | Neredesin?
 Phrase6        | 22 | Call me, please          | Beni ara, lutfen
 Phrase7        | 22 | I need help              | Yardim lazim
 Phrase8        | 22 | Thank you                | Tesekkurler
+Sideband       | 14 | SSB and Morse            | SSB ve Mors
+OfVoices       | 12 | voices                   | sesler
+OfBeacons      | 12 | beacons                  | fenerler
+OfMorse        | 12 | Morse                    | Mors
+OfTime         | 12 | the time                 | saat
+MorseHere      | 21 | Morse turns up here.     | Mors burada görünür.
 About          | 14 | About                    | Hakkında
 Lists          | 11 | Lists of                 | Listeler
 Free           | 22 | Free software, GPL 3     | Özgür yazılım, GPL 3

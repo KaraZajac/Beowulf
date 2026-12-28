@@ -257,6 +257,12 @@ Phrase5        | 22 | Where are you?           | Anda di mana?
 Phrase6        | 22 | Call me, please          | Tolong panggil saya
 Phrase7        | 22 | I need help              | Saya perlu bantuan
 Phrase8        | 22 | Thank you                | Terima kasih
+Sideband       | 14 | SSB and Morse            | SSB dan Morse
+OfVoices       | 12 | voices                   | suara
+OfBeacons      | 12 | beacons                  | suar
+OfMorse        | 12 | Morse                    | Morse
+OfTime         | 12 | the time                 | jam
+MorseHere      | 21 | Morse turns up here.     | Morse muncul di sini.
 About          | 14 | About                    | Tentang
 Lists          | 11 | Lists of                 | Daftar
 Free           | 22 | Free software, GPL 3     | Perangkat bebas, GPL 3

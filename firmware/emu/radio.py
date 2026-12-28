@@ -8,11 +8,14 @@
 It runs the real firmware file, build/beowulf.bin. Nothing here talks to a real radio.
 """
 import binascii
+import bisect
 import collections
 import dataclasses
 import functools
+import math
 import os
 import pathlib
+import random
 import re
 import struct
 import sys
@@ -49,6 +52,9 @@ OSCILLATORS, FIRST, SECOND, ROUTE = 0x70, 0x71, 0x72, 0x47
 # The modem. Baofeng's firmware for the plain one never uses it. But that one calls itself 4819, like the chip in Quansheng's radios, and those copy their channels with it.
 CALLED, CALLS, MODEM, CONTROL, CHECKED, SIZE, FULL, WORD = 0x02, 0x3F, 0x58, 0x59, 0x5C, 0x5D, 0x5E, 0x5F
 TOLD |= {CALLED, MODEM, CONTROL, FULL, WORD}
+# For SSB: the way from the receiver to the sound, as the UV-K5's own firmwares switch it on the chip with this number. It wakes up with this in it.
+WAY, USUAL_WAY = 0x3D, 0x2AAB
+TOLD |= {WAY}
 
 
 def touch_tone(first, second):
@@ -123,6 +129,35 @@ def unpacked(words):
     _, _, what, _, number, _, _, sender, to, n = struct.unpack("<4sBBBHBB8s8sB", p[:28])
     assert tuple(words) == packet(what, number, sender, p[28:28 + n], to), "that isn't a packet as it should be"
     return what, number, sender.rstrip(b"\0"), p[28:28 + n]
+
+
+@dataclasses.dataclass
+class Key(Voice):
+    """Somebody who sends Morse: the wave is there and not there. `wpm` words a minute; `shaky` is how much a hand differs from a machine."""
+    text: str = ""
+    wpm: float = 18
+    shaky: float = 0
+
+    CODE = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/=?.,", (".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- "
+                                                                  "....- ..... -.... --... ---.. ----. -..-. -...- ..--.. .-.-.- --..--").split()))
+
+    @functools.cached_property
+    def signs(self):
+        """When the wave goes up and down, in seconds after `at`."""
+        dot, t, out, rnd = 1.2 / self.wpm, 0.0, [], random.Random(5)
+        for word in self.text.split():
+            for c in word:
+                for s in self.CODE[c]:
+                    long = dot * (3 if s == "-" else 1) * rnd.gauss(1, self.shaky)
+                    out.append((t, t + long))
+                    t += long + dot * rnd.gauss(1, self.shaky)
+                t += 2 * dot
+            t += 4 * dot
+        return out
+
+    def on(self, now):
+        i = bisect.bisect(self.signs, (now - self.at, math.inf)) - 1
+        return i >= 0 and now - self.at < self.signs[i][1]
 
 
 class Modem:
@@ -432,6 +467,8 @@ class Chip(base.Rf):
             return w >> 12 if a == 0x69 else w & 0xFFF
         if a in (CALLED, WORD):
             return self.modem.read(a)
+        if a == WAY:
+            return self.regs.get(WAY, USUAL_WAY)
         if a == 0x67 and not self.hears(self.LEVEL[self.regs.get(WIDTH) == 0x3028]):
             return 0
         if self.kind == PLAIN and a in (0x07, 0x63, 0x65):

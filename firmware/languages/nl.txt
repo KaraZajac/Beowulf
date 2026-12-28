@@ -257,6 +257,12 @@ Phrase5        | 22 | Where are you?           | Waar ben je?
 Phrase6        | 22 | Call me, please          | Roep me even op
 Phrase7        | 22 | I need help              | Ik heb hulp nodig
 Phrase8        | 22 | Thank you                | Bedankt
+Sideband       | 14 | SSB and Morse            | SSB en morse
+OfVoices       | 12 | voices                   | stemmen
+OfBeacons      | 12 | beacons                  | bakens
+OfMorse        | 12 | Morse                    | morse
+OfTime         | 12 | the time                 | de tijd
+MorseHere      | 21 | Morse turns up here.     | Hier komt de morse.
 About          | 14 | About                    | Over
 Lists          | 11 | Lists of                 | Lijsten van
 Free           | 22 | Free software, GPL 3     | Vrije software, GPL 3

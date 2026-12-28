@@ -66,7 +66,7 @@ def beowulf(chip):
     r = Radio(nor=bytes(m), chip=chip)
     r.run_ms(330)
     r.tap("EXIT", after_ms=100)
-    r.tap("MENU", "DOWN", "DOWN", "DOWN", "DOWN", "MENU", "UP", "MENU")
+    r.tap("MENU", "DOWN", "DOWN", "DOWN", "DOWN", "MENU", "UP", "UP", "MENU")
     r.run_ms(300)
     return r
 

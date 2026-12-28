@@ -104,6 +104,10 @@ const PARTS = [
     check(`${on}: the friend writes back`, await says(p, /Your friend writes back/, 9));
     await wait(p, 300);
     await shot(p, on + '-message');
+    await example(p, 'Read Morse');
+    check(`${on}: a beacon`, await says(p, /A beacon/, 14));
+    await wait(p, 27_000);
+    await shot(p, on + '-morse');
     await example(p, 'Everyone at once');
     await wait(p, 5000);
     await shot(p, on + '-busy');

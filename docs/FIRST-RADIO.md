@@ -63,9 +63,11 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
     goes there. Is every station a single thin bar, or does a strong one smear over its neighbors?
 18. Then "Extras", "Who was on the air". Is every call in the list, on the right channel, about as long as it was? Leave it open while somebody talks: the seconds count up, without a click in the speaker.
 19. With a channel in Mine: "Extras", "My channels". Give it another name, move it, and look whether everything else is as it was. Read them with CHIRP, too. The screen says "Saving" for a moment.
-20. Hold the green key, "Language": Japanese, and a look at a few screens. Do the words change at once, and are the letters whole? Then back, to English at the top of the list.
-21. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
-22. Tap the small black side key five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody touches the talk button now,** those channels are for
+20. "Extras", "SSB and Morse": does it hiss, without a click for every picture? Now another radio talks on 146.520, and this one is typed to that: a whistle that changes with every 100 Hz. Is a real beacon or a voice
+    on 144.200 to be heard? What does it make of Morse? With a long wire, `2 0 0 0 0`: WWV ticks every second.
+21. Hold the green key, "Language": Japanese, and a look at a few screens. Do the words change at once, and are the letters whole? Then back, to English at the top of the list.
+22. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
+23. Tap the small black side key five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody touches the talk button now,** those channels are for
     real emergencies. Turned off and on, it has to be over: no orange "Emergency" at the top.
 
 **With a license,** on low power and a free frequency, 446.000 for example, with the call sign, five seconds at a time:

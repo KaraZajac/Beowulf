@@ -541,7 +541,7 @@ impl Ui {
     }
 
     /// Only the steps that changed are painted.
-    fn draw_meter<C: Canvas>(&mut self, c: &mut C, y: i16, lit: u8, ink: Tint, dark: Tint) {
+    pub(super) fn draw_meter<C: Canvas>(&mut self, c: &mut C, y: i16, lit: u8, ink: Tint, dark: Tint) {
         let was = self.shown.meter;
         if lit + 1 == was {
             return;

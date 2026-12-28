@@ -13,6 +13,7 @@ mod band;
 mod calls;
 mod edit;
 mod matching;
+mod sideband;
 pub mod texts;
 mod typist;
 #[cfg(test)]

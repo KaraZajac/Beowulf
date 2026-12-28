@@ -181,6 +181,7 @@ struct Page {
     through: u32,
     mail: Vec<(u32, Frame)>,
     wrote: (u32, u32),
+    beacon: (Vec<(u32, u32)>, u32),
     /// What the page wants to know: see `info`.
     info: [i32; 16],
 }
@@ -192,6 +193,33 @@ const ANSWERS: [&[u8]; 3] = [b"Got it! See you soon.", b"OK. Bring something to 
 const TEXT_LASTS: u32 = 900;
 const CONFIRMS: u32 = 1_600;
 const WRITES_BACK: u32 = 6_500;
+
+/// A beacon sends this in Morse, over and over, 16 words a minute. Nobody has that call sign.
+const BEACON: (u32, &str) = (144_280_000, "VVV DE W1XQZ BEACON = 10 WATTS AND A SMALL ANTENNA = ");
+const DOT: u32 = 75;
+const CODE: [&str; 37] = [
+    ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--..", "-----",
+    ".----", "..---", "...--", "....-", ".....", "-....", "--...", "---..", "----.", "-...-",
+];
+
+/// When its wave goes up and down, in milliseconds, and how long it takes once.
+fn beacon() -> (Vec<(u32, u32)>, u32) {
+    let (mut keys, mut t) = (vec![], 0);
+    for c in BEACON.1.chars() {
+        if c == ' ' {
+            t += 4 * DOT;
+            continue;
+        }
+        let i = if c == '=' { 36 } else { c.to_digit(10).map_or_else(|| c as usize - 65, |d| 26 + d as usize) };
+        for s in CODE[i].chars() {
+            let long = if s == '-' { 3 * DOT } else { DOT };
+            keys.push((t, t + long));
+            t += long + DOT;
+        }
+        t += 2 * DOT;
+    }
+    (keys, t + 1_500)
+}
 
 const PATIENCE_OPEN: i8 = 2;
 const PATIENCE_CLOSE: i8 = 10;
@@ -237,6 +265,7 @@ impl Page {
             through: 0,
             mail: vec![],
             wrote: (0, 0),
+            beacon: beacon(),
             info: [0; 16],
         }
     }
@@ -334,10 +363,18 @@ impl Page {
         self.air.iter().chain(&self.friend).filter(|s| s.talks(self.now)).map(through).max().unwrap_or(-128).max(-126) - 2 + jitter / 4
     }
 
+    /// SSB and Morse: how strong it is right now. Beside the beacon by more than its filter is wide there's only noise. The beacon begins when somebody comes, or they'd hear half a word first.
+    fn sideband(&self, hz: u32, since: u32) -> i16 {
+        let t = (since + self.beacon.1 - 700) % self.beacon.1;
+        let on = hz.abs_diff(BEACON.0) <= 3_000 && self.beacon.0.iter().any(|k| (k.0..k.1).contains(&t));
+        (if on { -89 } else { -122 }) + (self.round.wrapping_mul(2_654_435_761) >> 30) as i16
+    }
+
     /// The questions of the busy view and of the search for another radio's channel. The answers take as long as on the chip.
     fn answer(&self, p: Probe, since: u32) -> Option<Answer> {
         let friend = |high: bool| self.friend.filter(|f| (f.hz > 300_000_000) == high);
         Some(match p {
+            Probe::Sideband(hz) => Answer::Level(self.sideband(hz, since)),
             Probe::Level(t) if t.wide || self.round % 2 == 0 => Answer::Level(self.dbm(t.hears, t.wide)),
             Probe::Level(_) => return None,
             Probe::Count { high } if since > 0 && since % 200 == 0 => Answer::Count(Some(friend(high).map_or(self.round.wrapping_mul(77_777) % 500_000_000, |f| f.hz + self.round % 300))),
@@ -719,7 +756,7 @@ pub extern "C" fn screen() -> *const u32 {
 /// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on, 32 the alarm, 64 everything is unlocked for an emergency); who is heard, which transmission of theirs, on how many hertz,
 /// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; 1 if talking on family radio is
 /// switched on, 2 if the storm alert is, 4 with a ham license, and 8 if the owner has said who they are, for short texts; the letter of the touch tone it sends, or 0; 1 if the friend has just written;
-/// 0; how many times something was saved; whether a notice is on the screen that talking is off.
+/// 1 while the beacon with its Morse can be heard; how many times something was saved; whether a notice is on the screen that talking is off.
 #[no_mangle]
 pub extern "C" fn info() -> *const i32 {
     let Some(p) = page() else { return std::ptr::null() };
@@ -740,6 +777,7 @@ pub extern "C" fn info() -> *const i32 {
     p.info[9] = p.air.iter().filter(|s| s.kind == Kind::Ham).take(2).last().map_or(0, |s| s.hz as i32);
     let named = p.chip.0[TEXTS as usize + 0x4000] != 0xFF;
     p.info[10] = p.ui.kept.owner.family_talk as i32 | (p.ui.kept.storm as i32) << 1 | (p.ui.kept.owner.ham as i32) << 2 | (named as i32) << 3;
+    p.info[13] = p.asked.is_some_and(|(q, _)| matches!(q, Probe::Sideband(hz) if hz.abs_diff(BEACON.0) <= 3_000)) as i32;
     p.info[12] = (p.ui.texts() && p.wrote.0 > 0 && p.now - p.wrote.1 < 8_000) as i32;
     p.info[15] = matches!(p.ui.notice(), Some(Notice::NoTalking(_))) as i32;
     p.info.as_ptr()

@@ -257,6 +257,12 @@ Phrase5        | 22 | Where are you?           | Onde voce esta?
 Phrase6        | 22 | Call me, please          | Me chame, por favor
 Phrase7        | 22 | I need help              | Preciso de ajuda
 Phrase8        | 22 | Thank you                | Obrigado
+Sideband       | 14 | SSB and Morse            | SSB e Morse
+OfVoices       | 12 | voices                   | vozes
+OfBeacons      | 12 | beacons                  | balizas
+OfMorse        | 12 | Morse                    | Morse
+OfTime         | 12 | the time                 | a hora
+MorseHere      | 21 | Morse turns up here.     | O Morse aparece aqui.
 About          | 14 | About                    | Sobre
 Lists          | 11 | Lists of                 | Listas de
 Free           | 22 | Free software, GPL 3     | Software livre, GPL 3

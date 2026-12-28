@@ -257,6 +257,12 @@ Phrase5        | 13 | Where are you?           | Where are you?
 Phrase6        | 13 | Call me, please          | Call me, please
 Phrase7        | 13 | I need help              | I need help
 Phrase8        | 13 | Thank you                | Thank you
+Sideband       |  8 | SSB and Morse            | SSB和摩尔斯码
+OfVoices       |  7 | voices                   | 语音
+OfBeacons      |  7 | beacons                  | 信标
+OfMorse        |  7 | Morse                    | 摩尔斯码
+OfTime         |  7 | the time                 | 报时
+MorseHere      | 12 | Morse turns up here.     | 摩尔斯码显示在这里。
 About          |  8 | About                    | 关于
 Lists          |  6 | Lists of                 | 列表
 Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3
