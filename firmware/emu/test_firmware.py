@@ -1681,12 +1681,35 @@ def test_my_channels():
     r.run_ms(2_200)
     r.tap("MENU", "UP", "MENU")
     r.run_ms(1_200)
-    want[0] = bytes.fromhex("00406914 00406314") + want[0][8:12] + want[0][12:14] + r.nor.mem[14:15] + want[0][15:]
+    # It was only for listening, and that's what it stays.
+    want[0] = bytes.fromhex("00406914 FFFFFFFF") + want[0][8:12] + want[0][12:14] + r.nor.mem[14:15] + want[0][15:]
     there("the frequency")
     at(r, 146_940_000, "and the radio is on it")
     same(r.sent, [], "transmissions")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     return f"the radio is busy for {busy:.0f} ms with a change; the stack used {r.stack_used()} bytes"
+
+
+def test_a_long_way_through_a_thousand_channels():
+    """The first one goes to the end, past all others, and the memory chip is as slow as its maker allows. The watchdog knows that the radio is at work."""
+    memory = own_channels(load_lists(calibrated()))
+    for n in range(1, 1_001):
+        memory[(n - 1) * 32:n * 32] = memory[:20] + f"No. {n}".encode().ljust(12, b"\xff")
+    r = owned(memory=memory, zips=(98101,), on_air=[])
+    before = bytes(r.nor.mem)
+    r.nor.ERASE = 400_000
+    r.tap("BAND", "9")
+    r.run_ms(500)
+    r.tap("MENU", "UP", "UP", "MENU", "DOWN", "DOWN", "MENU")
+    same(r.fetched(), EDIT, "what's open")
+    r.hungry = 0
+    r.tap("MENU", "DOWN", "DOWN", "DOWN", "MENU", "UP", "MENU")
+    r.run_ms(12_000)
+    now = bytes(r.nor.mem)
+    same([now[(n - 1) * 32 + 20:n * 32].rstrip(b"\xff").decode() for n in (1, 2, 999, 1_000)], ["No. 2", "No. 3", "No. 1000", "No. 1"], "the order")
+    assert now[32_000:0x14_C000] == before[32_000:0x14_C000], "something else has changed"
+    assert r.hungry < 2_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
+    return f"the watchdog waited {r.hungry / 1000:.0f} ms"
 
 
 def test_the_power_goes_while_channels_are_changed():
@@ -1892,6 +1915,43 @@ def test_talking_into_a_text():
     same([r.rf.regs[x] for x in (0x58, 0x59, 0x70)], [0, 0, 0], "what's left of the modem")
 
 
+def test_a_touch_tone_stays_out_of_a_text():
+    """Two quick keys with the talk button down, and it's let go before the second tone begins. That tone isn't sent any more, and never into a text."""
+    r = owned(memory=said_who(calibrated()), group=1)
+    r.thumb = True
+    r.run_ms(500)
+    r.press("1", ms=40, after_ms=10)
+    r.press("2", ms=40, after_ms=0)
+    r.thumb = False
+    r.run_ms(1_000)
+    r.sent.clear()
+    messages(r)
+    somebody_sends(r, packet(1, 777, b"N7XYZ", b"Hi"))
+    until(r, lambda: r.rf.sending, 6_000)
+    r.run_ms(1_500)
+    (s,) = r.sent
+    same(([x for x, _ in s.sounds], [(t.whole, t.mixed) for t in s.texts]), (["modem"], [(True, True)]), "the receipt")
+    assert s.seconds <= 1, f"{s.seconds} s on the air"
+
+
+def test_texts_with_an_open_squelch():
+    """Whoever holds the squelch open hears noise in between, and that comes back after each text."""
+    r = owned(memory=said_who(calibrated()), group=1, squelch=0)
+    messages(r)
+    r.run_ms(500)
+    assert r.speaker, "the squelch is open, and it's silent"
+    t = somebody_sends(r, packet(1, 777, b"N7XYZ", b"Hi"))
+    r.run_ms(t.begins() / 1000 - r.t_us / 1000 + 300)
+    assert not r.speaker, "nobody needs to hear a text"
+    r.run_ms(550)
+    assert r.speaker, "it's still silent after the text"
+    until(r, lambda: r.rf.sending, 6_000)
+    until(r, lambda: not r.rf.sending, 1_500)
+    r.run_ms(150)
+    assert r.speaker, "it's still silent after the receipt"
+    same([x for x, _ in r.sent[0].sounds], ["modem"], "the receipt")
+
+
 def test_texts_while_somebody_types():
     """Keys and new pictures all the time, and other radios' texts in between. Each one has to get through, at whatever moment it comes. The keys would beep, but not in here: that makes the
     modem deaf for a moment."""
@@ -2021,6 +2081,41 @@ def test_morse_is_written_down():
     same(r.rf.regs[0x3D], before[0x3D], "the usual way")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     return f"the stack used {r.stack_used()} bytes"
+
+
+def test_ssb_beside_an_fm_station():
+    """The station is silent while the radio chip itself is in the speaker, and that stays on. Afterwards the station plays on."""
+    r = owned(memory=load_lists(calibrated()), on_air=[Voice(90_300_000, -50)], zips=[98101])
+    r.tap("BAND", str(MUSIC))
+    r.run_ms(300)
+    for _ in range(40):
+        if r.fm.hz == 90_300_000:
+            break
+        r.tap("UP")
+        r.run_ms(200)
+    until(r, lambda: music(r) == 90_300_000, 600)
+    extras(r)
+    r.tap(*["DOWN"] * 4, "MENU")
+    r.run_ms(400)
+    same((r.fetched(), r.fm.on), (SIDEBAND, False), "what's open, and the station")
+    for _ in range(100):
+        r.run_ms(20)
+        assert r.speaker and r.rf.regs[0x47] == 0x6540, "it's silent"
+    r.hold("EXIT")
+    until(r, lambda: music(r) == 90_300_000, 900)
+
+
+def test_frequency_mode_leaves_the_memory_chip_alone():
+    """While somebody talks there, nothing is read from it: that could be heard."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), group=1, on_air=[Voice(146_550_000, -60)])
+    r.tap("VM")
+    r.tap(*"146550")
+    r.run_ms(3_000)
+    assert r.speaker and r.lights == (False, True), "nobody is heard"
+    before = r.nor_bytes
+    r.run_ms(2_000)
+    assert r.nor_bytes - before < 400, f"{r.nor_bytes - before} bytes in two seconds"
+    return f"{r.nor_bytes - before} bytes in two seconds"
 
 
 def find_a_transmitter(chip, floor=-128):
@@ -2190,14 +2285,15 @@ def test_learn_morse_beside_an_fm_station():
         r.run_ms(200)
     until(r, lambda: music(r) == 90_300_000, 600)
     extras(r)
-    r.tap(*["DOWN"] * 7, "MENU")
-    r.run_ms(900)
-    assert not r.fm.on, "the station plays on"
-    # Once it has been played already.
+    r.tap(*["DOWN"] * 7)
     r.sounds.clear()
-    r.run_ms(6_600)
-    marks = [(b - a, c - b) for (a, b), (c, _) in zip(r.sounds, r.sounds[1:] + [(r.sounds[-1][1] + 999, 0)])]
-    same(morse(marks, 66), "K K M M M", "the first two letters")
+    r.tap("MENU")
+    r.run_ms(7_500)
+    assert not r.fm.on, "the station plays on"
+    # The first dash comes right behind the station, so they look like one sound. Then there's a dot's pause, a dot and a dash, and that's a K.
+    assert abs(r.sounds[1][0] - r.sounds[0][1] - 66) < 14, f"the first dash is missing: {r.sounds[:3]}"
+    marks = [(b - a, c - b) for (a, b), (c, _) in zip(r.sounds[1:], r.sounds[2:] + [(r.sounds[-1][1] + 999, 0)])]
+    same(morse(marks, 66), "A K K M M M", "the first two letters, without the first dash")
     r.hold("EXIT")
     until(r, lambda: music(r) == 90_300_000, 900)
     # The same without a channel to watch beside it: then the radio chip sleeps, and it has to end its lesson before.

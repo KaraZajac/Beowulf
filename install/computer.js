@@ -106,7 +106,8 @@ export class Copies {
       if (there) continue;
       const copy = {radio, name: to, bytes: Uint8Array.from(bytes)};
       this.list.push(copy);
-      try { if (this.db) await answer(this.table("readwrite").put(copy)); } catch { /* it's full: then only until the page is closed */ }
+      // Without a database, or if it's full, only until the page is closed.
+      try { await answer(this.table("readwrite").put(copy)); } catch { this.unkept = true; }
       return;
     }
   }

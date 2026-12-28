@@ -20,3 +20,8 @@ pub fn start(wdt: &pac::Wdt) {
 pub fn feed(wdt: &pac::Wdt) {
     wdt.cmd().write(|w| unsafe { w.bits(0xAAAA) });
 }
+
+/// The same from a place that takes long, and where nobody has the watchdog in hand.
+pub fn still_here() {
+    feed(unsafe { &pac::Wdt::steal() });
+}

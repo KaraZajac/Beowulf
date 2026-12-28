@@ -4,8 +4,8 @@ and for the way back Baofeng's V0.22, which the page gets from GitHub by itself.
 
   python3 test_whole.py [--page FILE_OR_ADDRESS] [--old FOLDER] [--memory FILE] [--pictures FOLDER] [firefox] [chromium]
 
-One radio's life: it has an older Beowulf and gets this one, goes back to V0.22, and gets Beowulf again; and in the middle of both ways the cable comes out. That takes ten minutes, in
-both browsers at the same time. Without --page it's the page of this folder, built for the test. --old is a released version, unpacked; --memory the copy of a real radio's memory chip.
+One radio's life: it has an older Beowulf and gets this one, goes back to V0.22, and gets Beowulf again; and in the middle of both ways the cable comes out. At the very beginning somebody
+connects it first and turns it on then. That takes ten minutes, in both browsers at the same time. Without --page it's the page of this folder, built for the test. --old is a released version, unpacked; --memory the copy of a real radio's memory chip.
 
 The page is the one that everybody gets, to the last letter. Only its rules on what it may load let in this test, too, which puts two scripts into it: a serial port with the
 radio behind it, and somebody who presses what has to be pressed. It needs what the loader's tests need, the internet for V0.22, and nothing here talks to a real radio.
@@ -106,8 +106,9 @@ setInterval(() => {
 let began = performance.now();
 const took = () => { const s = (performance.now() - began) / 1000; began = performance.now(); return s; };
 try {
-  // From the older one to this one: nothing to answer and no buttons.
+  // From the older one to this one: nothing to answer and no buttons. The radio is still off when the page begins to look for it.
   took();
+  await ask("hands/late");
   await press("#connect [data-do=connect]");
   await until("#ready .save, #firmware .bar.waits", 600);
   if (document.querySelector("#firmware .bar.waits")) {
@@ -126,7 +127,6 @@ try {
   await pull("stock", 600);
   took();
   await press("#stock [data-do=again]");
-  await press("#stock [data-do=replace]");
   await until("#home .save", 600);
   await ask("check/back", {took: took()});
 
@@ -293,6 +293,9 @@ class Life:
         if what == "both":
             b.turn_off()
             b.turn_on(buttons=True)
+        elif what == "late":
+            b.turn_off()
+            b.later(2.0, b.turn_on)
         elif what == "unplug":
             b.unplugged = True
             if self.table.listener:

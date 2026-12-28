@@ -222,6 +222,11 @@ fn main() -> ! {
         // The keys and the time may have moved to another channel: follow, and forget what was heard on the old one.
         // Unless somebody has a question for the receiver first.
         let asked = if radio.is_sending() && !ui.hides() { None } else { ui.probe(&mut nor) };
+        // Music, but a call goes first, whatever is on the screen. So does what an extra puts into the speaker by itself, and that comes right after this.
+        let music = if radio.is_sending() || status.audio || matches!(asked, Some(Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_))) { 0 } else { ui.music() };
+        if radio.play(syst, music) {
+            status.music = false;
+        }
         if let Some(p) = asked {
             let a = radio.answer(syst, p);
             ui.answer(a, uptime::now32().wrapping_sub(told) / 10);
@@ -251,12 +256,6 @@ fn main() -> ! {
             // The other chip's station stays where it is.
             status = Status { battery: status.battery, flat: status.flat, music: status.music, dbm: if status.music { status.dbm } else { NOTHING.dbm }, ..NOTHING };
         }
-        // A call goes first, whatever is on the screen. And Morse in the speaker needs it for itself.
-        let music = if radio.is_sending() || status.audio || matches!(asked, Some(Probe::Morse(_))) { 0 } else { ui.music() };
-        if radio.play(syst, music) {
-            status.music = false;
-        }
-
         // The light on top, and the alarm. That's silent while somebody answers.
         board::set_flashlight(&dp.gpiof, ui.lamp());
         radio.siren(syst, ui.blinks() && !status.audio);
@@ -264,13 +263,16 @@ fn main() -> ! {
             dark = light(&ui);
         }
 
-        if radio.is_sending() && !ui.hides() {
-            dark = light(&ui);
-            let finger = if ui.dials() { keys::dialing() } else { keys::NONE };
-            radio.dial(syst, ui.touch(finger));
-            if round % 12 == 0 {
-                // In 24 steps.
-                status.voice = (radio.microphone().saturating_sub(24) / 7).min(24);
+        if radio.is_sending() {
+            // A text and a hidden radio's call have no use for any of this, and a touch tone would spoil them.
+            if ui.screen() == Screen::Talking {
+                dark = light(&ui);
+                let finger = if ui.dials() { keys::dialing() } else { keys::NONE };
+                radio.dial(syst, ui.touch(finger));
+                if round % 12 == 0 {
+                    // In 24 steps.
+                    status.voice = (radio.microphone().saturating_sub(24) / 7).min(24);
+                }
             }
         } else if asked.is_none() && !radio.rests() && round % SQUELCH == 0 {
             radio.poll(syst);

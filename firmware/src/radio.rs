@@ -103,9 +103,9 @@ impl<'a> Radio<'a> {
         }
     }
 
-    /// Is it listening, and to this? With the modem on only if there may be texts.
+    /// Is it listening, and to this? With the modem on if there may be texts, and only then. After each text the modem is off, and so it begins anew: the speaker was silent for the text.
     pub fn listens_to(&self, t: &Tuning, texts: bool) -> bool {
-        self.asked.is_none() && !self.chip.asleep && self.tuning == *t && (texts || !self.chip.modem)
+        self.asked.is_none() && !self.chip.asleep && self.tuning == *t && texts == self.chip.modem
     }
 
     /// The battery saver: the receiver sleeps until there's something to do. `listen` wakes it, too.

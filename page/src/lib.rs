@@ -536,19 +536,22 @@ impl Page {
             (self.plays, self.status.music) = ((music, self.now), false);
         }
 
-        if self.sending && !self.ui.hides() {
-            self.dark = self.light();
-            // With the talk button down the keys are those of a telephone, and that's their whole work.
-            let finger = if self.ui.dials() && self.key < 16 { self.key as u8 } else { 255 };
-            if finger < 16 {
-                (self.held, self.down) = (true, 0);
-            }
-            self.info[11] = match self.ui.touch(finger) {
-                0 => 0,
-                place => beowulf_core::codes::TOUCH[place as usize - 1] as i32,
-            };
-            if self.round % 12 == 0 {
-                self.status.voice = 6 + (self.round.wrapping_mul(2_654_435_761) >> 29) as u8;
+        if self.sending {
+            // A text and a hidden radio's call have no use for any of this.
+            if self.ui.screen() == Screen::Talking {
+                self.dark = self.light();
+                // With the talk button down the keys are those of a telephone, and that's their whole work.
+                let finger = if self.ui.dials() && self.key < 16 { self.key as u8 } else { 255 };
+                if finger < 16 {
+                    (self.held, self.down) = (true, 0);
+                }
+                self.info[11] = match self.ui.touch(finger) {
+                    0 => 0,
+                    place => beowulf_core::codes::TOUCH[place as usize - 1] as i32,
+                };
+                if self.round % 12 == 0 {
+                    self.status.voice = 6 + (self.round.wrapping_mul(2_654_435_761) >> 29) as u8;
+                }
             }
         } else if let Some(t) = self.tuning.filter(|_| self.round % SQUELCH == 0) {
             let who = self.loudest(t.hears);

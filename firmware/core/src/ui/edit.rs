@@ -16,6 +16,7 @@ use crate::fonts::BODY;
 use crate::keycaps::Cap;
 use crate::memory::{checksum, OURS, SECTOR};
 use crate::paint::{Canvas, W};
+use crate::rules::usual_shift;
 
 /// Where the new sectors wait, one for each sector with channels, and behind them the mark: a sign, the first and the last sector that's changed, and a checksum.
 const COPY: u32 = OURS + 4 * SECTOR;
@@ -120,6 +121,21 @@ macro_rules! finish {
 // The first one with the animation: that part is there whenever the radio is turned on.
 finish!(finish_at_start, ".extra0");
 finish!(finish, ".extra3");
+
+/// A frequency in a channel as CHIRP writes it: four bytes with two digits each, the last two first, in tens of hertz. 0 if there's none.
+#[cfg_attr(target_arch = "arm", link_section = ".extra3")]
+fn stored(b: &[u8; RECORD as usize], at: usize) -> u32 {
+    let (mut hz, mut i) = (0, 4);
+    while i > 0 {
+        i -= 1;
+        let x = b[(at + i) % RECORD as usize];
+        if x == 0xFF {
+            return 0;
+        }
+        hz = hz * 100 + (x >> 4) as u32 * 10 + (x & 15) as u32;
+    }
+    hz * 10
+}
 
 const fn mine(n: u16) -> Place {
     Place { group: Group::Mine, n }
@@ -348,11 +364,32 @@ impl Ui {
             }
             Job::Tune => {
                 // Frequencies, tones, power and width. All else stays: the name, whether it's scanned, and what other programs keep there.
-                let new = record(&self.here, &[]);
+                let (mut c, v) = (self.here, self.kept.vfo);
+                let (hears, talks) = (stored(&b, 0), stored(&b, 4));
+                // Frequency mode knows only the usual distance between a ham repeater's two frequencies, or none. Any other one stays, as on GMRS repeaters or satellites, unless the owner has chosen
+                // which way it goes. And whoever has no frequency to talk on there doesn't get one by this.
+                let nameless = usual_shift(hears) == 0 && usual_shift(c.hears) == 0;
+                if talks == 0 {
+                    c.talks = 0;
+                } else if nameless || v.shift == shift_of(hears, talks) && talks.abs_diff(hears) != usual_shift(hears) {
+                    c.talks = (c.hears + talks).wrapping_sub(hears);
+                }
+                let new = record(&c, &[]);
+                // And it knows only the tone that's sent. On the same frequency the one that's wanted stays, or if both were the same, the new one is for both.
+                let old = [b[8], b[9], b[10], b[11]];
                 let mut i = 0;
                 while i < 12 {
                     b[i] = new[i];
                     i += 1;
+                }
+                if c.hears == hears {
+                    if v.tone == codes::place(codes::factory(old[2] as u16 | (old[3] as u16) << 8)) {
+                        (b[8], b[9], b[10], b[11]) = (old[0], old[1], old[2], old[3]);
+                    } else if old[0] == old[2] && old[1] == old[3] {
+                        (b[8], b[9]) = (new[10], new[11]);
+                    } else {
+                        (b[8], b[9]) = (old[0], old[1]);
+                    }
                 }
                 b[14] = new[14];
                 b[15] = b[15] & !0x40 | new[15] & 0x40;

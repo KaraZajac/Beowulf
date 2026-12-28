@@ -1404,6 +1404,85 @@ fn retuned(flags: u8, talks: u32) {
     assert_eq!((called(&after[0].1), &after[0].1[12..14], after[0].1[15], &after[1..]), (called(&before[0].1), &before[0].1[12..14], before[0].1[15], &before[1..]), "the name stays, and all others");
 }
 
+/// Frequency mode doesn't know everything about a channel: what's not usual about it stays as it was, also when nothing or only one thing is changed there.
+#[test]
+fn what_frequency_mode_does_not_know() {
+    // Hears, talks, wanted and sent tone, as CHIRP writes them; what's typed in frequency mode, or which tone is chosen; and what has to be there afterwards. No tones: those that belong to
+    // the new frequency, as the screen shows them.
+    let t885 = Some(Tone::Ctcss(885));
+    for (was, keys, sends, want) in [
+        // A GMRS repeater, untouched, on another channel, and with another tone, for both ways if both were the same.
+        ((462_550_000, Some(467_550_000), (770, 770)), "", None, (462_550_000, Some(467_550_000), Some((770, 770)))),
+        ((462_550_000, Some(467_550_000), (770, 770)), "462575", None, (462_575_000, Some(467_575_000), None)),
+        ((462_550_000, Some(467_550_000), (770, 770)), "", t885, (462_550_000, Some(467_550_000), Some((885, 885)))),
+        ((462_550_000, Some(467_550_000), (0, 770)), "", t885, (462_550_000, Some(467_550_000), Some((0, 885)))),
+        ((462_550_000, Some(467_550_000), (885, 770)), "", None, (462_550_000, Some(467_550_000), Some((885, 770)))),
+        ((462_562_500, Some(462_562_500), (5, 5)), "", None, (462_562_500, Some(462_562_500), Some((5, 5)))),
+        // A satellite, and a split that nobody else has.
+        ((436_795_000, Some(145_850_000), (0, 770)), "", None, (436_795_000, Some(145_850_000), Some((0, 770)))),
+        ((146_900_000, Some(146_000_000), (0, 0)), "146620", None, (146_620_000, Some(145_720_000), None)),
+        // The usual ones, in the same band and in another one.
+        ((146_940_000, Some(146_340_000), (0, 770)), "146960", None, (146_960_000, Some(146_360_000), None)),
+        ((443_375_000, Some(448_375_000), (0, 770)), "147120", None, (147_120_000, Some(147_720_000), None)),
+        ((146_520_000, Some(146_520_000), (0, 0)), "446000", None, (446_000_000, Some(446_000_000), None)),
+        ((462_550_000, Some(467_550_000), (770, 770)), "146520", None, (146_520_000, Some(146_520_000), None)),
+        // Only for listening: that's what it stays.
+        ((462_550_000, None, (0, 0)), "", None, (462_550_000, None, Some((0, 0)))),
+        ((155_700_000, None, (0, 0)), "155720", None, (155_720_000, None, Some((0, 0)))),
+        ((146_520_000, None, (0, 0)), "146940", None, (146_940_000, None, None)),
+    ] {
+        let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+        write_mine(&mut b.chip.bytes, 1, "Mine", was.0, was.1, was.2, 0, 4);
+        b.ui = Ui::start(b.ui.kept, &mut b.chip);
+        b.ui.settle(&mut b.chip);
+        b.keys("xb9");
+        assert_eq!((b.at(), b.ui.here.hears), ((Group::Mine, 1), was.0));
+        let other = b.chip.bytes[32..32_000].to_vec();
+        b.keys("mumdm");
+        assert_eq!((b.at().0, b.ui.mends), (Group::Vfo, 1));
+        b.keys(keys);
+        b.wait(2_100, &SILENCE);
+        if let Some(t) = sends {
+            b.ui.kept.vfo.tone = codes::place(t);
+            b.ui.look_again(&mut b.chip);
+        }
+        b.keys("m");
+        let (rows, n) = b.ui.rows();
+        b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Keep).unwrap()));
+        let tones = want.2.unwrap_or((0, codes::to_factory(b.ui.here.sends)));
+        b.keys("m");
+        b.work();
+        let mut plain = vec![0xFF; 64];
+        write_mine(&mut plain, 1, "Mine", want.0, want.1, tones, 0, 4);
+        assert_eq!(b.chip.bytes[..12], plain[..12], "{was:?}, {keys:?}, {sends:?}: should be {want:?}");
+        assert_eq!(called(b.chip.bytes[..32].try_into().unwrap()), "Mine");
+        assert_eq!(b.chip.bytes[32..32_000], other, "another channel has changed");
+        assert_eq!(b.ui.permit().is_some() || b.ui.leave().is_ok(), want.1.is_some(), "{was:?}, {keys:?}: may it talk?");
+    }
+}
+
+/// "Frequency and tone", another frequency, and then not "Keep in Mine", but a look at the list of one's channels. That changes nothing.
+#[test]
+fn the_list_of_channels_changes_none() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.keys("b9");
+    let before = b.chip.bytes.clone();
+    b.keys("mumdm");
+    assert_eq!((b.at().0, b.ui.mends), (Group::Vfo, 1));
+    b.keys("146940");
+    b.wait(2_100, &SILENCE);
+    b.open(Part::Edit);
+    assert_eq!(b.ui.rooms.editor().view(), edit::View::List, "it does something by itself");
+    for _ in 0..10 {
+        assert!(b.ui.probe(&mut b.chip).is_none());
+        b.check(&SILENCE);
+    }
+    assert!(b.chip.bytes[..memory::OURS as usize] == before[..memory::OURS as usize], "a channel has changed");
+    // And back in frequency mode it's a new channel that "Keep in Mine" would make.
+    b.hold(Key::Exit);
+    assert_eq!((b.at().0, b.ui.here.hears, b.ui.mends), (Group::Vfo, 146_940_000, 0));
+}
+
 /// Moving, deleting and leaving out, in every order, against a plain list. What lies behind the channels never changes, nor does anything else of the factory's.
 #[test]
 fn the_owners_channels_in_any_order() {

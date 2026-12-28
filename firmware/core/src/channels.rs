@@ -400,6 +400,11 @@ impl Book {
         self.finds -= 1;
     }
 
+    /// The frequency of one of them.
+    pub fn caught_at(&self, n: u16) -> u32 {
+        self.caught.get((n as usize).wrapping_sub(1)).map_or(0, |f| f.hz)
+    }
+
     /// What radio sense has found so far.
     pub fn finds(&self) -> &[Vfo] {
         &self.caught[..self.finds as usize % (FINDS + 1)]

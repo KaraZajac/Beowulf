@@ -37,6 +37,7 @@ pub struct Store {
     foreign: bool,
 }
 
+#[inline(never)]  // or the program gets it twice, once for each of its two halves
 pub(crate) const fn checksum(b: &[u8]) -> u16 {
     let mut crc: u16 = 0xFFFF;
     let mut i = 0;

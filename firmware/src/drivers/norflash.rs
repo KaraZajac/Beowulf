@@ -108,6 +108,8 @@ impl<'a> NorFlash<'a> {
         self.send_addr24(addr);
         board::set_norflash_cs(self.gpioa, true);
         self.wait_until_ready();
+        // That takes up to half a second, and a channel that moves past a thousand others needs sixteen of them. The radio hasn't got stuck.
+        crate::watchdog::still_here();
     }
 
     /// Maker, kind, and its size as a power of two.

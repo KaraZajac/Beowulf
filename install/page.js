@@ -60,6 +60,8 @@ const TITLE = () => back() ? "Back to the factory firmware" : "Put Beowulf on yo
 const TICK = '<svg fill="none" stroke="currentColor" stroke-width="4" aria-label="Done"><path d="M3 12l5 5L19 5"/></svg>';
 const can = {able: "serial" in navigator, unable: !("serial" in navigator), finished: about.ready, early: !about.ready, firefox: "serial" in navigator && /Firefox\//.test(navigator.userAgent)};
 // `radio` is the pretend one, `port` the cable to a real one. `state`: before, flashing (it has no whole firmware now), lists (Beowulf runs), done.
+// `working`: a run is under way, `ended` is when the last one has let go of the cable, and `leave` ends one that waits for an answer.
+let working = false, ended = Promise.resolve(), leave = null;
 let hadBeowulf = false, now = null, radio = null, port = null, copies = null, said = null, files = null, stock = null, began = 0, work = "", state = "before", onlyCopy = false;
 
 /** Begins a step, with one of the templates in it. The ones before it are done. */
@@ -134,14 +136,19 @@ function progress(what, share) {
   if (["chip", "lists", "rest", "letters"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
 }
 
-/** Waits for the owner's answer. */
-const answered = () => new Promise(done => { said = done; });
+/** Waits for the owner's answer. If they go somewhere else on this page instead, `leave` ends the whole run. */
+const answered = () => new Promise((done, left) => {
+  said = answer => { leave = said = null; done(answer); };
+  leave = () => { leave = said = null; left(new Left()); };
+});
+class Left extends Error {}
 
 const FOUND = {factory: "It's on, with the factory firmware.", kestrel: "It's on, with Kestrel or Radio-Mod.", flash: "It's in flash mode."};
 const owner = {
   tell(what, d = {}) {
     if (what === "found") {
       hadBeowulf ||= d.who === "beowulf";
+      if (d.who !== "flash") state = "before";
       result("connect", FOUND[d.who] ?? `It has Beowulf ${d.version}.`);
       if (d.who === "beowulf") screen("percent 0");
       if (onlyCopy) return go("copy", d.who === "factory" ? "copy" : "copy-chip");
@@ -151,6 +158,7 @@ const owner = {
       result("check", d.who === "beowulf" ? "It has Beowulf already, so it's the right one." : "Not possible in flash mode.", true);
       go("firmware", "flash");
     } else if (what === "same") {
+      state = "lists";
       result("connect", `It has Beowulf ${d.version} already.`);
       screen("percent 0");
       for (const s of ["copy", "check", "firmware"]) result(s, "Not needed.", true);
@@ -158,6 +166,7 @@ const owner = {
     } else if (what === "kept") {
       if (now === "copy") result("copy", d.name.startsWith("memory-chip") ? "The whole memory chip is copied." : "Channels, settings and calibration are copied.");
     } else if (what === "back found") {
+      if (d.who !== "flash") state = "before";
       result("plug-in", d.who === "beowulf" ? `It has Beowulf ${d.version}, and Baofeng's V0.22 fits it.` : FOUND.flash);
       if (d.who === "beowulf") screen("percent 0");
     } else if (what === "starts") {
@@ -192,6 +201,9 @@ const owner = {
     } else if (what === "up to date") {
       result("lists", "It has all of them already.");
     } else if (what === "done") {
+      can.unkept = !radio && copies.unkept;
+      can.updated = hadBeowulf;
+      can.first = !hadBeowulf;
       go("ready", "ready");
       document.title = "Done · Beowulf";
       state = "done";
@@ -214,8 +226,12 @@ const owner = {
       return line;
     }
     if (what === "back" || what === "halfway") {
+      if (what === "halfway") {
+        result("letters", "They're back already.", true);
+        // This page has seen itself how it was interrupted.
+        if (state === "flashing") return true;
+      }
       go(what === "back" ? "letters" : "stock", what === "back" ? "sure" : "halfway");
-      if (what === "halfway") result("letters", "Not possible in flash mode.", true);
       look("whole");
       if (await answered() !== "replace") return false;
       if (what === "back") {
@@ -263,11 +279,14 @@ const BROKEN = {
 };
 
 function trouble(e) {
-  const box = $(`#${now} .what`), broken = ["gone", "silent", "flashing"].includes(e.kind);
+  // With half a program on it a radio can't answer, whatever the plug is like: only the two buttons help.
+  const box = $(`#${now} .what`), broken = ["gone", "silent", "flashing"].includes(e.kind) || e.kind === "nobody" && state === "flashing";
   box.replaceChildren(fill("trouble"));
   if (["no way back", "back", "stock already"].includes(e.kind)) $(".note", box).classList.add("calm");
   $("[data-part=title]", box).textContent = TITLES[e.kind] ?? "That didn't work.";
   $("[data-part=text]", box).textContent = broken ? BROKEN[state] : e.kind === "nobody" ? "Is the radio on, with its normal screen? Is the plug all the way in, without a gap? It takes some force." : e.message;
+  // The browser's list shows other things with a plug, too.
+  $("[data-part=other]", box).hidden = !!radio || !["nobody", "port", "silent"].includes(e.kind);
   $("[data-do]", box).dataset.do = now === "files" ? "get" : ["board", "no way back", "back", "stock already", "no stock"].includes(e.kind) ? "fresh" : "again";
   unplugged = e.kind === "gone";
   show();
@@ -313,7 +332,7 @@ const unpacked = async () => ({program: await unpack("program"), lists: await un
 
 function forget() {
   now = null;
-  state = "before";
+  if (state !== "flashing") state = "before";
   unplugged = false;
   for (const s of STEPS) for (const k of ["result", "skipped"]) delete $("#" + s).dataset[k];
   if (back() && stock) result("files", "Baofeng's V0.22 and its letters are here, and nothing in them was changed.");
@@ -323,6 +342,7 @@ function forget() {
 function turn() {
   way = location.hash === "#back" ? "back" : "there";
   STEPS = WAYS[way];
+  all("li.now").forEach(e => e.classList.remove("now"));  // or the hidden way would have one, too
   all("[data-way]").forEach(e => { e.hidden = e.dataset.way !== way; });
   $("#steps").hidden = back();
   $("#steps-back").hidden = !back();
@@ -330,6 +350,8 @@ function turn() {
 }
 
 function fresh() {
+  leave?.();
+  state = "before";
   turn();
   if (radio) stock = null;  // those were pretend ones
   forget();
@@ -350,8 +372,12 @@ async function start() {
   onlyCopy = !about.ready && !radio;
   go(back() ? "plug-in" : "connect", "asking");
   look("whole");
-  let cable = null, awake = null, why = null;
+  let cable = null, awake = null, why = null, over;
+  const before = ended;
+  ended = new Promise(done => { over = done; });
+  working = true;
   try {
+    await before;
     files ??= await unpacked();
     try {
       cable = await Cable.open(radio ?? port);
@@ -369,17 +395,21 @@ async function start() {
       await loader.install();
     }
   } catch (e) {
-    if (!(e instanceof Trouble)) console.error(e);
+    if (!(e instanceof Trouble || e instanceof Left)) console.error(e);
     why = e;
   } finally {
     awake?.release();
     await cable?.close();
+    working = false;
+    over();
   }
+  if (why instanceof Left) return;  // the page shows something else by now
   if (why?.kind === "no copy") start();  // the owner has turned it on normally
   else if (why) trouble(why);
 }
 
 async function choose(filters) {
+  if (radio && back()) return fresh();  // the simulated radio's files aren't Baofeng's
   $("#tag").hidden = true;
   // First of all, and nothing before it takes time: the browser only asks within seconds after a click.
   try {
@@ -488,8 +518,8 @@ document.addEventListener("input", e => {
 });
 const busy = () => ["flashing", "lists", "letters"].includes(state) && !$(".now [role=alert]");
 addEventListener("beforeunload", e => { if (busy()) e.preventDefault(); });
-// The other way, but never while something is being written.
-addEventListener("hashchange", () => { if (busy() || $(".now .bar.waits")) history.replaceState(null, "", "#" + way); else { fresh(); scrollTo({top: 0}); } });
+// The other way, but never while something is under way, unless that only waits for an answer.
+addEventListener("hashchange", () => { if (working && !leave) history.replaceState(null, "", "#" + way); else { fresh(); scrollTo({top: 0}); } });
 
 $("#early").hidden = about.ready;
 $("#untried").hidden = !about.ready || about.tried;

@@ -267,16 +267,24 @@ export class Factory {
 
   constructor(port) { this.port = port; this.about = []; }
 
+  /** Does somebody answer the greeting, and the first question behind it? */
   async there() {
     await this.port.clear();
     await this.port.write(letters("PROGRAMBFNORMALU"));
     const got = await this.port.read(1, 0.6);
     if (got[0] === 0x50) throw new HalfPlugged();
-    return got[0] === ACK;
+    if (got[0] !== ACK) return false;
+    const [words, n] = Factory.THEN[0];
+    await this.port.write(letters(words));
+    this.about = [await this.port.read(n, 0.6)];
+    return this.about[0].length === n;
   }
 
+  /** Beowulf speaks this language, too, for CHIRP. Its answer to the first question is its name. */
+  isBeowulf() { return begins(this.about[0], "Beowulf"); }
+
   async open() {
-    for (const [words, n] of Factory.THEN) {
+    for (const [words, n] of Factory.THEN.slice(1)) {
       await this.port.write(letters(words));
       const got = await this.port.read(n, 0.6);
       if (got.length < n) throw new Trouble("silent", STOPPED);
@@ -356,17 +364,28 @@ export class Loader {
 
   /** beowulf, flash (the bootloader), kestrel, factory or nobody. */
   async who() {
-    this.hello = await this.radio.hello();
-    if (this.hello) return "beowulf";
-    if (await this.boot.there()) return "flash";
-    // The factory firmware goes into its computer mode at the letters PR and then wants the rest of its own greeting, or two seconds of silence. So
-    // Kestrel, whose greeting begins the same way, comes last. Kestrel doesn't mind.
-    if (await new Factory(this.port).there()) return "factory";
-    await this.port.wait(0.1);
-    if (await new Kestrel(this.port).there()) return "kestrel";
-    // It may have been starting, or have heard something else just before. After the silence it listens again.
-    await this.port.wait(2.3);
-    return await new Factory(this.port).there() ? "factory" : "nobody";
+    for (const first of [true, false]) {
+      this.hello = await this.radio.hello();
+      if (this.hello) return "beowulf";
+      if (await this.boot.there()) return "flash";
+      // The factory firmware goes into its computer mode at the letters PR and then wants the rest of its own greeting, or two seconds of silence. So
+      // Kestrel, whose greeting begins the same way, comes last. Kestrel doesn't mind.
+      this.factory = new Factory(this.port);
+      if (await this.factory.there()) {
+        if (!this.factory.isBeowulf()) return "factory";
+        // It was still starting when it was asked for Beowulf. Now it speaks CHIRP's language until it has heard nothing for four seconds, and then it starts anew.
+        await this.port.wait(4.5);
+        this.hello = await this.radio.hello(12);
+        return this.hello ? "beowulf" : "nobody";
+      }
+      if (first) {
+        await this.port.wait(0.1);
+        if (await new Kestrel(this.port).there()) return "kestrel";
+        // It may have been starting, or have heard something else just before. After the silence it listens again.
+        await this.port.wait(2.3);
+      }
+    }
+    return "nobody";
   }
 
   nobody() {
@@ -396,13 +415,13 @@ export class Loader {
     const used = [0, 0x40, 0x80].flatMap(table => [0, 0x12].flatMap(from => Array.from(b.subarray(table + from, table + from + 12))));
     if (used.filter(x => x === 0 || x === 255).length > Math.floor(used.length / 4)) {
       throw new Trouble("calibration", "What the factory measured on this radio, its calibration, doesn't look right in the copy. Without it the radio couldn't transmit. " +
-        "Nothing was changed. Try once more. If it says so again, please report it with the copy.");
+        "Try once more. If it says so again, please report it with the copy.");
     }
   }
 
   /** Everything the factory firmware gives away: channels, settings and the calibration, 64 KB. */
   async copyFactory() {
-    const f = new Factory(this.port), wire = new Uint8Array(0x1_0000);
+    const f = this.factory, wire = new Uint8Array(0x1_0000);  // `who` has greeted it just now
     await f.open();
     for (let at = 0; at < wire.length; at += 64) {
       wire.set(await f.read(at), at);
@@ -442,7 +461,7 @@ export class Loader {
       for (let tries = 3; ; tries--) {
         for (let k = 0; k < SECTOR; k += 1024) b.set(await this.radio.read(i * SECTOR + k, 1024), i * SECTOR + k);
         if (crc32(b.subarray(i * SECTOR, (i + 1) * SECTOR)) === sums[i]) break;
-        if (tries === 1) throw new Trouble("plug", "The copy of the memory chip doesn't match the radio. Nothing was changed. Is the plug all the way in?");
+        if (tries === 1) throw new Trouble("plug", "The copy of the memory chip doesn't match the radio. Is the plug all the way in?");
       }
       await this.person.progress("chip", 0.1 + 0.9 * ((n + 1) / full.length));
       if (n % 4 === 0) await this.radio.percent((n + 1) * 100 / full.length);
@@ -496,7 +515,7 @@ export class Loader {
       if (await this.boot.there()) return;
       await this.port.wait(0.3);
     }
-    throw new Trouble("flash mode", "The radio didn't come up in flash mode. Nothing was changed: turned off and on, it works as before.");
+    throw new Trouble("flash mode", "The radio didn't come up in flash mode. Its firmware is what it was: turn it off and on, and start again.");
   }
 
   /** The bootloader is there. It gets the firmware, and the block of data that belongs to it if there's one, both as they go over the wire. Then it starts them. */

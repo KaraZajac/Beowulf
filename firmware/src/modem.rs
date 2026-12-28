@@ -99,10 +99,8 @@ pub fn round(radio: &mut Radio, syst: &mut SYST, ui: &mut Ui, st: &Status, m: &m
             (modem.sends, modem.at, radio.chip.modem) = (true, now, true);
         } else if radio.chip.status(syst) & CALLING != 0 || now.wrapping_sub(modem.at) >= AT_MOST {
             delay::ms(syst, LAST);
-            modem.sends = false;
+            // The permit goes with it, and in the next round the main loop ends the transmission (`Radio::stop_sending`).
             ui.text_sent(m);
-            // No tone at the end as after a voice: a text may last a second at most, all in all.
-            radio.listen(syst, ui.tuning());
         }
         return;
     }

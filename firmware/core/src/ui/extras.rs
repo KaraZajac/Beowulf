@@ -383,6 +383,10 @@ impl Ui {
                 self.extra_row = self.row;
                 self.value = asks::WHO;
                 let part = Ui::other(self.row).1;
+                if part == Part::Edit {
+                    // Only "Keep in Mine" puts a channel back that's in frequency mode right now. Whoever comes this way wants to see the list.
+                    self.mends = 0;
+                }
                 // Nobody writes without a name.
                 self.wants = Some(if part == Part::Texts && !asks::known(m) { Part::Asks } else { part });
             }

@@ -6,6 +6,7 @@
 Every test runs in a process of its own. CHIRP=/path/to/its/source also tries CHIRP itself on a radio with Beowulf.
 """
 import binascii
+import hashlib
 import json
 import os
 import pathlib
@@ -242,6 +243,50 @@ def test_what_is_on_it():
     t.body.run(3_000)
     same(bytes(t.body.nor[:OURS]) == t.before[:OURS], True, "the factory's part of the memory chip")
     assert isinstance(t.body.state, Beowulf), "Beowulf doesn't run"
+
+
+def test_a_radio_that_starts_late():
+    """Whoever begins on the computer first and turns the radio on then: Beowulf answers the factory's greeting, too, for CHIRP, but it's never taken for the factory firmware. What's copied is right, and
+    under the right name."""
+    said = []
+    for late in (0.0, 0.2, 0.5, 0.8, 1.1, 1.4, 1.7, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0):
+        t = Table(older(), says=[], obeys=False)
+        t.body.old = older()
+        t.body.turn_off()
+        t.body.later(late, t.body.turn_on)
+        began = t.body.ms
+        who = t.loader.who()
+        if who == "nobody" and late > 4:
+            # Too late for this time. It's asked to start again, and then it's there.
+            who = t.loader.who()
+        same(who, "beowulf", f"turned on after {late} s")
+        said.append(f"{(t.body.ms - began) / 1000 - late:.0f}")
+        if late in (0.5, 1.1, 2.0, 3.0):
+            # The radio is off and on once more, and everything goes on by itself.
+            t.body.turn_off()
+            t.body.later(late, t.body.turn_on)
+            t.loader.install()
+            installed(t)
+            whole, = t.copies("memory-chip-*.bin")
+            same(whole.read_bytes()[CALIBRATION] == t.before[CALIBRATION], True, "the calibration in the copy")
+            same(whole.parent.name, "radio-" + hashlib.sha256(t.before[CALIBRATION]).hexdigest()[:8], "the name of its folder")
+            same(t.copies("factory-*"), [], "copies in the factory's language")
+    return f"found {', '.join(said)} s after it was turned on"
+
+
+def test_the_factory_firmware_that_starts_late():
+    """The same with a radio from the shop."""
+    for late in (0.0, 0.7, 1.5, 3.0, 5.0):
+        t = Table(says=[])
+        t.body.turn_off()
+        t.body.later(late, t.body.turn_on)
+        who = t.loader.who()
+        same(t.loader.who() if who == "nobody" and late > 2 else who, "factory", f"turned on after {late} s")
+        t.loader.copy_factory()
+        raw, = t.copies("factory-*.bin")
+        wire = raw.read_bytes()
+        # It writes down at every start which channel is on.
+        same(without_list(beowulf.unveiled(wire[:0xF000]) + wire[0xF000:]) == without_list(t.before[:0x1_0000]), True, "the copy")
 
 
 def test_no():
@@ -696,7 +741,7 @@ def real_factory(version):
     loader = beowulf.Loader(r, None, None, testrun.folder())
     same(loader.who(), "factory", "who is there")
     r.speed = r.ANSWERING
-    f = beowulf.Factory(r)
+    f = loader.factory
     f.open()
     same([len(a) for a in f.about], [16, 15, 1], "how much it says about itself")
     for at in [*range(0, 0x8000, 0xA00), 0xC000, 0xD000, *range(0xF000, 0x1_0000, 0x100)]:

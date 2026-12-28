@@ -406,15 +406,25 @@ class Factory:
         self.port, self.about = port, []
 
     def there(self):
+        """Does somebody answer the greeting, and the first question behind it?"""
         self.port.clear()
         self.port.write(self.GREETING)
         got = self.port.read(1, 0.6)
         if got == b"P":
             raise HalfPlugged
-        return got == ACK
+        if got != ACK:
+            return False
+        words, n = self.THEN[0]
+        self.port.write(words)
+        self.about = [self.port.read(n, 0.6)]
+        return len(self.about[0]) == n
+
+    def is_beowulf(self):
+        """Beowulf speaks this language, too, for CHIRP. Its answer to the first question is its name."""
+        return self.about[0].startswith(b"Beowulf")
 
     def open(self):
-        for words, n in self.THEN:
+        for words, n in self.THEN[1:]:
             self.port.write(words)
             got = self.port.read(n, 0.6)
             if len(got) < n:
@@ -731,21 +741,29 @@ class Loader:
 
     def who(self):
         """beowulf, flash (the bootloader), kestrel, factory or nobody."""
-        self.hello = self.radio.hello()
-        if self.hello:
-            return "beowulf"
-        if self.boot.there():
-            return "flash"
-        # The factory firmware goes into its computer mode at the letters PR and then wants the rest of its own greeting, or two seconds of silence. So
-        # Kestrel, whose greeting begins the same way, comes last. Kestrel doesn't mind.
-        if Factory(self.port).there():
-            return "factory"
-        self.port.wait(0.1)
-        if Kestrel(self.port).there():
-            return "kestrel"
-        # It may have been starting, or have heard something else just before. After the silence it listens again.
-        self.port.wait(2.3)
-        return "factory" if Factory(self.port).there() else "nobody"
+        for first in (True, False):
+            self.hello = self.radio.hello()
+            if self.hello:
+                return "beowulf"
+            if self.boot.there():
+                return "flash"
+            # The factory firmware goes into its computer mode at the letters PR and then wants the rest of its own greeting, or two seconds of silence. So
+            # Kestrel, whose greeting begins the same way, comes last. Kestrel doesn't mind.
+            self.factory = Factory(self.port)
+            if self.factory.there():
+                if not self.factory.is_beowulf():
+                    return "factory"
+                # It was still starting when it was asked for Beowulf. Now it speaks CHIRP's language until it has heard nothing for four seconds, and then it starts anew.
+                self.port.wait(4.5)
+                self.hello = self.radio.hello(12)
+                return "beowulf" if self.hello else "nobody"
+            if first:
+                self.port.wait(0.1)
+                if Kestrel(self.port).there():
+                    return "kestrel"
+                # It may have been starting, or have heard something else just before. After the silence it listens again.
+                self.port.wait(2.3)
+        return "nobody"
 
     NOBODY = ("The radio doesn't answer. Three things to check:\n"
               "  - It's on, and shows its normal screen.\n"
@@ -810,7 +828,7 @@ class Loader:
 
     def copy_factory(self):
         """Everything the factory firmware gives away: channels, settings and the calibration, 64 KB."""
-        f = Factory(self.port)
+        f = self.factory  # `who` has greeted it just now
         f.open()
         wire = bytearray()
         for at in range(0, 0x1_0000, 64):
@@ -851,7 +869,7 @@ class Loader:
                 if crc(s) == sums[i]:
                     break
             else:
-                raise Trouble("The copy of the memory chip doesn't match the radio. Nothing was changed. Is the plug all the way in?")
+                raise Trouble("The copy of the memory chip doesn't match the radio. Is the plug all the way in?")
             b[i * SECTOR:(i + 1) * SECTOR] = s
             self.person.progress("Copying the memory chip", 0.1 + 0.9 * ((n + 1) / len(full)))
             if n % 4 == 0:
@@ -923,7 +941,7 @@ class Loader:
             if self.boot.there():
                 return
             self.port.wait(0.3)
-        raise Trouble("The radio didn't come up in flash mode. Nothing was changed: turned off and on, it works as before.")
+        raise Trouble("The radio didn't come up in flash mode. Its firmware is what it was: turn it off and on, and start again.")
 
     def send(self, what, *parts):
         """The bootloader is there. It gets the firmware, and the block of data that belongs to it if there's one, both as they go over the wire. Then it

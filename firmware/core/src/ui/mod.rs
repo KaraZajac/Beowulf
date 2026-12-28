@@ -1028,7 +1028,7 @@ impl Ui {
         }
         if st.somebody() && self.screen != Screen::Talking {
             let there = if self.music() != 0 { self.kept.last } else { self.on() };
-            let there = self.logged(there, m);
+            let there = self.logged(there);
             self.heard.mark(there, self.now, ms);
         }
         let here = self.now.wrapping_sub(self.since);
@@ -1092,9 +1092,11 @@ impl Ui {
     }
 
     /// How `Heard` knows a channel: by its place, or by its frequency in hertz where the places are only for now.
-    fn logged<M: Memory>(&self, p: Place, m: &mut M) -> u32 {
+    fn logged(&self, p: Place) -> u32 {
         match p.group {
-            Group::Vfo | Group::Caught => self.book.at(m, p, &self.kept).map_or(0, |c| c.hears),
+            // Whether the lists know somebody there would take the memory chip half of the time.
+            Group::Vfo => self.kept.vfo.hz,
+            Group::Caught => self.book.caught_at(p.n),
             _ => p.key() as u32,
         }
     }

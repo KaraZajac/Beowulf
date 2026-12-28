@@ -218,7 +218,7 @@ impl Ui {
         }
         match self.screen {
             Screen::Start if self.part != Part::Start => {}
-            Screen::Channel | Screen::Scan => self.draw_channel(c, st, m, fresh),
+            Screen::Channel | Screen::Scan => self.draw_channel(c, st, fresh),
             Screen::Busy => self.draw_busy(c, m, fresh),
             Screen::Extra | Screen::Start => self.draw_extra(c, st, m, fresh),
             Screen::Cable => self.draw_cable(c, fresh),
@@ -299,7 +299,7 @@ impl Ui {
 
     // --- the channel ---
 
-    fn draw_channel<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
+    fn draw_channel<C: Canvas>(&mut self, c: &mut C, st: &Status, fresh: bool) {
         let scan = self.screen == Screen::Scan;
         if fresh {
             fill(c, 5, 72, 150, 1, LINE);
@@ -333,7 +333,7 @@ impl Ui {
         }
         self.draw_signal(c, st, 88);
         // When somebody was last heard here, and how far away the station is.
-        let ago = self.heard.ago(self.logged(self.on(), m), self.now).unwrap_or(u32::MAX - 1);
+        let ago = self.heard.ago(self.logged(self.on()), self.now).unwrap_or(u32::MAX - 1);
         let near = self.here.near;
         let music = self.here.is_music();
         if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13 ^ (music as u32) << 31) {
@@ -652,7 +652,7 @@ impl Ui {
             };
             let chosen = rank == self.rank;
             // A green mark: somebody was heard there in the last hour, or right now.
-            let ago = self.heard.ago(self.logged(p, m), self.now);
+            let ago = self.heard.ago(self.logged(p), self.now);
             let mark = if chosen && st.audio { 2 } else { ago.is_some_and(|a| a < 60) as u32 };
             if !self.shown.new(part, (p.key() as u32) << 3 | mark << 1 | chosen as u32) {
                 continue;

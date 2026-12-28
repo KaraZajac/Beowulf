@@ -201,11 +201,13 @@ pub enum Texting {
 #[cfg_attr(target_arch = "arm", link_section = ".extra4")]
 pub fn texts_here(hears: u32, talks: u32, owner: &Owner) -> Texting {
     if talks != hears {
-        Texting::OnlyDirectly
-    } else if family::on(hears).is_some() && !owner.anywhere {
-        Texting::Family
-    } else {
-        Texting::Fine
+        return Texting::OnlyDirectly;
+    }
+    match used_for(hears) {
+        _ if owner.anywhere => Texting::Fine,
+        Use::GmrsRepeater => Texting::OnlyDirectly,
+        Use::Family => Texting::Family,
+        _ => Texting::Fine,
     }
 }
 
@@ -284,9 +286,13 @@ mod tests {
             (462_662_500, 462_662_500, Texting::Family),
             (467_712_500, 467_712_500, Texting::Family),
             (462_550_000, 467_550_000, Texting::OnlyDirectly),
+            // Where the repeaters listen, for whoever dials that by hand.
+            (467_550_000, 467_550_000, Texting::OnlyDirectly),
+            (467_725_000, 467_725_000, Texting::OnlyDirectly),
+            (462_725_000, 462_725_000, Texting::Family),
         ] {
             assert_eq!(texts_here(hears, talks, &Owner::NEW), may, "{hears}");
-            let then = if may == Texting::Family { Texting::Fine } else { may };
+            let then = if talks == hears { Texting::Fine } else { Texting::OnlyDirectly };
             assert_eq!(texts_here(hears, talks, &help), then, "{hears} in an emergency");
         }
     }

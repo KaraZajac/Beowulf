@@ -30,13 +30,14 @@ let bad = 0;
 const check = (what, ok, more = "") => { console.log((ok ? "ok    " : "FAIL  ") + what + (ok || !more ? "" : "  " + more)); bad += !ok; };
 
 /** The page with a real radio, as far as it knows: `radio` says what the pretend one at its cable is like. The radio is `real` in there. */
-async function open(name, file, {radio = "{pace: 0}", serial = true, slow = 0, ...options} = {}) {
+async function open(name, file, {radio = "{pace: 0}", serial = true, slow = 0, keeps = true, ...options} = {}) {
   const context = await browser.newContext({viewport: {width: 1280, height: 860}, ...options}), page = await context.newPage(), asked = [];
   page.setDefaultTimeout(20_000);
   page.on("pageerror", e => check(`${name}: no errors`, false, e.message));
   page.on("console", m => { if (m.type() === "error") check(`${name}: no complaints`, false, m.text()); });
   page.on("request", r => { if (!/^(data|blob):/.test(r.url())) asked.push(r.url()); });
   page.asked = asked;
+  if (!keeps) await page.addInitScript(() => { indexedDB.open = () => { throw new DOMException("Not here.", "InvalidStateError"); }; });
   if (slow) await page.addInitScript(`{ const open = indexedDB.open.bind(indexedDB); indexedDB.open = (...a) => { const ask = {}; setTimeout(() => { const real = open(...a); for (const k of ["onupgradeneeded", "onsuccess", "onerror"]) real[k] = e => { ask.result = real.result; ask[k]?.(e); }; }, ${slow}); return ask; }; }`);
   await page.addInitScript(serial ? `{
     ${parts}
@@ -178,9 +179,9 @@ const tests = {
     await page.click("#letters [data-do=replace]");
     await page.waitForSelector("#stock [role=alert]");
     check(`${name}: in the firmware: it says what helps`, /both small buttons/.test(await text(page, "#stock [role=alert]")));
+    // The page has seen how it was interrupted, so it doesn't ask.
     await page.evaluate(() => { real.plugIn(); real.turnOn(true); });
     await page.click("#stock [data-do=again]");
-    await page.click("#stock [data-do=replace]");
     await page.waitForSelector("#home .save");
     check(`${name}: and in the end everything is as it came from the shop`, await asFromTheShop(page));
   },
@@ -259,10 +260,57 @@ const tests = {
     const said = await text(page, "#firmware [role=alert]"), left = await onIt(page);
     check(`${name}: says what helps`, /both small buttons/.test(said) && left.program === null, said + " " + JSON.stringify(left));
     await picture(page, "cable-out");
-    await page.evaluate(() => { real.plugIn(); real.turnOn(true); });
+    // Somebody turns it on without the buttons. Then it can't answer, and the page still says what helps.
+    await page.evaluate(() => { real.plugIn(); real.turnOn(); });
+    await page.click("[data-do=again]");
+    await page.waitForSelector("#connect [role=alert]");
+    check(`${name}: and says it again`, /both small buttons/.test(await text(page, "#connect [role=alert]")), await text(page, "#connect [role=alert]"));
+    await picture(page, "cable-out-again");
+    await page.evaluate(() => real.turnOn(true));
     await page.click("[data-do=again]");
     await page.waitForSelector("#ready .save");
     check(`${name}: and then it goes on`, !!(await onIt(page)).program);
+  },
+  // The page asks, and its owner goes somewhere else on it. The cable is free again.
+  async "the other way instead of an answer"(name) {
+    const page = await wayBack(name);
+    await page.click("#files [data-do=get]");
+    await page.click("#plug-in [data-do=connect]");
+    await page.waitForSelector("#letters [data-do=keep]");
+    await page.click("#ways a[href='#there']");
+    await page.click("#connect [data-do=connect]");
+    await page.waitForSelector("#ready .save, #steps [role=alert]");
+    check(`${name}: it goes on from there`, (await page.locator("#ready .save").count()) === 1 && !(await page.locator("[role=alert]:visible").count()));
+    // While it works on the radio the ways don't change.
+    const other = await open(name, READY, {radio: "{pace: 1}"});
+    await other.click("[data-do=connect]");
+    await other.waitForSelector("#copy .bar");
+    await other.evaluate(() => { location.hash = "#back"; });
+    await other.waitForSelector("#check input");
+    check(`${name}: not in the middle of a copy`, (await now(other)) === "check" && !/back/.test(await other.evaluate(() => location.hash)));
+    await other.evaluate(() => { location.hash = "#back"; });
+    await other.waitForSelector("#steps-back .now");
+    check(`${name}: but at the next question`, (await now(other)) === "files");
+  },
+  async "the wrong plug"(name) {
+    const page = await open(name, READY);
+    await page.evaluate(() => real.turnOff());
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#connect [role=alert]");
+    await page.evaluate(() => { real.turnOn(); window.chosen = null; });
+    await page.click("#connect [data-part=other]");
+    await page.waitForSelector("#check input");
+    check(`${name}: the browser's list comes up again`, await page.evaluate(() => !!chosen));
+  },
+  async "a browser that keeps nothing"(name) {
+    const page = await open(name, READY, {keeps: false});
+    await older(page);
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#ready .save");
+    check(`${name}: it says so`, /couldn't keep the copies/.test(await text(page, "#ready .what")));
+    await picture(page, "not-kept");
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click("#ready .save")]);
+    check(`${name}: the file has them`, fs.statSync(await file.path()).size > 2_000_000);
   },
   async "nobody there"(name) {
     const page = await open(name, READY);
@@ -303,6 +351,7 @@ const tests = {
     const warns = await page.evaluate(() => { const e = new Event("beforeunload", {cancelable: true}); dispatchEvent(e); return e.defaultPrevented; });
     check(`${name}: closing the page now would ask first`, warns);
     await page.waitForSelector("#ready .save");
+    check(`${name}: it doesn't announce questions that aren't asked`, /still there/.test(await text(page, "#ready .what")) && !/licenses/.test(await text(page, "#ready .what")));
     check(`${name}: without buttons or questions`, (await text(page, "#connect .what")) === "It has Beowulf 0.0.9." && (await text(page, "#firmware .what")) === `Beowulf ${VERSION} is on it.` && (await page.locator(".done svg").count()) === 3);
     await picture(page, "update");
   },

@@ -300,8 +300,10 @@ header,.steps,.more{grid-column:1}
 <template id="t-rest"><p>And now its large letters and the languages. That's half a minute: please leave the cable in until the last step.</p></template>
 <template id="t-bar"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="count"><span data-part="percent">0 %</span><span class="soft" data-part="left"></span></p></template>
 <template id="t-ready">
-<p>The radio is starting. The first time it asks for your language, what it's for, where you are, and which licenses you have. After that it knows what's near you.</p>
+<p data-if="first">The radio is starting. The first time it asks for your language, what it's for, where you are, and which licenses you have. After that it knows what's near you.</p>
+<p data-if="updated">The radio is starting, and everything you've set is still there. If you're a ham, it asks for your call sign, once.</p>
 <p>You can unplug the cable.</p>
+<p data-if="unkept"><b>This browser couldn't keep the copies of your radio.</b> Save them now, or they're gone when you close this page.</p>
 <div class="row"><button class="save" data-do="save"><svg width="20" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 0v13M4 8l6 6 6-6M1 20h18"/></svg><span>Save the copies of this radio</span></button><button class="plain" data-do="fresh">Another radio</button></div>
 </template>
 <template id="t-files">
@@ -331,7 +333,7 @@ header,.steps,.more{grid-column:1}
 <p>Baofeng's V0.22 runs on it again. You can unplug the cable.</p>
 <div class="row"><a class="save" href="#there">Put Beowulf on it again</a><button class="plain" data-do="fresh">Another radio</button></div>
 </template>
-<template id="t-trouble"><div class="note" role="alert"><b data-part="title"></b><span data-part="text"></span></div><div class="row"><button class="go" data-do="again">Start again</button></div></template>
+<template id="t-trouble"><div class="note" role="alert"><b data-part="title"></b><span data-part="text"></span></div><div class="row"><button class="go" data-do="again">Start again</button><button class="plain" data-do="connect" data-part="other" hidden>Choose another cable</button></div></template>
 <div id="files" hidden><!--FILES--></div>
 <script type="module">/*CODE*/</script>
 </body>
