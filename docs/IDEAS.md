@@ -69,6 +69,11 @@ As [Quansheng Dock](https://github.com/nicsure/QuanshengDock) does it for the UV
 - Voice can't. The processor only measures the microphone's level and the battery; what's heard goes from the radio chip straight to the speaker. That takes a cable with sound, such as the
   [AIOC](https://github.com/skuep/AIOC): sound card, serial port and talk button in one, tried with Quansheng Dock on a UV-K5, not on this radio.
 - The radio has to stop transmitting by itself when the computer goes quiet.
+- **Kara's idea of 2026-12-28:** one more app that a program on the computer starts over the cable. Then the computer has the radio: frequency, tones, talking, texts, and through the AIOC the sound, so it can do APRS and pictures by itself. The radio keeps three reflexes: it stops
+  sending when the computer goes quiet, it knows where it may send and how strong, and a key takes it back. Tried with an empty app: it takes 68 of the program's last 112 bytes, and there's room for it in the memory chip. **It waits for an AIOC:** first it has to show that the radio's
+  answers and its sound come through one.
+- What such a program can't be is a receiver of its own: the radio gives away the sound it hears, not the signal. A receiver stick beside it could, with 2.4 MHz at once, and the radio would do the talking.
+- With the lists that are here already: a map of the repeaters, airports and stations nearby, and a click tunes the radio.
 
 ## Small faults that are known
 
