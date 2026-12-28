@@ -70,7 +70,7 @@ const ALL: Record<string, { name: string; says: string[]; shows: string; alt: st
   },
   find: {
     name: "Find a transmitter",
-    says: ["Shows how strong a signal is, large and in fine steps, and beeps faster the stronger it gets. That's for fox hunts, where hams look for a hidden radio, or for one that was lost and still transmits. To find the direction, hold the radio against your chest and turn around."],
+    says: ["Shows how strong a signal is, large and in fine steps, and beeps faster the stronger it gets. That's for fox hunts, where hams look for a hidden radio, or for one that was lost and still transmits. To find the direction, hold the radio against your chest and turn slowly: when the signal is weakest, the transmitter is behind you."],
     shows: "find",
     alt: "Find a transmitter: how strong the signal is, as a large number.",
   },
@@ -82,13 +82,13 @@ const ALL: Record<string, { name: string; says: string[]; shows: string; alt: st
   },
   learn: {
     name: "Learn Morse",
-    says: ["The radio plays a letter, and you pick it from four. It begins with two letters and adds the next one when you know those. Nothing goes on the air."],
+    says: ["The radio plays a letter, and you pick the right one on the screen. It begins with two letters and adds the next one when you know those. Nothing goes on the air."],
     shows: "learn",
     alt: "Learn Morse: four letters to pick from.",
   },
   practice: {
     name: "License practice",
-    says: ["The official questions of the Technician exam, the first ham license, valid until June 30, 2030. What you got wrong comes up again. In English only, because the exam is. Questions that need a drawing are left out."],
+    says: ["The official questions of the exam for the first ham license, Technician. They're used until June 30, 2030. What you got wrong comes up again. In English only, because the exam is. Questions that need a drawing are left out."],
     shows: "practice",
     alt: "License practice: a question with four answers.",
   },
@@ -114,7 +114,7 @@ const NUMBERS = [
   ["Talks", "FM. Ham bands: 144 to 148, 222 to 225 and 420 to 450 MHz. Family radio, once you've switched that on: channels 1 to 22 and the 8 GMRS repeater channels. The FCC hasn't approved this radio for those"],
   ["Codes", "121 privacy codes by number. For repeaters 50 tones and 105 digital codes"],
   ["Your own channels", "Up to 1,000"],
-  ["Messages", "Up to 36 letters each. At least the last 192 stay in the radio, until you erase them"],
+  ["Messages", "Up to 36 letters each. At least the last 192 messages stay in the radio, until you erase them"],
   ["In its lists", `${many(lists.zips)} ZIP codes, ${many(lists.repeaters)} ham repeaters, ${many(lists.airports)} airports, ${many(lists.weather)} weather stations, ${many(lists.fm)} FM transmitters and ${lists.emergency} emergency channels, as of ${day(lists.date)}`],
   ["Languages", "English and 15 others"],
   ["License", "GPL 3: free to use, to read, to change and to pass on"],
