@@ -43,6 +43,7 @@ radio to work. You type a ZIP code and the radio sets itself up.
 | Our own list of repeaters is free for everyone and any use (CC0) | 2026-12-27 |
 | Extras from the memory chip, for whoever looks for them: first a picture of the band | 2026-12-27 |
 | The places are in the settings, too: held down, the lime key alone was too well hidden | 2026-12-27 |
+| No voice that reads channels aloud: most people turn that off. The room goes to languages, twelve and more, Japanese and French among them | 2026-12-27 |
 
 ## How it works
 
@@ -341,7 +342,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6f ✓ | **The other radio chip.** Kara's radio says `5RHNRF`, not `5RHNRFB`: another chip inside. Beowulf asks which one it is and fits both ([hardware](HARDWARE.md#the-other-radio-chip-fd6818)) | done 2026-12-27; on ten channels every register is as Baofeng's own firmware for that board sets it, and what's different is on purpose |
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 ✓ | **First radio.** Copies, the factory firmware out of both and back on one, then Beowulf, each step when Kara said go. [How it went, and what's open](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
-| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, then messages from radio to radio | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
+| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, then messages from radio to radio, and SSB and Morse to listen to | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
 | 8 | **Computer companion and AIOC** | see below |
 
 ## Computer companion, later

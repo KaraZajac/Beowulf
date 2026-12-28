@@ -106,6 +106,17 @@ The usual stock backup (`radio_read.py`) reads `0x0000` to `0x803F`, `0x9000` to
 to `0xA2BF` and `0xD000` to `0xD03F`, and nothing else. The factory firmware answers for all of
 `0x0000` to `0xFFFF`, though, calibration included (found by k5njm on a real `5RHNRFB-YP07`).
 
+### The factory's voice
+
+Beowulf doesn't speak ([why](PLAN.md)). In case somebody wants to know how the factory firmware does it: V0.14 played these recordings in the emulator, from a copy of a real radio's memory chip, and every
+register was written down (2026-12-27).
+
+- **122 recordings from `0x0D0000` on,** the same in both of Kara's radios: a table with 8 bytes for each, its length and where it begins behind `0x0D0000`, and from `0x0D0800` the recordings, one behind the
+  other, up to `0x14B6C9`. Two minutes in all: 8,000 samples a second, 4 bits each, IMA ADPCM with the high half of a byte first. The first 52 are Chinese, the others English: the digits (52 to 61), numbers
+  up to twenty and the tens, and phrases like "channel mode" and "low voltage".
+- **The sound comes out of PA11,** channel 4 of timer 1: pulses at 48 kHz, 11 bits wide, 1024 is the middle. Every sixth pulse the DMA (channel 5) brings the next value from a ring of 1,024, and the program fills it
+  again at each end. The speaker's amplifier (PB7) is on, and the radio chip is off meanwhile (`0x30` is 0).
+
 ### Two real radios
 
 Kara's two, `5RHNRF` with `V0.22`, were copied on 2026-12-27 with `loader/beowulf.py backup`, each of them twice. That only reads.

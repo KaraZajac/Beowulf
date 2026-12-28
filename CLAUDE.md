@@ -12,7 +12,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   `False` until the page has been on a real one.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
 - 1 KB of the program's 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`): "See the
-  band", "Who was on the air", "My channels", "Match a radio", the animation. Kara wants three more extras (2026-12-27): speaking aloud, messages, SSB and Morse. Version 0.3.0 with them hasn't been on a real
+  band", "Who was on the air", "My channels", "Match a radio", the animation. Kara wants two more extras, messages, and SSB and Morse, and along with them twelve languages or more (2026-12-27). No voice. Version 0.3.0 with them hasn't been on a real
   radio yet. **0.2.0 is the released version,** on the website, too.
 - `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
 
