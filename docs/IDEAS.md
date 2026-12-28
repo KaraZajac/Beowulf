@@ -82,6 +82,17 @@ As [Quansheng Dock](https://github.com/nicsure/QuanshengDock) does it for the UV
   **The click works with 0.4.0 as it is,** without any app in the radio: over the normal cable a computer presses the orange key and types the frequency. On the emulated radio that takes a tenth of a second, the picture of the screen half a second more, and the radio adds shift, tone and AM from its own lists.
   Talking, APRS and email need the sound, so the AIOC. The map should be drawn from shapes of its own, so it works without the internet, and nobody else learns where one is.
 
+## Apps that one chooses (Kara, 2026-12-28)
+
+"I only want these 5 apps and nothing else." Today all apps are made together with the program, which knows by heart where each one lies and its checksum.
+
+1. **Hiding:** ticks in the settings say which apps are in the list. All of them stay in the memory chip.
+2. **Choosing in the installer:** the memory chip gets a directory of its apps, with name, place, length and checksum, and the program reads that instead of its own table. The installer writes what's chosen. If every app also gets the same doors, the sixth one included, a new one costs the program nothing, and
+   that's the larger gain: the 384 KB that are free hold some 60 of them. They're still made for one version of the firmware, and an update brings all of them anew.
+3. **Apps by others,** that run with any version: that takes a list of functions which never changes, and somebody who looks at each app, because one could transmit wherever it likes. Kestrel and Radio-Mod load apps this way, and theirs have to be made again whenever the interface changes.
+
+The questions for the license are the easiest beginning: they're only data.
+
 ## Small faults that are known
 
 Found by reading on 2026-12-28, and not repaired yet. None of them does any harm.
