@@ -79,6 +79,8 @@ Found by reading on 2026-12-28, and not repaired yet. None of them does any harm
 - **While one of one's own channels is being changed in frequency mode,** the talk button uses the band's usual shift, as the screen says. A satellite's channel, or a GMRS repeater's, has its own frequency to talk on again
   once it's back in "Mine".
 - **The storm alert during a scan:** it doesn't look then, and nothing on the screen says so.
+- **CHIRP's Settings page** can't read the factory's settings from a radio with Beowulf ([why](../loader/README.md#chirp)). Handing out the newest entry as the factory does would open the page, but nothing changed there would have any effect. Worth more: that page setting
+  Beowulf's own squelch, light, beep and the like.
 - **Two radios fresh from one box** can have the same calibration and the same list of channels, and then the loader and the page take them for one: the second one gets no copy of its own memory chip, and `restore` doesn't
   ask whose copy it is. The processor's own number (`Hello.number`) would tell them apart as soon as Beowulf runs. Kara's two radios have the same calibration too, but their lists differ, so they're never mixed up.
 - **A copy made under the factory firmware** comes over the cable without a checksum, and each block is read only once. The copy that counts is the one made after that, by Beowulf, and that one is compared with the radio.
