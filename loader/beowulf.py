@@ -38,8 +38,10 @@ SECTOR = 4_096
 CHANNELS = 32_000
 CALIBRATION = 0xF000
 MARKS = 0xE000  # from here to 0x1_0000: what tells one radio from another
-LISTS, LISTS_ROOM = 0x1_0000, 672 * 1024
-WORDS, WORDS_ROOM, SLOTS = 0xB_8000, 32 * 1024, 4
+LISTS, LISTS_ROOM = 0x1_0000, 640 * 1024
+# Behind the lists: parts of the program that the radio fetches from there, then the languages, a sector each, and the large letters.
+WORDS, WORDS_ROOM = 0xB_0000, 64 * 1024
+LANGUAGES, SLOTS = 0xB_8000, 5
 LISTS_END = 0xC_0000
 PROGRAM_ROOM = 61_440
 FD6818 = 0x4819  # what the radio chip says on boards without a B
@@ -684,9 +686,9 @@ class Files:
         return b.ljust(-(-len(b) // SECTOR) * SECTOR, b"\xff")
 
     def words(self):
-        """The languages, a sector each, then a part of the program that the radio fetches from there, in the last three sectors the large letters, and at the end a checksum."""
+        """The parts of the program that the radio fetches from there, the languages and the large letters, and at the end a checksum."""
         b = self.find("words.pack", "firmware/build/words.pack")
-        if b[:4] != b"BEOW" or len(b) != WORDS_ROOM or binascii.crc_hqx(b, 0xFFFF):
+        if len(b) != WORDS_ROOM or b[LANGUAGES - WORDS:][:4] != b"BEOW" or binascii.crc_hqx(b, 0xFFFF):
             raise Trouble("words.pack is damaged. Nothing was changed.")
         return b
 
@@ -1085,7 +1087,7 @@ class Loader:
         inside = self.radio.inside()
         head = self.radio.read(LISTS, 64)
         date = int.from_bytes(head[24:28], "little")
-        names = [b[8:24].decode("utf-8", "replace").strip() for b in (self.radio.read(WORDS + i * SECTOR, 64) for i in range(SLOTS)) if b[:4] == b"BEOW"]
+        names = [b[8:24].decode("utf-8", "replace").strip() for b in (self.radio.read(LANGUAGES + i * SECTOR, 64) for i in range(SLOTS)) if b[:4] == b"BEOW"]
         channels = sum(to_row(0, b) is not None for b in self.channels())
         self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {date // 10000}-{date // 100 % 100:02}-{date % 100:02}"
                         if head[:5] == b"BEOL\x03" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels"

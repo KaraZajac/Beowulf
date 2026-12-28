@@ -16,11 +16,11 @@ use crate::rules::is_music;
 #[derive(Clone, Copy)]
 pub struct Lang(&'static [u8]);
 
-/// Where the languages lie in the memory chip: after the lists, 4 KB each. Behind them comes the part of the program that's fetched from there (`extra::AT`), and then the
-/// large letters (`font::LARGE_AT`).
+/// Where the languages lie in the memory chip, 4 KB each: behind the lists and the parts of the program that are fetched from there (`extra::AT`). Behind them come the large
+/// letters (`font::LARGE_AT`).
 pub const LANGUAGES: u32 = 0x0B_8000;
 pub const SPACE: u32 = 4_096;
-pub const SLOTS: u8 = 4;
+pub const SLOTS: u8 = 5;
 /// A language's file begins with `BEOW`, the checksum of the English words it was made for, its length, its name in 16 bytes, and the
 /// checksum of the words. Then come the words.
 pub const HEAD_SIZE: usize = 28;
@@ -311,7 +311,7 @@ words! {
     OptLicense   BODY  80  "License"             "Licencia";
     OptSquelch   BODY  80  "Squelch"             "Silenciador";
     OptMatch     BODY 100  "Match a radio"       "Igualar radio";
-    OptBand      BODY 100  "See the band"        "Ver la banda";
+    OptExtras    BODY 100  "Extras"              "Extras";
     OptBoth      BODY  80  "Watch two"           "Vigilar dos";
     OptDirect    BODY 100  "Hear directly"       "Oír directo";
     OptKeep      BODY 130  "Keep in Mine"        "Guardar en Míos";
@@ -336,8 +336,6 @@ words! {
     SetQuestions BODY 130  "Set up again"        "Empezar otra vez";
     SetAbout     BODY 100  "About"               "Acerca de";
     Always       BODY  60  "always"              "siempre";
-    Lists        BODY  77  "Lists of"            "Listas de";
-    Free         BODY 156  "Free software, GPL 3" "Software libre, GPL 3";
     // scanning
     Scanning     BODY  84  "Scanning"            "Buscando";
     Looking      BODY 112  "Looking around"      "Explorando";
@@ -345,13 +343,6 @@ words! {
     KeyStop      BODY  56  "Stop"                "Parar";
     // the busy view
     TalkingNow   BODY  80  "Talking now"         "Hablan";
-    // matching another radio
-    MatchTitle   BODY 150  "Match a radio"       "Igualar un radio";
-    Match1       BODY 156  "Hold down talk on it," "Pulsa hablar en el";
-    Match2       BODY 156  "close to this one."  "otro, cerca de este.";
-    Match3       BODY 156  "Keep holding:"       "No lo sueltes:";
-    Match4       BODY 156  "looking for its code" "buscando su código";
-    KeyUse       BODY  56  "Use it"              "Usarlo";
     // a computer works on the radio
     Computer     BODY  84  "Computer"            "Computadora";
     Connected    HEAD 150  "Connected"           "Conectado";
@@ -405,7 +396,6 @@ words! {
     KeyDelete    BODY  56  "Delete"              "Borrar";
     KeyStart     BODY  56  "Start"               "Empezar";
     KeyNewZip    BODY  56  "New ZIP"             "Otro ZIP";
-    KeyZoom      BODY  49  "Zoom"                "Zoom";
     KeyGo        BODY  56  "Go here"             "Ir aquí";
 }
 
@@ -422,19 +412,22 @@ pub fn file(name: &str, words: &str) -> Vec<u8> {
     head
 }
 
-/// Everything from `LANGUAGES` on, as the loader puts it into the memory chip: these languages, the part of the program that's fetched, the large letters, and at the
-/// very end a checksum for the loader.
+/// Everything from `extra::AT` on, as the loader puts it into the memory chip: the parts of the program and their words, these languages, the large letters, and at the very end
+/// a checksum for the loader.
 #[cfg(any(test, feature = "picture"))]
-pub fn pack(languages: &[Vec<u8>], extra: &[u8]) -> Vec<u8> {
-    assert!(languages.len() <= SLOTS as usize && extra.len() <= SPACE as usize);
+pub fn pack(languages: &[Vec<u8>], parts: &[u8]) -> Vec<u8> {
+    use crate::extra::{AT, SECTOR, SECTORS};
     use crate::font::{LARGE_AT, LARGE_END};
-    let mut b = vec![0xFF; (LARGE_END - LANGUAGES) as usize];
+    assert!(languages.len() <= SLOTS as usize && parts.len() <= (SECTORS - 1) * SECTOR);
+    let mut b = vec![0xFF; (LARGE_END - AT) as usize];
+    b[..parts.len()].copy_from_slice(parts);
+    let words = crate::extra_words::pack();
+    b[(crate::extra_words::AT - AT) as usize..][..words.len()].copy_from_slice(&words);
     for (i, l) in languages.iter().enumerate() {
-        b[i * SPACE as usize..][..l.len()].copy_from_slice(l);
+        b[(LANGUAGES - AT) as usize + i * SPACE as usize..][..l.len()].copy_from_slice(l);
     }
-    b[(crate::extra::AT - LANGUAGES) as usize..][..extra.len()].copy_from_slice(extra);
     let letters = include_bytes!("large.bin");
-    b[(LARGE_AT - LANGUAGES) as usize..][..letters.len()].copy_from_slice(letters);
+    b[(LARGE_AT - AT) as usize..][..letters.len()].copy_from_slice(letters);
     let end = b.len() - 2;
     let sum = checksum(&b[..end]).to_be_bytes();
     b[end..].copy_from_slice(&sum);
@@ -597,6 +590,13 @@ impl Line {
         self.b[self.n..self.n + end].copy_from_slice(&b[..end]);
         self.n += end;
         self
+    }
+
+    /// A word of an extra, straight from the memory chip: up to the first zero. A question mark if that isn't letters.
+    #[cfg(target_arch = "arm")]
+    pub fn extra(&mut self, b: &[u8]) -> &mut Self {
+        let n = b.iter().position(|&c| c == 0).unwrap_or(0);
+        self.own_letters(if whole_letters(&b[..n]) { &b[..n] } else { b"?" })
     }
 
     /// At most so many letters, for the owner's channels, which know no others than these.

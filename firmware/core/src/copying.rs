@@ -98,6 +98,7 @@ const TONE: u32 = 3_000;
 const GONE: u32 = 150;
 
 /// What a reading means. Strong signals below 300 MHz can read as twice their frequency; anything outside the bands is a mistake.
+#[cfg_attr(target_arch = "arm", link_section = ".extra2")]
 fn plausible(high: bool, hz: u32) -> Option<u32> {
     let hz = if !high && within(hz, 272_000_000, 348_000_000) { hz / 2 } else { hz };
     let band = if high { 400_000_000..=520_000_000 } else { 136_000_000..=260_000_000 };
@@ -113,6 +114,7 @@ pub fn nearest_step(hz: u32, steps: &[u8]) -> u32 {
 impl Copying {
     pub const NEW: Copying = Copying { phase: Phase::Hunt, hz: 0, high: true, last: 0, agree: 0, spent: 0, ear: Ear::NEW };
 
+    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
     pub fn probe(&self) -> Option<Probe> {
         match self.phase {
             Phase::Hunt => Some(Probe::Count { high: self.high }),
@@ -122,6 +124,7 @@ impl Copying {
     }
 
     /// The receiver's answer, and the milliseconds since the last one.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
     pub fn found(&mut self, a: Answer, ms: u32) {
         self.spent += ms;
         match (self.phase, a) {

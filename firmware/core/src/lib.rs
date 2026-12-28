@@ -8,6 +8,7 @@ pub mod channels;
 pub mod codes;
 pub mod copying;
 pub mod extra;
+pub mod extra_words;
 pub mod family;
 pub mod font;
 pub mod fonts;

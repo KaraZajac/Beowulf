@@ -4,7 +4,8 @@
 use super::{Notice, Row, Screen, Status, Ui, LAST, PLACES, SOMEBODY};
 use crate::channels::{Channel, Group, Name, Place};
 use crate::codes::{self, Tone};
-use crate::copying::Phase;
+use crate::extra::Part;
+use crate::extra_words::Say;
 use crate::family;
 use crate::font::{font, label, write, Font, Side};
 use crate::fonts::BODY;
@@ -13,7 +14,6 @@ use crate::memory::Memory;
 use crate::paint::{self, Canvas, Color, H, W};
 use crate::kept::STEPS;
 use crate::rules::{self, Power, Shift};
-use crate::start;
 use crate::words::{self, Line, Word};
 
 const PARTS: usize = 60;
@@ -36,6 +36,13 @@ pub struct Shown {
 
 impl Shown {
     pub const NOTHING: Shown = Shown { screen: 0, parts: [0; PARTS], meter: 0, start: 0 };
+
+    /// The animation: what the last picture showed, if this one has something new.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    pub(super) fn start(&mut self, ms: u32) -> Option<Option<u32>> {
+        let before = core::mem::replace(&mut self.start, ms + 1);
+        (before != ms + 1).then(|| before.checked_sub(1))
+    }
 
     pub(super) fn new(&mut self, part: usize, value: u32) -> bool {
         core::mem::replace(&mut self.parts[part], !value) != !value
@@ -62,9 +69,9 @@ pub(super) struct Tint(pub(super) u8);
 pub(super) const PAPER: Tint = Tint(0);
 const BAR: Tint = Tint(1);
 pub(super) const LINE: Tint = Tint(2);
-const DIM: Tint = Tint(3);
-const SOFT: Tint = Tint(4);
-const INK: Tint = Tint(5);
+pub(super) const DIM: Tint = Tint(3);
+pub(super) const SOFT: Tint = Tint(4);
+pub(super) const INK: Tint = Tint(5);
 pub(super) const MARK: Tint = Tint(6);
 pub(super) const GREEN: Tint = Tint(7);
 const RED: Tint = Tint(8);
@@ -98,11 +105,11 @@ pub(super) fn fill<C: Canvas>(c: &mut C, x: i16, y: i16, w: i16, h: i16, t: Tint
 /// Where a text goes and how it looks, all in one number: the program has a hundred of these, and passing each thing by itself takes three
 /// times the room. From the lowest bit: x and y (8 bits each), font (2), side (2), double size (1), ink and paper (4 each).
 #[derive(Clone, Copy)]
-struct Put(u32);
+pub(super) struct Put(u32);
 
 /// Standing on `y`, from `x` on, in the text font, light on dark.
 #[inline(always)]
-const fn at(x: i16, y: i16) -> Put {
+pub(super) const fn at(x: i16, y: i16) -> Put {
     Put(x as u32 & 255 | (y as u32 & 255) << 8 | (INK.0 as u32) << 21)
 }
 
@@ -113,39 +120,39 @@ const fn set(p: Put, to: u32, bits: u32, shift: u32) -> Put {
 
 impl Put {
     #[inline(always)]
-    const fn font(self, n: u8) -> Put {
+    pub(super) const fn font(self, n: u8) -> Put {
         set(self, n as u32, 2, 16)
     }
     #[inline(always)]
-    const fn head(self) -> Put {
+    pub(super) const fn head(self) -> Put {
         self.font(1)
     }
     #[inline(always)]
-    const fn name(self) -> Put {
+    pub(super) const fn name(self) -> Put {
         self.font(2)
     }
     #[inline(always)]
-    const fn big(self) -> Put {
+    pub(super) const fn big(self) -> Put {
         self.font(3)
     }
     #[inline(always)]
-    const fn mid(self) -> Put {
+    pub(super) const fn mid(self) -> Put {
         set(self, 1, 2, 18)
     }
     #[inline(always)]
-    const fn right(self) -> Put {
+    pub(super) const fn right(self) -> Put {
         set(self, 2, 2, 18)
     }
     #[inline(always)]
-    const fn double(self) -> Put {
+    pub(super) const fn double(self) -> Put {
         set(self, 1, 1, 20)
     }
     #[inline(always)]
-    const fn ink(self, t: Tint) -> Put {
+    pub(super) const fn ink(self, t: Tint) -> Put {
         set(self, t.0 as u32, 4, 21)
     }
     #[inline(always)]
-    const fn on(self, t: Tint) -> Put {
+    pub(super) const fn on(self, t: Tint) -> Put {
         set(self, t.0 as u32, 4, 25)
     }
 
@@ -166,7 +173,7 @@ impl Put {
 
 /// Writes a text. Returns where the next letter would go.
 #[inline(never)]
-fn put<C: Canvas>(c: &mut C, s: &str, p: Put) -> i16 {
+pub(super) fn put<C: Canvas>(c: &mut C, s: &str, p: Put) -> i16 {
     write(c, p.the_font(), s, (p.0 & 255) as i16, (p.0 >> 8 & 255) as i16, p.side(), 1 + (p.0 >> 20 & 1) as i16, p.tint(21), p.tint(25))
 }
 
@@ -210,23 +217,11 @@ impl Ui {
             self.shown.screen = self.screen as u8 + 1;
         }
         match self.screen {
-            Screen::Start => {
-                let ms = self.now.wrapping_sub(self.since).min(start::RUN);
-                if self.shown.start != ms + 1 {
-                    start::draw(c, self.shown.start.checked_sub(1), ms);
-                    self.shown.start = ms + 1;
-                }
-            }
+            Screen::Start if self.part != Part::Start => {}
             Screen::Channel | Screen::Scan => self.draw_channel(c, st, fresh),
             Screen::Busy => self.draw_busy(c, m, fresh),
-            Screen::Band => self.draw_band(c, m, fresh),
-            Screen::Match => self.draw_match(c, fresh),
+            Screen::Extra | Screen::Start => self.draw_extra(c, st, m, fresh),
             Screen::Cable => self.draw_cable(c, fresh),
-            Screen::About => {
-                if fresh {
-                    self.draw_about(c);
-                }
-            }
             Screen::Talking => self.draw_talking(c, st, fresh),
             Screen::Groups => self.draw_groups(c, fresh),
             Screen::List => self.draw_list(c, st, m, fresh),
@@ -265,6 +260,13 @@ impl Ui {
     #[inline(never)]
     pub(super) fn keys<C: Canvas>(&self, c: &mut C, one: Cap, does: Word, two: Cap, does_too: Word) {
         keycaps::line(c, &[(one, self.text(does)), (two, self.text(does_too))]);
+    }
+
+    /// The same for an extra, with its own words.
+    #[inline(never)]
+    pub(super) fn more_keys<C: Canvas, M: Memory>(&self, c: &mut C, m: &mut M, one: Cap, does: Say, two: Cap, does_too: Say) {
+        let (mut a, mut b) = (Line::new(), Line::new());
+        keycaps::line(c, &[(one, a.say(does, self.kept.lang, m).as_str()), (two, b.say(does_too, self.kept.lang, m).as_str())]);
     }
 
     #[inline(never)]
@@ -396,7 +398,7 @@ impl Ui {
     }
 
     /// Code 12, or the tone itself if it has no number on family radios.
-    fn code_text(&self, t: &mut Line, code: u8) {
+    pub(super) fn code_text(&self, t: &mut Line, code: u8) {
         match code {
             0 => t.word(Word::NoCode, self.lang, 0),
             1..=codes::CODES => t.word(Word::Code, self.lang, code as u32),
@@ -897,7 +899,7 @@ impl Ui {
                     (Word::OptStep, Word::Blank)
                 }
                 Row::Match => (Word::OptMatch, Word::Blank),
-                Row::Band => (Word::OptBand, Word::Blank),
+                Row::Extras => (Word::OptExtras, Word::Blank),
                 Row::Keep => (Word::OptKeep, Word::Blank),
                 Row::Edit => (Word::OptEdit, Word::Blank),
                 Row::Both => (Word::OptBoth, switch(kept.both)),
@@ -990,53 +992,6 @@ impl Ui {
         put(c, hz, at(155, 109).right().ink(DIM));
     }
 
-    /// Hold down talk on the other radio, and this one works out the rest.
-    fn draw_match<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
-        let done = self.copying.phase == Phase::Done;
-        if fresh {
-            bar(c, self.text(Word::MatchTitle), "");
-        }
-        if !self.shown.new(1, self.copying.phase as u32) {
-            return;
-        }
-        fill(c, 0, 14, W, 99, PAPER);
-        let [one, two] = if self.copying.phase == Phase::Hunt { [Word::Match1, Word::Match2] } else { [Word::Match3, Word::Match4] };
-        if done {
-            let mut t = Line::new();
-            // Its name on family radio, or its frequency.
-            match family::on(self.copying.hz) {
-                Some(n) => t.word(Word::ChannelNo, self.lang, if n > family::CHANNELS { n - 8 } else { n } as u32),
-                None => t.frequency(self.copying.hz),
-            };
-            if family::on(self.copying.hz).is_some_and(|n| self.copying.hz != family::hears(n)) {
-                t.add("R");
-            }
-            put(c, t.as_str(), at(W / 2, 48).name().mid());
-            let tone = self.copying.ear.tone;
-            let mut t = Line::new();
-            self.code_text(&mut t, codes::number(tone).unwrap_or(0));
-            put(c, t.as_str(), at(W / 2, 72).head().mid().ink(MARK));
-            let mut t = Line::new();
-            t.tone(tone);
-            put(c, t.as_str(), at(W / 2, 90).mid().ink(SOFT));
-        } else {
-            // Its frequency as soon as that's known.
-            let mut t = Line::new();
-            if self.copying.phase == Phase::Tone {
-                t.frequency(self.copying.hz);
-            }
-            put(c, t.as_str(), at(W / 2, 48).big().mid());
-            let y = if self.copying.phase == Phase::Hunt { 58 } else { 76 };
-            self.say(c, one, at(W / 2, y).mid());
-            self.say(c, two, at(W / 2, y + 16).mid());
-        }
-        if done {
-            self.keys(c, Cap::Menu, Word::KeyUse, Cap::Exit, Word::KeyBack);
-        } else {
-            self.keys(c, Cap::Exit, Word::KeyBack, Cap::None, Word::Blank);
-        }
-    }
-
     fn draw_cable<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
         if fresh {
             bar(c, self.text(Word::Computer), "");
@@ -1048,19 +1003,6 @@ impl Ui {
             fill(c, 10, 68, done, 8, MARK);
             fill(c, 10 + done, 68, 140 - done, 8, LINE);
         }
-    }
-
-    fn draw_about<C: Canvas>(&self, c: &mut C) {
-        bar(c, self.text(Word::SetAbout), "");
-        put(c, start::NAME, at(W / 2, 46).head().double().mid());
-        put(c, env!("CARGO_PKG_VERSION"), at(W / 2, 64).head().mid().ink(MARK));
-        if let Some(date) = self.book.date() {
-            let mut t = Line::new();
-            t.add(self.text(Word::Lists)).add(" ").number(date / 10_000, 4).add("-").number(date / 100 % 100, 2).add("-").number(date % 100, 2);
-            put(c, t.as_str(), at(W / 2, 86).mid().ink(SOFT));
-        }
-        self.say(c, Word::Free, at(W / 2, 101).mid().ink(SOFT));
-        self.keys(c, Cap::Exit, Word::KeyBack, Cap::None, Word::Blank);
     }
 
     fn draw_licenses<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
@@ -1207,7 +1149,7 @@ fn pages(page: u32, of: u32) -> Line {
 }
 
 /// One line of a list; the chosen one is on the marking colour.
-fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, what: &str, value: &str) {
+pub(super) fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, what: &str, value: &str) {
     let (paper, ink, soft) = if chosen { (MARK, PAPER, SOFT_ON_MARK) } else { (PAPER, INK, SOFT) };
     fill(c, 0, y, W, h, paper);
     let base = y + h - 4;

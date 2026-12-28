@@ -16,7 +16,7 @@ import sys
 import time
 
 import screen_emu
-from radio import ANY_TONE, CALIBRATION, FACTORY, LISTS, Radio, Voice, calibrated, digital, extra, load_language, load_letters, load_lists, write_channel
+from radio import ANY_TONE, CALIBRATION, FACTORY, LISTS, Radio, Voice, PARTS, calibrated, digital, load_language, load_letters, load_lists, write_channel
 
 W, H = 160, 128
 OURS = 0x14_C000
@@ -1346,23 +1346,25 @@ def test_radio_sense_repeater():
 ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, half=9_000), Voice(147_555_000, -92, half=9_000)]
 
 
-def see_the_band(r):
+SMALL, BAND, MATCH = 0, 1, 2  # the sectors of the parts
+
+
+def extras(r):
     """From a ham channel or a frequency: the third line of the options from the end."""
     r.tap("MENU", "UP", "UP", "UP", "MENU")
 
 
-def fetched(r):
-    """Is the part from the memory chip in the working memory, whole?"""
-    return bytes(r.uc.mem_read(0x2000_1000, len(extra()))) == extra()
+def see_the_band(r):
+    extras(r)
+    r.tap("MENU")
 
 
 def test_the_picture_of_the_band():
     r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=ON_TWO_METERS)
     r.tap("BAND", "2")
-    assert not fetched(r), "it's fetched before anybody wants it"
     before = r.snap()
     see_the_band(r)
-    assert fetched(r) and r.snap() != before, "the picture isn't there"
+    assert r.fetched() == BAND and r.snap() != before, "the picture isn't there"
     r.sounds.clear()
     n = len(r.rf.tuned)
     r.run_ms(5_000)
@@ -1386,13 +1388,18 @@ def test_the_picture_of_the_band():
     assert r.speaker, "nothing to hear there"
     r.tap("VM")
     at(r, 146_960_000, "orange leads back")
-    # Red, the side key, and the talk button lead out of it, and what was fetched isn't needed any more.
-    for out in ("EXIT", "SIDE1"):
-        see_the_band(r)
-        r.run_ms(400)
-        r.tap(out)
-        r.run_ms(300)
-        at(r, 146_960_000, f"{out}: nothing has changed")
+    # Red, the side key, and the talk button lead out of it. Red goes back step by step: the list, the options, the channel.
+    see_the_band(r)
+    r.run_ms(400)
+    r.tap("EXIT")
+    same(r.fetched(), SMALL, "the list of the extras")
+    at(r, 146_960_000, "red: nothing has changed")
+    r.tap("EXIT", "EXIT", "SIDE1", "SIDE1")
+    see_the_band(r)
+    r.run_ms(400)
+    r.tap("SIDE1")
+    r.run_ms(300)
+    at(r, 146_960_000, "the side key: nothing has changed")
     see_the_band(r)
     r.run_ms(2_000)
     r.talk(300)
@@ -1429,9 +1436,10 @@ def test_the_picture_of_the_band_needs_its_part():
     """It isn't there, it's damaged, or it was made with another version: the radio says so, and works."""
     whole = bytes(remember(load_letters(load_lists(calibrated())), GMRS | HAM | FAMILY, zips=(98101,)))
     missing, damaged, last = bytearray(whole), bytearray(whole), bytearray(whole)
-    missing[0xB_C000:0xB_D000] = b"\xFF" * 4096
-    damaged[0xB_C000 + 700] ^= 4
-    last[0xB_C000 + len(extra()) - 1] ^= 0x80
+    at_ = PARTS + BAND * 4096
+    missing[at_:at_ + 4096] = b"\xFF" * 4096
+    damaged[at_ + 700] ^= 4
+    last[at_ + 4095] ^= 0x80
     shown = []
     for nor in (missing, damaged, last):
         r = started(nor=bytes(nor), on_air=ON_TWO_METERS)
@@ -1485,7 +1493,7 @@ def test_a_computer_while_the_band_is_shown():
     at(r, 146_960_000, "there")
     see_the_band(r)
     r.run_ms(500)
-    assert fetched(r)
+    same(r.fetched(), BAND, "what's there")
     # From here on the stack may have the place of what was fetched. It stays away from what the radio always remembers, in the first 4 KB.
     before = r.snap()
     r.cable.send(frame(b"R", 0, bytes(4)))

@@ -378,21 +378,25 @@ def load_lists(memory):
     return memory
 
 
-def extra():
-    """The part of the program that lies in the memory chip (core/src/extra.rs), as build.sh made it with this firmware."""
-    return IMAGE.with_name("extra.bin").read_bytes()
+PARTS, LANGUAGES, LETTERS, END = 0xB_0000, 0xB_8000, 0xB_D000, 0xC_0000
+
+
+def parts():
+    """The parts of the program that lie in the memory chip (core/src/extra.rs), a sector each, as build.sh made them with this firmware. In the last sector are their words."""
+    pack = IMAGE.with_name("words.pack").read_bytes()
+    return [pack[at:at + 4096] for at in range(0, LANGUAGES - PARTS, 4096)]
 
 
 def load_letters(memory):
-    """Puts the large letters where the loader will, and the part of the program that lies in front of them."""
-    letters = (pathlib.Path(__file__).resolve().parents[1] / "core" / "src" / "large.bin").read_bytes()
-    memory[0xB_D000:0xB_D000 + len(letters)] = letters
-    memory[0xB_C000:0xB_C000 + len(extra())] = extra()
+    """Puts the large letters where the loader will, and the parts of the program with their words."""
+    pack = IMAGE.with_name("words.pack").read_bytes()
+    memory[LETTERS:END] = pack[LETTERS - PARTS:]
+    memory[PARTS:LANGUAGES] = pack[:LANGUAGES - PARTS]
     return memory
 
 
 def load_language(memory, slot, file):
-    at = 0xB_8000 + (slot - 1) * 4096
+    at = LANGUAGES + (slot - 1) * 4096
     memory[at:at + len(file)] = file
     return memory
 
@@ -614,7 +618,7 @@ class Radio(base.Radio):
         it's a few percent, so it's only for the tests that need it. `letters`: the memory chip has the large letters if nothing else is in their place.
         `chip`: which of the two kinds of radio chip is inside."""
         nor = bytearray(nor or b"\xff" * base.NOR_SIZE)
-        if letters and nor[0xB_D000:0xC_0000].count(0xFF) == 0x3000:
+        if letters and nor[LETTERS:END].count(0xFF) == END - LETTERS:
             load_letters(nor)
         nor = bytes(nor)
         self.lcd_busy = 0.0
@@ -663,6 +667,9 @@ class Radio(base.Radio):
             if at + n > base.NOR_SIZE:
                 return
             uc.mem_write(to, bytes(nor.mem[at:at + n]))
+            if to >> 28 == 2 and (to & 0x3FFF) + n > 0x1000 and to & 0x3FFF < 0x2000:
+                # What's fetched from the memory chip to be run. A processor simply reads it; the emulator would go on with what it has translated there before.
+                uc.ctl_remove_cache(base.RAM_BASE + 0x1000, base.RAM_BASE + 0x2000)
             nor.buf += bytes(n)
             self.nor_bytes += n
             self.t_us += n * (8 / 3.75 + 4 * self.ACCESS)
@@ -885,11 +892,16 @@ class Radio(base.Radio):
         self.press("POWER", ms=200, after_ms=50)
         return bytes(self.nor.mem)
 
+    def fetched(self):
+        """Which part from the memory chip is in the working memory, by the number of its sector."""
+        there = bytes(self.uc.mem_read(base.RAM_BASE + 0x1000, 2048))
+        return next((n for n, p in enumerate(parts()[:-1]) if there == p[:2048]), None)
+
     def stack_used(self):
-        """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. The first 4 KB hold the words of a language. In the next 4 KB runs what's
-        fetched from the memory chip: if that's there and whole, the stack hasn't been in it. What it remembers is right below 0x2000, so there it would show, too."""
+        """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. The first 4 KB hold the words of a language. The next 4 KB are for what's
+        fetched from the memory chip: if one of those is there, and its first half is whole, the stack hasn't been in it. What it remembers is at its end, and changes."""
         ram = bytes(self.uc.mem_read(base.RAM_BASE, 0x4000))
-        low = 0x2000 if ram[0x1000:0x1000 + len(extra())] == extra() else 0x1000
+        low = 0x2000 if self.fetched() is not None else 0x1000
         while low < 0x4000 and ram[low:low + 16] == b"\xa5" * 16:
             low += 16
         return 0x4000 - low

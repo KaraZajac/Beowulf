@@ -470,7 +470,7 @@ def pack(name, zip_places, ham, air, wx, fm):
     head = b"BEOL" + bytes([3, len(parts), len(calls), 0xFF]) + name.encode().ljust(16)[:16] + struct.pack("<III5I", today, 64 + len(body), zlib.crc32(body), *starts)
     head = head.ljust(62, b"\xff")
     head += struct.pack("<H", checksum(head))
-    print("the pack:", ", ".join(f"{n} {len(p) / 1024:.0f} KB" for n, p in zip(("ZIP codes", "repeaters", "airports", "weather", "FM"), parts)), f"= {(64 + len(body)) / 1024:.0f} KB of 672")
+    print("the pack:", ", ".join(f"{n} {len(p) / 1024:.0f} KB" for n, p in zip(("ZIP codes", "repeaters", "airports", "weather", "FM"), parts)), f"= {(64 + len(body)) / 1024:.0f} KB of 640")
     return head + body, state
 
 

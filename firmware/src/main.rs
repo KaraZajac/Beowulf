@@ -14,6 +14,7 @@ mod drivers;
 mod hal;
 mod keys;
 mod memory;
+mod parts;
 mod radio;
 mod watchdog;
 

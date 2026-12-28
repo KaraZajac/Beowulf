@@ -10,7 +10,7 @@
 // This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
 
 // MARKS: from there to 0x1_0000 is what tells one radio from another.
-const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 672 * 1024, WORDS = 0xB_8000, WORDS_ROOM = 32 * 1024, LISTS_END = 0xC_0000, PROGRAM_ROOM = 61_440;
+const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 640 * 1024, WORDS = 0xB_0000, WORDS_ROOM = 64 * 1024, LANGUAGES = 0xB_8000, LISTS_END = 0xC_0000, PROGRAM_ROOM = 61_440;
 /** What the radio chip says on boards without a B. */
 const FD6818 = 0x4819;
 const ACK = 6, NOTHING = new Uint8Array(0);
@@ -327,7 +327,7 @@ export function checked({program, lists, words}) {
   if (!(named && program.length <= PROGRAM_ROOM && word(0) > 0x2000_0000 && word(0) <= 0x2000_4000 && word(4) > 0x0800_1000 && word(4) < 0x0801_0000 && word(4) & 1)) throw damaged("The firmware");
   if (!begins(lists, "BEOL\x03") || lists.length > LISTS_ROOM || get32le(lists, 28) !== lists.length || get32le(lists, 32) !== crc32(lists.subarray(64))) throw damaged("The list of repeaters");
   // The languages, a sector each, in the last three sectors the large letters, and at the end a checksum.
-  if (!begins(words, "BEOW") || words.length !== WORDS_ROOM || crc16(words, 0xFFFF)) throw damaged("The file of words and letters");
+  if (words.length !== WORDS_ROOM || !begins(words.subarray(LANGUAGES - WORDS), "BEOW") || crc16(words, 0xFFFF)) throw damaged("The file of words and letters");
   return {program: padded(program, 1024, 0), lists: padded(lists, SECTOR, 255), words};
 }
 

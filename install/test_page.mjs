@@ -78,7 +78,7 @@ async function wayBack(name, options = {}) {
     window.shop = T["radio.js"].crc32(real.memory);
     real.program = await unpack("program");
     real.memory.set(await unpack("pack"), 0x1_0000);
-    real.memory.set(await unpack("words"), 0xB_8000);
+    real.memory.set(await unpack("words"), 0xB_0000);
     real.turnOn();
   });
   await page.click("#ways a[href='#back']");

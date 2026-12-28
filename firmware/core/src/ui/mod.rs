@@ -5,15 +5,18 @@
 //!
 //! This file is the radio's behaviour, `draw.rs` its looks.
 
-mod band;
 mod draw;
+pub mod extras;
+// The extras themselves.
+mod band;
+mod matching;
 #[cfg(test)]
 mod tests;
 
 use crate::channels::{loud, self, Book, Channel, Group, Name, Place};
 use crate::codes::{self, Tone, CODES, SORTED};
-use crate::copying::{Answer, Copying, Phase, Probe};
-use crate::extra;
+use crate::copying::{Answer, Probe};
+use crate::extra::{self, Part};
 use crate::family;
 use crate::kept::{Kept, Vfo, HIGHEST, LIGHT, LIMITS, LOWEST, SQUELCH, STEPS};
 use crate::lists::Zip;
@@ -140,15 +143,12 @@ pub enum Screen {
     Options,
     /// The green key held: what can be set for good.
     Settings,
-    About,
     /// Going through the channels until somebody talks.
     Scan,
     /// All channels of the group at once, a bar for each.
     Busy,
-    /// Everything on a piece of the band, listed or not. This part of the program is fetched from the memory chip.
-    Band,
-    /// Finding out what another radio is set to.
-    Match,
+    /// One of the parts that are fetched from the memory chip.
+    Extra,
     /// Choosing a number: the code of a family channel, the squelch, the tone in frequency mode.
     Code,
     Squelch,
@@ -209,7 +209,7 @@ const PLACES: [Word; 5] = [Word::Home, Word::Work, Word::Weekend, Word::Vacation
 enum Row {
     Code,
     Match,
-    Band,
+    Extras,
     Power,
     Talking,
     License,
@@ -347,8 +347,12 @@ pub struct Ui {
     zip: Option<Zip>,
     /// Radio sense, and the search for another radio's channel.
     rover: Rover,
-    copying: Copying,
-    band: band::Room,
+    /// What the extra that's open remembers, which one it is, and which one it wants to have opened in its place.
+    rooms: extras::Rooms,
+    part: Part,
+    wants: Option<Part>,
+    /// The line of the list of extras that leads to it.
+    extra_row: u8,
     /// Which way the scan goes.
     up: bool,
     /// Where it is: the weather channel it's reading, when to read them again, and what to tell the owner about it as soon as they look at the radio.
@@ -469,7 +473,10 @@ impl Ui {
             looked_out: 0,
             outlook: 0,
             rover: Rover::NEW,
-            band: band::Room::NEW,
+            rooms: extras::Rooms::NEW,
+            part: Part::List,
+            wants: None,
+            extra_row: 0,
             sure: false,
             reading: READ,
             check: SOON,
@@ -493,7 +500,6 @@ impl Ui {
             levels: [-128; BARS],
             next: 0,
             follow: true,
-            copying: Copying::NEW,
             locked: false,
             open: false,
             languages: 0,
@@ -522,6 +528,9 @@ impl Ui {
         ui.kept.group = p.group;
         if let Some(at) = ui.kept.at.get_mut(p.group as usize) {
             *at = p.n;
+        }
+        if extra::fetch(m, Part::Start) {
+            ui.part = Part::Start;
         }
         ui
     }
@@ -617,8 +626,7 @@ impl Ui {
     /// What the busy view or the copying of another radio wants to know. The receiver is theirs while they ask.
     pub fn probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
         match self.screen {
-            Screen::Match => self.copying.probe(),
-            Screen::Band => self.band_probe(m),
+            Screen::Extra => self.extra_probe(m),
             Screen::Scan if self.wanders() => self.rover.probe(),
             Screen::Channel if self.reading < READ => {
                 Some(Probe::Level(Tuning { hears: channels::weather(self.reading), wide: true, am: false, tone: Tone::None, squelch: 1 }))
@@ -635,8 +643,7 @@ impl Ui {
     /// The answer, and the milliseconds since the last one.
     pub fn answer(&mut self, a: Answer, ms: u32) {
         match (self.screen, a) {
-            (Screen::Match, a) => self.copying.found(a, ms),
-            (Screen::Band, a) => self.band_answer(a, ms),
+            (Screen::Extra, a) => self.extra_answer(a, ms),
             (Screen::Scan, a) => self.rover.hear(a, ms, self.book.finds()),
             (Screen::Channel, Answer::Level(dbm)) if self.reading < READ => {
                 self.levels[self.reading as usize] = dbm;
@@ -673,7 +680,7 @@ impl Ui {
 
     /// The receiver only waits for somebody, and has time for something else.
     fn idle(&self) -> bool {
-        !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Band | Screen::Match | Screen::Talking | Screen::Cable) && self.reading == READ && !self.alarm
+        !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Extra | Screen::Talking | Screen::Cable) && self.reading == READ && !self.alarm
     }
 
     /// Looks at the weather station every few seconds, and says when it sends its alarm. True while the receiver is there and not on its channel.
@@ -942,7 +949,8 @@ impl Ui {
         }
         let here = self.now.wrapping_sub(self.since);
         match self.screen {
-            Screen::Start if here >= start::RUN + start::STAY || st.somebody() => self.begin(),
+            // Without the part that draws it there's no animation.
+            Screen::Start if here >= start::RUN + start::STAY || st.somebody() || self.part != Part::Start => self.begin(),
             Screen::Talking if here >= self.limit() => self.tell(Notice::TimesUp),
             // Music plays on where it finds some, and so does the weather.
             Screen::Scan if self.here.never_quiet() && self.heard_here(st).audio => self.take(m),
@@ -1140,7 +1148,6 @@ impl Ui {
                     }
                 }
             }
-            (Screen::About, _) => self.back(),
 
             (Screen::Code | Screen::Squelch | Screen::Tone, Go::Up | Go::Down) => {
                 let end = self.numbers().0 + 1;
@@ -1259,10 +1266,10 @@ impl Ui {
                 }
             }
             (Screen::Busy, Go::Side) => self.home(m),
-            (Screen::Band, go) => self.band_key(go, m),
-            (Screen::Match, Go::Ok) => {
-                if self.copying.phase == Phase::Done {
-                    self.copied(m);
+            (Screen::Extra, go) => {
+                self.extra_key(go, m);
+                if let Some(p) = self.wants {
+                    self.open_extra(p, m);
                 }
             }
             (Screen::Licenses | Screen::Places | Screen::Code | Screen::Squelch | Screen::Tone | Screen::FamilyTalk, Go::Back) => self.back(),
@@ -1597,28 +1604,6 @@ impl Ui {
         self.book.at(m, self.behind(i)?, &self.kept)
     }
 
-    /// The other radio's channel and code become this one's.
-    fn copied<M: Memory>(&mut self, m: &mut M) {
-        let (hz, tone) = (self.copying.hz, self.copying.ear.tone);
-        // A family channel, or through a repeater if the owner has those.
-        let n = family::on(hz).map(|n| if hz == family::hears(n) || !self.kept.owner.gmrs { n } else { n.max(23) });
-        self.go(Screen::Channel);
-        match n.filter(|&n| family::talks(n) == hz && codes::number(tone).is_some()) {
-            Some(n) => {
-                self.kept.codes[n as usize - 1] = codes::number(tone).unwrap_or(0);
-                self.tune(Place { group: Group::Family, n: n as u16 }, m);
-                self.look_again(m);
-            }
-            None => {
-                self.to_frequency(hz, m);
-                self.kept.vfo.shift = Shift::None;
-                self.kept.vfo.tone = codes::place(tone);
-                self.look_again(m);
-            }
-        }
-        self.meant();
-    }
-
     /// A number is typed to its end.
     fn typed<M: Memory>(&mut self, n: u16, m: &mut M) {
         match self.screen {
@@ -1710,7 +1695,7 @@ impl Ui {
             (Row::Squelch, F | H | L | M | V | P | C),
             (Row::Both, F | H | L | M | V | C),
             (Row::Direct, F | H | M | V | C),
-            (Row::Band, F | H | L | M | V | C),
+            (Row::Extras, F | H | L | M | V | P | C),
             (Row::Match, F | V),
             (Row::Keep, H | L | V | P | C),
             (Row::Edit, H | L | M | P | C),
@@ -1736,7 +1721,6 @@ impl Ui {
                 Row::Power => !matches!(rules::most(self.here.talks, &self.kept.owner), Err(Why::OnlyListening(_))),
                 Row::Language => self.languages != 0,
                 Row::Direct => self.direct || self.relayed(),
-                Row::Band => !self.here.is_music(),
                 Row::Storm => place == S || group == Group::Weather,
                 _ => true,
             };
@@ -1819,16 +1803,11 @@ impl Ui {
                 self.row = (k.group != Group::Family) as u8;
                 self.go(Screen::Licenses);
             }
-            Row::Match => {
-                self.copying = Copying::NEW;
-                self.go(Screen::Match);
+            Row::Match => self.open_extra(Part::Match, m),
+            Row::Extras => {
+                self.extra_row = 0;
+                self.open_extra(Part::List, m);
             }
-            // Nothing else leads there: without the part from the memory chip there's no such screen.
-            Row::Band if extra::fetch(m) => {
-                self.band_open();
-                self.go(Screen::Band);
-            }
-            Row::Band => self.tell(Notice::NoLists),
             Row::Keep => {
                 // The owner's channels have names of 12 letters.
                 let mut name = Line::new();
@@ -1879,7 +1858,7 @@ impl Ui {
                 self.row = 0;
                 self.go(Screen::Uses);
             }
-            Row::About => self.go(Screen::About),
+            Row::About => self.open_extra(Part::About, m),
         }
         self.look_again(m);
     }

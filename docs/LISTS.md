@@ -36,7 +36,7 @@ calculation with the plain tables: the same stations, frequencies, distances and
 
 ## Format, version 3
 
-It may take 672 KB; after it, from `0x0B8000`, come the languages, at `0x0BC000` a part of the program, and from `0x0BD000` the large letters.
+It may take 640 KB; after it, from `0x0B0000`, come parts of the program, from `0x0B8000` the languages, and from `0x0BD000` the large letters.
 
 Numbers have the low byte first. Positions are in 1/256 degree (0.27 miles), counted from 17° north and 181° west.
 

@@ -5,4 +5,6 @@ target = "thumbv7em-none-eabi"
 rustflags = [
   "-C", "link-arg=-Tlink.x",
   "-C", "link-arg=-Textra.x",
+  # The parts from the memory chip are all for the same place.
+  "-C", "link-arg=--no-check-sections",
 ]

@@ -9,7 +9,7 @@ use crate::rules::usual_shift;
 
 /// Where the pack lies: in place of the factory's Chinese font and the blank after it.
 pub const AT: u32 = 0x01_0000;
-pub const ROOM: u32 = 672 * 1024;
+pub const ROOM: u32 = 640 * 1024;
 
 /// A place on the map, counted from 17 degrees north and 181 west.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

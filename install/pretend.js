@@ -29,7 +29,7 @@ export class Pretend {
     Object.assign(this, {pace, program, inside, block: null, memory: chip(which), runs: "off", half: null, coming: [], greeted: false, talk: Promise.resolve(), wrote: new Set()});
     this.letters = this.memory.slice(0x1_0000, 0x2_2000);
     if (lists) this.memory.set(lists, 0x1_0000);
-    if (words) this.memory.set(words, 0xB_8000);
+    if (words) this.memory.set(words, 0xB_0000);
     this.turnOn();
   }
 

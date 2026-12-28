@@ -43,7 +43,7 @@ async function install(radio, copies, person = owner(radio)) {
 
 function right(radio, before) {
   const want = checked(files), m = radio.memory;
-  return equal(radio.program, want.program) && equal(m.subarray(0x1_0000, 0x1_0000 + want.lists.length), want.lists) && equal(m.subarray(0xB_8000, 0xC_0000), want.words)
+  return equal(radio.program, want.program) && equal(m.subarray(0x1_0000, 0x1_0000 + want.lists.length), want.lists) && equal(m.subarray(0xB_0000, 0xC_0000), want.words)
     && equal(m.subarray(0, 0x1_0000), before.subarray(0, 0x1_0000)) && equal(m.subarray(0xC_0000), before.subarray(0xC_0000));
 }
 

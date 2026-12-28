@@ -2,7 +2,7 @@
 
 Collected with Kara on 2026-12-26 and sorted out since. **Nothing here is decided,** except that Kara wants the data link one day. What has been built is in [the plan](PLAN.md).
 
-The program has 0.3 KB of room left. What isn't needed every day is fetched from the memory chip instead ([how](../firmware/README.md)): so far the picture of the band.
+What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). There's room for four more parts like the picture of the band, and much more behind them.
 
 "License" means sending, which takes a ham license. Listening takes none.
 

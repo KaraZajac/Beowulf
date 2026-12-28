@@ -2,18 +2,60 @@
 
     elf2bin.py ELF [IMAGE [EXTRA]]
 
-EXTRA gets the part of the program that lies in the memory chip (core/src/extra.rs), and the image that part's checksum.
+EXTRA gets the parts of the program that lie in the memory chip (core/src/extra.rs), a sector each, and the image their checksums.
 """
 import binascii, struct, sys
 
 path, out = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
 BASE, LIMIT = 0x08001000, 60 * 1024
-# STORE in memory.x: not a place, only a mark for what goes into the memory chip.
-STORE, SECTOR = 0x90000000, 4096
+# Not a place, only a mark for what goes into the memory chip (extra.x). All of it runs at RUNS_AT, one part at a time.
+STORE, SECTOR, RUNS_AT = 0x90000000, 4096, 0x20001000
+# What belongs to the parts, as it stands in the names of their functions.
+MODULES = [b"2ui4band", b"2ui8matching", b"small_"]
+
+
+def calls(b):
+    """The jumps in a part that lead somewhere else: bl and b.w, from and to."""
+    at = 0
+    while at + 2 <= len(b):
+        one = struct.unpack_from("<H", b, at)[0]
+        if one >> 11 not in (0x1D, 0x1E, 0x1F) or at + 4 > len(b):
+            at += 2
+            continue
+        two = struct.unpack_from("<H", b, at + 2)[0]
+        if one >> 11 == 0x1E and two & 0x9000 == 0x9000:
+            s, j1, j2 = one >> 10 & 1, two >> 13 & 1, two >> 11 & 1
+            off = (1 - (j1 ^ s)) << 23 | (1 - (j2 ^ s)) << 22 | (one & 0x3FF) << 12 | (two & 0x7FF) << 1
+            yield at, two >> 14 & 1, RUNS_AT + at + 4 + off - (s << 24)
+        at += 4
+
+
+def check(parts, symbols):
+    """All parts run at the same place. So a jump out of one part mustn't lead to where another one has something, and the program may only come in through the doors."""
+    sections = {n: i for i in range(shnum) for n in parts if secname(i) == f".extra{n}"}
+    mine = {n: {v & ~1 for name, v, w in symbols if w == sections[n] and not name.startswith(b"$")} for n in parts}
+    for n, b in parts.items():
+        for at, call, to in calls(b):
+            if RUNS_AT <= to < RUNS_AT + SECTOR and to not in mine[n]:
+                others = [name.decode() for name, v, w in symbols if v & ~1 == to and w in sections.values() and w != sections[n]]
+                assert not others and not (call and to >= RUNS_AT + len(b)), f"part {n} jumps from {RUNS_AT + at:#x} into another part: {others[:2]}"
+    inside = {name for name, _, w in symbols if w in sections.values()}
+    for name, v, _ in symbols:
+        if BASE <= v < BASE + LIMIT:
+            assert not (name.startswith(b"__Thumb") and name.split(b"_", 3)[-1] in inside), f"the program jumps into a part, and not through its doors: {name.decode()}"
+            # Closures and tables can't say that they belong to a part, and take room in the program then.
+            assert not any(m in name for m in MODULES), f"of a part, but in the program: {name.decode()}"
+
+
 d = open(path, "rb").read()
 assert d[:4] == b"\x7fELF" and d[4] == 1, "expected ELF32"
 phoff, shoff = struct.unpack_from("<II", d, 28)
 phentsize, phnum, shentsize, shnum, shstrndx = struct.unpack_from("<HHHHH", d, 42)
+
+def secname(i):
+    at = struct.unpack_from("<I", d, shoff + i * shentsize)[0] + struct.unpack_from("<I", d, shoff + shstrndx * shentsize + 16)[0]
+    return d[at:d.index(b"\0", at)].decode()
+
 
 secs = []
 stroff = struct.unpack_from("<I", d, shoff + shstrndx * shentsize + 16)[0]
@@ -26,7 +68,7 @@ print("alloc sections:")
 for nm, addr, size, align, typ in secs:
     print(f"  {nm:18} addr={addr:#010x} size={size:6} align={align} {'NOBITS' if typ == 8 else ''}")
 
-image, extra = bytearray(), b""
+image, parts = bytearray(), {}
 for i in range(phnum):
     typ, off, vaddr, paddr, filesz, memsz, flags, align = struct.unpack_from("<8I", d, phoff + i * phentsize)
     if typ != 1 or filesz == 0:
@@ -35,35 +77,37 @@ for i in range(phnum):
         assert filesz < 0x1000, hex(paddr)
         continue
     if paddr >= STORE:
-        extra = d[off:off + filesz]
         continue
     rel = paddr - BASE
     if len(image) < rel:
         image += b"\xff" * (rel - len(image))
     image[rel:rel + filesz] = d[off:off + filesz]
+for i in range(shnum):
+    if secname(i).startswith(".extra"):
+        _, _, _, addr, off, size, *_ = struct.unpack_from("<10I", d, shoff + i * shentsize)
+        assert addr == RUNS_AT and size <= SECTOR, f"{secname(i)} at {addr:#x}, {size} bytes"
+        parts[int(secname(i)[6:])] = d[off:off + size]
 sp, reset = struct.unpack_from("<II", image, 0)
 print(f"image {len(image)} bytes of {LIMIT} ({LIMIT - len(image)} free); SP={sp:#x} reset={reset:#x}")
 assert len(image) <= LIMIT, "too big"
 assert 0x20000000 < sp <= 0x20004000 and BASE <= reset < BASE + LIMIT and reset & 1
-if extra:
-    # Where the program keeps its checksum: that's only known now.
-    names = {}
+if parts:
+    symbols = []  # name, address, section
     for i in range(shnum):
         name, typ, flags, addr, off, size, link, _, _, entry = struct.unpack_from("<10I", d, shoff + i * shentsize)
         if typ == 2:
             strings = struct.unpack_from("<I", d, shoff + link * shentsize + 16)[0]
             for k in range(size // entry):
-                n, value = struct.unpack_from("<II", d, off + k * entry)
-                names[d[strings + n:d.index(b"\0", strings + n)]] = value
-    at = names[b"EXTRA_SUM"] - BASE
-    assert image[at:at + 2] == b"\xff\xff" and len(extra) <= SECTOR
-    image[at:at + 2] = binascii.crc_hqx(extra, 0xFFFF).to_bytes(2, "little")
-    room = names[b"__extra_state"] - names[b"__extra_start"]
-    # Closures can't say that they belong to the part. If one has ended up in the program, it takes room there that nobody meant to give. The linker's bridges from the program to
-    # the part have its names, too, and belong there.
-    lost = [n.decode() for n, value in names.items() if b"2ui4band" in n and not n.startswith(b"__Thumb") and BASE <= value < BASE + LIMIT]
-    assert not lost, f"of the extra part, but in the program: {lost}"
-    print(f"extra {len(extra)} bytes of {room} ({room - len(extra)} free), from the memory chip")
+                n, value, _, _, _, where = struct.unpack_from("<IIIBBH", d, off + k * entry)
+                symbols.append((d[strings + n:d.index(b"\0", strings + n)], value, where))
+    check(parts, symbols)
+    # Where the program keeps their checksums: those are only known now.
+    at = next(value for n, value, _ in symbols if n == b"EXTRA_SUMS") - BASE
+    extra = b"".join(parts.get(n, b"").ljust(SECTOR, b"\0") for n in range(max(parts) + 1))
+    for n in range(max(parts) + 1):
+        assert image[at + 2 * n:at + 2 * n + 2] == b"\xff\xff"
+        image[at + 2 * n:at + 2 * n + 2] = binascii.crc_hqx(extra[n * SECTOR:][:SECTOR], 0xFFFF).to_bytes(2, "little")
+    print("extra: " + ", ".join(f"part {n} takes {len(b)} of {SECTOR} bytes" for n, b in sorted(parts.items())))
 if out:
     open(out, "wb").write(image)
     if len(sys.argv) > 3:

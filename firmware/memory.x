@@ -6,7 +6,6 @@ MEMORY
 {
   FLASH : ORIGIN = 0x08001000, LENGTH = 60K
   RAM   : ORIGIN = 0x20000000, LENGTH = 16K
-  /* Part of it, for what comes from the memory chip: extra.x */
-  EXTRA : ORIGIN = 0x20001000, LENGTH = 4K
-  STORE : ORIGIN = 0x90000000, LENGTH = 4K
+  /* 4 KB of that are for what comes from the memory chip, one part at a time. The linker adds the parts up, so it needs room for all of them here: extra.x */
+  EXTRA : ORIGIN = 0x20001000, LENGTH = 32K
 }

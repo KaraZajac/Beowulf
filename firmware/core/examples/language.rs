@@ -1,6 +1,6 @@
 //! Makes the file of a language: cargo run --features picture --example language -- es FILE
-//! With a second file, that one gets what belongs into the memory chip from `words::LANGUAGES` on: the languages, the part of the program that's fetched from there, which
-//! is the third file, and the large letters.
+//! With a second file, that one gets what belongs into the memory chip from `extra::AT` on: the parts of the program that are fetched from there, which are the third file, their words, the
+//! languages, and the large letters.
 use beowulf_core::words::{file, pack, SPANISH};
 
 fn main() {

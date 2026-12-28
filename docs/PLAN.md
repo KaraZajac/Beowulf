@@ -163,7 +163,8 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Channel | the home screen. Family shows a big number and the code, the others a name, with frequency, shift and tone small. Green edge while hearing, red while talking |
 | Groups, Places, Near me | lists. Near me has four channels a page with distance, direction, frequency and what it's for, and a green mark where somebody was heard. Five places: home, work, weekend, vacation, on the way |
 | Busy view | one bar per channel of the group, refreshed in turn; go to the one that's talking |
-| See the band | in the options: every signal between 144 and 148 MHz, for example, whether a list knows it or not, and how that was in the last 40 seconds. The mark goes to the strongest one, finds its exact frequency and says who it is. The arrows go to the next one, lime zooms from 8 MHz down to 1, green goes there |
+| Extras | in the options, and new since 0.3.0: a list of what isn't needed every day |
+| See the band | the first of the extras: every signal between 144 and 148 MHz, for example, whether a list knows it or not, and how that was in the last half minute. The mark goes to the strongest one, finds its exact frequency and says who it is. The arrows go to the next one, lime zooms from 8 MHz down to 1, green goes there |
 | Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
@@ -262,23 +263,25 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **61,148**. That works because the large letters went into the memory
-chip on 2026-12-27, which gave 2.4 KB back. What's left, 0.3 KB, is for what real radios teach us. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of
-them for the words of another language, 11 for a moment at the start, and 13 while a computer works on it.
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **59,872**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of them for the words of another language, 11 for a moment at the start,
+and 13 while a computer works on it.
 
 **What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs less than 8 KB of its stack while it runs, so 4 KB of
-the working memory are free for one such part at a time, its program and what it remembers. The first one is the picture of the band, 3.4 KB. It's compiled together with the firmware, and the firmware has its
-checksum: a part that's missing, damaged or made for another version isn't run. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once, so there's
-less to go wrong. It lies where the fifth language would be, so the loader and the page didn't have to change. **For larger ones there are 704 KB more,** from `0x150000` on, and that takes a new loader.
+the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", and in one part together the animation, the list of the extras and
+"About". They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
+else, starts without the animation, and says that a computer can bring what's missing. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once,
+so there's less to go wrong. Seven parts have room there, and **for more there are 704 KB,** from `0x150000` on.
 
 **The memory chip, 2,048 KB:**
 
 | From | Size | Use |
 |---|---|---|
 | `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", the loader or CHIRP |
-| `0x010000` | 672 KB | the lists, 593 KB of them; today the factory's Chinese font and empty space |
-| `0x0B8000` | 16 KB | languages, up to 4 |
-| `0x0BC000` | 4 KB | the part of the program that's fetched: the picture of the band |
+| `0x010000` | 640 KB | the lists, 593 KB of them; before, the factory's Chinese font and empty space |
+| `0x0B0000` | 28 KB | the parts of the program that are fetched, 4 KB each, up to 7 |
+| `0x0B7000` | 4 KB | their words, in every language |
+| `0x0B8000` | 20 KB | languages, up to 5 |
 | `0x0BD000` | 12 KB | the large letters |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 720 KB | Beowulf's own. The first 16 KB hold what the owner set: record after record, the newest counts, so a power cut costs the last change at most. The rest is free |

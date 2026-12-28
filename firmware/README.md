@@ -22,17 +22,20 @@ Beowulf for the Baofeng UV-5RM with the radio chip FD6818 or FD6818B (the screen
 | `emu/` | The emulated radio that runs the real firmware file, the tests with it, and `film.py`, which makes GIFs of it |
 | `at32f421-pac/` | Names for the processor's registers |
 
-Seven places everything goes through:
+What everything goes through:
 
 - **Talking:** `core/src/rules.rs` hands out a permit, and `transmit` in `src/drivers/fd6818b.rs` is the only code that switches the
   transmitter on. It doesn't work without a permit.
 - **The memory chip:** `src/memory.rs` is the only code that writes to it, and only from `0x14C000` on. The factory's settings and
   calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there.
   A computer at the cable may write channels, lists, languages and the large letters, and nothing else (`may_erase` in `core/src/cable.rs`).
-- **What's fetched from the memory chip:** the program is full, so what isn't needed every day can lie in the memory chip and is fetched into 4 KB of the working memory when
-  somebody opens it (`core/src/extra.rs`, `extra.x`). So far that's the picture of the band (`core/src/ui/band.rs`). It's compiled together with everything else, and calls the rest like any
-  other part. Every function of it says `link_section = ".extra"`, and closures and tables can't say that, so there are none. `./build.sh` looks
-  whether something of it has ended up in the program all the same, takes it out of there, puts its checksum in, and the part itself into `build/words.pack`. The radio doesn't run any other.
+- **What's fetched from the memory chip:** the program is full, so what isn't needed every day lies in the memory chip, in parts of up to 4 KB, and one of them at a time is fetched into the working
+  memory when somebody opens it (`core/src/extra.rs`, `core/src/ui/extras.rs`, `extra.x`). They're compiled together with everything else, and call the rest like any other function does. The program calls
+  a part through the table it begins with, its doors. Every function of a part says `link_section = ".extra1"`, or whatever its number is; closures and tables can't say that, so there are none. What a part
+  remembers is in it, too (`room!`), and new whenever it's fetched. `./build.sh` looks at every jump in there, puts the parts' checksums into the program, and the parts into `build/words.pack`. The radio doesn't
+  run any others.
+- **A new part** takes these steps: a name in `extra::Part`, a file in `core/src/ui/` with the five functions, a line in `Doors::of` and in the four functions below it, one each in `src/parts.rs` and `extra.x`, and
+  the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing.
 - **The keys:** `look` in `src/keys.rs` reads them. Everything that takes longer than a few milliseconds calls it in between, or a quick finger is missed.
 - **The cable:** its receiving wire is the talk button's, too. `button` in `src/radio.rs` doesn't believe the button while bytes arrive; without
   that, data can switch the transmitter on, and the tests show it.

@@ -18,6 +18,8 @@ struct Bench {
     ui: Ui,
     chip: Chip,
     p: Picture,
+    /// So much stronger is everything on the air, noise included.
+    shift: i16,
 }
 
 /// A radio whose first questions were answered some time ago.
@@ -33,7 +35,7 @@ fn bench(kept: Kept) -> Bench {
     let mut ui = Ui::start(kept, &mut chip);
     ui.settle(&mut chip);
     ui.key(Key::Exit, Press::Tap, &mut chip);
-    Bench { ui, chip, p: Picture::new() }
+    Bench { ui, chip, p: Picture::new(), shift: 0 }
 }
 
 impl Bench {
@@ -191,7 +193,7 @@ fn every_notice() {
 #[test]
 fn the_animation_ends_by_itself_or_with_a_voice() {
     let mut chip = Chip::blank();
-    let mut b = Bench { ui: Ui::start(USED, &mut chip), chip, p: Picture::new() };
+    let mut b = Bench { ui: Ui::start(USED, &mut chip), chip, p: Picture::new(), shift: 0 };
     let mut pictures = 0;
     while b.ui.screen == Screen::Start {
         b.check(&SILENCE);
@@ -1121,10 +1123,10 @@ fn matching_a_radio() {
     let mut b = bench(Kept { owner: EVERYTHING, ..USED });
     // The last line of the family options.
     b.keys("5mum");
-    assert_eq!((b.ui.screen, b.ui.probe(&mut b.chip)), (Screen::Match, Some(Probe::Count { high: true })));
+    assert_eq!((b.ui.screen, b.ui.part, b.ui.probe(&mut b.chip)), (Screen::Extra, Part::Match, Some(Probe::Count { high: true })));
     b.check(&SILENCE);
     b.keys("m");
-    assert_eq!(b.ui.screen, Screen::Match, "nothing to use yet");
+    assert_eq!(b.ui.screen, Screen::Extra, "nothing to use yet");
     answer(&mut b, 462_712_400, Tone::Ctcss(1000));
     b.keys("m");
     assert_eq!((b.at(), b.ui.kept.codes[6], b.ui.tuning().tone, b.ui.kept.codes[4]), ((Group::Family, 7), 12, Tone::Ctcss(1000), 0));
@@ -1305,7 +1307,7 @@ fn settings() {
     assert!(!b.ui.kept.beep);
     b.keys("uuum");
     b.check(&SILENCE);
-    assert_eq!(b.ui.screen, Screen::About);
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::About));
     b.keys("xum");
     assert_eq!((b.ui.screen, b.ui.asking), (Screen::Uses, true));
     // With Spanish in it: round and round, and the radio has to start anew.
@@ -2424,7 +2426,7 @@ fn emergency_without_lists() {
     let mut ui = Ui::start(USED, &mut chip);
     ui.settle(&mut chip);
     ui.key(Key::Exit, Press::Tap, &mut chip);
-    let mut b = Bench { ui, chip, p: Picture::new() };
+    let mut b = Bench { ui, chip, p: Picture::new(), shift: 0 };
     b.keys("9");
     b.call_for_help();
     b.keys("m");
@@ -2442,7 +2444,7 @@ fn receive(b: &mut Bench, air: &[(u32, i16)], questions: usize) {
         let Some(Probe::Level(t)) = b.ui.probe(&mut b.chip) else { panic!("no question on {:?}", b.ui.screen) };
         let flat = if t.wide { 10_500 } else { 4_000 };
         let level = air.iter().map(|&(hz, dbm)| dbm - (t.hears.abs_diff(hz).saturating_sub(flat) / 280).min(200) as i16).max().unwrap_or(-200);
-        let level = level.max(-120 + (n * 7 % 5) as i16) + b.ui.band.shift;
+        let level = level.max(-120 + (n * 7 % 5) as i16) + b.shift;
         b.ui.answer(Answer::Level(level), 5);
         if n % 6 == 0 {
             b.wait(30, &SILENCE);
@@ -2455,16 +2457,19 @@ fn receive(b: &mut Bench, air: &[(u32, i16)], questions: usize) {
 fn see_the_band(b: &mut Bench) {
     b.keys("m");
     let (rows, n) = b.ui.rows();
-    let at = rows[..n as usize].iter().position(|&r| r == Row::Band).expect("no line for it");
+    let at = rows[..n as usize].iter().position(|&r| r == Row::Extras).expect("no line for them");
     b.keys(&"d".repeat(at));
     b.check(&SILENCE);
     b.keys("m");
-    assert_eq!(b.ui.screen, Screen::Band);
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::List));
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Band));
 }
 
 /// What's written under the picture: the frequency at the mark, and the channel there.
 fn marked(b: &mut Bench) -> (u32, Option<Place>) {
-    b.ui.band.marked()
+    b.ui.rooms.band().marked()
 }
 
 #[test]
@@ -2494,7 +2499,7 @@ fn the_picture_of_the_band() {
     for wide in [2, 1, 8, 4] {
         b.keys("b");
         receive(&mut b, &air, 700);
-        assert_eq!((marked(&mut b).0, b.ui.band.wide()), (147_555_000, wide));
+        assert_eq!((marked(&mut b).0, b.ui.rooms.band().wide()), (147_555_000, wide));
     }
     // Green: there, in frequency mode. Orange leads back to where it all began.
     b.keys("m");
@@ -2510,12 +2515,17 @@ fn the_picture_of_the_band() {
     // Whoever stops talking is gone one round later. The mark goes to somebody else, or stays, and then it's quiet there.
     see_the_band(&mut b);
     receive(&mut b, &air, 700);
-    assert_eq!((marked(&mut b).0, b.ui.band.talks()), (146_960_000, true));
+    assert_eq!((marked(&mut b).0, b.ui.rooms.band().talks()), (146_960_000, true));
     receive(&mut b, &[], 330);
-    assert_eq!((marked(&mut b).0, b.ui.band.talks()), (146_960_000, false));
+    assert_eq!((marked(&mut b).0, b.ui.rooms.band().talks()), (146_960_000, false));
     receive(&mut b, &air[1..], 700);
-    assert_eq!((marked(&mut b).0, b.ui.band.talks()), (145_330_000, true));
-    // Red: nothing has changed.
+    assert_eq!((marked(&mut b).0, b.ui.rooms.band().talks()), (145_330_000, true));
+    // Red leads back step by step, and nothing has changed.
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::List));
+    b.check(&SILENCE);
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.ui.rows().0[b.ui.row as usize]), (Screen::Options, Row::Extras));
     b.keys("x");
     assert_eq!((b.ui.screen, b.at()), (Screen::Channel, (seattle.group, seattle.n)));
 }
@@ -2535,7 +2545,7 @@ fn the_picture_knows_every_channel() {
             see_the_band(&mut b);
             // To the piece where it is, and then so much narrower or wider.
             for _ in 0..200 {
-                let (from, to) = b.ui.band.piece();
+                let (from, to) = b.ui.rooms.band().piece();
                 match hz {
                     _ if hz < from => b.keys("d"),
                     _ if hz >= to => b.keys("u"),
@@ -2549,7 +2559,7 @@ fn the_picture_knows_every_channel() {
             receive(&mut b, &[(hz, -88)], 1_500);
             let (found, place) = marked(&mut b);
             let known = place.and_then(|p| b.ui.book.at(&mut b.chip, p, &b.ui.kept)).map(|c| c.hears);
-            assert_eq!((found, known), (hz, Some(hz)), "{group:?} {}, {} MHz wide", p.n, b.ui.band.wide());
+            assert_eq!((found, known), (hz, Some(hz)), "{group:?} {}, {} MHz wide", p.n, b.ui.rooms.band().wide());
             tried += 1;
         }
     }
@@ -2567,7 +2577,7 @@ fn weak_signals_in_the_picture() {
             b.ui.dial(hz + 200_000, &mut b.chip);
             see_the_band(&mut b);
             // The same on a band where everything reads much less, and on one where noise is as strong as a voice elsewhere.
-            b.ui.band.shift = [0, -24, 40][i % 3];
+            b.shift = [0, -24, 40][i % 3];
             receive(&mut b, &[(hz, dbm)], 700);
             let (found, place) = marked(&mut b);
             if found != hz && !(hz == 145_287_500 && found.abs_diff(hz) <= 2_500) || place.is_some() != known {
@@ -2592,20 +2602,22 @@ fn the_ends_of_the_picture() {
             receive(&mut b, &[(hz, -20)], 200);
             b.keys(key);
         }
-        let (from, to) = b.ui.band.piece();
+        let (from, to) = b.ui.rooms.band().piece();
         assert!(from <= HIGHEST && to > LOWEST, "{from} to {to}");
         for zoom in 0..6usize {
             b.keys("b");
             receive(&mut b, &[(hz, -20), (hz.abs_diff(3_000_000), 10)], 700 + zoom);
         }
     }
-    // Music comes from another chip, so there's no line for it.
+    // Music comes from another chip. Then it's around the channel where calls come in meanwhile.
     b.hold(Key::Exit);
-    b.keys("b1o885");
+    b.keys("b17");
+    b.wait(4_000, &SILENCE);
+    b.keys("o885");
     b.wait(2_000, &SILENCE);
     assert!(b.ui.here.is_music());
-    b.keys("m");
-    assert!(!b.ui.rows().0[..b.ui.rows().1 as usize].contains(&Row::Band));
+    see_the_band(&mut b);
+    assert_eq!(marked(&mut b), (family::hears(7), Some(Place { group: Group::Family, n: 7 })));
 }
 
 /// Six of them, and together they must have come to every screen.
@@ -2614,7 +2626,7 @@ fn anything_at_any_time() {
     let everybody: Vec<_> = (1..=6).map(|seed| std::thread::spawn(move || anything(seed))).collect();
     let seen: Vec<Screen> = everybody.into_iter().flat_map(|t| t.join().unwrap()).collect();
     let all = [Screen::Channel, Screen::Talking, Screen::Groups, Screen::Options, Screen::Code, Screen::Squelch, Screen::Tone, Screen::Licenses, Screen::FamilyTalk, Screen::List, Screen::Uses,
-        Screen::Zip, Screen::Found, Screen::Places, Screen::Scan, Screen::Busy, Screen::Band, Screen::Match, Screen::Settings, Screen::About, Screen::Notice];
+        Screen::Zip, Screen::Found, Screen::Places, Screen::Scan, Screen::Busy, Screen::Extra, Screen::Settings, Screen::Notice];
     let missing: Vec<_> = all.iter().filter(|s| !seen.contains(s)).collect();
     assert!(missing.is_empty(), "nobody saw {missing:?}");
 }

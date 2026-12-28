@@ -15,11 +15,13 @@ const UNDER: i16 = 82;
 const GLOW: i16 = 24;
 
 /// Where the front of the line is after `ms`. In the end everything has stopped glowing.
+#[cfg_attr(target_arch = "arm", link_section = ".extra0")]
 fn front(ms: u32) -> i16 {
     (ms.min(RUN) * (W + GLOW) as u32 / RUN) as i16
 }
 
 /// Draws the picture for `ms`, where `before` is what the last one showed (`None`: nothing yet, the screen is empty).
+#[cfg_attr(target_arch = "arm", link_section = ".extra0")]
 pub fn draw<C: Canvas>(c: &mut C, before: Option<u32>, ms: u32) {
     let (was, now) = (before.map_or(0, front), front(ms));
     let mut x = (W - 2 * font(1).width(NAME)) / 2;

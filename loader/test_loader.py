@@ -81,7 +81,7 @@ def installed(t, lists=None):
     same(bytes(b.chip.info) == b.block, True, "the factory's data block, untouched")
     lists = lists or t.files.lists()
     same(nor[0x1_0000:0x1_0000 + len(lists)] == lists, True, "the lists")
-    same(nor[0xB_8000:0xC_0000] == t.files.words(), True, "the languages and the letters")
+    same(nor[0xB_0000:0xC_0000] == t.files.words(), True, "the parts of the program, the languages and the letters")
     same(without_list(nor)[:0x1_0000] == without_list(t.before)[:0x1_0000], True, "channels, settings and calibration, untouched")
     list_goes_on(t)
     same(nor[0xC_0000:0x14_C000] == t.before[0xC_0000:0x14_C000], True, "the factory's voices, untouched")

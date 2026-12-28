@@ -59,7 +59,7 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 14. FM radio: `BAND 5`. Are the stations right, without a hum or a whistle? A call from another radio on the channel beside the blue key has to stop the music, and then it comes back.
 15. The storm alert: hold the green key, "Storm alert" on. The channel must stay quiet, without a click every four seconds. On a Wednesday between 11 and noon: does the radio go to the weather station?
 16. On a repeater's channel, hold orange: "Direct" on the screen, and its other frequency. Hold it again: back.
-17. On a ham channel: green key, "See the band". Within two seconds every signal is a bar, and the mark is at the strongest one. Does the name fit? The arrows go to the next one, lime zooms, green
+17. On a ham channel: green key, "Extras", "See the band". Within two seconds every signal is a bar, and the mark is at the strongest one. Does the name fit? The arrows go to the next one, lime zooms, green
     goes there. Is every station a single thin bar, or does a strong one smear over its neighbors?
 18. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
 19. Tap the small black side key five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody touches the talk button now,** those channels are for
