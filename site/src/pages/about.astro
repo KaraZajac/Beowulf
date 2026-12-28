@@ -31,7 +31,7 @@ const SHOWN = [
   "When all channels are shown at once, noise isn't mistaken for a voice.",
   "Talking works.",
 ];
-SHOWN.push("The installer in the browser has brought both of them up to date.", "What's new since version 0.2.0 works: the languages, the call sign and all of the extras.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".");
+SHOWN.push("The installer in the browser has brought both of them up to date.", "What's new since version 0.2.0 works: the languages, the call sign and all of the extras.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
 if (!UNTRIED.has("stock")) SHOWN.push("It has put the factory firmware back on one of them, and then Beowulf again.");
 const OPEN = [
   ...(newer ? [`Version ${made.version} as a whole, with its languages and all of its extras.`] : []),
@@ -41,7 +41,7 @@ const OPEN = [
   "Aircraft: none have been heard so far.",
   "The battery saver, two channels in turn, hands-free talking, touch tones, and the squelch levels.",
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
-  "Channels from CHIRP or from a file, and a call that stops the music.",
+  "Channels from a file, and a call that stops the music.",
   "Radios with a B at the end of their first line.",
   ...(UNTRIED.has("first") ? ["A first installation through the browser, and the way back. These two already had Beowulf."] : []),
 ];

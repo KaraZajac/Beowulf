@@ -1,6 +1,7 @@
 ---
 import Cap from "../components/Cap.astro";
 import Radio from "../components/Radio.astro";
+import Screen from "../components/Screen.astro";
 import Story from "../components/Story.astro";
 import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
@@ -232,6 +233,16 @@ const LAYERS = [
             </Fragment>
           )
         }
+      </div>
+      <div class="chirp">
+        <div>
+          <h2>Works with CHIRP</h2>
+          <p>
+            Edit your channels on a computer, with the free channel editor for radios of many brands. It reads them from Beowulf and writes them back, through the same cable.
+          </p>
+          <p class="next"><a class="button arrow" href="/install/#chirp">How it goes</a></p>
+        </div>
+        <Screen name="mine" alt="The radio's screen: Mine. Magnolia, 444.550, plus 5, tone 103.5, hearing." />
       </div>
     </div>
   </section>

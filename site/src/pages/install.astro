@@ -25,9 +25,10 @@ const TROUBLE = [
   ],
   ["The radio starts transmitting as soon as the cable is in", "Unplug it. That cable is made for another radio."],
 ];
+const CHIRP = "https://chirpmyradio.com";
 ---
 
-<Base title="Install Beowulf on a Baofeng UV-5RM" description="How Beowulf gets onto a Baofeng UV-5RM: which radios it fits, what you need, the six steps, what can go wrong, and the way back to the factory firmware.">
+<Base title="Install Beowulf on a Baofeng UV-5RM" description="How Beowulf gets onto a Baofeng UV-5RM: which radios it fits, what you need, the six steps, what can go wrong, the way back to the factory firmware, and how to edit your channels with CHIRP.">
   <div class="wide page install">
     <header class="opening lilac">
       <h1>Install Beowulf</h1>
@@ -175,6 +176,30 @@ const TROUBLE = [
         </p>
       </section>
     </div>
+
+    <section id="chirp">
+      <h2>Your channels, with CHIRP</h2>
+      <p>
+        Beowulf works with <a href={CHIRP}>CHIRP</a>, the free, open source channel editor for radios of many brands. All it takes is the programming cable.
+      </p>
+      <ol class="how">
+        <li>
+          <h3>Read them</h3>
+          <p>Turn the radio on and plug in the cable. In CHIRP's "Radio" menu choose "Download from radio...", then Baofeng and the model <b>5RM</b>. Not "UV-5RM Plus": Beowulf doesn't answer that one.</p>
+        </li>
+        <li>
+          <h3>Change them</h3>
+          <p>Add channels, rename them, move them or delete them. There's room for 1,000.</p>
+        </li>
+        <li>
+          <h3>Write them back</h3>
+          <p>Choose "Upload to radio..." in the same menu. What CHIRP shows then replaces the group "Mine" on the radio: <Cap k="band" /> <Cap k="9" /></p>
+        </li>
+      </ol>
+      <p class="after">
+        CHIRP's "Settings" page stays empty or shows an error. That's no fault, and it does no harm: the page is made for Baofeng's own firmware. Beowulf's settings are on the radio: <Cap k="menu" text="Hold the green key: settings" />
+      </p>
+    </section>
 
     <section id="trouble">
       <h2>If something goes wrong</h2>

@@ -38,6 +38,6 @@ export const UNTRIED = new Set(later ? [] : [
   "tones", // touch tones
   "vox", // hands-free
   "emergency", // the alarm, and every channel open
-  "chirp", // channels from CHIRP or from a file
+  "files", // channels from a file, with the program for Python. CHIRP itself works: Kara tried it both ways on 2026-12-28
   "music", // a call stops the music
 ]);
