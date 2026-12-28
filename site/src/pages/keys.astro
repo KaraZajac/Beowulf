@@ -14,7 +14,7 @@ const KEYS = [
   { k: "ab", name: "A/B", tap: "Back to the channel you were on before", hold: "Listen to both in turn, this one and the one before" },
   { k: "arrows", press: "up", name: "▲ ▼", tap: "Next channel", hold: "Scan the group" },
   { k: "star", name: "✱", tap: "Weather. In a scan: leave this channel out", hold: "Lock the keys" },
-  { k: "hash", name: "#", tap: "What's near: the channels of this group as a list, the nearest first", hold: "Scan" },
+  { k: "hash", name: "#", tap: "The channels of this group as a list. Repeaters, weather stations and airports: the nearest first", hold: "Scan" },
   { k: "side", name: "Orange key on the side", tap: "All channels at once, as bars", hold: "Hear everything, noise too" },
   { k: "torch", name: "Small key on the side", tap: "The flashlight. Five quick taps: emergency", hold: "" },
   { k: "ptt", name: "Talk button", tap: "", hold: "Talk. With the number keys: touch tones" },
@@ -24,7 +24,7 @@ const NUMBERS = [
   ["2", "TXP", "Power"],
   ["3", "SAVE", "Battery saver"],
   ["4", "VOX", "Hands-free: your voice is the talk button"],
-  ["5", "WN", "Wide or narrow"],
+  ["5", "WN", "Wide or narrow, in frequency mode"],
   ["6", "ABR", "How long the light stays on"],
   ["7", "TDR", "Watch two channels"],
   ["8", "BEEP", "Key beep"],
@@ -37,7 +37,7 @@ const NUMBERS = [
   <div class="with-radio low wide page">
     <header class="opening lilac">
       <h1>What the keys do</h1>
-      <p class="lead">A key does the same thing everywhere, and the red one always leads back. Try them here: this is the same program.</p>
+      <p class="lead">A key does the same thing on every channel, and the red one leads back. Try them here: this is the same program.</p>
     </header>
     <Radio />
     <div class="rest">
@@ -93,7 +93,7 @@ const NUMBERS = [
 
       <section>
         <h2>The groups</h2>
-        <p>The lime key, and then its number. You don't have to know a single frequency.</p>
+        <p>The lime key, and then the number. You don't have to know a single frequency. If you haven't ticked family or ham radio at the start, that group is hidden, and the ones after it move up.</p>
         <table class="table numbers">
           <tbody>
             {
@@ -115,7 +115,7 @@ const NUMBERS = [
       <section class="panel">
         <h2>If you get lost</h2>
         <p>
-          Hold <Cap k="exit" />. Scanning stops, the noise is gone, and you're back on a channel. Nothing is deleted by it. If that's not enough, turn the radio on with the red key held: then all its settings are new, and it asks its first questions again. Your own channels stay.
+          Hold <Cap k="exit" />. Scanning stops, the noise is gone, and you're back on a channel. Nothing is deleted by it. If that's not enough, turn the radio on with the red key held: then its settings are new, and it asks its first questions again. Your own channels, your call sign and your messages stay.
         </p>
       </section>
 

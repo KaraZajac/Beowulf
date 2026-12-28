@@ -81,8 +81,7 @@ const LAYERS = [
 
       <Story title="Find a friend's channel" example="match" shows="match" alt="The radio's screen: Match a radio. Channel 14, code 7.">
         <p>
-          The other radio is set to something, and nobody remembers what. Put the two side by side and hold down talk on that one: Beowulf reads its channel and its code in a second or two,
-          whatever the brand.
+          The other radio is set to something, and nobody remembers what. Put the two side by side and hold down talk on that one: Beowulf reads its channel and its code in a few seconds, whatever the brand.
         </p>
         <Untried what="match" />
         <Fragment slot="keys"><Cap k="menu" /> <Cap k="up" /> <Cap k="menu" /></Fragment>
@@ -91,12 +90,13 @@ const LAYERS = [
 
       <Story title="Music, until somebody calls" example="music" shows="music" alt="The radio's screen: FM radio, KNHC, 89.5, hearing.">
         <p>The FM stations that reach you, by name. When somebody calls on your channel, the music stops at once. Six seconds after the last word it's back.</p>
+        <Untried what="music">That a call stops the music has only been tried on a simulated radio so far.</Untried>
         <Fragment slot="keys"><Cap k="band" /> <Cap k="5" /> <Cap k="arrows" /></Fragment>
       </Story>
 
       <Story title="It wakes up for a storm" example="storm" shows="storm" alt="The radio's screen: Storm alert. Listen to what the station says.">
         <p>
-          Switch the storm alert on, and every four seconds the radio looks in on a weather station, without a sound: the nearest one, unless you've chosen another. When it sends its alarm, the radio goes there and tells you.
+          Switch the storm alert on, and every four seconds the radio looks in on a weather station, without a sound: the nearest one, unless you've chosen another. When it sends its alarm, the radio goes there and tells you. While it scans or shows all channels, it doesn't look.
         </p>
         <Untried what="storm">So far only tried on a simulated radio. Until it has woken a real one once, don't rely on it.</Untried>
         <Fragment slot="keys"><Cap k="menu" text="Hold the green key: settings" /></Fragment>
@@ -106,7 +106,7 @@ const LAYERS = [
         <p>
           The repeaters around you, the nearest first, with their shift and tone. Hold the orange VFO/MR key to hear the others without the repeater. Hold the talk button, and the keys are touch tones.
         </p>
-        <Untried what="tones">Touch tones have only been tried on a simulated radio so far.</Untried>
+        <Untried what="tones">Touch tones and hearing without the repeater have only been tried on a simulated radio so far.</Untried>
         <Fragment slot="keys"><Cap k="band" /> <Cap k="2" /> <Cap k="vfo" /> <Cap k="ptt" /></Fragment>
         <Fragment slot="acts">
           <button class="button quiet" type="button" data-example="direct">Without the repeater</button>
@@ -124,7 +124,7 @@ const LAYERS = [
 
       <Story title="It reads Morse code for you" example="morse" shows="morse" alt="The radio's screen: SSB and Morse, 144.280, 2 m beacons. Written down: VVV DE W1XQZ BEACON = 10 WATTS AND A SMALL ANTENNA.">
         <p>
-          Among the extras is a receiver for what hams do away from the repeaters, and for shortwave from 18 MHz on. What comes in as Morse code appears on the screen as text.
+          Among the extras is a receiver for what hams do away from the repeaters, and for shortwave from 18 MHz on. The Morse code of hams and beacons appears on the screen as text.
         </p>
         <Untried what="extras" />
         <Fragment slot="keys"><Cap k="menu" /></Fragment>
@@ -134,7 +134,7 @@ const LAYERS = [
         EXTRAS.includes("practice") && (
           <Story title="Practice for your ham license" example="exam" shows="practice" alt="The radio's screen: License practice. A question with four answers.">
             <p>
-              The official questions of the exam for the first ham license, Technician, are in the radio. Keys 1 to 4 answer, and what you got wrong comes up again. In English only, because the exam is.
+              The official questions of the exam for the first ham license, Technician, are in the radio. Keys 1 to 4 answer, and what you got wrong comes up again. In English only, like the official questions.
             </p>
             <Untried what="extras" />
             <Fragment slot="keys">
@@ -146,7 +146,7 @@ const LAYERS = [
 
       <Story title="Five taps for help" example="help" shows="help" alt="The radio's screen: Emergency. Loud alarm. Talk on any channel, only to save a life.">
         <p>
-          Five quick taps on the flashlight's key, and a yes. Light and loudspeaker call SOS, and every channel it can talk on is open, those of boats and rescue teams too, until you turn the radio off. Only to save a life.
+          Five quick taps on the flashlight's key, and a yes. Light and loudspeaker call SOS to whoever is near, and every channel it can talk on is open, those of boats and rescue teams too, until you turn the radio off. Only to save a life.
         </p>
         <Untried what="emergency">So far only tried on a simulated radio. Don't rely on it yet.</Untried>
         <Fragment slot="keys"><Cap k="torch" /> <Cap k="menu" /></Fragment>
@@ -166,7 +166,7 @@ const LAYERS = [
       </Story>
 
       <Story title="It speaks sixteen languages" example="language" shows="first" alt="The radio's screen: Language. English, Deutsch, Español, Filipino, Français.">
-        <p>From Chinese to Ukrainian, on every screen. It asks when you turn it on for the first time, and you can change it in the settings at any time.</p>
+        <p>From Chinese to Ukrainian. It asks when you turn it on for the first time, and you can change it in the settings at any time.</p>
         <Untried what="languages" />
         <Fragment slot="keys"><Cap k="menu" text="Hold the green key: settings" /></Fragment>
       </Story>

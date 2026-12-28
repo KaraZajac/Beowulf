@@ -1,6 +1,6 @@
 // The radio's ten groups of channels: their key, their name on the screen, and what's in them. For /features/ and /keys/.
 export const GROUPS = [
-  ["1", "Family", "FRS and GMRS, channels 1 to 22 with their codes, and the 8 GMRS repeater channels"],
+  ["1", "Family", "FRS and GMRS, channels 1 to 22 with their codes. With a GMRS license, its 8 repeater channels, too"],
   ["2", "Ham", "Repeaters, the nearest first, and the calling channels"],
   ["3", "Weather", "The nearest weather stations"],
   ["4", "Aircraft", "The airports nearby, and what's the same everywhere: pilots among themselves, helicopters, the space station"],
@@ -9,5 +9,5 @@ export const GROUPS = [
   ["7", "Trains", "The railroads' channels, 7 to 97"],
   ["8", "Emergency", "The hams' calling channel, rescue teams, boats 16, the Coast Guard, and what fire, medical and police teams share in a disaster"],
   ["9", "Mine", "Whatever you keep"],
-  ["0", "Heard", "Who's on the air right now, on whatever frequency, in a list or not"],
+  ["0", "Heard", "Who's on the air right now in the bands where people talk, in a list or not"],
 ];

@@ -43,7 +43,7 @@ const ALL: Record<string, { name: string; says: string[]; shows: string; alt: st
   },
   calls: {
     name: "Who was on the air",
-    says: ["Every call the radio has heard since you turned it on: on which channel, how long ago, and how long it was. The green key takes you there."],
+    says: ["The last 32 calls the radio has heard: on which channel, how long ago, and how long each one was. The green key takes you there."],
     shows: "calls",
     alt: "Who was on the air: channel 22, just now, for 3 seconds. Then channels 20, 16 and 3.",
   },
@@ -64,7 +64,7 @@ const ALL: Record<string, { name: string; says: string[]; shows: string; alt: st
   },
   sideband: {
     name: "SSB and Morse",
-    says: ["A receiver for what hams do away from the repeaters, and for shortwave from 18 MHz on. Morse code appears on the screen as text. It takes a better antenna than the one on the radio."],
+    says: ["A receiver for what hams do away from the repeaters, and for shortwave from 18 MHz on. The Morse code of hams and beacons appears on the screen as text. It takes a better antenna than the one on the radio."],
     shows: "morse",
     alt: "SSB and Morse, 144.280, 2 m beacons. Written down: VVV DE W1XQZ BEACON = 10 WATTS AND A SMALL ANTENNA.",
   },
@@ -90,7 +90,7 @@ const ALL: Record<string, { name: string; says: string[]; shows: string; alt: st
     name: "License practice",
     says: [
       "The official questions of the exam for the first ham license, Technician, as they're used until June 30, 2030. What you got wrong comes up again. The 12 that need a drawing are left out.",
-      "The lime key starts an exam like the real one: 35 questions, and 26 right answers pass. In English only, because the exam is.",
+      "The lime key starts an exam like the real one: 35 questions, and 26 right answers pass. In English only, like the official questions.",
     ],
     shows: "practice",
     alt: "License practice: a question with four answers.",
@@ -110,11 +110,11 @@ const ALL: Record<string, { name: string; says: string[]; shows: string; alt: st
 };
 const extras = EXTRAS.map((k) => ALL[k]);
 const NUMBERS = [
-  ["Fits", "Baofeng UV-5RM with the radio chip FD6818 or FD6818B"],
+  ["Fits", "Baofeng UV-5RM with the radio chip FD6818. With an FD6818B it should fit, but nobody has tried it yet"],
   ["Version", `${made.version}, ${day(made.date)}`],
   ["Tunes", "18 to 620 MHz, in steps of 2.5 to 50 kHz. How well it hears away from its usual bands is up to the hardware"],
   ["Hears", "FM, wide and narrow. AM for aircraft, 108 to 137 MHz. SSB and Morse code. FM stations through a chip of their own, 87.5 to 108 MHz"],
-  ["Talks", "FM. Ham bands: 144 to 148, 222 to 225 and 420 to 450 MHz. Family radio, once you've switched that on: channels 1 to 22 and the 8 GMRS repeater channels. The FCC hasn't approved this radio for those"],
+  ["Talks", "FM. Ham bands: 144.1 to 148, 222 to 225 and 420 to 450 MHz. Family radio, once you've switched that on: channels 1 to 22, and with a GMRS license its 8 repeater channels. The FCC hasn't approved this radio for those"],
   ["Codes", "121 privacy codes by number. For repeaters 50 tones and 105 digital codes"],
   ["Your own channels", "Up to 1,000"],
   ["Messages", "Up to 36 letters each. At least the last 192 messages stay in the radio, until you erase them"],
@@ -136,7 +136,7 @@ const NUMBERS = [
 
     <section id="setup">
       <h2>Set up by ZIP code</h2>
-      <p>Radios like this one come empty: somebody has to look up every frequency and type it in. Beowulf brings the whole country along.</p>
+      <p>Radios like this one come nearly empty: somebody has to look up the frequencies and type them in. Beowulf brings the whole country along.</p>
       <div class="shots">
         <Screen name="first" alt="Language: English, Deutsch, Español, Filipino, Français." />
         <Screen name="where" alt="Where are you? 98101. Found it." />
@@ -152,7 +152,7 @@ const NUMBERS = [
           <h3>Sixteen languages</h3>
           <div>
             <p>
-              Chinese, Dutch, English, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian, on every screen. Vietnamese and Arabic aren't among them yet.
+              Chinese, Dutch, English, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian, on every screen. Only the names of the emergency channels and the exam questions stay in English. Vietnamese and Arabic aren't among the languages yet.
             </p>
             <Untried what="languages">So far only tried on a simulated radio. And apart from English, nobody who grew up with one of them has read its words yet. <a href="/about/#help">You can help</a></Untried>
           </div>
@@ -170,7 +170,7 @@ const NUMBERS = [
         <li>
           <h3>The nearest first</h3>
           <div>
-            <p>The nearest 40 repeaters, 16 airports and 4 weather stations, and up to 48 FM stations that reach you. The list says how far away each one is, and in which direction.</p>
+            <p>Up to 40 repeaters, 16 airports and 4 weather stations around you, the nearest first, with distance and direction. And up to 48 FM stations that reach you.</p>
           </div>
           <p class="caps"><Cap k="hash" /></p>
         </li>
@@ -191,7 +191,7 @@ const NUMBERS = [
 
     <section id="groups">
       <h2>Ten groups of channels</h2>
-      <p>The lime key, and then a number. You don't have to know a single frequency.</p>
+      <p>The lime key, and then the number. You don't have to know a single frequency. If you haven't ticked family or ham radio at the start, that group is hidden, and the ones after it move up.</p>
       <ul class="groups">
         {
           GROUPS.map(([k, name, what]) => (
@@ -231,7 +231,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>All channels at once</h3>
-          <div><p>Every channel of the group is a bar. Whoever talks makes theirs jump, and the green key takes you there.</p></div>
+          <div><p>Every channel of the group is a bar, up to 50 at a time. Whoever talks makes theirs jump, and the green key takes you there.</p></div>
           <p class="caps"><Cap k="side" /></p>
         </li>
         <li>
@@ -245,7 +245,7 @@ const NUMBERS = [
         <li>
           <h3>A friend's channel</h3>
           <div>
-            <p>Hold down talk on the other radio, close by. Beowulf reads its channel and its code in a second or two, whatever the brand.</p>
+            <p>Hold down talk on the other radio, close by. Beowulf reads its channel and its code in a few seconds, whatever the brand.</p>
             <Untried what="match" />
           </div>
           <p class="caps"><Cap k="menu" /></p>
@@ -260,13 +260,13 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Weather</h3>
-          <div><p>The nearest weather station by its name, from any screen.</p></div>
+          <div><p>The nearest weather station by its name, from any channel.</p></div>
           <p class="caps"><Cap k="star" /></p>
         </li>
         <li>
           <h3>Storm alert</h3>
           <div>
-            <p>Every four seconds the radio looks in on the weather station, without a sound. When the station sends its alarm, the radio goes there and tells you.</p>
+            <p>Every four seconds the radio looks in on the weather station, without a sound. When the station sends its alarm, the radio goes there and tells you. It doesn't look while it scans, while it shows all channels, or in most of the extras.</p>
             <Untried what="storm">So far only tried on a simulated radio. Until it has woken a real one once, don't rely on it.</Untried>
           </div>
           <p class="caps">Hold <Cap k="menu" /></p>
@@ -275,6 +275,7 @@ const NUMBERS = [
           <h3>FM radio</h3>
           <div>
             <p>The stations that reach you, by their call signs. Meanwhile the radio keeps an ear on the channel you were on before: a call stops the music, and six seconds after the last word it's back.</p>
+            <Untried what="music" />
           </div>
           <p class="caps"><Cap k="band" /> <Cap k="5" /></p>
         </li>
@@ -312,7 +313,7 @@ const NUMBERS = [
 
     <section id="talking">
       <h2>Talking</h2>
-      <p>At first it only listens. Talking is a switch of its own, and the radio knows the rules of the United States.</p>
+      <p>At first it only listens. On the ham bands it talks once you've ticked your license, and family radio has a switch of its own. The radio knows the rules of the United States.</p>
       <div class="shots">
         <Screen name="rules" alt="Talking is off. Family channel. You can listen." />
         <Screen name="ask" alt="Talk on Family: the FCC allows only approved radios here. This one isn't. GMRS also needs a license." />
@@ -331,7 +332,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Only where it belongs</h3>
-          <div><p>On the channels of aircraft, weather stations, boats, trains, police and fire departments it only listens. The one exception is an emergency, and even then it never talks to aircraft.</p></div>
+          <div><p>On the channels of aircraft, weather stations, boats, trains, police and fire departments it only listens. The one exception is an emergency, and even then it stays off the aircraft band.</p></div>
         </li>
         {
           CALLSIGN && (
@@ -354,7 +355,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Power</h3>
-          <div><p>Three levels. On each channel the radio uses no more than the rules allow there, and it warns you when you choose more.</p></div>
+          <div><p>Three levels. The radio keeps to what the rules allow on each channel, and warns you when you choose more. Only on the family channels 8 to 14 is its lowest level already too strong: about 2 watts instead of half a watt.</p></div>
           <p class="caps">Hold <Cap k="2" /></p>
         </li>
         <li>
@@ -418,7 +419,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>SOS</h3>
-          <div><p>The light on top and a loud tone say it in Morse code. In between the radio listens, and the alarm is quiet while somebody answers. Any key ends it.</p></div>
+          <div><p>The light on top and a loud tone say it in Morse code, for whoever is near. To call for help by radio, hold the talk button. While somebody talks on the channel, the alarm is quiet, and any key ends it.</p></div>
         </li>
         <li>
           <h3>Every channel it can talk on</h3>
@@ -441,7 +442,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>It says why</h3>
-          <div><p>When something doesn't work, the screen gives the reason in plain words.</p></div>
+          <div><p>When you can't talk, or when something is missing, the screen gives the reason in plain words.</p></div>
         </li>
         <li>
           <h3>Your own channels</h3>

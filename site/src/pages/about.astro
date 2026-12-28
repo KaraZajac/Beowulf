@@ -8,9 +8,9 @@ import "../styles/about.css";
 const RULES = [
   ["One channel at a time", "The second one is there for whoever looks for it."],
   ["Names first", "Names and channel numbers come before frequencies and tones."],
-  ["The same everywhere", "A key does the same thing on every screen, and the red one always leads back."],
+  ["The same everywhere", "A key does the same thing wherever it can, and the red one leads back."],
   ["Yours stays yours", "No list ever overwrites what you entered."],
-  ["It says why", "When something doesn't work, the screen gives the reason."],
+  ["It says why", "When you can't talk, or when something is missing, the screen gives the reason."],
   ["Radio first", "It receives from the first second. No menu and no animation stands in its way."],
 ];
 const TRIED = [
@@ -19,7 +19,7 @@ const TRIED = [
   "Every screen, in all sixteen languages: no word is cut off.",
   "Six simulated users who press anything at any time, 48,000 times: it never gets stuck, and holding the red key always leads home.",
   "The power fails at every possible moment while it's saving: it starts again, and at most the last change is lost.",
-  "Three radios that send each other messages while up to two thirds of those get lost.",
+  "Three radios that send each other messages while more than half of those get lost.",
   "The same channel, set by Beowulf and by Baofeng's own firmware: the radio chip gets the same settings, except where Beowulf differs on purpose.",
   "A memory chip full of garbage, noise on the cable, an empty battery, a button that's stuck.",
 ];
@@ -40,6 +40,7 @@ const OPEN = [
   "Aircraft: none have been heard so far.",
   "The battery saver, two channels in turn, hands-free talking, touch tones, and the squelch levels.",
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
+  "Channels from CHIRP or from a file, and a call that stops the music.",
   "Radios with a B at the end of their first line.",
   ...(UNTRIED.has("installer") ? ["The installer in the browser, in either direction. These two got Beowulf from a program on a computer."] : []),
 ];
@@ -50,7 +51,7 @@ const VERSIONS = [
   ["0.1.0", "2026-12-27", "The first version on a real radio."],
 ];
 const LISTS = [
-  ["Ham repeaters", lists.repeaters, "HearHam, Indiana Ham Radio, and a list of our own from the pages of clubs that run them", "Free to use; every source says so itself"],
+  ["Ham repeaters", lists.repeaters, "HearHam, Indiana Ham Radio, and a list of our own from the pages of clubs that run them", "Free to use: HearHam and Indiana say so, and our own list is given away"],
   ["Airports", lists.airports, "Federal Aviation Administration, new every 28 days", "Public domain"],
   ["Weather stations", lists.weather, "National Weather Service", "Public domain"],
   ["FM transmitters", lists.fm, "Federal Communications Commission, its license database", "Public domain"],
@@ -75,8 +76,7 @@ const LISTS = [
       <div>
         <h2>Why it exists</h2>
         <p>
-          A radio like this one can hear hams, weather stations, boats, trains and much more. But it comes empty, and everything has to be looked up and typed in. That's why radio is hard to
-          get into.
+          A radio like this one can hear hams, weather stations, boats, trains and much more. But it comes nearly empty, and all of that has to be looked up and typed in. That's why radio is hard to get into.
         </p>
         <p>Beowulf brings the whole country's lists along. You type your ZIP code, and it's ready: simple enough for somebody's first radio, and right for an old hand who just wants one that works.</p>
       </div>
@@ -114,7 +114,7 @@ const LISTS = [
     <section id="tests" class="wider">
       <div>
         <h2>How it's tested</h2>
-        <p>The emulator is a whole radio in a computer: processor, memory, screen, keys and radio chip. The very file that goes onto a radio runs in it, and it has to pass this every time:</p>
+        <p>The emulator is a whole radio in a computer: processor, memory, screen, keys and radio chip. The very file that goes onto a radio runs in it. Its screens and its rules are also tried on their own, many thousands of times. All of this has to pass every time:</p>
       </div>
       <ul>{TRIED.map((t) => <li>{t}</li>)}</ul>
     </section>
@@ -175,7 +175,7 @@ const LISTS = [
         <p>
           Kestrel is free software under the GPL 3, and so is Beowulf: everybody may use it, read it, change it and pass it on.
           The <a href={SOURCE}>source</a> and <a href={RELEASE}>every release</a> are on GitHub.
-          The typefaces are Departure Mono, Jersey, Silkscreen, Red Hat Text and Red Hat Display, all under the Open Font License.
+          The typefaces are Departure Mono, Jersey, Silkscreen, Fusion Pixel, GNU Unifont, Red Hat Text and Red Hat Display, all under the Open Font License.
         </p>
       </div>
     </section>
