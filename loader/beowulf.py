@@ -131,7 +131,10 @@ class Port:
         return bytes(out)
 
     def clear(self):
-        self.termios.tcflush(self.fd, self.termios.TCIFLUSH)
+        try:
+            self.termios.tcflush(self.fd, self.termios.TCIFLUSH)
+        except self.termios.error as e:
+            raise Gone(f"The cable is gone: {e.args[-1]}") from None
 
     def wait(self, seconds):
         time.sleep(seconds)
@@ -154,15 +157,22 @@ class WindowsPort(Port):
         except serial.SerialException as e:
             raise Trouble(f"{name} can't be opened: {e}") from None
 
+    def carefully(self, what, *args):
+        """pyserial has its own words for a cable that's gone."""
+        try:
+            return what(*args)
+        except OSError as e:
+            raise Gone(f"The cable is gone: {e}") from None
+
     def write(self, data):
-        self.port.write(data)
+        self.carefully(self.port.write, data)
 
     def read(self, n, seconds):
         self.port.timeout = seconds
-        return self.port.read(n)
+        return self.carefully(self.port.read, n)
 
     def clear(self):
-        self.port.reset_input_buffer()
+        self.carefully(self.port.reset_input_buffer)
 
     def close(self):
         self.port.close()
@@ -171,8 +181,13 @@ class WindowsPort(Port):
 def ports():
     """The serial ports with something plugged into USB."""
     if os.name == "nt":
-        from serial.tools import list_ports
-        return [p.device for p in list_ports.comports()]
+        try:
+            from serial.tools import list_ports
+        except ImportError:
+            raise Trouble("Windows needs pyserial for this: pip install pyserial") from None
+        found = list(list_ports.comports())
+        # A computer's own ports, and those of Bluetooth, aren't cables. If none says that it's on USB, any of them may be it.
+        return [p.device for p in found if p.vid is not None] or [p.device for p in found]
     return sorted(p for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/cu.usb*", "/dev/cu.wch*", "/dev/cu.SLAB*") for p in glob.glob(pattern))
 
 
@@ -200,13 +215,15 @@ class Hello:
 
 class Beowulf:
     """The radio while Beowulf runs on it. The frames are described in firmware/core/src/cable.rs."""
+    # Their answers never look like the question. If one does, the plug has slipped half out, and the computer hears itself.
+    ECHOES = b"RWCFG"
     WHY = {2: "The radio refused that.", 3: "The radio's memory chip doesn't take what is written to it. It may be worn out."}
 
     def __init__(self, port):
         self.port = port
 
-    def hear(self, seconds):
-        """The next whole frame: what, number, data. None: nothing came, or it was damaged."""
+    def hear(self, seconds, said=None):
+        """The next whole frame that isn't `said`: what, number, data. None: nothing came, or it was damaged."""
         end = self.port.clock() + seconds
         while (left := end - self.port.clock()) > 0:
             if self.port.read(1, left) != b"\xA6":
@@ -218,17 +235,20 @@ class Beowulf:
             rest = self.port.read(n + 2, 0.3 + n / 8_000)
             if len(rest) < n + 2 or binascii.crc_hqx(head + rest[:-2], 0xFFFF) != int.from_bytes(rest[-2:], "big"):
                 return None
-            return what, number, rest[:-2]
+            if (got := (what, number, rest[:-2])) != said:
+                return got
         return None
 
     def ask(self, what, number=0, data=b"", seconds=1.0, times=12):
-        """`times`: how often it's asked while no answer comes. When the radio says that the question arrived damaged, it's always asked again."""
+        """`times`: how often it's asked while no answer comes. When the radio says that the question arrived damaged, it's always asked again.
+        After four seconds without a word the radio starts anew, and then it takes nothing long, such as a block to write. That's good: what it hadn't written yet may be lost, for example if the
+        power was gone. So the work begins again, and compares what's there."""
         body = struct.pack(">cHH", what, number, len(data)) + data
         frame = b"\xA6" + body + binascii.crc_hqx(body, 0xFFFF).to_bytes(2, "big")
         for _ in range(12):
             self.port.clear()
             self.port.write(frame)
-            got = self.hear(seconds)
+            got = self.hear(seconds, (what, number, data) if what in self.ECHOES else None)
             if not got:
                 times -= 1
                 if times == 0:
@@ -361,14 +381,18 @@ class Bootloader:
     def ask(self, command, argument=0, data=b"", seconds=2.0, times=5):
         """True: done. False: no answer, `times` times. As long as the radio says that something arrived damaged, it gets it again."""
         heard = lost = False
+        said = packet(command, argument, data)
         for _ in range(30):
             self.port.clear()
-            self.port.write(packet(command, argument, data))
+            self.port.write(said)
             answer, end = None, self.port.clock() + seconds
             while answer is None and (left := end - self.port.clock()) > 0:
                 if self.port.read(1, left) != b"\xAA":
                     continue
                 got = self.port.read(7, 0.3)
+                if got == said[1:8]:
+                    self.port.read(len(said) - 8, 0.3)  # the plug has slipped half out, and the computer hears itself
+                    continue
                 if len(got) < 7 or binascii.crc_hqx(got[:4], 0) != int.from_bytes(got[4:6], "big"):
                     break
                 if got[0] == command:
@@ -453,13 +477,23 @@ class Kestrel:
         self.port = port
 
     def there(self):
+        """Does it answer, and really as Kestrel does? It could be a late answer to somebody else's greeting. `heard`: whether anybody has said anything."""
         self.port.clear()
         self.port.write(b"PROGRAMBF-5RH")
-        return self.port.read(1, 0.6) == ACK
+        got = self.port.read(1, 0.6)
+        self.heard = bool(got)
+        if got != ACK:
+            return False
+        try:
+            return bool(self.read(0, 2))
+        except Gone:
+            raise
+        except Trouble:
+            return False
 
-    def read(self, at):
+    def read(self, at, times=5):
         body = struct.pack(">cHH", b"D", at // 64, 0)
-        for _ in range(5):
+        for _ in range(times):
             self.port.clear()
             self.port.write(b"\xA6" + body + binascii.crc_hqx(body, 0).to_bytes(2, "big"))
             got = self.port.read(72, 1.0)
@@ -524,10 +558,23 @@ def from_bcd(b):
 def tone_word(kind, value, inverted):
     """How the factory keeps a tone: tenths of a hertz, or the place of the digital code in its list, and further on for an inverted one."""
     if kind == "Tone":
-        return round(float(value) * 10)
+        tenths = round(number(value) * 10)
+        if not 600 <= tenths <= 3_000:
+            raise ValueError(f"{value} Hz isn't a tone that radios use")
+        return tenths
     if kind == "DTCS":
+        if not value.isdigit() or int(value) not in DIGITAL:
+            raise ValueError(f"no radio has the digital code {value}")
         return DIGITAL.index(int(value)) + 1 + (len(DIGITAL) if inverted else 0)
     return 0
+
+
+def number(text):
+    """Some computers write 146,94 for 146.94."""
+    try:
+        return float(text.replace(",", "."))
+    except ValueError:
+        raise ValueError(f"{text!r} isn't a number" if text else "a number is missing") from None
 
 
 # The digital codes in the order in which the factory numbers them.
@@ -550,34 +597,42 @@ def tone_of(word):
 
 def from_row(row):
     """A line of a CHIRP file as the radio keeps it, 32 bytes. Raises ValueError with the reason if it can't be."""
-    get = lambda name, usual="": (row.get(name) or usual).strip()
-    hears = round(float(get("Frequency")) * 1_000_000)
-    if not any(a <= hears < b for a, b in ((108_000_000, 174_000_000), (200_000_000, 260_000_000), (350_000_000, 390_000_000), (400_000_000, 520_000_000))):
+    get = lambda name, usual="": (row.get(name) or "").strip() or usual
+
+    def first(*names):
+        """What's in the first of these columns that isn't empty. A guess would be worse than nothing: with a wrong tone a repeater stays silent, and nobody knows why."""
+        for name in names:
+            if get(name):
+                return get(name)
+        raise ValueError(f"it has a tone, and the file doesn't say which one: {names[0]} is empty")
+    hears = round(number(get("Frequency")) * 1_000_000)
+    # On one frequency, or only to listen, everything goes that the radio can tune to and keeps in Mine by itself. Repeaters only where there are any.
+    usual = any(a <= hears < b for a, b in ((108_000_000, 174_000_000), (200_000_000, 260_000_000), (350_000_000, 390_000_000), (400_000_000, 520_000_000)))
+    if not (usual or 18_000_000 <= hears <= 620_000_000 and get("Duplex").lower() in ("", "off")):
         raise ValueError(f"{hears / 1e6:.4f} MHz is out of this radio's range")
     mode = get("Mode", "FM").upper()
     if mode not in ("FM", "NFM", "AM", "NAM", "AUTO"):
         raise ValueError(f"{mode} is digital, or something else this radio can't do")
-    duplex, offset = get("Duplex"), round(float(get("Offset", "0")) * 1_000_000)
+    duplex, offset = get("Duplex"), round(number(get("Offset", "0")) * 1_000_000)
     talks = {"": hears, "+": hears + offset, "-": hears - offset, "split": offset, "off": 0}.get(duplex.lower())
     if talks is None:
         raise ValueError(f"I don't know the duplex {duplex!r}")
-    digital, polarity = get("DtcsCode", "023"), get("DtcsPolarity", "NN").ljust(2, "N")
-    sent = "Tone", get("rToneFreq", "88.5"), False
-    wanted = "Tone", get("cToneFreq", "88.5"), False
-    code = "DTCS", digital, polarity[0] == "R"
-    code_wanted = "DTCS", get("RxDtcsCode", digital), polarity[1] == "R"
+    polarity = get("DtcsPolarity", "NN").upper().ljust(2, "N")
     none = "", None, False
     kind = get("Tone")
     if kind == "Cross":
-        first, _, second = get("CrossMode", "Tone->Tone").partition("->")
-        sends, wants = {"Tone": sent, "DTCS": code}.get(first, none), {"Tone": wanted, "DTCS": code_wanted}.get(second, none)
+        out, _, back = get("CrossMode", "Tone->Tone").partition("->")
     else:
-        sends, wants = {"Tone": (sent, none), "TSQL": (("Tone", wanted[1], False), wanted), "DTCS": (code, ("DTCS", digital, polarity[1] == "R"))}.get(kind, (none, none))
-    try:
-        words = [tone_word(*t) for t in (wants, sends)]
-    except ValueError:
-        raise ValueError(f"no radio has the digital code {digital}") from None
-    watts = "".join(c for c in get("Power") if c.isdigit() or c == ".")
+        # What's sent, and what it takes to be heard here. Some radios can do more than these, and what they write has other names.
+        out, back = {"": ("", ""), "NONE": ("", ""), "TONE": ("Tone", ""), "TSQL": ("Tone", "Tone"), "DTCS": ("DTCS", "DTCS")}.get(kind.upper(), (kind, ""))
+    if not {out, back} <= {"", "Tone", "DTCS"}:
+        raise ValueError(f"this radio can't do a tone of the kind {get('CrossMode') if kind == 'Cross' else kind!r}")
+    both = kind.upper() == "TSQL"
+    sends = {"": lambda: none, "Tone": lambda: ("Tone", first(*(("cToneFreq", "rToneFreq") if both else ("rToneFreq",))), False), "DTCS": lambda: ("DTCS", first("DtcsCode"), polarity[0] == "R")}[out]()
+    wants = {"": lambda: none, "Tone": lambda: ("Tone", first("cToneFreq", "rToneFreq"), False),
+             "DTCS": lambda: ("DTCS", first(*(("RxDtcsCode", "DtcsCode") if kind == "Cross" else ("DtcsCode",))), polarity[1] == "R")}[back]()
+    words = [tone_word(*t) for t in (wants, sends)]
+    watts = "".join(c for c in get("Power").replace(",", ".") if c.isdigit() or c == ".").strip(".")
     level = 0 if not watts else 1 if float(watts) <= 2 else 2 if float(watts) <= 5 else 0
     name = "".join(c if 32 <= ord(c) < 127 else "?" for c in get("Name"))[:12]
     flags = (mode == "NFM") << 6 | ("S" not in get("Skip").upper()) << 2
@@ -622,8 +677,21 @@ def to_row(number, b):
 
 def read_file(path):
     """The lines of a CHIRP file as the radio keeps them, and a list of those that don't fit: name and reason."""
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
+    import io
+    raw = pathlib.Path(path).read_bytes()
+    # Excel saves in several ways. The names of the channels have only the letters of English in the end.
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        text = raw.decode("utf-16", "replace")
+    else:
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("cp1252", "replace")
+    # CHIRP itself puts remarks on top of some files.
+    while text[:1] and text[0] in "#\r\n":
+        text = text.partition("\n")[2]
+    top = text.partition("\n")[0]
+    rows = list(csv.DictReader(io.StringIO(text, newline=""), delimiter=max(",;\t", key=top.count)))
     if not rows or "Frequency" not in rows[0]:
         raise Trouble(f"{path} isn't a CHIRP file: it has no column named Frequency.\nIn RepeaterBook choose the export for CHIRP; in CHIRP use File, Export, to a .csv file.")
     good, bad = [], []
@@ -759,10 +827,12 @@ class Loader:
                 return "beowulf" if self.hello else "nobody"
             if first:
                 self.port.wait(0.1)
-                if Kestrel(self.port).there():
+                kestrel = Kestrel(self.port)
+                if kestrel.there():
                     return "kestrel"
-                # It may have been starting, or have heard something else just before. After the silence it listens again.
-                self.port.wait(2.3)
+                # It may have been starting, or have heard something else just before. After the silence it listens again. Whoever has said something is Beowulf, still in CHIRP's language because it
+                # was slow to answer: that takes more silence.
+                self.port.wait(4.5 if kestrel.heard else 2.3)
         return "nobody"
 
     NOBODY = ("The radio doesn't answer. Three things to check:\n"
@@ -823,7 +893,7 @@ class Loader:
         used = [b[table + i] for table in (0, 0x40, 0x80) for i in (*range(12), *range(0x12, 0x1E))]
         if sum(x in (0, 0xFF) for x in used) > len(used) // 4:
             raise Trouble("What the factory measured on this radio, its calibration, doesn't look right in the\n"
-                          "copy. Without it the radio couldn't transmit. Nothing was changed.\n"
+                          "copy. Without it the radio couldn't transmit.\n"
                           "Try once more; if it says so again, please report it with the copy.")
 
     def copy_factory(self):
@@ -1127,40 +1197,62 @@ class Loader:
         b = b"".join(self.radio.read(at, min(1024, CHANNELS - at)) for at in range(0, CHANNELS, 1024))
         return [b[i:i + 32] for i in range(0, CHANNELS, 32)]
 
+    def keep_channels(self, now):
+        """The channels as they are now into the folder of this radio, before any of them is written over."""
+        if self.hello.battery == 0:
+            raise Trouble("The radio's battery is too low for this. Charge it first. Nothing was changed.")
+        rows = [to_row(i + 1, b) for i, b in enumerate(now)]
+        if any(rows):
+            path = self.keep(self.folder(self.marks()) / f"channels-{self.today()}.csv", table(rows).encode())
+            self.person.say(f"  The channels from before are kept in {path}")
+
+    def put_channels(self, whole):
+        """Writes the sectors of the channels that aren't on the radio like this yet. Should the power go in the middle, 128 of them may be missing: then the ones from before are in the file."""
+        old = self.radio.sums(0, 8)
+        for i, s in enumerate(sectors(whole)):
+            if crc(s) != old[i]:
+                for k in range(0, min(SECTOR, CHANNELS - i * SECTOR), 256):
+                    self.radio.write(i * SECTOR + k, s[k:k + 256])
+        if [crc(s) for s in sectors(whole)] != self.radio.sums(0, 8):
+            raise Trouble("What I wrote isn't what the radio has now. Please start this program again.")
+
     def add_channels(self, path):
         new, bad = read_file(path)
         for name, why in bad:
             self.person.say(f"  left out: {name}: {why}")
         self.need_beowulf()
         now = self.channels()
-        have = {(b[:12], b[20:]) for b in now}
+        # The same name, frequencies and tones: that's the same channel, however its record is filled up. What the owner has set otherwise since then stays.
+        ways = "Power", "Mode", "Skip"
+        same = lambda b: tuple(v for k, v in to_row(0, b).items() if k not in ways)
+        way = lambda b: tuple(to_row(0, b)[k] for k in ways)
+        have = {}
+        for b in now:
+            if to_row(0, b):
+                have.setdefault(same(b), []).append(way(b))
         free = [i for i, b in enumerate(now) if to_row(0, b) is None]
-        fresh = [b for b in new if (b[:12], b[20:]) not in have]
+        fresh = [b for b in new if same(b) not in have]
+        other = sum(same(b) in have and way(b) not in have[same(b)] for b in new)
         if len(fresh) > len(free):
             raise Trouble(f"There's room for {len(free)} more channels, and this file has {len(fresh)}. Nothing was changed.")
         if fresh:
-            folder = self.folder(self.marks())
-            self.keep(folder / f"channels-{self.today()}.csv", table([to_row(i + 1, b) for i, b in enumerate(now)]).encode())
+            self.keep_channels(now)
             for i, b in zip(free, fresh):
                 now[i] = b
             # The end of the last sector isn't channels: it stays as it is.
             rest = b"".join(self.radio.read(at, 256) for at in range(CHANNELS, 0x8000, 256))
-            whole = b"".join(now) + rest
-            old = self.radio.sums(0, 8)
-            for i, s in enumerate(sectors(whole)):
-                if crc(s) != old[i]:
-                    for k in range(0, min(SECTOR, CHANNELS - i * SECTOR), 256):
-                        self.radio.write(i * SECTOR + k, s[k:k + 256])
-            if [crc(s) for s in sectors(whole)] != self.radio.sums(0, 8):
-                raise Trouble("What I wrote isn't what the radio has now. Please start this program again.")
+            self.put_channels(b"".join(now) + rest)
         self.radio.restart()
-        same = len(new) - len(fresh)
-        self.person.say(f"{len(fresh)} channels added to Mine" + (f", {same} were there already" if same else "") + ".")
+        there = len(new) - len(fresh)
+        self.person.say(f"{len(fresh)} channels added to Mine" + (f", {there} were there already" if there else "") + "." +
+                        (f"\n  {other} of those have another power, width or skip on the radio than in the file. They stay as they are on the radio." if other else ""))
 
     def save_channels(self, path):
+        if pathlib.Path(path).exists():
+            raise Trouble(f"There's a file {path} already, and this would replace it. Choose another name.\nTo add the channels of that file to the radio: beowulf.py channels {path}")
         self.need_beowulf()
         rows = [to_row(i + 1, b) for i, b in enumerate(self.channels())]
-        pathlib.Path(path).write_text(table(rows))
+        pathlib.Path(path).write_bytes(table(rows).encode())
         self.radio.restart()
         self.person.say(f"{sum(r is not None for r in rows)} channels written to {path}")
 
@@ -1188,16 +1280,16 @@ class Loader:
         if not one_radio(here, there) and self.person.ask("That copy looks like another radio's, one with the same calibration.\n"
                                                           "Type sure if you know that it's from this one:").lower() != "sure":
             raise Stopped("Nothing was changed.")
-        self.person.say("This puts back the channels, and what the factory had where the lists are now.\n"
-                        "Beowulf goes on without lists until the next install.")
+        self.person.say("This puts back the channels of that day, and what the factory had where the lists are now.\n"
+                        "Beowulf goes on without lists until the next install. The channels of today are kept in a file first.")
         if self.person.ask("Type yes to go on:").lower() != "yes":
             raise Stopped("Nothing was changed.")
         self.radio.percent(0)
-        # The end of the channels' last sector may not be written, and nothing of ours is there.
-        whole = b[:CHANNELS] + b"".join(self.radio.read(at, 256) for at in range(CHANNELS, 0x8000, 256))
-        for i, s in enumerate(sectors(whole)):
-            for k in range(0, min(SECTOR, CHANNELS - i * SECTOR), 256):
-                self.radio.write(i * SECTOR + k, s[k:k + 256])
+        now = self.channels()
+        if b"".join(now) != b[:CHANNELS]:
+            self.keep_channels(now)
+            # The end of the channels' last sector may not be written, and nothing of ours is there.
+            self.put_channels(b[:CHANNELS] + b"".join(self.radio.read(at, 256) for at in range(CHANNELS, 0x8000, 256)))
         self.fill("Putting it back", LISTS, b[LISTS:LISTS_END])
         self.radio.restart()
         self.person.say("Done.")
@@ -1260,6 +1352,10 @@ def main():
         return 1
     except KeyboardInterrupt:
         person.say("Stopped. If the firmware was just being replaced, start this program again.")
+        return 1
+    except OSError as e:
+        # A file or a folder. What concerns the cable has its own words.
+        person.say(f"{e.filename or 'A file'}: {e.strerror or e}")
         return 1
     finally:
         if port:

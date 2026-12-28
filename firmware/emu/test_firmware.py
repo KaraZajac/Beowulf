@@ -1601,6 +1601,7 @@ def wild_keys(r, seed, presses, opens, keys=ANY_KEY, itself=()):
     # What's still on its way out gets there. A hidden radio is ended.
     r.tap("EXIT")
     r.run_ms(2_000)
+    until(r, lambda: not r.rf.sending, 1_500)  # a receipt that goes out by itself just now
     others = [s for s in r.sent if not (itself and s.hz in (146_520_000, 446_000_000, 223_500_000) and s.seconds < 14 and {x for x, _ in s.sounds} <= set(itself))]
     same([s for s in others if not s.texts], [], "transmissions without a text")
     assert all(s.seconds <= 1 and [x for x, _ in s.sounds] == ["modem"] for s in others), others
@@ -1971,6 +1972,18 @@ def test_texts_while_somebody_types():
     same(r.rf.modem.lost, 0, "words that nobody fetched in time")
     r.run_ms(3_000)
     same([unpacked(s.texts[0].words)[:2] for s in r.sent], [(2, 50 + n) for n in range(7)], "a receipt for each")
+
+
+def test_texts_with_a_word_at_the_worst_moment():
+    """While the radio fetches four words the fifth comes in, so there are four again for a moment, and the chip calls once more. That mustn't be taken for four new ones."""
+    r = owned(memory=said_who(calibrated()), group=1)
+    messages(r)
+    r.rf.modem.hasty = True
+    for n, words in enumerate((b"Hello", b"Everything is fine here")):
+        somebody_sends(r, packet(1, 5 + n, b"N7XYZ", words))
+        r.run_ms(7_000)
+        same([t[4] for t in kept_texts(r)][-1:], [words], "what came in")
+    same((r.rf.modem.lost, len(r.sent)), (0, 2), "words that were lost, and a receipt for each")
 
 
 def test_texts_that_are_not_whole():

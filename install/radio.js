@@ -108,7 +108,7 @@ export class Radio {
   constructor(port) { this.port = port; }
 
   /** The next whole frame. null: nothing came, or it was damaged. */
-  async hear(seconds) {
+  async hear(seconds, said) {
     const end = this.port.clock() + seconds;
     for (let left; (left = end - this.port.clock()) > 0;) {
       if ((await this.port.read(1, left))[0] !== 0xA6) continue;
@@ -116,18 +116,22 @@ export class Radio {
       if (head.length < 5) return null;
       const n = get(head, 3, 2), rest = await this.port.read(n + 2, 0.3 + n / 8000);
       if (rest.length < n + 2 || crc16(join(head, rest.subarray(0, n)), 0xFFFF) !== get(rest, n, 2)) return null;
+      if (said && same(join(head, rest), said)) continue;
       return {what: String.fromCharCode(head[0]), number: get(head, 1, 2), data: rest.slice(0, n)};
     }
     return null;
   }
 
-  /** `times`: how often it's asked while no answer comes. When the radio says that the question arrived damaged, it's always asked again. */
+  /** `times`: how often it's asked while no answer comes. When the radio says that the question arrived damaged, it's always asked again.
+      After four seconds without a word the radio starts anew, and then it takes nothing long, such as a block to write. That's good: what it hadn't written yet may be lost, for example if the
+      power was gone. So the work begins again, and compares what's there. */
   async ask(what, number = 0, data = NOTHING, seconds = 1, times = 12) {
     const body = join(what, be16(number), be16(data.length), data), frame = join([0xA6], body, be16(crc16(body, 0xFFFF)));
     for (let i = 0; i < 12; i++) {
       await this.port.clear();
       await this.port.write(frame);
-      const got = await this.hear(seconds);
+      // The answers to these never look like the question. If one does, the plug has slipped half out, and the computer hears itself.
+      const got = await this.hear(seconds, "RWCFG".includes(what) && frame.subarray(1));
       if (!got) {
         if (--times === 0) break;
         continue;
@@ -225,14 +229,19 @@ export class Bootloader {
   async ask(command, argument = 0, data = NOTHING, seconds = 2, times = 5) {
     const {DONE, DAMAGED, ORDER, UNEXPECTED, ERRORS} = Bootloader;
     let heard = false, lost = false;
+    const said = packet(command, argument, data);
     for (let i = 0; i < 30; i++) {
       await this.port.clear();
-      await this.port.write(packet(command, argument, data));
+      await this.port.write(said);
       const end = this.port.clock() + seconds;
       let answer = null;
       for (let left; answer === null && (left = end - this.port.clock()) > 0;) {
         if ((await this.port.read(1, left))[0] !== 0xAA) continue;
         const got = await this.port.read(7, 0.3);
+        if (same(got, said.subarray(1, 8))) {
+          await this.port.read(said.length - 8, 0.3);  // the plug has slipped half out, and the computer hears itself
+          continue;
+        }
         if (got.length < 7 || crc16(got.subarray(0, 4), 0) !== get(got, 4, 2)) break;
         if (got[0] === command) answer = got[1];
       }
@@ -308,15 +317,24 @@ export class Factory {
 export class Kestrel {
   constructor(port) { this.port = port; }
 
+  /** Does it answer, and really as Kestrel does? It could be a late answer to somebody else's greeting. `heard`: whether anybody has said anything. */
   async there() {
     await this.port.clear();
     await this.port.write(letters("PROGRAMBF-5RH"));
-    return (await this.port.read(1, 0.6))[0] === ACK;
+    const got = await this.port.read(1, 0.6);
+    this.heard = got.length > 0;
+    if (got[0] !== ACK) return false;
+    try {
+      return !!await this.read(0, 2);
+    } catch (e) {
+      if (e instanceof Gone || !(e instanceof Trouble)) throw e;
+      return false;
+    }
   }
 
-  async read(at) {
+  async read(at, times = 5) {
     const body = join("D", be16(at / 64), [0, 0]);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < times; i++) {
       await this.port.clear();
       await this.port.write(join([0xA6], body, be16(crc16(body, 0))));
       const got = await this.port.read(72, 1);
@@ -380,9 +398,11 @@ export class Loader {
       }
       if (first) {
         await this.port.wait(0.1);
-        if (await new Kestrel(this.port).there()) return "kestrel";
-        // It may have been starting, or have heard something else just before. After the silence it listens again.
-        await this.port.wait(2.3);
+        const kestrel = new Kestrel(this.port);
+        if (await kestrel.there()) return "kestrel";
+        // It may have been starting, or have heard something else just before. After the silence it listens again. Whoever has said something is Beowulf, still in CHIRP's language because it was slow to
+        // answer: that takes more silence.
+        await this.port.wait(kestrel.heard ? 4.5 : 2.3);
       }
     }
     return "nobody";

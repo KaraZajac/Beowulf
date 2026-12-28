@@ -1418,9 +1418,19 @@ fn what_frequency_mode_does_not_know() {
         ((462_550_000, Some(467_550_000), (0, 770)), "", t885, (462_550_000, Some(467_550_000), Some((0, 885)))),
         ((462_550_000, Some(467_550_000), (885, 770)), "", None, (462_550_000, Some(467_550_000), Some((885, 770)))),
         ((462_562_500, Some(462_562_500), (5, 5)), "", None, (462_562_500, Some(462_562_500), Some((5, 5)))),
+        // Without any tone the new one is only sent: a repeater that sends none could never be heard again.
+        ((462_550_000, Some(467_550_000), (0, 0)), "", t885, (462_550_000, Some(467_550_000), Some((0, 885)))),
+        // From a repeater to a family channel: 5 MHz above that one isn't where a repeater listens, but another family channel.
+        ((462_550_000, Some(467_550_000), (770, 770)), "462562", None, (462_562_500, Some(462_562_500), None)),
+        ((462_550_000, Some(467_550_000), (770, 770)), "462712", None, (462_712_500, Some(462_712_500), None)),
         // A satellite, and a split that nobody else has.
         ((436_795_000, Some(145_850_000), (0, 770)), "", None, (436_795_000, Some(145_850_000), Some((0, 770)))),
         ((146_900_000, Some(146_000_000), (0, 0)), "146620", None, (146_620_000, Some(145_720_000), None)),
+        // With the arrows, for the Doppler shift: distance and tone go along. And there and back again is nothing.
+        ((436_795_000, Some(145_850_000), (0, 770)), "u", None, (436_800_000, Some(145_855_000), Some((0, 770)))),
+        ((436_795_000, Some(145_850_000), (0, 770)), "uudd", None, (436_795_000, Some(145_850_000), Some((0, 770)))),
+        ((462_550_000, Some(467_550_000), (0, 770)), "ud", None, (462_550_000, Some(467_550_000), Some((0, 770)))),
+        ((146_940_000, Some(146_340_000), (770, 770)), "uddu", None, (146_940_000, Some(146_340_000), Some((770, 770)))),
         // The usual ones, in the same band and in another one.
         ((146_940_000, Some(146_340_000), (0, 770)), "146960", None, (146_960_000, Some(146_360_000), None)),
         ((443_375_000, Some(448_375_000), (0, 770)), "147120", None, (147_120_000, Some(147_720_000), None)),
@@ -1479,7 +1489,7 @@ fn the_list_of_channels_changes_none() {
     }
     assert!(b.chip.bytes[..memory::OURS as usize] == before[..memory::OURS as usize], "a channel has changed");
     // And back in frequency mode it's a new channel that "Keep in Mine" would make.
-    b.hold(Key::Exit);
+    b.keys("xx");
     assert_eq!((b.at().0, b.ui.here.hears, b.ui.mends), (Group::Vfo, 146_940_000, 0));
 }
 
@@ -1797,7 +1807,7 @@ fn matching_a_radio() {
         }
         b.check(&SILENCE);
         for _ in 0..if tone == Tone::None { 300 } else { 3 } {
-            b.ui.answer(Answer::Tone(Some(tone).filter(|&t| t != Tone::None)), 10);
+            b.ui.answer(Answer::Tone(Some(tone).filter(|&t| t != Tone::None)), if tone == Tone::None { 10 } else { 100 });
         }
         b.check(&SILENCE);
     };
@@ -2422,7 +2432,8 @@ fn anything(seed: u32) -> (Vec<Screen>, u32) {
         }
         // With music, and nobody to wait for, the receiver sleeps all the time.
         if b.ui.naps() && (b.ui.music() == 0 || b.ui.guards()) {
-            let asks = b.ui.probe(&mut b.chip).is_some();
+            // An extra that has the receiver for itself asks for it, and then it doesn't sleep (`src/main.rs`).
+            let asks = b.ui.probe(&mut b.chip).is_some() && b.ui.screen != Screen::Extra;
             assert!(b.ui.permit().is_none() && !st.signal && b.ui.kept.saver && b.ui.kept.hands_free == 0 && !asks && !b.ui.other,
                 "seed {seed}: asks {asks}, {st:?}, on {:?} for {}, {:?}", b.ui.screen, b.ui.calm(), b.ui.kept);
         }
@@ -2536,8 +2547,10 @@ fn anything(seed: u32) -> (Vec<Screen>, u32) {
             }
             assert!(!b.ui.other || b.ui.both());
             let c = b.ui.book.at(&mut b.chip, p, &b.ui.kept).unwrap();
-            assert!(!b.ui.direct || c.talks != 0 && c.talks != c.hears, "directly, but there's no repeater");
-            let hears = if b.ui.direct { c.talks } else { c.hears };
+            // Hearing them directly is for the one on the screen, not for the other one of the two it watches.
+            let direct = b.ui.direct && !b.ui.other;
+            assert!(!direct || c.talks != 0 && c.talks != c.hears, "directly, but there's no repeater");
+            let hears = if direct { c.talks } else { c.hears };
             if rules::is_music(hears) && b.ui.screen != Screen::Talking {
                 assert_eq!(b.ui.music(), hears, "the music is what the screen says");
                 assert_eq!(b.ui.tuning().hears, b.ui.there.hears, "calls come in where the blue key goes");
@@ -3275,7 +3288,7 @@ fn who_was_on_the_air() {
 #[test]
 fn calls_on_what_was_found() {
     let mut b = bench(Kept { owner: EVERYTHING, ..USED });
-    let v = b.ui.book.usual(&mut b.chip, 151_820_000);
+    let v = b.ui.book.usual(&mut b.chip, 151_820_000, Tone::None);
     let n = b.ui.book.catch(v);
     b.ui.tune(Place { group: Group::Caught, n }, &mut b.chip);
     b.speech(1);
@@ -3394,7 +3407,7 @@ fn weak_signals_in_the_picture() {
         for (i, dbm) in (-106..-70).step_by(3).enumerate() {
             let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], owner: EVERYTHING, ..USED });
             b.keys("o");
-            b.ui.dial(hz + 200_000, &mut b.chip);
+            b.ui.dial(hz + 200_000, false, &mut b.chip);
             see_the_band(&mut b);
             // The same on a band where everything reads much less, and on one where noise is as strong as a voice elsewhere.
             b.shift = [0, -24, 40][i % 3];
@@ -3416,7 +3429,7 @@ fn the_ends_of_the_picture() {
         b.hold(Key::Exit);
         b.keys("b1");
         b.keys("o");
-        b.ui.dial(hz, &mut b.chip);
+        b.ui.dial(hz, false, &mut b.chip);
         see_the_band(&mut b);
         for _ in 0..12 {
             receive(&mut b, &[(hz, -20)], 200);
@@ -3520,15 +3533,28 @@ fn where_the_storm_alert_looks() {
     let mut b = bench(Kept { storm: true, saver: false, ..USED });
     b.keys("b1");
     assert_eq!(looks(&mut b), [station(1)]);
-    // Nobody is there, and it's the second one that can be heard.
+    // The second one was on last. If nobody is there, it tries the nearest, too, in turn with the other: each often enough for an alarm of ten seconds.
     b.keys("**");
     b.keys("b1");
-    assert_eq!(looks(&mut b), [station(2)]);
+    let at = looks(&mut b);
+    assert!(at.len() > 1 && at.windows(2).all(|w| w[0] != w[1]) && at[0] == station(2) && at[1] == station(1), "{at:?}");
+    // Whichever of the two is there, it stays with that. Unless the owner chooses again.
+    for (there, chooses) in [(1, ""), (2, "**"), (1, "**"), (3, "***"), (1, "")] {
+        b.keys(chooses);
+        b.keys("b1");
+        assert!(b.at() == (Group::Family, 1) && (chooses.is_empty() || b.ui.kept.at[Group::Weather as usize] == chooses.len() as u16), "{:?}", b.ui.kept.at);
+        for i in 0..5_000 {
+            let st = if b.ui.outlook == station(there) { Status { signal: true, ..SILENCE } } else { SILENCE };
+            b.wait(10, &st);
+            assert!(i < 2_000 || b.ui.outlook == 0 || b.ui.outlook == station(there), "{there}: it's at {}", b.ui.outlook);
+        }
+    }
+    b.keys("**b1");
     for part in [Part::Exam, Part::Calls, Part::Share, Part::Edit] {
         b.open(part);
-        assert_eq!(looks(&mut b), [station(2)], "{part:?}");
+        assert!(looks(&mut b).contains(&station(2)), "{part:?}");
         // There it is: the tone for a second, and it says so.
-        while b.ui.outlook == 0 {
+        while b.ui.outlook != station(2) {
             b.wait(10, &SILENCE);
         }
         for _ in 0..ALARM / 10 + 60 {
@@ -3543,7 +3569,7 @@ fn where_the_storm_alert_looks() {
     b.ui.kept.at[Group::Weather as usize] = 7;
     (b.ui.reading, b.ui.check) = (READ, b.ui.now.wrapping_add(10_000_000));
     let last = b.ui.book.at(&mut b.chip, Place { group: Group::Weather, n: b.ui.book.weather() }, &b.ui.kept).unwrap().hears;
-    assert_eq!((b.ui.book.weather() < 7, looks(&mut b)), (true, vec![last]));
+    assert_eq!((b.ui.book.weather() < 7, looks(&mut b)[0]), (true, last));
     // Short texts need the receiver all the time.
     let mut b = bench(Kept { storm: true, owner: EVERYTHING, group: Group::Ham, ..USED });
     b.sign("KJ7XQZ");
@@ -3588,7 +3614,7 @@ fn each_frequency_with_its_own() {
     for i in 0..600 {
         b.keys(if i < 500 { "u" } else { "d" });
         let v = b.ui.kept.vfo;
-        let usual = b.ui.book.usual(&mut b.chip, v.hz);
+        let usual = b.ui.book.usual(&mut b.chip, v.hz, Tone::None);
         assert_eq!((v.shift, v.tone, v.wide), (usual.shift, usual.tone, usual.wide), "{}", v.hz);
         assert_eq!((b.ui.here.hears, b.ui.here.talks), (v.hz, v.talks()));
         if known.contains(&v.hz) {
@@ -3598,12 +3624,12 @@ fn each_frequency_with_its_own() {
     }
     assert!(shifts.contains(&Shift::Down) && shifts.contains(&Shift::Up) && tones.iter().any(|&t| t > 0), "{shifts:?} {tones:?}");
     // More power than the rules leave was for that one frequency.
-    b.ui.dial(462_562_500, &mut b.chip);
+    b.ui.dial(462_562_500, false, &mut b.chip);
     b.ui.kept.vfo.power = Power::Full;
     b.keys("u");
     assert_eq!(b.ui.kept.vfo.power, Power::High);
     // A scan that's called off.
-    b.ui.dial(146_520_000, &mut b.chip);
+    b.ui.dial(146_520_000, false, &mut b.chip);
     (b.ui.kept.vfo.tone, b.ui.kept.vfo.shift) = (codes::place(Tone::Ctcss(1_000)), Shift::Up);
     b.ui.look_again(&mut b.chip);
     let was = b.ui.kept.vfo;
@@ -3612,6 +3638,211 @@ fn each_frequency_with_its_own() {
     assert!(b.ui.screen == Screen::Scan && b.ui.kept.vfo.hz != was.hz);
     b.keys("x");
     assert_eq!((b.ui.kept.vfo, b.ui.here.hears, b.ui.here.talks), (was, 146_520_000, 147_120_000));
+}
+
+/// Shift, tone and width that somebody has set by hand go along with the arrows and with a scan, and only give way to a repeater that the lists know. In a scan they come back behind it.
+#[test]
+fn what_was_set_by_hand_goes_along() {
+    let set = |b: &Bench| (b.ui.kept.vfo.shift, b.ui.kept.vfo.tone, b.ui.kept.vfo.wide);
+    let mine = (Shift::Up, codes::place(Tone::Ctcss(670)), false);
+    let begin = || {
+        let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+        b.keys("o146930");
+        b.wait(2_100, &SILENCE);
+        (b.ui.kept.vfo.shift, b.ui.kept.vfo.tone, b.ui.kept.vfo.wide) = mine;
+        b.ui.look_again(&mut b.chip);
+        // Turning it off and on again changes nothing about it.
+        b.ui = Ui::start(b.ui.kept, &mut b.chip);
+        b.ui.settle(&mut b.chip);
+        b.keys("x");
+        b
+    };
+    let theirs = |b: &mut Bench, hz: u32| {
+        let r = b.ui.book.known(&mut b.chip, hz, Tone::None)?;
+        Some((shift_of(hz, r.talks), codes::place(r.tone), true))
+    };
+    let mut b = begin();
+    b.keys("ud");
+    assert_eq!((b.ui.kept.vfo.hz, set(&b)), (146_930_000, mine));
+    // The first repeater on the way has its own, and behind it everything is as usual.
+    let mut met = false;
+    for _ in 0..12 {
+        b.keys("u");
+        let hz = b.ui.kept.vfo.hz;
+        let want = match theirs(&mut b, hz) {
+            Some(r) => {
+                met = true;
+                r
+            }
+            None if met => (Shift::Down, 0, true),
+            None => mine,
+        };
+        assert_eq!(set(&b), want, "{hz}");
+        assert_eq!((b.ui.here.sends, b.ui.here.wide, b.ui.here.talks), (codes::sorted(want.1), want.2, b.ui.kept.vfo.talks()));
+    }
+    assert!(met && b.ui.kept.vfo.hz > 146_960_000);
+    let mut b = begin();
+    let was = b.ui.kept.vfo;
+    b.hold(Key::Up);
+    let mut met = 0;
+    for _ in 0..40 {
+        let hz = b.ui.kept.vfo.hz;
+        let r = theirs(&mut b, hz);
+        met += r.is_some() as u32;
+        assert_eq!((b.ui.screen, set(&b)), (Screen::Scan, r.unwrap_or(mine)), "{hz}");
+        b.wait(HOP, &SILENCE);
+    }
+    assert!((1..20).contains(&met), "{met}");
+    // Whichever way the scan ends: either it's where it was before, or on what the scan has found, with everything on the screen true.
+    let keys = [Key::Exit, Key::Menu, Key::Band, Key::Ab, Key::Vfo, Key::Star, Key::Hash, Key::Side1, Key::Side2, Key::Digit(5), Key::Up];
+    let (mut back, mut taken) = (0, 0);
+    for hops in [3, 6, 9] {
+        for (key, press) in keys.into_iter().flat_map(|k| [(k, Press::Tap), (k, Press::Hold)]) {
+            let mut b = begin();
+            b.hold(Key::Up);
+            for _ in 0..hops {
+                b.wait(HOP, &SILENCE);
+            }
+            let found = b.ui.kept.vfo;
+            assert_ne!(found, was);
+            for _ in 0..if key == Key::Side2 { TAPS } else { 1 } {
+                b.ui.key(key, press, &mut b.chip);
+            }
+            if b.ui.screen == Screen::Scan {
+                continue;
+            }
+            let v = b.ui.kept.vfo;
+            assert!(v == was || v == found && b.at().0 == Group::Vfo, "{key:?} {press:?}: {v:?}, before the scan {was:?}");
+            assert!(b.at().0 != Group::Vfo || (b.ui.here.hears, b.ui.here.talks, b.ui.here.sends) == (v.hz, v.talks(), codes::sorted(v.tone)), "{key:?} {press:?}: {:?}", b.ui.here);
+            (back, taken) = (back + (v == was) as u32, taken + (v == found) as u32);
+        }
+    }
+    assert!(back > 10 && taken > 2, "{back} {taken}");
+    // The talk button takes it, too.
+    let mut b = begin();
+    b.hold(Key::Up);
+    b.wait(HOP, &SILENCE);
+    let found = b.ui.kept.vfo;
+    b.talk(true);
+    assert_eq!((b.at().0, b.ui.kept.vfo, b.ui.permit().map(|p| p.hz())), (Group::Vfo, found, Some(found.talks())));
+    b.talk(false);
+}
+
+/// A repeater that the lists know has its name in frequency mode, too, from the first moment. And where nobody has been heard, nothing says so.
+#[test]
+fn turned_on_in_frequency_mode() {
+    let vfo = Vfo { hz: 146_960_000, shift: Shift::Down, tone: codes::place(Tone::Ctcss(1035)), ..Vfo::NEW };
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], group: Group::Vfo, vfo, ..USED });
+    assert_eq!((b.at().0, b.ui.here.name), (Group::Vfo, Name::Own(*b"Seattle         ")));
+    b.check(&SILENCE);
+    b.wait(5 * 60_000, &SILENCE);
+    assert_eq!(b.ui.heard.ago(0, b.ui.now), None, "an empty line isn't somebody");
+}
+
+/// "Keep in Mine" writes down the name as it's on the screen, in every language, or none if it has letters that CHIRP doesn't know. Never a piece of it.
+#[test]
+fn a_kept_channel_has_its_whole_name_or_none() {
+    let (mut whole, mut none) = (0, 0);
+    for id in tongues::ids() {
+        for hz in ["1602300", "1557000", "4626625", "1568000", "1469600"] {
+            let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+            b.ui.speak(tongues::lang(id));
+            b.keys("o");
+            b.keys(&hz[..6]);
+            b.wait(2_100, &SILENCE);
+            let mut name = Line::new();
+            b.ui.name(&mut name);
+            let shown = name.text().to_vec();
+            b.keys("m");
+            let (rows, n) = b.ui.rows();
+            b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Keep).unwrap()));
+            b.keys("m");
+            let kept: Vec<u8> = b.chip.bytes[32 + 20..64].iter().copied().take_while(|&c| c != 0 && c != 0xFF).collect();
+            if shown.is_ascii() {
+                assert_eq!(kept, shown[..shown.len().min(12)], "{hz}");
+                whole += 1;
+            } else if !shown[..shown.len().min(12)].is_ascii() {
+                assert!(kept.is_empty(), "{kept:?} of {shown:?}");
+                none += 1;
+            }
+        }
+    }
+    assert!(whole > 30 && none > 10, "{whole} {none}");
+}
+
+/// Each group has its number for good, also if the owner has no use for some of them and they aren't in the list.
+#[test]
+fn every_group_keeps_its_number() {
+    for uses in [Uses::ALL, Uses { family: true, ham: false, listen: false }, Uses { family: false, ham: true, listen: false }, Uses { family: false, ham: false, listen: true }] {
+        for d in 0..=9u8 {
+            let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], uses, ..USED });
+            b.keys("b");
+            b.check(&SILENCE);
+            b.tap(Key::Digit(d));
+            let g = Group::ALL[(d as usize + 9) % 10];
+            assert!(b.at().0 == g || g == Group::Caught && b.ui.screen == Screen::Scan, "{d} leads to {:?} instead of {g:?}", b.at());
+        }
+    }
+}
+
+/// What a scan leaves out are channels of the place it was at. Somewhere else the same numbers are others.
+#[test]
+fn another_place_has_other_channels() {
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 98040, 0, 0, 0], ..USED });
+    b.keys("b2");
+    b.hold(Key::Up);
+    let all = b.ui.book.count(Group::Ham, true);
+    for _ in 0..5 {
+        b.keys("*");
+    }
+    let round = |b: &mut Bench| {
+        let mut seen = vec![];
+        for _ in 0..all + 5 {
+            if !seen.contains(&b.ui.pick.n) {
+                seen.push(b.ui.pick.n);
+            }
+            b.wait(HOP, &SILENCE);
+        }
+        seen.len() as u16
+    };
+    assert_eq!(round(&mut b), all - 5);
+    b.keys("x");
+    b.hold(Key::Up);
+    assert_eq!(round(&mut b), all - 5, "a new scan leaves them out, too");
+    b.keys("x");
+    b.ui.travel(1, &mut b.chip);
+    b.check(&SILENCE);
+    b.keys("mx");
+    assert_eq!((b.ui.screen, b.ui.kept.place), (Screen::Channel, 1));
+    b.keys("b2");
+    b.hold(Key::Up);
+    assert_eq!((b.ui.screen, b.at().0), (Screen::Scan, Group::Ham));
+    assert_eq!((round(&mut b), b.ui.book.count(Group::Ham, true)), (all, all));
+}
+
+/// Only for listening, and that's what a channel stays, until the owner chooses which way to talk on the same frequency.
+#[test]
+fn a_shift_for_a_channel_without_one() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    write_mine(&mut b.chip.bytes, 1, "Mine", 146_940_000, None, (0, 0), 0, 4);
+    b.ui = Ui::start(b.ui.kept, &mut b.chip);
+    b.ui.settle(&mut b.chip);
+    b.keys("xb9");
+    assert_eq!((b.at(), b.ui.here.talks), ((Group::Mine, 1), 0));
+    b.keys("mumdm");
+    assert_eq!((b.at().0, b.ui.mends), (Group::Vfo, 1));
+    for (what, times) in [(Row::Shift, 1), (Row::Keep, 1)] {
+        b.keys("m");
+        let (rows, n) = b.ui.rows();
+        b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == what).unwrap()));
+        b.keys(&"m".repeat(times));
+        if what == Row::Shift {
+            assert_eq!(b.ui.kept.vfo.shift, Shift::Down);
+            b.keys("x");
+        }
+    }
+    b.work();
+    assert_eq!((b.at(), b.ui.here.hears, b.ui.here.talks), ((Group::Mine, 1), 146_940_000, 146_340_000));
 }
 
 /// The look around that tells it whether it's somewhere else comes late, after a long scan, but it comes.
@@ -3654,6 +3885,50 @@ fn a_list_without_stations() {
     for key in ["u", "d", "#", "u"] {
         b.keys(key);
     }
+}
+
+/// Somebody presses the talk button into a transmission that their voice has begun. It's still one transmission, and it ends in time.
+#[test]
+fn the_limit_counts_from_the_first_word() {
+    let mut b = bench(Kept { owner: EVERYTHING, hands_free: 2, limit: 1, ..USED });
+    b.wait(3_000, &SILENCE);
+    for _ in 0..20 {
+        b.ui.voice(200, &SILENCE, &mut b.chip);
+        b.wait(10, &SILENCE);
+    }
+    assert!(b.ui.by_voice && b.ui.screen == Screen::Talking);
+    let mut on = 0;
+    for i in 0..700 {
+        if i % 100 == 50 && i < 600 {
+            b.talk(true);
+            assert!(b.ui.permit().is_some());
+        }
+        on += b.ui.permit().is_some() as u32;
+        b.wait(100, &SILENCE);
+    }
+    assert!((590..=602).contains(&on), "on the air for {on} tenths of a second");
+    assert_eq!(b.ui.notice(), Some(Notice::TimesUp));
+}
+
+/// The owner may have a thousand channels, and a scan leaves out the last ones as well as the first.
+#[test]
+fn leaving_out_the_last_ones() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    for n in [1, 126, 127, 128, 129, 999, 1_000] {
+        write_mine(&mut b.chip.bytes, n, &format!("No. {n}"), 146_000_000 + 10_000 * n as u32, None, (0, 0), 1, 4);
+    }
+    b.ui = Ui::start(b.ui.kept, &mut b.chip);
+    b.ui.settle(&mut b.chip);
+    b.keys("xb9");
+    assert_eq!(b.at().0, Group::Mine);
+    b.hold(Key::Up);
+    let mut left = vec![];
+    while left.len() < b.ui.book.mine() as usize - 1 {
+        left.push(b.ui.pick.n);
+        b.keys("*");
+        assert!(!left.contains(&b.ui.pick.n), "{} again, after {left:?}", b.ui.pick.n);
+    }
+    assert!([126, 127, 128, 129, 999, 1_000].iter().filter(|n| left.contains(n)).count() >= 5, "{left:?}");
 }
 
 /// Six of them, and together they must have come to every screen.

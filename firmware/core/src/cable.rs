@@ -270,6 +270,8 @@ impl Desk {
                 buf[0] = if done { OK } else { 0 };
                 return (0, 1);
             }
+            // Behind "SEND" stands which veil it wants. CHIRP's "UV-5RM Plus" greets the same way and means another one: everything it wrote would be nonsense. Without an answer it gives up.
+            _ if buf[4] != b'!' => return (0, 0),
             _ => {
                 buf[0] = OK;
                 return (0, 1);
@@ -459,6 +461,9 @@ mod tests {
             }
             out
         };
+        // CHIRP's "UV-5RM Plus" means another veil. It gets no answer, so nothing it would write can do any harm. Then the right one.
+        assert_eq!((say(&mut m, &mut d, b"F").len(), say(&mut m, &mut d, b"M").len()), (16, 15));
+        assert_eq!(say(&mut m, &mut d, b"SEND\x13\x0F\x0D\x13\x0E\x0E\x0E\x0D\x0A\x0E\x0E\x02\x0F\x08\x04\x11\x0C\x00\x0D\x0E\x00"), []);
         assert_eq!((say(&mut m, &mut d, b"F").len(), say(&mut m, &mut d, b"M").len()), (16, 15));
         assert_eq!(say(&mut m, &mut d, b"SEND!\x05\x0D\x01\x01\x01\x04\x11\x08\x05\x0D\x0D\x01\x11\x0F\x09\x12\x09\x10\x04\x00"), [6]);
         let places = || (0..0x8040u32).chain(0x9000..0x9040).chain(0xA000..0xA2C0).chain(0xD000..0xD040).step_by(64);

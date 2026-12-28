@@ -54,7 +54,7 @@ on: [the page](../page/README.md).
 
 1. **Which language?** A list, each one by the name it gives itself, since 0.3.0. The questions after it are in that language.
 2. **What's it for?** Family and friends, ham radio, just listening. Any of them. Family or ham channels that aren't ticked stay hidden and can be
-   switched on later. What there is to listen to is for everybody.
+   switched on later. Each group keeps its number, though, and that leads there all the same. What there is to listen to is for everybody.
 3. **Where are you?** Five digits. Red key deletes, green key accepts, or skips it.
 4. **Found near you:** how many of each and the nearest one, to see that it's the right place.
 5. **Which licenses do you have?** GMRS, ham, both or none.
@@ -89,7 +89,8 @@ the screen, and the talk button answers there. Six seconds after the last word t
 88.5, and holding an arrow goes on to the next station.
 
 **Storm alert:** when it's switched on in the settings, the radio looks at a weather station every four seconds, for less than half a second and without a sound. It's the one that was on last: `*`
-goes to the nearest one, and on to the others if that can't be heard. A station sends its alarm, 1,050 Hz, for ten seconds before a warning; when the radio is sure, after one of them, it goes to
+goes to the nearest one, and on to the others if that can't be heard. If nobody is there any more, because the radio has traveled, for example, it tries that one and the nearest in turn, and stays with whichever
+it can hear. A station sends its alarm, 1,050 Hz, for ten seconds before a warning; when the radio is sure, after one of them, it goes to
 the station and says so. It doesn't look while somebody talks, or within two seconds after that. **And not during a scan, while all channels are shown at once, or in an extra that has the receiver
 for itself,** like messages, the picture of the band or SSB. In the others, like the practice for the license, it does. Every Wednesday between 11 and noon the stations test their alarm.
 
@@ -131,6 +132,10 @@ tenth of a second long, whoever dials hears it, and the last eight stand on the 
 
 **Hearing them directly** (hams call it reverse): the radio listens on the frequency the others use to talk to the repeater. Whoever can be heard that way is close enough to talk
 without it. Holding orange again, the red key or another channel ends it, and so does the talk button: the answer comes through the repeater. It's in the options as well.
+
+**In frequency mode** every frequency comes with what usually goes with it: a repeater from the lists with its name, its shift and its tone, and elsewhere the usual shift of the band. Where a repeater listens there's none,
+so nobody talks over it by accident. Shift, tone and width that the owner has set by hand go along with the arrows and with a scan, and only give way to a repeater from the lists. Typing a frequency begins anew. A scan that's
+called off puts everything back as it was.
 
 **Watch two:** the radio listens to both channels in turn, a tenth of a second each. The bottom line names the other one beside the blue key. Whoever talks gets the
 screen, so the talk button answers them, and it waits two seconds for more. Weather stations never stop talking, so they can't be one of the two.
@@ -293,7 +298,7 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,336**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,272**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
 day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
 while a computer works on it.
 

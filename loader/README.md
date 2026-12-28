@@ -6,10 +6,10 @@ Puts Beowulf on the radio through a programming cable, and brings it up to date.
 ```sh
 python3 beowulf.py install             # the firmware, the lists, languages and letters; also for updates
 python3 beowulf.py check               # what's on the radio
-python3 beowulf.py channels FILE.csv   # adds channels from a CHIRP or RepeaterBook file to "Mine"
-python3 beowulf.py save FILE.csv       # writes the channels in "Mine" to such a file
+python3 beowulf.py channels FILE.csv   # adds channels from a CHIRP or RepeaterBook file to "Mine"; those that are there already stay as they are
+python3 beowulf.py save FILE.csv       # writes the channels in "Mine" to such a file, never over one that's there
 python3 beowulf.py backup              # copies everything the radio gives away, whichever firmware it has, and changes nothing
-python3 beowulf.py restore FILE        # puts back what was where the lists are now, and the channels
+python3 beowulf.py restore FILE        # puts back what was where the lists are now, and the channels of that day; today's are kept in a file first
 python3 beowulf.py screen FILE.png     # a picture of the radio's screen
 python3 beowulf.py stock               # Baofeng's own firmware back, V0.22, for radios that say 5RHNRF without a B
 ```
@@ -48,6 +48,14 @@ the ones it knows, and keeps them in `beowulf-backup`. First it asks the radio w
 
 If it's interrupted while the letters go back, Beowulf is still there, only without its lists. If it's interrupted while the firmware is being replaced, hold both small buttons on the side while
 turning the radio on. Start it again in both cases, and it goes on.
+
+## Channels from a file
+
+Before a channel is written, the ones that are there go into a file `channels-DATE.csv` in the radio's folder in `beowulf-backup`, and the loader says where. The radio writes 128 of them at a time, so if the power goes in that
+moment, those are missing, and `channels` puts them back from that file.
+
+A line that doesn't fit is left out, and the loader says why: a digital mode, a repeater on a band without any, a tone that no radio has, or one that the file promises and doesn't name. Nothing is guessed. It doesn't matter whether
+the file has commas, semicolons or tabs, and which program saved it.
 
 ## If something goes wrong
 

@@ -119,7 +119,8 @@ pub fn round(radio: &mut Radio, syst: &mut SYST, ui: &mut Ui, st: &Status, m: &m
         let why = radio.chip.read_reg(syst, CALLED);
         let mut many = if why & RECEIVED != 0 {
             WORDS - modem.n
-        } else if why & FOUR != 0 {
+        } else if why & FOUR != 0 && calls == 1 {
+            // Only once in a round: if the fifth comes while the first of four is fetched, there are four again for a moment, and it calls for words that aren't there.
             4
         } else {
             0

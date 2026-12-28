@@ -281,7 +281,7 @@ impl Ui {
         if matches!(job, Job::Move | Job::Delete) {
             self.unplace(true, m);
             if self.left_in == Group::Mine {
-                self.left_out = [0; 16];
+                self.left_out = [0; OUT];
             }
         }
         if !self.rewrite(m) {
@@ -366,26 +366,32 @@ impl Ui {
                 // Frequencies, tones, power and width. All else stays: the name, whether it's scanned, and what other programs keep there.
                 let (mut c, v) = (self.here, self.kept.vfo);
                 let (hears, talks) = (stored(&b, 0), stored(&b, 4));
-                // Frequency mode knows only the usual distance between a ham repeater's two frequencies, or none. Any other one stays, as on GMRS repeaters or satellites, unless the owner has chosen
-                // which way it goes. And whoever has no frequency to talk on there doesn't get one by this.
+                // Frequency mode knows only the usual distance between a ham repeater's two frequencies, or none. Any other one goes along, as on GMRS repeaters or satellites, unless the owner has chosen
+                // which way it goes, and only if that leads to the same kind of frequency as before: 5 MHz above family channel 1 is another family channel, not a repeater.
+                let far = (c.hears + talks).wrapping_sub(hears);
                 let nameless = usual_shift(hears) == 0 && usual_shift(c.hears) == 0;
+                let odd = nameless || v.shift == shift_of(hears, talks) && talks.abs_diff(hears) != usual_shift(hears);
                 if talks == 0 {
-                    c.talks = 0;
-                } else if nameless || v.shift == shift_of(hears, talks) && talks.abs_diff(hears) != usual_shift(hears) {
-                    c.talks = (c.hears + talks).wrapping_sub(hears);
+                    // Only for listening, and that's what it stays. But on the same frequency nobody else than the owner has chosen a shift.
+                    if c.hears != hears || v.shift == Shift::None {
+                        c.talks = 0;
+                    }
+                } else if odd && rules::used_for(far) == rules::used_for(talks) {
+                    c.talks = far;
                 }
                 let new = record(&c, &[]);
-                // And it knows only the tone that's sent. On the same frequency the one that's wanted stays, or if both were the same, the new one is for both.
+                // And it knows only the tone that's sent. On the same frequency the one that's wanted stays, or if there was one and both were the same, the new one is for both.
                 let old = [b[8], b[9], b[10], b[11]];
+                let was = codes::place(codes::factory(old[2] as u16 | (old[3] as u16) << 8));
                 let mut i = 0;
                 while i < 12 {
                     b[i] = new[i];
                     i += 1;
                 }
                 if c.hears == hears {
-                    if v.tone == codes::place(codes::factory(old[2] as u16 | (old[3] as u16) << 8)) {
+                    if v.tone == was {
                         (b[8], b[9], b[10], b[11]) = (old[0], old[1], old[2], old[3]);
-                    } else if old[0] == old[2] && old[1] == old[3] {
+                    } else if was != 0 && old[0] == old[2] && old[1] == old[3] {
                         (b[8], b[9]) = (new[10], new[11]);
                     } else {
                         (b[8], b[9]) = (old[0], old[1]);

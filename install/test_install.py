@@ -106,7 +106,7 @@ class Loader:
 beowulf.Loader = Loader  # the tests ask for it there
 
 # What the page doesn't do: saying what's on a radio, channels from a file, putting copies back, pictures. And what's not about the loader.
-NOT = ("what_is_on_it", "channels_of", "a_picture", "beside", "put_back", "chirp", "through_a_real_port")
+NOT = ("what_is_on_it", "channels_", "a_picture", "beside", "put_back", "chirp", "through_a_real_port", "words_instead")
 globals().update({k: v for k, v in vars(theirs).items() if k.startswith("test_") and not k[5:].startswith(NOT)})
 
 

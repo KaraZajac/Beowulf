@@ -4,6 +4,7 @@
 //! readings agree it's believed, and the chip listens there for a tone. How to ask the chip is from Kestrel's app for this.
 
 use crate::codes::Tone;
+use crate::family;
 use crate::ui::Tuning;
 use crate::within;
 
@@ -57,18 +58,22 @@ pub struct Copying {
     pub ear: Ear,
 }
 
+/// Two readings of the tone are two only if they're so many milliseconds apart. (Quansheng's firmware waits 210 ms for one with the same kind of chip.)
+const APART: u32 = 100;
+
 /// Works out the tone under a voice.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Ear {
     pub tone: Tone,
     agree: u8,
-    /// Milliseconds it has listened, and since the voice went silent.
+    /// Milliseconds it has listened, how many it was at the last reading that counted, and since the voice went silent.
     spent: u32,
+    read: u32,
     gone: u32,
 }
 
 impl Ear {
-    pub const NEW: Ear = Ear { tone: Tone::None, agree: 0, spent: 0, gone: 0 };
+    pub const NEW: Ear = Ear { tone: Tone::None, agree: 0, spent: 0, read: 0, gone: 0 };
 
     /// The receiver's answer, and the milliseconds since the last one. True when it's sure of the tone, or after `patience` that there's none; false when
     /// the voice has gone too early.
@@ -76,8 +81,12 @@ impl Ear {
         self.spent += ms;
         self.gone = if a == Answer::Gone { self.gone + ms } else { 0 };
         if let Answer::Tone(Some(t)) = a {
-            self.agree = if t == self.tone { self.agree + 1 } else { 1 };
-            self.tone = t;
+            // The chip measures a few times a second, and it's asked far more often: the same reading doesn't count twice.
+            if t != self.tone {
+                (self.tone, self.agree, self.read) = (t, 1, self.spent);
+            } else if self.spent - self.read >= APART {
+                (self.agree, self.read) = (self.agree + 1, self.spent);
+            }
         }
         if self.gone >= GONE {
             return Some(false);
@@ -98,6 +107,8 @@ const HALF: u32 = 650;
 const CLOSE_BY: i16 = -90;
 /// Readings count as the same within a kilohertz.
 const SAME: u32 = 1_000;
+/// So far off may two family radios be together: 2.5 millionths each (47 CFR 95.565), and a little more. The channels are 12.5 kHz apart.
+const OFF: u32 = 3_000;
 /// Somebody without a code has no tone. After this long that's the answer.
 const TONE: u32 = 3_000;
 /// Shorter gaps in a voice mean nothing.
@@ -145,8 +156,16 @@ impl Copying {
                     None => self.agree = 0,
                 }
                 if self.agree >= 3 {
-                    // Radios sit on steps of 6.25 or 2.5 kHz.
+                    // Radios sit on steps of 6.25 or 2.5 kHz. A family radio may be a little off, and so may this one: with one of the family channels so close by, that's it.
                     (self.phase, self.hz) = (Phase::Tone, nearest_step(self.last, &[5, 2]));
+                    let mut n = 1;
+                    while n <= family::WITH_REPEATERS {
+                        let hz = family::talks(n);
+                        if hz.abs_diff(self.last) <= OFF {
+                            self.hz = hz;
+                        }
+                        n += 1;
+                    }
                 }
             }
             (Phase::Hunt, _) if self.spent >= HALF => {
@@ -204,7 +223,7 @@ mod tests {
     fn finds_every_family_channel() {
         let mut longest = 0;
         for n in 1..=30 {
-            for off in [-900, 0, 900] {
+            for off in [-2_400, -900, 0, 900, 2_400] {
                 for after in (0..1_400).step_by(50) {
                     let (hz, tone, took) = copy(crate::family::talks(n), Tone::Ctcss(1000), off, after, 9_000);
                     assert_eq!((hz, tone), (crate::family::talks(n), Tone::Ctcss(1000)), "channel {n}, {off} Hz off");
@@ -213,6 +232,23 @@ mod tests {
             }
         }
         assert!(longest < 2_100, "{longest} ms");
+    }
+
+    /// The chip shows its last reading until the next one is there. A wrong one at the beginning, such as the end of what was there before, doesn't become right by being read often.
+    #[test]
+    fn one_reading_is_one() {
+        for wrong in (0..200).step_by(5) {
+            let (mut e, mut t) = (Ear::NEW, 0);
+            let sure = loop {
+                t += 5;
+                let a = Answer::Tone(Some(if t < wrong { Tone::Ctcss(670) } else { Tone::Ctcss(1000) }));
+                if let Some(sure) = e.hear(a, 5, 900) {
+                    break sure;
+                }
+            };
+            assert_eq!((sure, e.tone), (true, Tone::Ctcss(1000)), "wrong for {wrong} ms");
+            assert!((2 * APART..=200 + 2 * APART + 5).contains(&t), "{t} ms");
+        }
     }
 
     #[test]

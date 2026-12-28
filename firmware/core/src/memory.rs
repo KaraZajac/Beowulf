@@ -95,8 +95,11 @@ impl Store {
             }
             below = (k, n);
         }
-        // Nothing yet. Blank, or our very first record broken off, or something that isn't ours?
-        let foreign = (1..SLOTS).any(|n| !blank(&slot(m, n)));
+        // Nothing yet. Blank, or our very first record broken off, or something that isn't ours, such as an app of Kestrel's? With our lists on the radio the loader has been here, and it copies
+        // everything before it writes those. Then there's room for us.
+        let mut lists = [0; 4];
+        m.read(crate::lists::AT, &mut lists);
+        let foreign = u32::from_le_bytes(lists) != u32::from_le_bytes(*b"BEOL") && (1..SLOTS).any(|n| !blank(&slot(m, n)));
         (Store { next: 0, number: 1, foreign }, None)
     }
 
@@ -346,5 +349,14 @@ mod tests {
         let (mut s, found) = Store::open(&mut m);
         assert!(found.is_none() && !s.save(&mut m, &data(1)));
         assert!(m.bytes == was);
+        // Unless the loader has been here: it has a copy of that. Then the settings are kept, from the first change on, and nothing beside them is touched.
+        m.bytes[crate::lists::AT as usize..][..4].copy_from_slice(b"BEOL");
+        let was = m.bytes.clone();
+        for i in 0..200 {
+            let (mut s, found) = Store::open(&mut m);
+            assert_eq!(found, (i > 0).then(|| data(i)), "{i}");
+            assert!(s.save(&mut m, &data(i + 1)), "{i}");
+        }
+        assert!(m.bytes[..OURS as usize] == was[..OURS as usize] && m.bytes[END as usize..] == was[END as usize..]);
     }
 }

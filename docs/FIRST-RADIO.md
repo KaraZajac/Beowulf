@@ -19,7 +19,8 @@
 
 - **The storm alert,** and **the emergency mode:** until they've worked on a real radio, nobody should rely on them. Every Wednesday between 11 and noon the weather stations test their alarm.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
-- A call while the battery saver sleeps, and on the second of two channels.
+- A call while the battery saver sleeps, and on the second of two channels. And one that has to stop the music.
+- A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from CHIRP and from a file.

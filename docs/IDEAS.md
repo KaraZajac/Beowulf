@@ -72,10 +72,11 @@ As [Quansheng Dock](https://github.com/nicsure/QuanshengDock) does it for the UV
 
 ## Small faults that are known
 
-Found by reading on 2026-12-28, and not repaired yet.
+Found by reading on 2026-12-28, and not repaired yet. None of them does any harm.
 
-- **Settings on a radio that had apps from Kestrel or Radio-Mod:** the first of them lies at `0x14C000`, where Beowulf writes down what the owner has set. It leaves alone what isn't its own (`firmware/core/src/memory.rs`,
-  `foreign`), so everything set is gone whenever the radio is turned off. The copy from before the installation has that app, so Beowulf could make room for itself. It should at least say so.
-- **Radio sense where there's a lot of noise:** a reading 10 dB over its estimate of the noise costs fifteen more looks and teaches the estimate nothing (`sense.rs`). On Kara's desk that would be half a minute for 222 to 225 MHz alone.
-- **A scan leaves out channels only up to number 127** (`*`), and the owner may have a thousand.
-- **The talk button pressed during a hands-free transmission** begins the talk limit anew.
+- **Two weather stations on one channel:** the group shows that channel twice, once under each name. The nearer one is what's heard. Leaving out the other takes 112 bytes of the program.
+- **Holding 1 or 5 on an ordinary channel** (step and width) does nothing, because they're for frequency mode, and the radio doesn't say so. That takes a new word in all languages.
+- **The storm alert during a scan:** it doesn't look then, and nothing on the screen says so.
+- **Two radios fresh from one box** can have the same calibration and the same list of channels, and then the loader and the page take them for one: the second one gets no copy of its own memory chip, and `restore` doesn't
+  ask whose copy it is. The processor's own number (`Hello.number`) would tell them apart as soon as Beowulf runs. Kara's two radios have the same calibration too, but their lists differ, so they're never mixed up.
+- **A copy made under the factory firmware** comes over the cable without a checksum, and each block is read only once. The copy that counts is the one made after that, by Beowulf, and that one is compared with the radio.

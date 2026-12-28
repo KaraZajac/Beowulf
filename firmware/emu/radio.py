@@ -192,6 +192,8 @@ class Modem:
         self.coming = None      # the one that's coming in: the text, and how many of its words have
         self.known, self.lost = [], 0
         self.never_ends = False  # some chips never say that a text is through (the research project saw that)
+        self.hasty = False       # the next word always comes at the worst moment: right after the first of four was fetched, so that there are four again
+        self.hurried = 0
 
     def right(self):
         r = self.chip.regs
@@ -201,8 +203,8 @@ class Modem:
         if self.chip.regs.get(CALLS, 0) >> flag & 1:
             self.pending |= 1 << flag
 
-    def look(self):
-        """What has happened until now."""
+    def look(self, hurry=False):
+        """What has happened until now. `hurry`: and one word more."""
         chip, r = self.chip, self.chip.regs
         now = chip.radio.t_us
         if self.ends and now >= self.ends:
@@ -221,7 +223,8 @@ class Modem:
             return
         t, n = self.coming
         all_of_it = (r.get(SIZE, 0) >> 8) + 1 >> 1
-        while n < all_of_it and now >= t.begins() + (n + 1) * 16 * self.BIT:
+        while n < all_of_it and (hurry or now >= t.begins() + (n + 1) * 16 * self.BIT):
+            hurry = False
             if len(self.waiting) < 8:
                 self.waiting.append(t.words[n] if n < len(t.words) else 0x5A5A)
             else:
@@ -286,7 +289,11 @@ class Modem:
         if not self.chip.regs.get(MODEM, 0) & 1:
             return 0  # somebody at the cable reads all registers
         assert self.waiting, "it fetches a word that isn't there"
-        return self.waiting.pop(0)
+        word = self.waiting.pop(0)
+        if self.hasty and len(self.waiting) == 3 and self.chip.radio.t_us - self.hurried > 10_000:
+            self.hurried = self.chip.radio.t_us
+            self.look(hurry=True)
+        return word
 
     def calling(self):
         self.look()

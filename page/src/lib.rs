@@ -167,6 +167,8 @@ struct Page {
     count: i8,
     signals: u8,
     asked: Option<(Probe, u32)>,
+    /// When it had its last answer.
+    told: u32,
     sending: bool,
     /// Everybody around the place where the radio really is. That's wherever its owner last said it is, until they drive somewhere else.
     said: Option<u32>,
@@ -262,6 +264,7 @@ impl Page {
             count: 0,
             signals: 0,
             asked: None,
+            told: 0,
             sending: false,
             said: Some(u32::MAX),
             place: None,
@@ -504,14 +507,15 @@ impl Page {
                 }
             };
             if let Some(a) = self.answer(p, since) {
-                self.ui.answer(a, ROUND);
+                // The narrow filter takes two rounds, so it isn't always one.
+                self.ui.answer(a, self.now - std::mem::replace(&mut self.told, self.now));
             }
             (self.tuning, elsewhere) = (None, true);
             if self.ui.screen() != Screen::Channel && !self.ui.hides() {
                 self.dark = self.light();
             }
         } else {
-            self.asked = None;
+            (self.asked, self.told) = (None, self.now);
             let wanted = self.ui.tuning();
             if self.ui.naps() {
                 // The battery saver, or music with nobody to wait for: asleep it hears nothing, not even whoever was there a moment ago.
@@ -531,7 +535,7 @@ impl Page {
             // The other chip's station stays where it is.
             self.status = Status { music: self.status.music, dbm: if self.status.music { self.status.dbm } else { NOTHING.dbm }, ..NOTHING };
         }
-        let music = if self.sending || self.status.audio || matches!(asked, Some(Probe::Morse(_))) { 0 } else { self.ui.music() };
+        let music = if self.sending || self.status.audio || matches!(asked, Some(Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_))) { 0 } else { self.ui.music() };
         if music != self.plays.0 {
             (self.plays, self.status.music) = ((music, self.now), false);
         }
@@ -585,7 +589,7 @@ impl Page {
             let there = self.music.iter().find(|s| s.hz == music && self.now - self.plays.1 > 60);
             (self.status.music, self.status.dbm) = there.map_or((false, -95), |s| (true, s.dbm - (self.round / SIGNAL % 3) as i16));
         }
-        if self.round % BATTERY == 0 && !self.sending && !self.status.somebody() {
+        if self.round % BATTERY == 0 && !self.sending && (!self.status.somebody() || self.ui.never_quiet()) {
             // A record is written into blank memory: fewer ones than before means something was saved.
             let ones = |c: &Flash| c.0[OURS as usize..][..16_384].iter().map(|b| b.count_ones()).sum::<u32>();
             let before = ones(&self.chip);

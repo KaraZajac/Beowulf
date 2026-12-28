@@ -245,11 +245,11 @@ def test_what_is_on_it():
     assert isinstance(t.body.state, Beowulf), "Beowulf doesn't run"
 
 
-def test_a_radio_that_starts_late():
+def starts_late(*delays):
     """Whoever begins on the computer first and turns the radio on then: Beowulf answers the factory's greeting, too, for CHIRP, but it's never taken for the factory firmware. What's copied is right, and
     under the right name."""
     said = []
-    for late in (0.0, 0.2, 0.5, 0.8, 1.1, 1.4, 1.7, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0):
+    for late in delays:
         t = Table(older(), says=[], obeys=False)
         t.body.old = older()
         t.body.turn_off()
@@ -272,6 +272,46 @@ def test_a_radio_that_starts_late():
             same(whole.parent.name, "radio-" + hashlib.sha256(t.before[CALIBRATION]).hexdigest()[:8], "the name of its folder")
             same(t.copies("factory-*"), [], "copies in the factory's language")
     return f"found {', '.join(said)} s after it was turned on"
+
+
+def test_a_radio_that_starts_late_a():
+    return starts_late(0.0, 0.2, 0.5, 0.8)
+
+
+def test_a_radio_that_starts_late_b():
+    return starts_late(1.1, 1.4, 1.7)
+
+
+def test_a_radio_that_starts_late_c():
+    return starts_late(2.0, 2.5, 4.0)
+
+
+def test_a_radio_that_starts_late_d():
+    return starts_late(3.0, 5.0, 6.0)
+
+
+class Slow(Body):
+    """Its first answer to a greeting takes longer than anybody waits, and comes when somebody else has just been greeted."""
+    held = False
+
+    def read(self, n, seconds):
+        began, out = self.ms, super().read(n, seconds)
+        if out != b"\x06" or self.held:
+            return out
+        self.held = True
+        self.run(seconds * 1_000 - (self.ms - began))
+        self.later(0.2, lambda: self.out.extend(out))
+        return b""
+
+
+def test_a_late_answer_is_not_kestrels():
+    """Beowulf has just been turned on, and its answer to the factory's greeting comes when Kestrel has been asked. It's neither of the two."""
+    t = Table(older(), says=[], obeys=False)
+    t.body.old = older()
+    t.body.__class__ = Slow
+    t.body.turn_off()
+    t.body.later(0.75, t.body.turn_on)
+    same((t.loader.who(), t.body.held), ("beowulf", True), "who is there, and whether the answer was late")
 
 
 def test_the_factory_firmware_that_starts_late():
@@ -341,6 +381,57 @@ def test_plug_not_all_the_way_in():
     assert "all the way into the radio" in t.trouble(t.loader.install)
     t.body.half_plugged = False
     nothing_changed(t)
+
+
+def slips(what, share, older_one=False, seconds=3.0):
+    """The plug slips half out when `share` of a part of the work is done: the computer hears only itself. If it's pushed in again after a few seconds, nobody notices. If not, the loader says so,
+    and nothing it has heard itself say has become part of a copy or counts as done."""
+    for back in (True, False):
+        t = Table(older(), says=[]) if older_one else Table()
+        if older_one:
+            t.body.old = older()
+            t.body.turn_on()
+            t.body.run(1_500)
+
+        def progress(name, done, plain=t.owner.progress):
+            plain(name, done)
+            if name.startswith(what) and done >= share and not t.cut:
+                t.cut = t.body.slipped = True
+                if back:
+                    t.body.later(seconds, lambda: setattr(t.body, "slipped", False))
+        t.cut, t.owner.progress = False, progress
+        if back:
+            t.loader.install()
+        else:
+            said = t.trouble(t.loader.install)
+            assert "the plug all the way in" in said or "its firmware was being replaced" in said, said
+            t.body.slipped = False
+            if isinstance(t.body.state, Boot):
+                t.body.turn_on(buttons=True)
+            t.body.run(4_000)
+            t.again()
+            t.owner.says = YES + [("go on", "go on")]
+            t.loader.install()
+        assert t.cut, "it never came to that"
+        installed(t)
+        if copies := t.copies("memory-chip-*.bin"):
+            same([without_list(c.read_bytes())[:OURS] == without_list(t.before)[:OURS] for c in copies], [True], "the copy of the memory chip")
+
+
+def test_the_plug_slips_out_while_copying_channels():
+    slips("Copying channels", 0.5, seconds=0.8)
+
+
+def test_the_plug_slips_out_while_flashing():
+    slips("Installing", 0.4)
+
+
+def test_the_plug_slips_out_while_copying_the_chip():
+    slips("Copying the memory chip", 0.3, older_one=True)
+
+
+def test_the_plug_slips_out_in_the_lists():
+    slips("Writing the lists", 0.5, older_one=True, seconds=1.5)
 
 
 def test_flash_mode_without_a_copy():
@@ -651,7 +742,7 @@ CSV = """Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode
 1,WM9W,146.760000,-,0.600000,Tone,107.2,107.2,023,NN,FM,5.00,,Chicago,,,,
 2,W9SAR,442.725000,+,5.000000,TSQL,114.8,114.8,023,NN,FM,5.00,S,,,,,
 3,Digital,443.000000,+,5.000000,,88.5,88.5,023,NN,DV,5.00,,,,,,
-4,Too low,29.600000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,
+4,Too low,29.620000,-,0.100000,,88.5,88.5,023,NN,FM,5.00,,,,,,
 """
 
 
@@ -678,6 +769,94 @@ def test_channels_of_a_file():
     same((len(lines), lines[23].split(",")[:7]), (25, ["23", "WM9W", "146.760000", "-", "0.600000", "Tone", "107.2"]), "the file")
     # The tables from before are kept.
     same(len(t.copies("channels-*.csv")), 1, "copies of the channels as they were")
+
+
+def test_channels_of_strange_files():
+    """What a line of a file says is what the radio gets, or it's left out with a reason that's true. Nothing is made up."""
+    f = pathlib.Path(testrun.folder()) / "x.csv"
+    row = lambda **k: beowulf.to_row(1, beowulf.from_row({"Name": "X", "Frequency": "146.94", **k}))
+
+    def refused(**k):
+        try:
+            row(**k)
+        except ValueError as e:
+            return str(e)
+        raise AssertionError(f"{k} is taken")
+    # Tones. The columns that say nothing aren't asked, and if the one that matters is empty, there's no guess.
+    same([row(Tone="TSQL", rToneFreq="100.0")[k] for k in ("Tone", "rToneFreq", "cToneFreq")], ["TSQL", "100.0", "100.0"], "only one of the two columns")
+    same([row(Tone="TSQL", rToneFreq="88.5", cToneFreq="123.0")[k] for k in ("Tone", "cToneFreq")], ["TSQL", "123.0"], "both columns")
+    same([row(Tone="DTCS", DtcsCode="023", RxDtcsCode="754")[k] for k in ("Tone", "DtcsCode", "RxDtcsCode")], ["DTCS", "023", "023"], "a digital code")
+    same([row(Tone="Cross", CrossMode="DTCS->Tone", DtcsCode="754", DtcsPolarity="RN", cToneFreq="67")[k] for k in ("Tone", "CrossMode", "DtcsCode", "DtcsPolarity", "cToneFreq")],
+         ["Cross", "DTCS->Tone", "754", "RN", "67.0"], "one of each")
+    same(row(rToneFreq="nonsense", DtcsCode="?")["Tone"], "", "no tone, whatever stands in the columns for one")
+    for k, why in (({"Tone": "Tone"}, "rToneFreq is empty"), ({"Tone": "TSQL"}, "cToneFreq is empty"), ({"Tone": "DTCS"}, "DtcsCode is empty"), ({"Tone": "TSQL-R", "cToneFreq": "100"}, "TSQL-R"),
+                   ({"Tone": "Cross", "CrossMode": "TSQL->Tone", "rToneFreq": "100"}, "TSQL->Tone"), ({"Tone": "Tone", "rToneFreq": "1"}, "isn't a tone"), ({"Tone": "DTCS", "DtcsCode": "24"}, "no radio has the digital code 24"),
+                   ({"Tone": "Tone", "rToneFreq": "loud"}, "isn't a number"), ({"Frequency": ""}, "a number is missing"), ({"Frequency": "927.5"}, "out of this radio's range"),
+                   ({"Frequency": "53.01", "Duplex": "-", "Offset": "0.5"}, "out of this radio's range")):
+        assert why in refused(**k), (k, refused(**k))
+    # What the radio keeps in Mine by itself comes back: CB, an FM station, and whatever else it can hear.
+    for mhz in ("27.185", "90.3", "146.52", "190", "281", "462.5625"):
+        same(float(row(Frequency=mhz)["Frequency"]), float(mhz), "a frequency")
+    # The same three channels, however the file was saved.
+    text = "Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,Power\r\n1,Zoë,146.94,-,0.6,Tone,103.5,5.0W\r\n2,Two,446.0,,,,,1.0W\r\n3,\"Three, too\",155.16,,,,,\r\n"
+    semicolons = text.replace('"Three, too"', "Three. too").replace(",", ";").replace(".", ",").replace("Three, too", '"Three, too"')
+    want = None
+    for what, raw in (("UTF-8", text.encode()), ("with a mark", text.encode("utf-8-sig")), ("UTF-16", text.encode("utf-16")), ("as Windows has it", text.encode("cp1252")), ("Unix", text.replace("\r", "").encode()),
+                      ("remarks on top", b"# Made by CHIRP\r\n#\r\n\r\n" + text.encode()), ("tabs", text.replace("Three, too", "Three; too").replace(",", "\t").replace(";", ",").encode()),
+                      ("semicolons", semicolons.encode())):
+        f.write_bytes(raw)
+        good, bad = beowulf.read_file(f)
+        want = want or good
+        same((good, bad), (want, []), what)
+    same([beowulf.to_row(1, b)["Name"] for b in want], ["Zo?", "Two", "Three, too"], "their names")
+
+
+def test_channels_that_are_there_already():
+    """The same channel with other letters to fill up its record is still the same. What the owner has set differently since then stays, and the loader says so."""
+    t = Table("beowulf", says=[])
+    rows = [{"Name": f"No. {i}", "Frequency": f"{146.1 + i / 50:.2f}", "Power": "8.0W", "Mode": "FM"} for i in range(4)]
+    records = [beowulf.from_row(r) for r in rows]
+    # Filled up with zeros or a space, without a tone in the other way there is to write that, and never to talk on.
+    records[0] = records[0].replace(b"\xff", b"\0").replace(b"\0\0\0\0", b"\xff" * 4, 0)
+    records[0] = beowulf.from_row(rows[0])[:20] + b"No. 0".ljust(12, b"\0")
+    records[1] = beowulf.from_row(rows[1])[:20] + b"No. 1 ".ljust(12, b"\xff")
+    records[2] = beowulf.from_row(rows[2])[:8] + b"\xff" * 4 + beowulf.from_row(rows[2])[12:]
+    records[3] = beowulf.from_row(rows[3])[:15] + bytes([beowulf.from_row(rows[3])[15] | 0x80]) + beowulf.from_row(rows[3])[16:]
+    rows[3]["Duplex"] = "off"
+    t.body.nor[100 * 32:104 * 32] = b"".join(records)
+    before, f = bytes(t.body.nor), t.backups / "again.csv"
+    f.write_text(beowulf.table([dict(beowulf.to_row(1, beowulf.from_row(r))) for r in rows]))
+    t.loader.add_channels(f)
+    assert "0 channels added to Mine, 4 were there already.\n" in t.owner.text + "\n" and "stay" not in t.owner.text, t.owner.text
+    rows[1]["Power"], rows[2]["Mode"] = "1.0W", "NFM"
+    f.write_text(beowulf.table([dict(beowulf.to_row(1, beowulf.from_row(r))) for r in rows]))
+    t.body.run(1_500)
+    t.again().add_channels(f)
+    assert "4 were there already" in t.owner.text and "2 of those" in t.owner.text, t.owner.text
+    same(bytes(t.body.nor[:0x1_0000]) == before[:0x1_0000], True, "the channels, and everything else of the factory's")
+
+
+def test_channels_into_a_file_that_is_there():
+    t = Table("beowulf", says=[])
+    f = t.backups / "repeaters.csv"
+    f.write_text(CSV)
+    sent = t.body.sent
+    assert "already" in t.trouble(lambda: t.loader.save_channels(f))
+    same((f.read_text() == CSV, t.body.sent), (True, sent), "the file, and nothing sent")
+
+
+def test_channels_with_an_empty_battery():
+    t = Table("beowulf", says=[("Type yes", "yes")])
+    f = t.backups / "mine.csv"
+    f.write_text(CSV)
+    plain = beowulf.Hello.__init__
+
+    def empty(self, b):
+        plain(self, b)
+        self.battery = 0
+    beowulf.Hello.__init__ = empty
+    assert "battery" in t.trouble(lambda: t.loader.add_channels(f))
+    same(bytes(t.body.nor[:0x1_0000]) == t.before[:0x1_0000], True, "the channels, and everything else of the factory's")
 
 
 def test_a_picture_of_the_screen():
@@ -818,9 +997,14 @@ def test_put_back():
     t.again().add_channels(f)
     t.body.run(1_500)
     whole, = t.copies("memory-chip-*.bin")
+    t.again().save_channels(t.backups / "today.csv")
+    t.body.run(1_500)
     t.again().restore(whole)
     t.body.run(1_500)
     same(bytes(t.body.nor[:0x14_C000]) == t.before[:0x14_C000], True, "the memory chip")
+    # The channels of today aren't lost: they're in a file, and the loader says where.
+    kept = [c for c in t.copies("channels-*.csv") if c.read_bytes() == (t.backups / "today.csv").read_bytes()]
+    assert len(kept) == 1 and str(kept[0]) in t.owner.text, t.owner.text
     # Another radio's copy is refused.
     other = bytearray(t.before)
     other[0xF000] ^= 1
@@ -922,6 +1106,32 @@ def test_through_a_real_port():
         over = True
         th.join()
     assert p.returncode == 0 and "Beowulf 0." in p.stdout and "22 channels" in p.stdout, p.stdout + p.stderr
+
+
+def test_words_instead_of_a_traceback():
+    """A cable that's pulled out, and a file that isn't there."""
+    import contextlib
+    import io
+    import pty
+    import tty
+    ours, theirs = pty.openpty()
+    tty.setraw(ours)
+    port = beowulf.Port(os.ttyname(theirs))
+    os.close(theirs)
+    os.close(ours)
+    for what in (lambda: port.write(b"x"), lambda: port.read(1, 0.05), port.clear):
+        try:
+            what()
+        except beowulf.Gone as e:
+            assert "The cable is gone" in str(e)
+        else:
+            raise AssertionError("nobody noticed")
+    t, said, plain = Table("beowulf", says=[]), io.StringIO(), beowulf.open_port
+    beowulf.open_port, sys.argv = lambda name: t.body, ["beowulf.py", "channels", "/nowhere/mine.csv", "--backups", str(t.backups)]
+    with contextlib.redirect_stdout(said):
+        same(beowulf.main(), 1, "the program's answer")
+    beowulf.open_port = plain
+    assert "/nowhere/mine.csv" in said.getvalue(), said.getvalue()
 
 
 if __name__ == "__main__":

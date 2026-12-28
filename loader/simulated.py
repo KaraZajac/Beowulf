@@ -257,6 +257,7 @@ class Body:
         # Things that go wrong, if a test wants them to.
         self.deaf_at_start = False   # a bootloader that doesn't know the message that keeps it in flash mode
         self.half_plugged = False    # the computer hears itself
+        self.slipped = False         # the same, and the radio hears nothing
         self.damage = None           # called with every piece on the wire, returns what arrives
         self.unplugged = False
         self.state, self.sent, self.out = None, 0, bytearray()
@@ -315,8 +316,10 @@ class Body:
         if self.unplugged:
             raise beowulf.Gone("The cable is gone.")
         data = bytes(data)
-        if self.half_plugged:
+        if self.half_plugged or self.slipped:
             self.echo = getattr(self, "echo", bytearray()) + data
+        if self.slipped:
+            return
         if self.damage:
             data = self.damage(data)
         self.state.hear(data)
@@ -326,9 +329,12 @@ class Body:
         while True:
             if self.unplugged:
                 raise beowulf.Gone("The cable is gone.")
-            if self.half_plugged and getattr(self, "echo", None):
-                out += self.echo[:n - len(out)]
-                del self.echo[:len(out)]
+            if self.slipped:
+                self.out.clear()
+            if getattr(self, "echo", None):
+                own = self.echo[:n - len(out)]
+                del self.echo[:len(own)]
+                out += own
             have = self.out[:n - len(out)]
             if have:
                 del self.out[:len(have)]

@@ -104,10 +104,13 @@ impl Rover {
                     all += weight;
                     sum += weight * k as u32;
                 }
-                let edge = self.levels[0].max(self.levels[LOOKS - 1]) > top - 6;
+                let (one, other) = (self.levels[0], self.levels[LOOKS - 1]);
+                let edge = one.max(other) > top - 6;
                 let hz = nearest_step(self.first() + sum * LOOK / all.max(1), &BANDS[self.band as usize].2[1..]);
-                // Still strong at the edge: that's only the skirt of a signal next door.
+                // Still strong at the edge: that's only the skirt of a signal next door. Or it's strong everywhere, and that's the noise here. Looking twice at every frequency would take for ever, so it
+                // gets used to that.
                 if edge || top <= LEAST || known(hz) {
+                    self.noise += (one.min(other) as i32 * 16 - self.noise).max(0) / 2;
                     return self.go_on();
                 }
                 self.hz = hz;
@@ -249,6 +252,42 @@ mod tests {
         }
     }
 
+    /// Beside a computer noise is as strong as somebody far away, and on each band another way. Once around all bands takes about as long there as in the woods, and whoever stands out is found.
+    #[test]
+    fn a_round_in_the_noise() {
+        let round = |noise: [i16; 6], talks: u32| {
+            let (mut r, mut seed, mut looks, mut found, mut finds) = (Rover::NEW, 5, 0, vec![], vec![]);
+            let mut bands = 0;
+            // The first round is for getting used to it.
+            while bands < 12 {
+                let band = r.band;
+                if let Some(Probe::Level(t)) = r.probe() {
+                    let of = BANDS.iter().position(|b| (b.0 as u32 - 1..=b.1 as u32).contains(&(t.hears / 1_000_000))).unwrap();
+                    let back = ((t.hears.abs_diff(talks) as i32 / 1_000 - if t.wide { 10 } else { 4 }) * 4).clamp(0, 100) as i16;
+                    let dbm = (noise[of] + (random(&mut seed) % 5) as i16 - 2).max(-72 - back);
+                    looks += (bands >= 6) as u32;
+                    r.hear(Answer::Level(dbm), 5, &finds);
+                } else {
+                    // Somebody: there it would wait for a tone.
+                    found.push(r.hz);
+                    finds.push(Vfo { hz: r.hz, ..Vfo::NEW });
+                    r.go_on();
+                }
+                bands += (r.band != band) as u32;
+                assert!(looks < 100_000, "it never gets through");
+            }
+            found.dedup();
+            (looks, found)
+        };
+        let (quiet, found) = round([-121; 6], 146_595_000);
+        assert_eq!(found, [146_595_000; 1]);
+        for noise in [[-95; 6], [-109, -112, -90, -100, -92, -104], [-88, -120, -88, -120, -88, -120]] {
+            let (looks, found) = round(noise, 146_595_000);
+            assert!(looks < quiet * 5 / 4, "{looks} looks in noise of {noise:?}, {quiet} without any");
+            assert_eq!(found, [146_595_000; 1], "{noise:?}");
+        }
+    }
+
     fn random(seed: &mut u32) -> u32 {
         *seed ^= *seed << 13;
         *seed ^= *seed >> 17;
@@ -269,6 +308,8 @@ mod tests {
     /// Lets it wander for so many milliseconds and says what it found, and when.
     fn wander(air: &[Station], noise: i16, ms: u32, seed: u32) -> Vec<(u32, Tone)> {
         let (mut r, mut found, mut t, mut seed): (Rover, Vec<(u32, Tone)>, u32, u32) = (Rover::NEW, vec![], 0, seed);
+        // Since when the chip listens for a tone, and how long it takes until it has read one. From then on it says the same until it's done with the next.
+        let (mut since, mut takes) = (None, 0);
         while t < ms {
             if let Some(f) = r.found() {
                 found.push(f);
@@ -276,14 +317,19 @@ mod tests {
                 continue;
             }
             let known: Vec<_> = found.iter().map(|f| Vfo { hz: f.0, ..Vfo::NEW }).collect();
-            let (a, took) = match r.probe().unwrap() {
+            let t_now = t;
+            let p = r.probe().unwrap();
+            if !matches!(p, Probe::Tone { .. }) {
+                (since, takes) = (None, 200 + random(&mut seed) % 250);
+            }
+            let (a, took) = match p {
                 Probe::Level(p) => (Answer::Level(level(air, p.hears, p.wide, noise, &mut seed)), if p.wide { 6 } else { 14 }),
                 Probe::Tone { hz, least } => {
                     let who = air.iter().filter(|s| s.0.abs_diff(hz) < 6_000).max_by_key(|s| s.1);
                     assert!(hz != 0 && least < -100);
                     match who {
                         None => (Answer::Gone, 5),
-                        Some(s) => (Answer::Tone(Some(s.2).filter(|t| *t != Tone::None && random(&mut seed) % 15 == 0)), 5),
+                        Some(s) => (Answer::Tone(Some(s.2).filter(|t| *t != Tone::None && t_now - *since.get_or_insert(t_now) >= takes)), 5),
                     }
                 }
                 Probe::Count { .. } | Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_) => unreachable!(),

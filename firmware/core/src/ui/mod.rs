@@ -315,6 +315,10 @@ const EARLY: u32 = 30_000;
 /// The most bars of the busy view, and in frequency mode how many of them are left of the middle.
 const BARS: usize = 50;
 const LEFT: u32 = 24;
+/// Where a scan in frequency mode stays, in megahertz.
+const SCANS: [(u16, u16); 6] = [(87, 108), (108, 137), (137, 174), (200, 260), (350, 390), (400, 520)];
+/// A bit for each of the most channels a group can have.
+const OUT: usize = crate::channels::MINE as usize / 8 + 1;
 /// Loud enough to be somebody, in dBm: about where the squelch opens.
 const SOMEBODY: i16 = -112;
 /// The squelch that Baofeng's own firmware has, and that has been tried on real radios.
@@ -362,13 +366,101 @@ impl Heard {
 
     /// The minutes since a channel was last heard.
     fn ago(&self, what: u32, now: u32) -> Option<u32> {
-        self.list.iter().find(|e| e.0 == what).map(|e| now.wrapping_sub(e.1 & !LONG) / 60_000)
+        self.list.iter().find(|e| e.0 == what && what != 0).map(|e| now.wrapping_sub(e.1 & !LONG) / 60_000)
     }
 }
 
-/// What is all zeros when the radio is turned on stands together at the end, the large ones first: then that's one instruction instead of forty.
+/// The order matters, not for what it does but for how much room the program takes: the processor reaches the first 32 bytes, and then 32 halves and 32 words, with instructions half as long as all the
+/// others. So whatever is used most stands first, and that has saved half a kilobyte. What's all zeros when the radio is turned on stands together at the end.
 #[repr(C)]
 pub struct Ui {
+    /// The chosen line of a list.
+    row: u8,
+    screen: Screen,
+    /// How many digits of `code` there are.
+    digits: u8,
+    /// Which extra is open, and which one that wants to have opened in its place.
+    part: Part,
+    /// The first questions are being asked.
+    asking: bool,
+    wants: Option<Part>,
+    /// The next bar of the busy view.
+    next: u8,
+    /// A short text wants out, or a receipt for one: the transmitter goes on for it like for a voice.
+    texting: bool,
+    /// Where it is: the weather channel it's reading. `check` is when to read them again.
+    reading: u8,
+    /// The scan has stopped on somebody, or watching two stays with this one for a moment.
+    stopped: bool,
+    /// The radio listens to the other channel right now, because it watches both.
+    other: bool,
+    /// A call has interrupted the music.
+    guest: bool,
+    alarm: bool,
+    /// The place a ZIP code is for.
+    slot: u8,
+    /// Radio sense: the squelch agrees that there's somebody.
+    sure: bool,
+    /// The touch tone that's being sent, by its place, or 0.
+    tone: u8,
+    /// Hands-free: a voice holds the talk button.
+    by_voice: bool,
+    /// The line of the list of extras that leads to the one that's open.
+    extra_row: u8,
+    /// It hears the others directly, on the frequency they talk to the repeater on.
+    direct: bool,
+    /// The keys do nothing.
+    locked: bool,
+    /// The squelch is held open.
+    open: bool,
+    /// Where the red key leads.
+    came: Screen,
+    /// The mark of the busy view goes to the strongest one.
+    follow: bool,
+    /// How many readings of the weather channels were strange.
+    strange: u8,
+    /// How many languages are in the memory chip.
+    languages: u8,
+    /// Which way the scan goes.
+    up: bool,
+    /// The light on top is on.
+    torch: bool,
+    /// The touch tone that comes next.
+    soon: u8,
+    /// Which one of its group the chosen channel of the list is.
+    rank: u16,
+    /// The number being chosen.
+    value: u16,
+    /// Frequency mode is there to change this channel of the owner's, by its number, or 0.
+    mends: u16,
+
+    /// Milliseconds since the radio was turned on.
+    now: u32,
+    /// A ZIP code or a frequency being typed.
+    code: u32,
+    /// When this screen began.
+    since: u32,
+    /// The scan, and watching two: since when it has been quiet or on this channel.
+    hopped: u32,
+    /// The storm alert: the weather station it's looking at right now, in hertz, or 0.
+    outlook: u32,
+    check: u32,
+    /// When this channel began.
+    arrived: u32,
+    /// When a key was last pressed, and when somebody was last on the air.
+    touched: u32,
+    busy: u32,
+    /// On ham channels: when this conversation began, or the last reminder of the call sign was. `talked` is when the owner talked last.
+    began: u32,
+
+    /// The talk button is down.
+    held: bool,
+    /// The line that the red key leads back to.
+    came_row: u8,
+    /// Quick taps on the light's key so far. `tapped` is when the last one was.
+    taps: u8,
+    /// Hands-free: so many loud moments so far. `spoke` is when the last one was.
+    loud: u8,
     pub kept: Kept,
     /// The words on the screen.
     lang: Lang,
@@ -378,114 +470,42 @@ pub struct Ui {
     there: Channel,
     /// What the notice says, if that's the screen.
     notice: Notice,
-    /// Where the red key leads.
-    came: Screen,
     /// The chosen channel of the list.
     pick: Place,
     /// What the lists say to the ZIP code that was typed.
     zip: Option<Zip>,
     /// Radio sense, and the search for another radio's channel.
     rover: Rover,
-    /// What the extra that's open remembers, which one it is, and which one it wants to have opened in its place.
+    /// What the extra that's open remembers.
     rooms: extras::Rooms,
-    part: Part,
-    wants: Option<Part>,
-    /// The line of the list of extras that leads to it.
-    extra_row: u8,
-    /// Frequency mode is there to change this channel of the owner's, by its number, or 0.
-    mends: u16,
-    /// Which way the scan goes.
-    up: bool,
-    /// Where it is: the weather channel it's reading, when to read them again, and what to tell the owner about it as soon as they look at the radio.
-    reading: u8,
-    check: u32,
+    /// What to tell the owner as soon as they look at the radio.
     news: Option<Notice>,
-    /// The busy view: how strong each channel is, in dBm, and whether the mark follows the strongest.
+    /// The busy view: how strong each channel is, in dBm.
     levels: [i16; BARS],
-    follow: bool,
     typing: Typing,
-
-    /// Milliseconds since the radio was turned on, when this screen began, and when this channel did.
-    now: u32,
-    since: u32,
-    arrived: u32,
-    /// When a key was last pressed, and when somebody was last on the air.
-    touched: u32,
-    busy: u32,
-    /// Hands-free: when the last loud moment was.
     spoke: u32,
-    /// On ham channels: when the owner talked last, and when that conversation began, or the last reminder of the call sign was.
     talked: u32,
-    began: u32,
-    /// The scan, and watching two: since when it has been quiet or on this channel. The frequency the scan began on.
-    hopped: u32,
+    /// How frequency mode was set when the scan began.
     from: Vfo,
-    /// The storm alert: when it last looked, and the weather station it's looking at right now, in hertz.
+    /// The storm alert: when it last looked, and whether nobody was at the station that was on last, so that it watches the nearest one.
     looked_out: u32,
-    outlook: u32,
-    /// A ZIP code or a frequency being typed.
-    code: u32,
+    astray: bool,
     shown: draw::Shown,
     heard: Heard,
-    /// Which one of its group the chosen channel of the list is.
-    rank: u16,
-    /// The number being chosen.
-    value: u16,
     /// Channels the scan leaves out until the radio is turned off, and which group's they are.
-    left_out: [u8; 16],
+    left_out: [u8; OUT],
     left_in: Group,
-    screen: Screen,
-    /// The first questions are being asked.
-    asking: bool,
-    /// The chosen line of a list, and of the one the red key leads back to.
-    row: u8,
-    came_row: u8,
-    /// How many digits of `code` there are, and the place a ZIP code is for.
-    digits: u8,
-    slot: u8,
     /// What's near has been looked up.
     looked: bool,
-    /// The radio listens to the other channel right now, because it watches both.
-    other: bool,
-    /// The scan has stopped on somebody, or watching two stays with this one for a moment. Radio sense: the squelch agrees that there's somebody.
-    stopped: bool,
-    sure: bool,
-    /// How many readings of the weather channels were strange.
-    strange: u8,
-    /// A call has interrupted the music.
-    guest: bool,
-    /// The light on top is on, and the alarm is.
-    torch: bool,
-    alarm: bool,
-    /// Quick taps on its key so far, and when the last one was.
-    taps: u8,
     tapped: u32,
-    /// It hears the others directly, on the frequency they talk to the repeater on.
-    direct: bool,
-    /// Touch tones, by their place: what the finger is on, what comes next, and what's being sent since or silent since.
+    /// Touch tones: what the finger is on, by its place, and since when one is being sent or none.
     finger: u8,
-    soon: u8,
-    tone: u8,
     rang: u32,
-    /// Hands-free: a voice holds the talk button, and so many loud moments so far.
-    by_voice: bool,
-    loud: u8,
-    /// The next bar of the busy view.
-    next: u8,
-    /// The keys do nothing.
-    locked: bool,
-    /// The squelch is held open.
-    open: bool,
-    /// A short text wants out, or a receipt for one: the transmitter goes on for it like for a voice.
-    texting: bool,
-    /// When the last one was out. And the number of the first text since the radio was turned on, and one. 0: nobody has looked yet.
+    /// Short texts: when the last one was out. And the number of the first one since the radio was turned on, and one. 0: nobody has looked yet.
     texted_at: u32,
     texted: u16,
-    /// How many languages are in the memory chip, and whether the owner has just chosen another one.
-    languages: u8,
+    /// The owner has just chosen another language.
     relearn: bool,
-    /// The talk button is down.
-    held: bool,
 }
 
 impl Ui {
@@ -523,10 +543,11 @@ impl Ui {
             up: true,
             stopped: false,
             hopped: 0,
-            left_out: [0; 16],
+            left_out: [0; OUT],
             left_in: Group::Family,
             from: Vfo::NEW,
             looked_out: 0,
+            astray: false,
             outlook: 0,
             rover: Rover::NEW,
             rooms: extras::Rooms::NEW,
@@ -610,7 +631,8 @@ impl Ui {
         if !self.looked {
             self.look_around(m);
         }
-        self.look_there(m);
+        // Now it knows what's near, and what it's called.
+        self.look_again(m);
     }
 
     fn look_around<M: Memory>(&mut self, m: &mut M) {
@@ -758,8 +780,10 @@ impl Ui {
     /// Looks at the weather station every few seconds, and says when it sends its alarm. True while the receiver is there and not on its channel.
     fn looks_out<M: Memory>(&mut self, st: &Status, m: &mut M) -> bool {
         let t = self.now.wrapping_sub(self.looked_out);
-        // The one that was on last: the nearest, or the one that can be heard here. Newer lists may have fewer of them.
-        let station = Place { group: Group::Weather, n: self.kept.at[Group::Weather as usize].min(self.book.weather()) };
+        // The one that was on last, because perhaps the nearest can't be heard here. But if nobody is there, it tries the nearest, and stays with that as long as there's somebody. Newer lists may
+        // have fewer of them.
+        let n = if self.astray { 1 } else { self.kept.at[Group::Weather as usize].min(self.book.weather()) };
+        let station = Place { group: Group::Weather, n };
         if self.outlook != 0 {
             if st.audio && t >= ALARM {
                 self.meant();
@@ -767,6 +791,7 @@ impl Ui {
                 self.tell(Notice::Storm);
             } else if !st.audio && t >= if st.signal { LOOK } else { NOBODY } {
                 self.outlook = 0;
+                self.astray ^= !st.signal;
             }
         } else if self.kept.storm && t >= LOOKS && self.calm() >= GRACE && !st.signal && self.idle() {
             // Somebody may still answer, so it isn't right after a voice, or after a key. Noise is nobody.
@@ -934,7 +959,7 @@ impl Ui {
         // A number being tried out counts as chosen, and so does a channel of the list.
         self.keep(m);
         if matches!(self.screen, Screen::List | Screen::Scan) {
-            self.tune(self.pick, m);
+            self.take(m);
         }
         self.typing.stop();
         if self.music() != 0 && self.has_other() {
@@ -951,7 +976,10 @@ impl Ui {
             // In an emergency it tries with whatever is left.
             Ok(_) if st.flat && !self.kept.owner.anywhere => self.tell(Notice::Flat),
             Ok(_) => {
-                self.go(Screen::Talking);
+                // Not into one that a voice has begun: that's still the same transmission, and its time goes on.
+                if self.screen != Screen::Talking {
+                    self.go(Screen::Talking);
+                }
                 (self.finger, self.soon, self.tone) = (0, 0, 0);
             }
         }
@@ -1043,7 +1071,7 @@ impl Ui {
             Screen::Start if here >= start::RUN + start::STAY || st.somebody() || self.part != Part::Start => self.begin(m),
             Screen::Talking if here >= self.limit() => self.tell(Notice::TimesUp),
             // Music plays on where it finds some, and so does the weather.
-            Screen::Scan if self.here.never_quiet() && self.heard_here(st).audio => self.take(m),
+            Screen::Scan if (self.here.is_music() || self.pick.group == Group::Weather) && self.heard_here(st).audio => self.take(m),
             Screen::Scan => self.scan_on(&self.heard_here(st), m),
             Screen::Channel if self.alarm => {}
             Screen::Channel if self.news.is_some() && (self.light() == 0 || self.now.wrapping_sub(self.touched) < self.light() as u32 * 1_000) => self.break_news(),
@@ -1206,7 +1234,12 @@ impl Ui {
             // Everything back to normal, wherever you are. The first questions count as answered.
             self.kept.set_up |= self.asking;
             (self.asking, self.open, self.kept.both, self.kept.hands_free) = (false, false, false, 0);
-            return self.home(m);
+            self.home(m);
+            if self.kept.group == Group::Vfo {
+                // Out of frequency mode, as with the orange key.
+                self.channel_key(Key::Vfo, Press::Tap, m);
+            }
+            return;
         }
         if self.screen == Screen::Start {
             // Any key ends the animation, and does its job unless there's something to ask first: nobody has seen that yet.
@@ -1259,8 +1292,8 @@ impl Ui {
         match (self.screen, go) {
             (Screen::Groups, Go::Lime) => self.row = (row + 1) % lines,
             (Screen::Groups, Go::Ok) => self.enter(self.groups().0[row as usize % 10], m),
-            // 0 is the tenth.
-            (Screen::Groups, Go::Digit(d)) if (d + 9) % 10 < lines => self.enter(self.groups().0[(d as usize + 9) % 10], m),
+            // Each one has its own number, also one that isn't in the list. 0 is the tenth.
+            (Screen::Groups, Go::Digit(d)) => self.enter(Group::ALL[(d as usize + 9) % 10], m),
 
             (Screen::Options | Screen::Settings, Go::Ok | Go::Digit(_)) => {
                 let what = self.rows().0[row as usize % ROWS];
@@ -1368,10 +1401,6 @@ impl Ui {
                 }
                 self.hop(m);
             }
-            (Screen::Scan, Go::Back) => {
-                self.kept.vfo = self.from;
-                self.home(m);
-            }
             (Screen::Busy, Go::Up | Go::Down) => {
                 self.follow = false;
                 // The arrows go along the bars as they go along the channels.
@@ -1383,7 +1412,7 @@ impl Ui {
                     self.pick = self.behind(self.rank).unwrap_or(Place::FIRST);
                     if self.kept.group == Group::Vfo {
                         self.go(Screen::Channel);
-                        self.dial(c.hears, m);
+                        self.dial(c.hears, false, m);
                     } else {
                         self.take(m);
                     }
@@ -1438,6 +1467,7 @@ impl Ui {
     /// The channel that was only looked at becomes the one the radio is on.
     fn take<M: Memory>(&mut self, m: &mut M) {
         let p = self.pick;
+        self.from = self.kept.vfo;
         self.home(m);
         self.tune(p, m);
         self.meant();
@@ -1454,7 +1484,7 @@ impl Ui {
         match (key, press) {
             (Key::Up | Key::Down, Press::Tap) if dial => {
                 let hz = self.turn(key == Key::Up);
-                self.dial(hz, m);
+                self.dial(hz, true, m);
             }
             (Key::Up | Key::Down, Press::Tap) => self.tune(self.book.step(here, key == Key::Up, gmrs), m),
             (Key::Up | Key::Down | Key::Hash, Press::Hold) => self.scan(key != Key::Down, m),
@@ -1556,7 +1586,7 @@ impl Ui {
         self.digits = 0;
         self.code = 0;
         if within(hz, LOWEST, HIGHEST) {
-            self.dial(hz, m);
+            self.dial(hz, false, m);
         }
     }
 
@@ -1566,14 +1596,24 @@ impl Ui {
             self.kept.left = self.kept.group;
         }
         self.tune(Place { group: Group::Vfo, n: 1 }, m);
-        self.dial(hz, m);
+        self.dial(hz, false, m);
         self.meant();
     }
 
-    /// Goes to a frequency and fills in what usually goes with it: the repeater's own shift and tone if the lists know it.
-    fn dial<M: Memory>(&mut self, hz: u32, m: &mut M) {
+    /// Goes to a frequency and fills in what usually goes with it: the repeater's own shift and tone if the lists know it. `drifts`: by an arrow or in a scan. Then shift, tone and width that somebody
+    /// has set by hand go along, and only give way to a repeater that the lists know.
+    fn dial<M: Memory>(&mut self, hz: u32, drifts: bool, m: &mut M) {
         let was = self.kept.vfo;
-        self.kept.vfo = Vfo { power: was.power.min(Power::High), step: was.step, ..self.book.usual(m, hz) };
+        let mut v = self.book.usual(m, hz, Tone::None);
+        if drifts && v.step != 0 {
+            // What isn't usual where it was, that's by hand.
+            let u = self.book.usual(m, was.hz, Tone::None);
+            if (u.shift, u.tone, u.wide) != (was.shift, was.tone, was.wide) {
+                v = Vfo { hz, ..was };
+            }
+        }
+        (v.power, v.step) = (was.power.min(Power::High), was.step);
+        self.kept.vfo = v;
         self.look_again(m);
     }
 
@@ -1614,7 +1654,7 @@ impl Ui {
 
     fn wander<M: Memory>(&mut self, up: bool, m: &mut M) {
         if core::mem::replace(&mut self.left_in, self.pick.group) != self.pick.group {
-            self.left_out = [0; 16];
+            self.left_out = [0; OUT];
         }
         self.from = self.kept.vfo;
         (self.open, self.direct) = (false, false);
@@ -1632,13 +1672,15 @@ impl Ui {
             self.passing();
         } else if self.pick.group == Group::Vfo {
             // Within its band, or it would take a day.
-            let hz = self.kept.vfo.hz;
-            let (low, high) = [(87, 108), (108, 137), (137, 174), (200, 260), (350, 390), (400, 520)].map(|(a, b)| (a * 1_000_000, b * 1_000_000)).into_iter().find(|&(a, b)| (a..b).contains(&hz)).unwrap_or((LOWEST, HIGHEST));
+            let mhz = (self.kept.vfo.hz / 1_000_000) as u16;
+            let (low, high) = SCANS.iter().find(|&&(low, high)| (low..high).contains(&mhz)).map_or((LOWEST, HIGHEST), |&(low, high)| (low as u32 * 1_000_000, high as u32 * 1_000_000));
             let mut hz = self.turn(self.up);
             if !(low..high).contains(&hz) {
                 hz = if self.up { low } else { high - STEPS[self.kept.vfo.step as usize % STEPS.len()] };
             }
-            self.dial(hz, m);
+            // What has been set by hand comes back behind a repeater that was on the way.
+            self.kept.vfo = self.from;
+            self.dial(hz, true, m);
         } else {
             for _ in 0..self.book.count(self.pick.group, self.kept.owner.gmrs) {
                 self.pick = self.book.step(self.pick, self.up, self.kept.owner.gmrs);
@@ -1666,10 +1708,7 @@ impl Ui {
         if self.wanders() {
             match self.rover.found() {
                 Some((hz, tone)) => {
-                    let mut v = self.book.usual(m, hz);
-                    if v.tone == 0 {
-                        v.tone = codes::place(tone);
-                    }
+                    let v = self.book.usual(m, hz, tone);
                     self.pick.n = self.book.catch(v);
                     self.look_again(m);
                     (self.stopped, self.sure, self.hopped, self.since) = (true, false, self.now, self.now);
@@ -2088,6 +2127,8 @@ impl Ui {
         self.slot = slot;
         // The owner has said where it is, or wants to look at another place from here. Either way: no questions, unless it fits first and then doesn't.
         (self.strange, self.check) = (STRANGE, self.now.wrapping_add(SOON));
+        // What the scan left out was something else.
+        self.left_in = Group::Vfo;
         self.look_around(m);
         for g in Group::ALL.into_iter().filter(|g| g.is_local()) {
             self.kept.at[g as usize] = self.book.opens(g);
@@ -2102,6 +2143,10 @@ impl Ui {
     // --- moving about ---
 
     fn go(&mut self, s: Screen) {
+        if self.screen == Screen::Scan {
+            // Frequency mode is as it was before, unless somebody has taken what the scan has found (`take`).
+            self.kept.vfo = self.from;
+        }
         if s != self.screen {
             // Even if it's the one that is still on the display, from a moment ago: it may show something else now.
             self.shown = draw::Shown::NOTHING;
@@ -2149,6 +2194,8 @@ impl Ui {
             if let Some(at) = self.kept.at.get_mut(p.group as usize) {
                 *at = p.n;
             }
+            // Whoever chooses a weather station means that one.
+            self.astray &= p.group != Group::Weather;
         }
         if p.group != Group::Vfo {
             self.mends = 0;

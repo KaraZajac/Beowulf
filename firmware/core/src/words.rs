@@ -525,14 +525,15 @@ impl Line {
         self
     }
 
-    /// The step from hearing to talking as hams write it: -0.6 or +5. Nothing if there's none.
+    /// The step from hearing to talking as hams write it: -0.6 or +5. Nothing if there's none. Into another band it's whole megahertz: there's no room for more, and while talking the frequency itself
+    /// is on the screen.
     pub fn shift(&mut self, hears: u32, talks: u32) -> &mut Self {
         if talks == 0 || talks == hears {
             return self;
         }
         let by = hears.abs_diff(talks) / 1_000;
         self.add(if talks > hears { b"+" } else { b"-" }).number(by / 1_000, 1);
-        let mut rest = by % 1_000;
+        let mut rest = if by < 100_000 { by % 1_000 } else { 0 };
         if rest > 0 {
             self.add(b".");
         }
@@ -604,10 +605,14 @@ impl Line {
         self.add(&b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())])
     }
 
-    /// At most so many letters, for the owner's channels, which know no others than these.
+    /// At most so many letters, for the name of one of the owner's channels. Those know only the letters of English: with any others it's no name, and the channel is called by its number.
     pub fn letters(&self, most: usize) -> &[u8] {
-        let n = self.b[..self.n].iter().take(most).take_while(|c| c.is_ascii()).count();
-        &self.b[..n]
+        let b = &self.b[..self.n.min(most)];
+        if b.iter().all(|c| c.is_ascii()) {
+            b
+        } else {
+            &[]
+        }
     }
 
     pub fn ascii(&mut self, c: u8) {
@@ -673,6 +678,8 @@ mod tests {
         assert_eq!(Line::new().word(Word::HeardMinutes, Lang::ENGLISH, 3).as_str(), "Last heard 3 min ago");
         assert_eq!(Line::new().word(Word::Code, crate::tongues::lang("es"), 121).text(), b"C\x83digo 121");
         let shift = |a, b| Line::new().shift(a, b).as_str().to_string();
+        // Into another band, for a satellite: with its tone and a long frequency that's still less than a line.
+        assert_eq!([shift(436_795_000, 145_850_000), shift(146_525_000, 446_000_000), shift(446_006_250, 346_100_000), shift(446_006_250, 346_000_000)], ["-290", "+299", "-99.906", "-100"]);
         assert_eq!(shift(146_910_000, 146_310_000) + &shift(462_550_000, 467_550_000) + &shift(1, 1) + &shift(146_520_000, 0), "-0.6+5");
         assert_eq!(shift(224_100_000, 222_500_000) + &shift(53_050_000, 53_000_000) + &shift(1_293_120_000, 1_273_095_000), "-1.6-0.05-20.025");
         let tone = |t| Line::new().tone(t).as_str().to_string() + " " + Line::new().short_tone(t).as_str();

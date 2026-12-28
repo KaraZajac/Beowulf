@@ -210,6 +210,9 @@ class Dump:
         if who == "factory":
             raise Trouble("This radio has its factory firmware. Nothing was changed.")
         if who == "beowulf":
+            # Before anything else: once a computer reads the memory chip, the radio chip is off.
+            if self.loader.radio.inside() != beowulf.FD6818:
+                raise Trouble("This is the board with a B, 5RHNRFB. The factory's file is for the one without, and doesn't fit. Nothing was changed.")
             radio = self.loader.folder(self.loader.marks())
             copies = [c for c in sorted(radio.glob("memory-chip-*.bin")) if not c.read_bytes().startswith(b"BEOL", beowulf.LISTS)]
             if not copies:
