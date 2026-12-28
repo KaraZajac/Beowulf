@@ -317,7 +317,7 @@ const tests = [
     check("the installer opens", /Put Beowulf/.test(await p.innerText("h1")));
     check("and writes to real radios", !(await p.locator("#early").isVisible()));
     const { UNTRIED } = await import("../src/lib/stage.js");
-    check("and says whether a real one has been through it", (await p.locator("#untried").isVisible()) === UNTRIED.has("installer"));
+    check("and says what no real one has been through", (await p.locator("body").innerText()).includes("simulated") === (UNTRIED.has("first") || UNTRIED.has("stock")));
     await p.goto(p.url() + "#back");
     check("and has a way back", /Back to the factory/.test(await p.locator("h1:visible").innerText()));
   },

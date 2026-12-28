@@ -7,7 +7,7 @@ export const later = globalThis.process?.env.SAYS === "later";
 /** The day Beowulf first ran on real radios: on two of them. */
 export const FIRST_RADIO = "2026-12-27";
 /** The version those two have. As long as the site shows a newer one (src/radio/made.json), the pages say that no real radio has it yet. */
-export const ON_RADIOS = "0.2.0";
+export const ON_RADIOS = "0.4.0";
 /** The newest release on GitHub: what the program for Python brings. */
 export const RELEASED = "0.2.0";
 /** true once install/build.py says READY: then the installer writes to real radios. */
@@ -25,7 +25,7 @@ export const CALLSIGN = true;
  * /features/. The two lists on /about/ are written by hand.
  */
 export const UNTRIED = new Set(later ? [] : [
-  "installer", // the installer in the browser, on a real radio
+  "first", // a first installation through the browser, over the factory firmware: both real radios had Beowulf already
   "stock", // the way back to the factory firmware, with the present programs
   "moved", // it notices that it's somewhere else
   "sense", // the search for whoever is on the air

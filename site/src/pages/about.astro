@@ -31,10 +31,11 @@ const SHOWN = [
   "When all channels are shown at once, noise isn't mistaken for a voice.",
   "Talking works.",
 ];
-if (!UNTRIED.has("installer")) SHOWN.push("The installer in the browser has brought both of them up to date.");
+SHOWN.push("The installer in the browser has brought both of them up to date.");
 if (!UNTRIED.has("stock")) SHOWN.push("It has put the factory firmware back on one of them, and then Beowulf again.");
 const OPEN = [
   ...(newer ? [`Version ${made.version} as a whole, with its languages and all of its extras.`] : []),
+  ...(UNTRIED.has("extras") ? ["What's new since version 0.2.0: the languages, the call sign and all of the extras."] : []),
   "The storm alert and the alarm for emergencies. Until they have worked on a real radio, nobody should rely on them.",
   "What the radio sends: its frequency, its width and its sound haven't been measured.",
   "Aircraft: none have been heard so far.",
@@ -42,7 +43,7 @@ const OPEN = [
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
   "Channels from CHIRP or from a file, and a call that stops the music.",
   "Radios with a B at the end of their first line.",
-  ...(UNTRIED.has("installer") ? ["The installer in the browser, in either direction. These two got Beowulf from a program on a computer."] : []),
+  ...(UNTRIED.has("first") ? ["A first installation through the browser, and the way back. These two already had Beowulf."] : []),
 ];
 const VERSIONS = [
   ...(CALLSIGN ? [["0.4.0", "2026-12-28", "More extras, and your call sign in the settings."]] : []),

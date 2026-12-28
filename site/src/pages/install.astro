@@ -2,8 +2,8 @@
 import Cap from "../components/Cap.astro";
 import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
-import { ahead, made, newer, RELEASE } from "../lib/facts.js";
-import { INSTALLS, ON_RADIOS, RELEASED } from "../lib/stage.js";
+import { ahead, made, RELEASE } from "../lib/facts.js";
+import { INSTALLS, RELEASED } from "../lib/stage.js";
 import "../styles/install.css";
 
 // The same six steps, in the same words, as in the installer itself (../../../install/page.html).
@@ -42,10 +42,8 @@ const TROUBLE = [
               <a class="button quiet" href="/installer/#back">
                 Back to the factory firmware
               </a>
-              <Untried what="installer">
-                No real radio has been through this installer yet, only simulated ones.{" "}
-                {newer && `The version it brings, ${made.version}, hasn't been on a real radio either. `}
-                If you'd rather not be the first: <a href="#python">the program for Python</a> has put version {ON_RADIOS} on both of our radios.
+              <Untried what="first">
+                The installer has updated both of our radios. A first installation over the factory firmware has only been tried on simulated ones so far. <a href="#python">The program for Python</a> has done that on both.
               </Untried>
             </Fragment>
           ) : (
