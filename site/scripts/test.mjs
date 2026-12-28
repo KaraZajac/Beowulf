@@ -316,10 +316,12 @@ const tests = [
     const p = await open("the installer", "/installer/");
     check("the installer opens", /Put Beowulf/.test(await p.innerText("h1")));
     check("and writes to real radios", !(await p.locator("#early").isVisible()));
-    const { UNTRIED } = await import("../src/lib/stage.js");
-    check("and says what no real one has been through", (await p.locator("body").innerText()).includes("simulated") === (UNTRIED.has("first") || UNTRIED.has("stock")));
+    // A note of its own for each way, as long as no real radio has been through that one.
+    const { UNTRIED } = await import("../src/lib/stage.js"), note = async () => (await p.locator(".early:visible").allInnerTexts()).some((t) => /simulated radios/.test(t));
+    check("and says what hasn't been tried on a real one", (await note()) === UNTRIED.has("first"), await note());
     await p.goto(p.url() + "#back");
     check("and has a way back", /Back to the factory/.test(await p.locator("h1:visible").innerText()));
+    check("which has a note of its own", (await note()) === UNTRIED.has("stock"), await note());
   },
 ];
 const only = process.env.ONLY?.split(",");

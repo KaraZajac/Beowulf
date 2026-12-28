@@ -9,7 +9,7 @@ export const FIRST_RADIO = "2026-12-27";
 /** The version those two have. As long as the site shows a newer one (src/radio/made.json), the pages say that no real radio has it yet. */
 export const ON_RADIOS = "0.4.0";
 /** The newest release on GitHub: what the program for Python brings. */
-export const RELEASED = "0.2.0";
+export const RELEASED = "0.4.0";
 /** true once install/build.py says READY: then the installer writes to real radios. */
 export const INSTALLS = true;
 /** true once the site is open, and the source code with it. They belong together: the pages carry the firmware, and what it's built on is under the GPL. */
