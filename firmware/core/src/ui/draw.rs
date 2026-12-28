@@ -67,7 +67,7 @@ const METER: usize = 10;
 pub(super) struct Tint(pub(super) u8);
 
 pub(super) const PAPER: Tint = Tint(0);
-const BAR: Tint = Tint(1);
+pub(super) const BAR: Tint = Tint(1);
 pub(super) const LINE: Tint = Tint(2);
 pub(super) const DIM: Tint = Tint(3);
 pub(super) const SOFT: Tint = Tint(4);
@@ -184,7 +184,7 @@ pub(super) fn put_in<C: Canvas>(c: &mut C, s: &str, p: Put, to: i16) {
 }
 
 /// A number that stands for a text.
-fn sum(s: &str) -> u32 {
+pub(super) fn sum(s: &str) -> u32 {
     s.bytes().fold(0x811C_9DC5, |h: u32, b| (h ^ b as u32).wrapping_mul(0x0100_0193))
 }
 
@@ -897,7 +897,12 @@ impl Ui {
                 }
                 Row::Match => (Word::OptMatch, Word::Blank),
                 Row::Extras => (Word::OptExtras, Word::Blank),
-                Row::Keep => (Word::OptKeep, Word::Blank),
+                Row::Keep => {
+                    if self.mends != 0 {
+                        value.number(self.mends as u32, 1);
+                    }
+                    (Word::OptKeep, Word::Blank)
+                }
                 Row::Edit => (Word::OptEdit, Word::Blank),
                 Row::Both => (Word::OptBoth, switch(kept.both)),
                 Row::Direct => (Word::OptDirect, Word::Blank),

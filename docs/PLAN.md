@@ -166,6 +166,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Extras | in the options, and new since 0.3.0: a list of what isn't needed every day |
 | See the band | the first of the extras: every signal between 144 and 148 MHz, for example, whether a list knows it or not, and how that was in the last half minute. The mark goes to the strongest one, finds its exact frequency and says who it is. The arrows go to the next one, lime zooms from 8 MHz down to 1, green goes there |
 | Who was on the air | the second: every call the radio has heard since it was turned on, the newest first, with its channel, how long ago and for how long. A pause of less than half a minute doesn't end a call. Green goes there. It's gone when the radio is turned off, and it can't know who talked |
+| My channels | the third: all of the owner's channels. Each one can get another name, written with the number keys as on a telephone, another frequency and tone, another place in the list, be left out of scans, or be deleted. "Change it" on one's own channel leads there, too. If the power goes in the middle, it's all of the change or nothing of it |
 | Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
@@ -264,28 +265,30 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,100**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,400**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
 day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 4 of them for the words of another language, and 13
 while a computer works on it.
 
-**What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs 5.5 KB of its stack while it runs, so 4 KB of
-the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", and in one part together the animation, the list of the extras,
-"About" and who was on the air. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
+**What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs 5.5 KB of its stack while it runs, so 6 KB of
+the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", "My channels", and in one part together the animation, the list of
+the extras, "About" and who was on the air. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
 else, starts without the animation, and says that a computer can bring what's missing. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once,
-so there's less to go wrong. Seven parts have room there, and **for more there are 704 KB,** from `0x150000` on.
+so there's less to go wrong. They take 14 of the 28 KB they have there, and **for more there are 668 KB,** from `0x159000` on.
 
 **The memory chip, 2,048 KB:**
 
 | From | Size | Use |
 |---|---|---|
-| `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", the loader or CHIRP |
+| `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", "My channels", the loader or CHIRP |
 | `0x010000` | 640 KB | the lists, 593 KB of them; before, the factory's Chinese font and empty space |
-| `0x0B0000` | 28 KB | the parts of the program that are fetched, 4 KB each, up to 7 |
+| `0x0B0000` | 28 KB | the parts of the program that are fetched, one behind the other |
 | `0x0B7000` | 4 KB | their words, in every language |
 | `0x0B8000` | 20 KB | languages, up to 5 |
 | `0x0BD000` | 12 KB | the large letters |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
-| `0x14C000` | 720 KB | Beowulf's own. The first 16 KB hold what the owner set: record after record, the newest counts, so a power cut costs the last change at most. The rest is free |
+| `0x14C000` | 16 KB | what the owner set: record after record, the newest counts, so a power cut costs the last change at most |
+| `0x150000` | 36 KB | "My channels": the channels' sectors as they'll be, until they're in their place, and a mark that says so. A radio that finds the mark when it's turned on finishes the work |
+| `0x159000` | 668 KB | free |
 
 The factory's font is gone after that, and its firmware needs it. The chip can only be copied with our firmware already running, so the loader makes a copy first and refuses to write the lists without it. For a
 radio that says `5RHNRF` the font is also in [the repository with Baofeng's V0.22](https://github.com/KaraZajac/baofeng-5rhnrf-stock): it's the same in every one of them we've seen.

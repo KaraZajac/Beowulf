@@ -18,6 +18,8 @@ pub struct Rooms {
     pub(super) copying: crate::copying::Copying,
     #[cfg(not(target_arch = "arm"))]
     pub(super) calls: calls::Calls,
+    #[cfg(not(target_arch = "arm"))]
+    pub(super) editor: edit::Editor,
 }
 
 impl Rooms {
@@ -28,6 +30,8 @@ impl Rooms {
         copying: crate::copying::Copying::NEW,
         #[cfg(not(target_arch = "arm"))]
         calls: calls::Calls::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        editor: edit::Editor::NEW,
     };
 }
 
@@ -60,8 +64,8 @@ pub struct Doors(#[allow(dead_code)] [*const (); 5]);
 unsafe impl Sync for Doors {}
 
 impl Doors {
-    /// Those of the part in this sector.
-    pub const fn of<C: Canvas, M: Memory>(sector: usize) -> Doors {
+    /// Those of the part with this number.
+    pub const fn of<C: Canvas, M: Memory>(part: usize) -> Doors {
         macro_rules! doors {
             ($open:ident $key:ident $probe:ident $answer:ident $draw:ident) => {
                 Doors([
@@ -73,10 +77,11 @@ impl Doors {
                 ])
             };
         }
-        match sector {
+        match part {
             0 => doors!(small_open small_key small_probe small_answer draw_small),
             1 => doors!(band_open band_key band_probe band_answer draw_band),
             2 => doors!(match_open match_key match_probe match_answer draw_match),
+            3 => doors!(edit_open edit_key edit_probe edit_answer draw_edit),
             _ => panic!(),
         }
     }
@@ -115,40 +120,45 @@ mod way {
 
 #[cfg(not(target_arch = "arm"))]
 impl Ui {
-    fn extra_open<M: Memory>(&mut self, m: &mut M) {
+    pub(super) fn extra_open<M: Memory>(&mut self, m: &mut M) {
         self.rooms = Rooms::NEW;
-        match self.part.sector() {
+        match self.part.number() {
             0 => self.small_open(m),
             1 => self.band_open(m),
-            _ => self.match_open(m),
+            2 => self.match_open(m),
+            _ => self.edit_open(m),
         }
     }
     pub(super) fn extra_key<M: Memory>(&mut self, go: Go, m: &mut M) {
-        match self.part.sector() {
+        match self.part.number() {
             0 => self.small_key(go, m),
             1 => self.band_key(go, m),
-            _ => self.match_key(go, m),
+            2 => self.match_key(go, m),
+            _ => self.edit_key(go, m),
         }
     }
     pub(super) fn extra_probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
-        match self.part.sector() {
+        match self.part.number() {
             0 => self.small_probe(m),
             1 => self.band_probe(m),
-            _ => self.match_probe(m),
+            2 => self.match_probe(m),
+            _ => self.edit_probe(m),
         }
     }
     pub(super) fn extra_answer(&mut self, a: Answer, ms: u32) {
-        match self.part.sector() {
+        match self.part.number() {
             0 => self.small_answer(a, ms),
             1 => self.band_answer(a, ms),
-            _ => self.match_answer(a, ms),
+            2 => self.match_answer(a, ms),
+            _ => self.edit_answer(a, ms),
         }
     }
     pub(super) fn draw_extra<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
-        match self.part.sector() {
+        match self.part.number() {
             0 => self.draw_small(c, st, m, fresh),
             1 => self.draw_band(c, st, m, fresh),
-            _ => self.draw_match(c, st, m, fresh),
+            2 => self.draw_match(c, st, m, fresh),
+            _ => self.draw_edit(c, st, m, fresh),
         }
     }
 }
@@ -170,7 +180,7 @@ impl Ui {
 // --- the small ones: the animation, the list of the extras, what there is to say about the radio, and who was on the air (`calls.rs`) ---
 
 /// How many lines the list has.
-const OTHERS: u8 = 2;
+const OTHERS: u8 = 3;
 
 impl Ui {
     /// What stands in a line of the list, and what it opens.
@@ -178,12 +188,17 @@ impl Ui {
     pub(super) fn other(row: u8) -> (Say, Part) {
         match row {
             0 => (Say::SeeBand, Part::Band),
-            _ => (Say::WhoWas, Part::Calls),
+            1 => (Say::WhoWas, Part::Calls),
+            _ => (Say::MyChannels, Part::Edit),
         }
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    fn small_open<M: Memory>(&mut self, _: &mut M) {
+    fn small_open<M: Memory>(&mut self, m: &mut M) {
+        if self.part == Part::Start {
+            // A change of the owner's channels that a power cut broke off.
+            Ui::finish_at_start(m);
+        }
         // Back from one of them: the mark is still at its line.
         self.row = if self.part == Part::List { self.extra_row } else { 0 };
     }

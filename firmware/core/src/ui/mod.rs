@@ -10,7 +10,9 @@ pub mod extras;
 // The extras themselves.
 mod band;
 mod calls;
+mod edit;
 mod matching;
+mod typist;
 #[cfg(test)]
 mod tests;
 
@@ -372,6 +374,8 @@ pub struct Ui {
     wants: Option<Part>,
     /// The line of the list of extras that leads to it.
     extra_row: u8,
+    /// Frequency mode is there to change this channel of the owner's, by its number, or 0.
+    mends: u16,
     /// Which way the scan goes.
     up: bool,
     /// Where it is: the weather channel it's reading, when to read them again, and what to tell the owner about it as soon as they look at the radio.
@@ -503,6 +507,7 @@ impl Ui {
             part: Part::List,
             wants: None,
             extra_row: 0,
+            mends: 0,
             sure: false,
             reading: READ,
             check: SOON,
@@ -542,6 +547,10 @@ impl Ui {
 
     /// And the second half.
     pub fn wake<M: Memory>(&mut self, m: &mut M) {
+        if extra::fetch(m, Part::Start) {
+            self.part = Part::Start;
+            self.extra_open(m);
+        }
         self.book.open(m);
         let mut p = self.kept.here();
         let gmrs = self.kept.owner.gmrs;
@@ -560,9 +569,6 @@ impl Ui {
         self.kept.group = p.group;
         if let Some(at) = self.kept.at.get_mut(p.group as usize) {
             *at = p.n;
-        }
-        if extra::fetch(m, Part::Start) {
-            self.part = Part::Start;
         }
     }
 
@@ -1021,6 +1027,21 @@ impl Ui {
     fn break_news(&mut self) {
         if let Some(n) = self.news.take() {
             self.tell(n);
+        }
+    }
+
+    /// The numbers of the owner's channels, or those of what's near, will mean others. Whoever was heard there is known by the frequency from now on.
+    #[inline(never)]
+    fn unplace<M: Memory>(&mut self, mine: bool, m: &mut M) {
+        for i in 0..self.heard.list.len() {
+            let what = self.heard.list[i].0;
+            let p = Place::of(what as u16);
+            // (`calls.rs` leaves out the weather, by its number or its frequency.)
+            if what >> 16 == 0 && if mine { p.group == Group::Mine } else { p.group.is_local() } {
+                if let Some(c) = self.book.at(m, p, &self.kept) {
+                    self.heard.list[i].0 = c.hears;
+                }
+            }
         }
     }
 
@@ -1844,6 +1865,8 @@ impl Ui {
                 self.extra_row = 0;
                 self.open_extra(Part::List, m);
             }
+            // Back into its place.
+            Row::Keep if self.mends != 0 => self.open_extra(Part::Edit, m),
             Row::Keep => {
                 // The owner's channels have names of 12 letters.
                 let mut name = Line::new();
@@ -1853,6 +1876,10 @@ impl Ui {
                 }
                 let n = self.book.keep(m, &self.here, name.letters(12));
                 self.tell(n.map_or(Notice::Full, Notice::Kept));
+            }
+            Row::Edit if k.group == Group::Mine => {
+                self.extra_row = edit::STRAIGHT;
+                self.open_extra(Part::Edit, m);
             }
             Row::Edit => {
                 let c = self.here;
@@ -1965,17 +1992,7 @@ impl Ui {
 
     /// The radio is at another place now: the numbers of its ham and listening channels mean other stations.
     fn travel<M: Memory>(&mut self, slot: u8, m: &mut M) {
-        // Whoever was heard here is known by the frequency from now on.
-        for i in 0..self.heard.list.len() {
-            let what = self.heard.list[i].0;
-            let p = Place::of(what as u16);
-            // (`calls.rs` leaves out the weather, by its number or its frequency.)
-            if what >> 16 == 0 && p.group.is_local() {
-                if let Some(c) = self.book.at(m, p, &self.kept) {
-                    self.heard.list[i].0 = c.hears;
-                }
-            }
-        }
+        self.unplace(false, m);
         self.kept.place = slot;
         self.slot = slot;
         // The owner has said where it is, or wants to look at another place from here. Either way: no questions, unless it fits first and then doesn't.
@@ -2040,6 +2057,9 @@ impl Ui {
             if let Some(at) = self.kept.at.get_mut(p.group as usize) {
                 *at = p.n;
             }
+        }
+        if p.group != Group::Vfo {
+            self.mends = 0;
         }
         self.here = c;
         (self.guest, self.direct) = (false, false);

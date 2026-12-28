@@ -2,16 +2,18 @@
 
     elf2bin.py ELF [IMAGE [EXTRA]]
 
-EXTRA gets the parts of the program that lie in the memory chip (core/src/extra.rs), a sector each, and the image their checksums.
+EXTRA gets the parts of the program that lie in the memory chip (core/src/extra.rs), one behind the other, and the image where each one is, its length and its checksum.
 """
 import binascii, struct, sys
 
 path, out = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
 BASE, LIMIT = 0x08001000, 60 * 1024
 # Not a place, only a mark for what goes into the memory chip (extra.x). All of it runs at RUNS_AT, one part at a time.
-STORE, SECTOR, RUNS_AT = 0x90000000, 4096, 0x20001000
+STORE, RUNS_AT, ROOM = 0x90000000, 0x20000E00, 6 * 1024
+# They have so much room in the chip. Behind them are their words.
+ALL = 7 * 4096
 # What belongs to the parts, as it stands in the names of their functions.
-MODULES = [b"2ui4band", b"2ui8matching", b"small_", b"2ui5calls"]
+MODULES = [b"2ui4band", b"2ui8matching", b"small_", b"2ui5calls", b"2ui4edit"]
 
 
 def calls(b):
@@ -36,7 +38,7 @@ def check(parts, symbols):
     mine = {n: {v & ~1 for name, v, w in symbols if w == sections[n] and not name.startswith(b"$")} for n in parts}
     for n, b in parts.items():
         for at, call, to in calls(b):
-            if RUNS_AT <= to < RUNS_AT + SECTOR and to not in mine[n]:
+            if RUNS_AT <= to < RUNS_AT + ROOM and to not in mine[n]:
                 others = [name.decode() for name, v, w in symbols if v & ~1 == to and w in sections.values() and w != sections[n]]
                 assert not others and not (call and to >= RUNS_AT + len(b)), f"part {n} jumps from {RUNS_AT + at:#x} into another part: {others[:2]}"
     inside = {name for name, _, w in symbols if w in sections.values()}
@@ -85,7 +87,7 @@ for i in range(phnum):
 for i in range(shnum):
     if secname(i).startswith(".extra"):
         _, _, _, addr, off, size, *_ = struct.unpack_from("<10I", d, shoff + i * shentsize)
-        assert addr == RUNS_AT and size <= SECTOR, f"{secname(i)} at {addr:#x}, {size} bytes"
+        assert addr == RUNS_AT and size <= ROOM, f"{secname(i)} at {addr:#x}, {size} bytes"
         parts[int(secname(i)[6:])] = d[off:off + size]
 sp, reset = struct.unpack_from("<II", image, 0)
 print(f"image {len(image)} bytes of {LIMIT} ({LIMIT - len(image)} free); SP={sp:#x} reset={reset:#x}")
@@ -101,13 +103,15 @@ if parts:
                 n, value, _, _, _, where = struct.unpack_from("<IIIBBH", d, off + k * entry)
                 symbols.append((d[strings + n:d.index(b"\0", strings + n)], value, where))
     check(parts, symbols)
-    # Where the program keeps their checksums: those are only known now.
-    at = next(value for n, value, _ in symbols if n == b"EXTRA_SUMS") - BASE
-    extra = b"".join(parts.get(n, b"").ljust(SECTOR, b"\0") for n in range(max(parts) + 1))
-    for n in range(max(parts) + 1):
-        assert image[at + 2 * n:at + 2 * n + 2] == b"\xff\xff"
-        image[at + 2 * n:at + 2 * n + 2] = binascii.crc_hqx(extra[n * SECTOR:][:SECTOR], 0xFFFF).to_bytes(2, "little")
-    print("extra: " + ", ".join(f"part {n} takes {len(b)} of {SECTOR} bytes" for n, b in sorted(parts.items())))
+    # The program's table of them: where, how long, checksum. That's only known now.
+    table = next(value for n, value, _ in symbols if n == b"EXTRA_TABLE") - BASE
+    extra = b""
+    for n, b in sorted(parts.items()):
+        assert image[table + 6 * n:table + 6 * n + 6] == b"\xff" * 6 and len(b) % 4 == 0
+        struct.pack_into("<HHH", image, table + 6 * n, len(extra), len(b), binascii.crc_hqx(b, 0xFFFF))
+        extra += b
+    assert len(extra) <= ALL, f"the parts take {len(extra)} of {ALL} bytes in the memory chip"
+    print(f"extra {len(extra)} bytes of {ALL}: " + ", ".join(f"part {n} takes {len(b)} of {ROOM}" for n, b in sorted(parts.items())))
 if out:
     open(out, "wb").write(image)
     if len(sys.argv) > 3:

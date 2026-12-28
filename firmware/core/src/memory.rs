@@ -15,8 +15,10 @@ pub trait Memory {
 /// Beowulf writes from here to the end of the chip and nowhere else. Before it come the factory's channels, settings, calibration, font and
 /// voice prompts.
 pub const OURS: u32 = 0x14_C000;
-/// With one exception: a new channel may go into a blank place among the owner's channels, 32 bytes each, before this address.
+/// With one exception, the owner's channels: 32 bytes each, before this address. A new one may go into a blank place, and whoever changes one (`ui/edit.rs`) may erase their sectors.
 pub const CHANNELS: u32 = 32_000;
+/// The end of those sectors. Behind the last channel there's something of the factory's, which has to be put back.
+pub const CHANNELS_END: u32 = CHANNELS.next_multiple_of(SECTOR);
 pub const END: u32 = 0x20_0000;
 
 /// What one record holds.
@@ -168,6 +170,7 @@ impl Keeper {
 
 /// A memory chip for tests, whose power can fail in the middle of anything.
 #[cfg(any(test, feature = "picture"))]
+#[derive(Clone)]
 pub struct Chip {
     pub bytes: Vec<u8>,
     /// Steps until the power fails: a written byte or a sixteenth of an erase each.
@@ -219,8 +222,11 @@ impl Memory for Chip {
     }
 
     fn write(&mut self, at: u32, data: &[u8]) {
+        if self.dead {
+            return;
+        }
         let end = at as usize + data.len();
-        let channel = data.len() == 32 && at % 32 == 0 && end <= CHANNELS as usize && self.bytes[at as usize..end].iter().all(|&b| b == 0xFF);
+        let channel = data.len() == 32 && at % 32 == 0 && end <= CHANNELS_END as usize && self.bytes[at as usize..end].iter().all(|&b| b == 0xFF);
         let cable = self.cable && crate::cable::may_erase(at) && crate::cable::may_erase(end as u32 - 1);
         assert!(channel || cable || at >= OURS && end <= END as usize, "writes outside its own part: {at:#x}");
         for (i, &d) in data.iter().enumerate() {
@@ -238,7 +244,7 @@ impl Memory for Chip {
     }
 
     fn erase(&mut self, at: u32) {
-        let ours = at >= OURS && at + SECTOR <= END || self.cable && crate::cable::may_erase(at);
+        let ours = at >= OURS && at + SECTOR <= END || at < CHANNELS_END || self.cable && crate::cable::may_erase(at);
         assert!(ours && at % SECTOR == 0, "erases outside its own part: {at:#x}");
         self.erased += 1;
         for k in 0..16 {

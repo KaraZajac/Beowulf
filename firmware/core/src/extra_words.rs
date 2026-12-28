@@ -37,6 +37,20 @@ extra_words! {
     HoursAgo     BODY  88  "# h ago"             "hace # h";
     ForSeconds   BODY  72  "for # s"             "por # s";
     ForMinutes   BODY  72  "for # min"           "por # min";
+    MyChannels   BODY 128  "My channels"         "Mis canales";
+    // the owner's channels
+    NoneYet      HEAD 156  "None yet"            "Todavía ninguno";
+    HowTo1       BODY 156  "On any channel: green,"  "En un canal: verde,";
+    HowTo2       BODY 156  "then \"Keep in Mine\"" "y \"Guardar en Míos\"";
+    ItsName      BODY 100  "Name"                "Nombre";
+    ItsTune      BODY 140  "Frequency and tone"  "Frecuencia y tono";
+    ScanIt       BODY 100  "Scan it"             "Buscar en él";
+    MoveIt       BODY 100  "Move"                "Mover";
+    DeleteIt     BODY 100  "Delete"              "Borrar";
+    ForGood      BODY 156  "It's gone for good." "Se borra para siempre.";
+    Saving       HEAD 156  "Saving..."           "Guardando...";
+    Failed1      HEAD 156  "It didn't work."     "No funcionó.";
+    Failed2      BODY 156  "Nothing has changed." "Nada ha cambiado.";
     // about the radio
     About        BODY 100  "About"               "Acerca de";
     Lists        BODY  77  "Lists of"            "Listas de";
@@ -50,6 +64,9 @@ extra_words! {
     // what the keys do
     KeyBack      BODY  49  "Back"                "Atrás";
     KeyUse       BODY  56  "Use it"              "Usarlo";
+    KeyPut       BODY  56  "Put here"            "Poner";
+    KeySave      BODY  56  "Save"                "Guardar";
+    KeyWipe      BODY  56  "Erase"               "Borrar";
     KeyGo        BODY  56  "Go here"             "Ir aquí";
     KeyZoom      BODY  49  "Zoom"                "Zoom";
 }

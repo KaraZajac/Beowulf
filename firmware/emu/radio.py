@@ -7,11 +7,14 @@
 
 It runs the real firmware file, build/beowulf.bin. Nothing here talks to a real radio.
 """
+import binascii
 import collections
 import dataclasses
+import functools
 import os
 import pathlib
 import re
+import struct
 import sys
 
 from unicorn import UC_HOOK_BLOCK
@@ -381,10 +384,24 @@ def load_lists(memory):
 PARTS, LANGUAGES, LETTERS, END = 0xB_0000, 0xB_8000, 0xB_D000, 0xC_0000
 
 
+RUNS_AT, ROOM = 0xE00, 6 * 1024  # where the parts run in the working memory
+STACK = 0x4000 - RUNS_AT - ROOM  # so much is left for the stack above them
+
+
+@functools.lru_cache
 def parts():
-    """The parts of the program that lie in the memory chip (core/src/extra.rs), a sector each, as build.sh made them with this firmware. In the last sector are their words."""
-    pack = IMAGE.with_name("words.pack").read_bytes()
-    return [pack[at:at + 4096] for at in range(0, LANGUAGES - PARTS, 4096)]
+    """The parts of the program that lie in the memory chip (core/src/extra.rs), one behind the other from PARTS on: where each one begins, and what's in it. The firmware has a table
+    of them: where, how long, checksum. The first one that fits is it."""
+    pack, image, out = IMAGE.with_name("words.pack").read_bytes(), IMAGE.read_bytes(), []
+    for off in range(0, len(image) - 6, 2):
+        at, n, crc = struct.unpack_from("<HHH", image, off)
+        while at == sum(len(p) for _, p in out) and 256 <= n <= ROOM and n % 4 == 0 and binascii.crc_hqx(pack[at:at + n], 0xFFFF) == crc:
+            out.append((at, pack[at:at + n]))
+            off += 6
+            at, n, crc = struct.unpack_from("<HHH", image, off)
+        if out:
+            return out
+    raise AssertionError("this firmware doesn't belong to these parts")
 
 
 def load_letters(memory):
@@ -667,9 +684,9 @@ class Radio(base.Radio):
             if at + n > base.NOR_SIZE:
                 return
             uc.mem_write(to, bytes(nor.mem[at:at + n]))
-            if to >> 28 == 2 and (to & 0x3FFF) + n > 0x1000 and to & 0x3FFF < 0x2000:
+            if to >> 28 == 2 and (to & 0x3FFF) + n > RUNS_AT and to & 0x3FFF < RUNS_AT + ROOM:
                 # What's fetched from the memory chip to be run. A processor simply reads it; the emulator would go on with what it has translated there before.
-                uc.ctl_remove_cache(base.RAM_BASE + 0x1000, base.RAM_BASE + 0x2000)
+                uc.ctl_remove_cache(base.RAM_BASE + RUNS_AT, base.RAM_BASE + RUNS_AT + ROOM)
             nor.buf += bytes(n)
             self.nor_bytes += n
             self.t_us += n * (8 / 3.75 + 4 * self.ACCESS)
@@ -893,15 +910,15 @@ class Radio(base.Radio):
         return bytes(self.nor.mem)
 
     def fetched(self):
-        """Which part from the memory chip is in the working memory, by the number of its sector."""
-        there = bytes(self.uc.mem_read(base.RAM_BASE + 0x1000, 2048))
-        return next((n for n, p in enumerate(parts()[:-1]) if there == p[:2048]), None)
+        """Which part from the memory chip is in the working memory, by its number. What it remembers is at its end, and changes."""
+        there = bytes(self.uc.mem_read(base.RAM_BASE + RUNS_AT, ROOM))
+        return next((n for n, (_, p) in enumerate(parts()) if there.startswith(p[:len(p) // 2])), None)
 
     def stack_used(self):
-        """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. The first 4 KB hold the words of a language. The next 4 KB are for what's
-        fetched from the memory chip: if one of those is there, and its first half is whole, the stack hasn't been in it. What it remembers is at its end, and changes."""
+        """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. Below it is the place of what's fetched from the memory chip: if one of those is there,
+        and its first half is whole, the stack hasn't been in it."""
         ram = bytes(self.uc.mem_read(base.RAM_BASE, 0x4000))
-        low = 0x2000 if self.fetched() is not None else 0x1000
+        low = RUNS_AT + ROOM if self.fetched() is not None else RUNS_AT
         while low < 0x4000 and ram[low:low + 16] == b"\xa5" * 16:
             low += 16
         return 0x4000 - low

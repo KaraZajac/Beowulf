@@ -16,7 +16,7 @@ import sys
 import time
 
 import screen_emu
-from radio import ANY_TONE, CALIBRATION, FACTORY, LISTS, Radio, Voice, PARTS, calibrated, digital, load_language, load_letters, load_lists, write_channel
+from radio import ANY_TONE, CALIBRATION, FACTORY, LISTS, PARTS, STACK, Radio, Voice, calibrated, digital, load_language, load_letters, load_lists, parts, write_channel
 
 W, H = 160, 128
 OURS = 0x14_C000
@@ -1346,7 +1346,7 @@ def test_radio_sense_repeater():
 ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, half=9_000), Voice(147_555_000, -92, half=9_000)]
 
 
-SMALL, BAND, MATCH = 0, 1, 2  # the sectors of the parts
+SMALL, BAND, MATCH, EDIT = range(4)  # the numbers of the parts
 
 
 def extras(r):
@@ -1404,7 +1404,7 @@ def test_the_picture_of_the_band():
     r.run_ms(2_000)
     r.talk(300)
     same([(s.hz, s.tone) for s in r.sent][1:], [(146_360_000, 1035)], "the button in the middle of it")
-    assert r.stack_used() < 8192, f"the stack used {r.stack_used()} bytes"
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     round_ = look * 320 / 1000
     assert round_ < 2.2, f"{round_:.1f} s for a round"
     return f"{look:.1f} ms a look, so a round of the usual width takes {round_:.1f} s; the stack used {r.stack_used()} bytes"
@@ -1436,10 +1436,11 @@ def test_the_picture_of_the_band_needs_its_part():
     """It isn't there, it's damaged, or it was made with another version: the radio says so, and works."""
     whole = bytes(remember(load_letters(load_lists(calibrated())), GMRS | HAM | FAMILY, zips=(98101,)))
     missing, damaged, last = bytearray(whole), bytearray(whole), bytearray(whole)
-    at_ = PARTS + BAND * 4096
-    missing[at_:at_ + 4096] = b"\xFF" * 4096
+    at_, part = parts()[BAND]
+    at_, end = PARTS + at_, PARTS + at_ + len(part)
+    missing[at_:end] = b"\xFF" * len(part)
     damaged[at_ + 700] ^= 4
-    last[at_ + 4095] ^= 0x80
+    last[end - 1] ^= 0x80
     shown = []
     for nor in (missing, damaged, last):
         r = started(nor=bytes(nor), on_air=ON_TWO_METERS)
@@ -1494,12 +1495,12 @@ def test_a_computer_while_the_band_is_shown():
     see_the_band(r)
     r.run_ms(500)
     same(r.fetched(), BAND, "what's there")
-    # From here on the stack may have the place of what was fetched. It stays away from what the radio always remembers, in the first 4 KB.
+    # From here on the stack may have the place of what was fetched. It stays away from what the radio always remembers, below that.
     before = r.snap()
     r.cable.send(frame(b"R", 0, bytes(4)))
     r.run_ms(300)
     assert r.snap() != before, "the picture is still there"
-    same(bytes(r.uc.mem_read(0x2000_0F40, 0xC0)), b"\xA5" * 0xC0, "the end of the first 4 KB, where nothing is")
+    same(bytes(r.uc.mem_read(0x2000_0D40, 0xC0)), b"\xA5" * 0xC0, "the end of that, where nothing is")
 
 
 def wild_keys(r, seed, presses, opens):
@@ -1512,7 +1513,7 @@ def wild_keys(r, seed, presses, opens):
             opens(r, n // 10)
         r.press(rnd.choice(["UP", "DOWN", "UP", "DOWN", "BAND", "BAND", "MENU", "EXIT", "VM", "AB", "SIDE1", "SIDE2", "*", "#", *"0123456789"]), ms=rnd.choice((30, 60, 120, 700)), after_ms=rnd.choice((20, 60, 400)))
     same(r.sent, [], "transmissions")
-    assert r.stack_used() < 8192, f"the stack used {r.stack_used()} bytes"
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
     return f"the stack used {r.stack_used()} bytes, the watchdog waited {r.hungry / 1000:.0f} ms at most"
 
@@ -1523,13 +1524,109 @@ def test_wild_keys_in_the_band():
 
 
 def test_wild_keys_in_the_other_extras():
-    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Voice(146_520_000, -84, every=5, lasts=2), Voice(family(1), -80, every=3, lasts=1)])
+    memory = own_channels(load_lists(calibrated()))
+    r = owned(memory=memory, zips=(98101,), on_air=[Voice(146_520_000, -84, every=5, lasts=2), Voice(family(1), -80, every=3, lasts=1)])
+    before = bytes(r.nor.mem)
 
     def opens(r, n):
         extras(r)
-        if n % 2:
-            r.tap("DOWN", "MENU")
-    return wild_keys(r, 8, 100, opens)
+        r.tap(*["DOWN"] * (n % 3))
+        if n % 3:
+            r.tap("MENU")
+    said = wild_keys(r, 8, 120, opens)
+    assert bytes(r.nor.mem[0x8000:0x14_C000]) == before[0x8000:0x14_C000], "something of the factory's has changed, or of the lists"
+    return said
+
+
+def own_channels(memory):
+    """Seven of them, two in another sector, and something behind the last one that has to stay."""
+    for n, (name, hz) in {1: ("Long Lake", 448_375_000), 2: ("Seattle", 146_960_000), 3: ("Cabin", 462_562_500), 9: ("Tower", 118_300_000), 128: ("Railroad", 160_800_000), 129: ("", 146_520_000),
+                          1_000: ("Harbor", 156_800_000)}.items():
+        write_channel(memory, n, name, hz)
+    memory[32_000:32_768] = bytes(range(256)) * 3
+    return memory
+
+
+def test_my_channels():
+    """A new name, another place, another frequency, deleting: what's in the memory chip afterwards, against a plain list. Everything else stays."""
+    r = owned(memory=own_channels(load_lists(calibrated())), zips=(98101,), on_air=[])
+    places, before = [1, 2, 3, 9, 128, 129, 1_000], bytes(r.nor.mem)
+    want = [before[(n - 1) * 32:n * 32] for n in places]
+
+    def there(what):
+        now = bytes(r.nor.mem)
+        same([now[(n - 1) * 32:n * 32] for n in places[:len(want)]], want, what)
+        used = {b for n in places[:len(want)] for b in range((n - 1) * 32, n * 32)}
+        assert all(now[b] == (before[b] if b >= 32_000 else 255) for b in range(0x14_C000) if b not in used), f"{what}: something else has changed"
+    r.tap("BAND", "9")
+    r.run_ms(500)
+    r.tap("MENU", "UP", "UP", "MENU", "DOWN", "DOWN", "MENU")
+    same(r.fetched(), EDIT, "what's open")
+    # The third one gets another name: "Cabin" without its last three letters, and then an n and a P.
+    r.tap("DOWN", "DOWN", "MENU", "MENU", "BAND", "BAND", "BAND", "6", "6")
+    r.run_ms(1_100)
+    r.tap("#", "7", "#")
+    r.hungry = 0
+    r.tap("MENU")
+    r.run_ms(900)
+    busy = r.hungry / 1000
+    want[2] = want[2][:20] + b"CaNp".ljust(12, b"\xff")
+    there("the name")
+    # It goes to the last line, over the border of two sectors and one more in between.
+    r.tap("DOWN", "DOWN", "DOWN", "MENU", "UP", "UP", "UP", "MENU")
+    r.run_ms(4_000)
+    want.append(want.pop(2))
+    there("the order")
+    # The one that's there now is deleted. Its place is gone, too: the last one of the list.
+    r.tap("MENU", "UP", "MENU", "MENU")
+    r.run_ms(1_500)
+    want.pop()
+    there("deleting")
+    # The radio itself is on the first one. From there straight to its frequency: "Change it".
+    r.hold("EXIT")
+    at(r, 448_375_000, "the first one")
+    r.tap("MENU", "UP", "MENU", "DOWN", "MENU")
+    r.tap(*"146940")
+    r.run_ms(2_200)
+    r.tap("MENU", "UP", "MENU")
+    r.run_ms(1_200)
+    want[0] = bytes.fromhex("00406914 00406314") + want[0][8:12] + want[0][12:14] + r.nor.mem[14:15] + want[0][15:]
+    there("the frequency")
+    at(r, 146_940_000, "and the radio is on it")
+    same(r.sent, [], "transmissions")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"the radio is busy for {busy:.0f} ms with a change; the stack used {r.stack_used()} bytes"
+
+
+def test_the_power_goes_while_channels_are_changed():
+    """At a dozen moments. Turned on again, the radio has all of the old ones or all of the new ones, and in between there's no way back."""
+    whole = owned(memory=own_channels(load_lists(calibrated())), zips=(98101,), on_air=[])
+    old = bytes(whole.nor.mem[:0x8000])
+    whole.tap("BAND", "9")
+    whole.run_ms(500)
+    whole.tap("MENU", "UP", "UP", "MENU", "DOWN", "DOWN", "MENU", "DOWN", "DOWN", "DOWN", "DOWN", "MENU", "UP", "UP", "MENU", "DOWN")
+    # The fifth channel, the last one of its sector, changes places with the next one, in the next sector.
+    whole.press("MENU", ms=60, after_ms=0)
+    states, last = [], None
+    for _ in range(160):
+        whole.run_ms(5)
+        now = bytes(whole.nor.mem[:0x8000]), bytes(whole.nor.mem[0x15_0000:0x15_9000])
+        if now != last:
+            states.append(bytes(whole.nor.mem))
+        last = now
+    new = bytes(whole.nor.mem[:0x8000])
+    a, b = 127 * 32, 128 * 32
+    same((new[a:a + 32], new[b:b + 32]), (old[b:b + 32], old[a:a + 32]), "the two have changed places")
+    states.append(bytes(whole.nor.mem))
+    found = []
+    for k in range(12):
+        r = Radio(nor=states[k * (len(states) - 1) // 11], on_air=[])
+        r.run_ms(1_500)
+        now = bytes(r.nor.mem[:0x8000])
+        assert now in (old, new), f"state {k}: neither the old channels nor the new ones"
+        found.append(now == new)
+    assert found == sorted(found) and True in found and False in found, found
+    return f"{found.count(False)} times the old ones, then {found.count(True)} times the new ones, out of {len(states)} states"
 
 
 def test_who_was_on_the_air():
@@ -1802,7 +1899,7 @@ def random_keys(child, help=False):
         r.hold("*")  # the child has locked the keys
     assert 162.4 <= r.mhz <= 162.55, f"it doesn't do what it's told: {r.mhz}"
     # Most of it for a moment at the start. There are 12 KB; with a computer at the cable it takes some 9.
-    assert r.stack_used() < 8192, f"the stack used {r.stack_used()} bytes"
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
     return f"{n} keys, talked {len(r.sent)} times, the stack used {r.stack_used()} bytes"
 

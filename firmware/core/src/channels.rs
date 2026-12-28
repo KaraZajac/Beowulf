@@ -286,7 +286,7 @@ fn stored<M: Memory>(m: &mut M, at: u32, c: &mut Channel) -> Option<()> {
 }
 
 /// A channel as CHIRP would write it.
-fn record(c: &Channel, name: &[u8]) -> [u8; RECORD as usize] {
+pub(crate) fn record(c: &Channel, name: &[u8]) -> [u8; RECORD as usize] {
     let mut b = [0xFF; RECORD as usize];
     let mut bcd = |at: usize, hz: u32| {
         let mut v = hz / 10;

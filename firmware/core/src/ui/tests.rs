@@ -1,9 +1,10 @@
 use super::*;
 use crate::channels::{write_mine, Name};
 use crate::family;
+use crate::font;
 use crate::kept::Uses;
 use crate::lists::Air;
-use crate::memory::Chip;
+use crate::memory::{self, Chip};
 use crate::paint::{H, W};
 use crate::picture::Picture;
 use crate::rules::Owner;
@@ -1004,9 +1005,12 @@ fn keeping_a_channel() {
     assert_eq!((b.at(), b.ui.here.hears, b.ui.here.talks, b.ui.here.sends), ((Group::Mine, 2), here.hears, here.talks, here.sends));
     // Change it: the same channel in frequency mode, where everything can be set.
     b.keys("mum");
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Edit));
+    b.keys("dm");
     assert_eq!((b.at().0, b.ui.here.hears, b.ui.here.talks, b.ui.here.sends), (Group::Vfo, here.hears, here.talks, here.sends));
+    assert_eq!(b.ui.mends, 2);
     b.keys("o");
-    assert_eq!(b.at(), (Group::Mine, 2), "orange leads back");
+    assert_eq!((b.at(), b.ui.mends), ((Group::Mine, 2), 0), "orange leads back, and it's no longer about that channel");
     // An aircraft channel keeps its name and stays silent.
     b.keys("b4");
     let air = b.ui.here;
@@ -1016,6 +1020,300 @@ fn keeping_a_channel() {
     b.keys(&format!("{n:03}"));
     b.wait(WAIT, &SILENCE);
     assert_eq!((b.at().1, b.ui.here.hears, b.ui.here.am, b.ui.here.talks), (n, air.hears, true, 0));
+}
+
+// --- the owner's channels, changed on the radio ---
+
+const ALL_MINE: usize = memory::CHANNELS_END as usize;
+
+/// The owner's channels as they lie in the chip: their numbers, and what's in those places.
+fn mine_in(chip: &Chip) -> Vec<(u16, [u8; 32])> {
+    (1..=1_000u16).map(|n| (n, chip.bytes[(n as usize - 1) * 32..][..32].try_into().unwrap())).filter(|(_, b): &(u16, [u8; 32])| b[..4] != [0xFF; 4]).collect()
+}
+
+fn called(b: &[u8; 32]) -> String {
+    b[20..].iter().take_while(|&&c| c != 0xFF).map(|&c| c as char).collect()
+}
+
+impl Bench {
+    /// The display says that it's saving, then it does.
+    fn work(&mut self) {
+        assert_eq!(self.ui.rooms.editor().view(), edit::View::Work);
+        assert!(self.ui.probe(&mut self.chip).is_none());
+        assert_eq!(self.ui.rooms.editor().view(), edit::View::Work, "it says so first");
+        self.check(&SILENCE);
+        assert!(self.ui.probe(&mut self.chip).is_none());
+        self.check(&SILENCE);
+    }
+    /// Types on the number keys: a letter's key as often as it takes, and waits in between if it's the same key again.
+    fn write(&mut self, s: &str) {
+        for c in s.chars() {
+            let (key, times) = match c.to_ascii_lowercase() {
+                ' ' => (0, 1),
+                '0' => (0, 2),
+                '1' => (1, 1),
+                '.' => (1, 2),
+                '-' => (1, 3),
+                l @ 'a'..='z' => {
+                    let sets = ["abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"];
+                    let k = sets.iter().position(|s| s.contains(l)).unwrap();
+                    (k as u8 + 2, sets[k].find(l).unwrap() + 1)
+                }
+                d => (d as u8 - b'0', if d == '7' || d == '9' { 5 } else { 4 }),
+            };
+            for _ in 0..times {
+                self.tap(Key::Digit(key));
+                self.wait(100, &SILENCE);
+                self.check(&SILENCE);
+            }
+            self.wait(1_000, &SILENCE);
+            self.check(&SILENCE);
+        }
+    }
+}
+
+#[test]
+fn a_channel_gets_another_name() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    let before = mine_in(&b.chip);
+    b.open(Part::Edit);
+    b.check(&SILENCE);
+    // The second one. Its name goes away letter by letter, and more than all of it is still nothing.
+    b.keys("dmm");
+    b.check(&SILENCE);
+    for _ in 0..14 {
+        b.keys("b");
+        b.check(&SILENCE);
+    }
+    b.write("cabin 2");
+    // The hash key makes the last letter a capital, and those after it. The same key right after it is another letter.
+    b.write(" k");
+    b.keys("3#3");
+    b.wait(1_200, &SILENCE);
+    b.write("n");
+    b.check(&SILENCE);
+    b.keys("m");
+    b.work();
+    let after = mine_in(&b.chip);
+    assert_eq!(called(&after[1].1), "Cabin 2 KDDN", "capitals from the hash key on");
+    assert_eq!((after[1].0, &after[1].1[..20]), (before[1].0, &before[1].1[..20]), "only the name");
+    assert!(after[0] == before[0] && after[2..] == before[2..]);
+    // Back in its menu. Red leads to the list, to the list of the extras, to the options.
+    assert_eq!(b.ui.rooms.editor().view(), edit::View::Menu);
+    b.keys("x");
+    assert_eq!((b.ui.rooms.editor().view(), b.ui.rank), (edit::View::List, 1));
+    b.keys("x");
+    assert_eq!((b.ui.part, Ui::other(b.ui.row).1), (Part::List, Part::Edit));
+    b.keys("xx");
+    // From the channel itself: "Change it". Without a name it's a number again, and it's back on the channel.
+    b.keys("b9u");
+    assert_eq!(b.at(), (Group::Mine, 7));
+    b.keys("mumm");
+    for _ in 0..12 {
+        b.keys("b");
+    }
+    b.keys("m");
+    b.work();
+    assert_eq!((b.ui.screen, b.ui.here.name), (Screen::Channel, Name::Number));
+    // Twelve letters fit, however wide they are, and a thirteenth doesn't.
+    let widest = (b' '..=b'~').map(|c| font::font(1).width(&(c as char).to_string().repeat(12))).max().unwrap();
+    assert!(5 + widest + 2 <= W, "{widest} dots");
+    b.keys("mumm");
+    b.write("mwmwmwmwmwmwm");
+    b.check(&SILENCE);
+    b.keys("m");
+    b.work();
+    assert_eq!(called(&mine_in(&b.chip)[1].1), "Mwmwmwmwmwmw");
+    // Red forgets what was typed.
+    b.keys("mumm");
+    b.write("no");
+    b.keys("xxx");
+    assert_eq!((b.ui.screen, called(&mine_in(&b.chip)[1].1)), (Screen::Channel, "Mwmwmwmwmwmw".into()));
+}
+
+#[test]
+fn a_channel_gets_another_frequency() {
+    // CHIRP keeps things in there that Beowulf doesn't know: they stay. So does Kestrel's "never talk here".
+    retuned(0x34, 146_340_000);
+    retuned(0x84, 0);
+}
+
+fn retuned(flags: u8, talks: u32) {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    (b.chip.bytes[12], b.chip.bytes[13], b.chip.bytes[15]) = (3, 2, flags);
+    b.keys("b9");
+    let (before, was) = (mine_in(&b.chip), b.ui.here);
+    b.keys("mumdm");
+    assert_eq!((b.at().0, b.ui.here.hears, b.ui.mends), (Group::Vfo, was.hears, 1));
+    // Another frequency, and it still belongs to the same channel.
+    b.keys("146940");
+    b.wait(2_100, &SILENCE);
+    assert_eq!((b.ui.here.hears, b.ui.mends), (146_940_000, 1));
+    b.keys("m");
+    let (rows, n) = b.ui.rows();
+    let at = rows[..n as usize].iter().position(|&r| r == Row::Keep).unwrap();
+    b.keys(&"d".repeat(at));
+    b.check(&SILENCE);
+    b.keys("m");
+    b.work();
+    assert_eq!((b.ui.screen, b.at(), b.ui.here.hears, b.ui.here.talks, b.ui.mends), (Screen::Channel, (Group::Mine, 1), 146_940_000, talks, 0));
+    let after = mine_in(&b.chip);
+    assert_eq!((called(&after[0].1), &after[0].1[12..14], after[0].1[15], &after[1..]), (called(&before[0].1), &before[0].1[12..14], before[0].1[15], &before[1..]), "the name stays, and all others");
+}
+
+/// Moving, deleting and leaving out, in every order, against a plain list. What lies behind the channels never changes, nor does anything else of the factory's.
+#[test]
+fn the_owners_channels_in_any_order() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    for (i, n) in [2, 5, 126, 127, 128, 129, 130, 255, 256, 257, 640, 998, 999].into_iter().enumerate() {
+        write_mine(&mut b.chip.bytes, n, &format!("No. {n}"), 146_000_000 + 10_000 * i as u32, None, (0, 0), 1, 4);
+    }
+    for (i, x) in b.chip.bytes[32_000..ALL_MINE].iter_mut().enumerate() {
+        *x = (i * 37 % 256) as u8;
+    }
+    b.ui.settle(&mut b.chip);
+    let factory = b.chip.bytes[ALL_MINE - 768..memory::OURS as usize].to_vec();
+    let mut want = mine_in(&b.chip);
+    let mut x = 5u32;
+    let mut random = |n: usize| {
+        x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (x >> 8) as usize % n
+    };
+    b.keys("b9");
+    b.open(Part::Edit);
+    while !want.is_empty() {
+        // Where the radio is, and where the blue key goes, by what's in there.
+        let on = |b: &Bench, p: Place| (p.group == Group::Mine).then(|| b.chip.bytes[(p.n as usize - 1) * 32..][..32].to_vec());
+        let (here, last) = (on(&b, b.ui.kept.here()), on(&b, b.ui.kept.last));
+        let i = random(want.len());
+        while b.ui.rank as usize != i {
+            b.keys("d");
+        }
+        b.check(&SILENCE);
+        b.keys("m");
+        let gone = match random(9) {
+            0..=1 => {
+                b.keys("ddm");
+                b.work();
+                want[i].1[15] ^= 4;
+                b.keys("x");
+                None
+            }
+            2..=6 => {
+                let to = random(want.len());
+                b.keys("dddm");
+                while b.ui.rooms.editor().to() as usize != to {
+                    b.keys(if random(2) == 0 { "d" } else { "u" });
+                }
+                b.check(&SILENCE);
+                b.keys("m");
+                if to != i {
+                    b.work();
+                    let one = want[i].1;
+                    let mut what: Vec<_> = want.iter().map(|w| w.1).collect();
+                    what.remove(i);
+                    what.insert(to, one);
+                    want.iter_mut().zip(what).for_each(|(w, x)| w.1 = x);
+                    assert_eq!(b.ui.rank as usize, to, "the mark goes with it");
+                } else {
+                    b.keys("x");
+                }
+                None
+            }
+            _ => {
+                b.keys("uum");
+                b.check(&SILENCE);
+                assert_eq!(b.ui.rooms.editor().view(), edit::View::Move, "one line too far is a line above");
+                b.keys("xdm");
+                b.check(&SILENCE);
+                assert_eq!(b.ui.rooms.editor().view(), edit::View::Delete);
+                b.keys("m");
+                b.work();
+                Some(want.remove(i).1.to_vec())
+            }
+        };
+        assert_eq!(b.ui.rooms.editor().view(), edit::View::List);
+        assert!(mine_in(&b.chip) == want, "not what it should be");
+        assert!(b.chip.bytes[ALL_MINE - 768..memory::OURS as usize] == factory[..], "something else has changed");
+        // The radio is still on the same channel, wherever that's now, or on the next one.
+        let (now, then) = (on(&b, b.ui.kept.here()), on(&b, b.ui.kept.last));
+        let flags = |v: &Option<Vec<u8>>| v.as_ref().map(|v| (v[..15].to_vec(), v[16..].to_vec()));
+        if here.is_some() && here != gone {
+            assert_eq!(flags(&now), flags(&here));
+        }
+        if last.is_some() {
+            assert_eq!(flags(&then), if last == gone { None } else { flags(&last) });
+        }
+        let p = b.ui.kept.here();
+        assert_eq!(b.ui.here.hears, b.ui.book.at(&mut b.chip, p, &b.ui.kept).expect("the radio is on a channel that isn't there").hears);
+    }
+    // None left: the list says how to get one, and the radio is on a family channel.
+    b.check(&SILENCE);
+    b.keys("mdu");
+    assert_eq!((b.ui.rooms.editor().view(), b.at().0), (edit::View::List, Group::Family));
+}
+
+/// The power goes at any moment of a change. Turned on again, the radio has either all of it or nothing of it, and it can go on changing.
+#[test]
+fn a_power_cut_while_changing_channels() {
+    let mut whole = bench(Kept { owner: EVERYTHING, ..USED });
+    for n in [100, 127, 128, 129, 200] {
+        write_mine(&mut whole.chip.bytes, n, &format!("No. {n}"), 146_000_000 + 10_000 * n as u32, None, (0, 0), 1, 4);
+    }
+    for x in &mut whole.chip.bytes[32_000..ALL_MINE] {
+        *x = 0x5A;
+    }
+    whole.ui.settle(&mut whole.chip);
+    // A name; to the end, over the border of two sectors; deleting.
+    for keys in ["m1m", "dddmuum", "um"] {
+        let run = |steps: Option<u32>| {
+            let mut b = Bench { ui: Ui::start(whole.ui.kept, &mut whole.chip.clone()), chip: whole.chip.clone(), p: Picture::new(), shift: 0 };
+            b.ui.settle(&mut b.chip);
+            b.keys("x");
+            b.open(Part::Edit);
+            b.keys("ddmm");
+            b.keys("x");
+            b.keys(keys);
+            if keys == "um" {
+                b.keys("m");
+            }
+            assert_eq!(b.ui.rooms.editor().view(), edit::View::Work, "{keys}");
+            b.ui.draw(&mut b.p, &SILENCE, &mut b.chip);
+            b.chip.steps = steps;
+            b.ui.probe(&mut b.chip);
+            b
+        };
+        let (old, done) = (whole.chip.bytes[..ALL_MINE].to_vec(), run(None));
+        let new = done.chip.bytes[..ALL_MINE].to_vec();
+        assert!(old != new);
+        let (mut olds, mut news, mut cut) = (0, 0, 0);
+        loop {
+            let mut b = run(Some(cut));
+            let all = !b.chip.dead;
+            (b.chip.steps, b.chip.dead) = (None, false);
+            // Once more, in the middle of making it good.
+            let mut again = b.chip.clone();
+            again.steps = Some(cut % 700);
+            Ui::start(whole.ui.kept, &mut again);
+            (again.steps, again.dead) = (None, false);
+            for mut chip in [b.chip, again] {
+                Ui::start(whole.ui.kept, &mut chip);
+                let there = &chip.bytes[..ALL_MINE];
+                assert!(*there == old[..] || *there == new[..], "{keys}, cut at {cut}: neither the old channels nor the new ones");
+                if *there == old[..] {
+                    olds += 1;
+                    assert!(news == 0, "{keys}, cut at {cut}: the old ones again");
+                } else {
+                    news += 1;
+                }
+            }
+            if all {
+                break;
+            }
+            cut += if cut % 200 < 12 { 1 } else { 9 };
+        }
+        assert!(olds > 20 && news > 20, "{keys}: {olds} times the old ones, {news} times the new ones");
+    }
 }
 
 #[test]

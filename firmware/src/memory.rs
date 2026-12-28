@@ -4,14 +4,14 @@
 
 use beowulf_core::cable::may_erase;
 use beowulf_core::font::{small, LARGE_AT, LARGE_END};
-use beowulf_core::memory::{Memory, CHANNELS, END, OURS, SECTOR};
+use beowulf_core::memory::{Memory, CHANNELS_END, END, OURS, SECTOR};
 use beowulf_core::rules::Power;
 
 use crate::drivers::fd6818b::{Fd6818, SquelchCal};
 use crate::drivers::norflash::NorFlash;
 
-/// All writes in the whole program go through here or through `Open` below. None of these can change the factory's part: channels, settings,
-/// calibration, font and voice prompts. A new channel may go into a place that's blank.
+/// All writes in the whole program go through here or through `Open` below. None of these can change the factory's part: settings, calibration, font and
+/// voice prompts. Of the channels, a blank place may get a new one, and `ui/edit.rs` erases their sectors to change them, when it has a copy.
 impl Memory for NorFlash<'_> {
     fn read(&mut self, at: u32, to: &mut [u8]) {
         self.read_bytes(at, to);
@@ -19,7 +19,7 @@ impl Memory for NorFlash<'_> {
 
     fn write(&mut self, at: u32, data: &[u8]) {
         let ours = at >= OURS && at < END && data.len() as u32 <= END - at;
-        let channel = data.len() == 32 && at % 32 == 0 && at < CHANNELS && {
+        let channel = data.len() == 32 && at % 32 == 0 && at < CHANNELS_END && {
             let mut b = [0; 32];
             self.read_bytes(at, &mut b);
             b == [0xFF; 32]
@@ -30,7 +30,7 @@ impl Memory for NorFlash<'_> {
     }
 
     fn erase(&mut self, at: u32) {
-        if at >= OURS && at < END && at % SECTOR == 0 {
+        if (at >= OURS && at < END || at < CHANNELS_END) && at % SECTOR == 0 {
             self.erase_sector(at);
         }
     }

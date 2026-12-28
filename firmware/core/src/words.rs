@@ -25,7 +25,7 @@ pub const SLOTS: u8 = 5;
 /// checksum of the words. Then come the words.
 pub const HEAD_SIZE: usize = 28;
 /// The room for one in the working memory.
-pub const ROOM: usize = 3_584;
+pub const ROOM: usize = 3_072;
 
 impl Lang {
     /// What a radio speaks before its words are there: nothing, so it mustn't. Tests and pictures begin with English.
