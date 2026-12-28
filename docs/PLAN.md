@@ -1,7 +1,7 @@
 # Beowulf: the plan
 
 What Beowulf is, what's decided, and why. Kara said "start building and emulating this firmware" on 2026-12-26, planning first. **Everything up to step 7 is built**
-([firmware/](../firmware/README.md)), **and since 2026-12-27 it runs on two real radios** ([what has been tried there](FIRST-RADIO.md)).
+([firmware/](../firmware/README.md)), **and since 2026-12-27 it runs on two real radios,** since 2026-12-28 with 0.4.0 ([what has been tried there](FIRST-RADIO.md)).
 
 ## What it is
 
@@ -370,7 +370,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 3 ✓ | **Set up by ZIP code.** Packed lists, near me, places, languages as packs | done 2026-12-26; test 4 passes |
 | 4 ✓ | **Every day.** Busy view, scan, options, match a radio, frequency mode, settings | done 2026-12-26; tests 2, 3 and 6 pass |
 | 5 ✓ | **Loader.** A program that installs the firmware, copies the memory chip, writes the lists, and takes a CHIRP file with RepeaterBook's repeaters ([loader/](../loader/README.md)) | done 2026-12-26; test 5 passes |
-| 5a ✓ | **The page that installs it.** The same from the browser, for people who don't use Python, with a pretend radio to try it on ([install/](../install/README.md)) | done 2026-12-26; passes the loader's tests. It writes to real radios since 2026-12-28, after a whole emulated radio had been through it in two browsers |
+| 5a ✓ | **The page that installs it.** The same from the browser, for people who don't use Python, with a pretend radio to try it on ([install/](../install/README.md)) | done 2026-12-26; passes the loader's tests. It writes to real radios since 2026-12-28, after a whole emulated radio had been through it in two browsers, and updated two of them that morning |
 | 6 ✓ | **Radio sense.** Finds what's on the air, and shift and tone; notices being somewhere else and asks | done 2026-12-26; it finds scripted stations that are in no list, and a drive to another city |
 | 6a ✓ | **What every radio has.** Battery saver, hands-free (VOX), watching two channels in turn (Kara, 2026-12-26) | done 2026-12-26; asleep it's set like Kestrel, register by register, and noise alone never transmits |
 | 6b ✓ | **FM radio and storm alert** (Kara, 2026-12-26) | done 2026-12-26; the stations of 1,000 random places fit a plain calculation, a call interrupts the music, and only a real alarm is one |
@@ -379,7 +379,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6f ✓ | **The other radio chip.** Kara's radio says `5RHNRF`, not `5RHNRFB`: another chip inside. Beowulf asks which one it is and fits both ([hardware](HARDWARE.md#the-other-radio-chip-fd6818)) | done 2026-12-27; on ten channels every register is as Baofeng's own firmware for that board sets it, and what's different is on purpose |
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 ✓ | **First radio.** Copies, the factory firmware out of both and back on one, then Beowulf, each step when Kara said go. [How it went, and what's open](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
-| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, messages from radio to radio ✓, SSB and Morse to listen to ✓. Since 0.4.0 (Kara, 2026-12-27: "and more") the call sign ✓, finding a transmitter ✓, hiding one ✓, learning Morse ✓, practicing for the license ✓, a quiet channel ✓ and a channel as a QR code ✓ | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
+| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, messages from radio to radio ✓, SSB and Morse to listen to ✓. Since 0.4.0 (Kara, 2026-12-27: "and more") the call sign ✓, finding a transmitter ✓, hiding one ✓, learning Morse ✓, practicing for the license ✓, a quiet channel ✓ and a channel as a QR code ✓ | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. On both real radios since 2026-12-28, but not tried there one by one |
 | 8 | **Computer companion and AIOC** | see below |
 
 ## Computer companion, later

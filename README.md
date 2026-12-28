@@ -42,10 +42,9 @@ whole United States are inside, so that takes no computer, no phone and no inter
 
 ## Where it stands
 
-**Beowulf 0.2.0 runs on two real radios since December 27, 2026.** Before that it only ran in an emulator, and part of what it does still has, the storm alert and the emergency mode among it. Until those
-have worked on a real radio, don't rely on them. [What has been tried, and what hasn't](docs/FIRST-RADIO.md)
-
-**What's in this repository, and what the page in the browser installs, is newer:** the sixteen languages, the call sign and all of the extras have only run in the emulator. [All of them](docs/PLAN.md#the-screens)
+**Beowulf 0.4.0 runs on two real radios since December 28, 2026,** put there from the browser. Before that they had 0.2.0. Part of what it does has only been tried in an emulator so far, the storm alert and the emergency
+mode among it. Until those have worked on a real radio, don't rely on them. The same goes for most of what's new since 0.2.0, such as the messages, SSB and the other extras.
+[What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens)
 
 ## Does it fit your radio?
 
@@ -65,9 +64,9 @@ Plus can say `5RHNRF`, too; nobody has tried Beowulf on one yet. Beowulf asks th
 
 It takes the programming cable for Baofeng radios with the two-pin plug, a full battery, and about five minutes. Everything the radio gives away is copied first.
 
-- **From the browser,** with Chrome, Edge or Firefox on a computer: [beowulf.karazajac.io/install](https://beowulf.karazajac.io/install/). This page is new: with
-  simulated radios everything works, both ways, but no real radio has been through it yet.
-- **With Python,** which has put Beowulf on both real radios. Take the [latest release](https://github.com/KaraZajac/Beowulf/releases/latest), unpack it, and in its folder:
+- **From the browser,** with Chrome, Edge or Firefox on a computer: [beowulf.karazajac.io/install](https://beowulf.karazajac.io/install/). It has updated two real
+  radios. Putting Beowulf on one that still has Baofeng's own firmware has only been tried with simulated radios there so far.
+- **With Python,** which put Beowulf on both of them for the first time. Take the [latest release](https://github.com/KaraZajac/Beowulf/releases/latest), unpack it, and in its folder:
 
   ```sh
   python3 beowulf.py install

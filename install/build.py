@@ -19,8 +19,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 PROJECT = HERE.parent
 # It writes to real radios: Kara's decision of 2026-12-27, after the whole page had been through it with an emulated radio in two browsers (test_whole.py).
 READY = True
-# A real radio has been through it. As long as that's False, the page says so.
-TRIED = False
+# What real radios have been through, of "first" (a radio with Baofeng's own firmware), "update" and "back". About the others the page says that it's only simulated ones so far.
+# Kara updated both radios with it on 2026-12-28.
+TRIED = ["update"]
 # For the preview: what a search among pages may find it by.
 SEARCH = ("A page that puts Beowulf, a free firmware, on a Baofeng UV-5RM handheld radio through its programming cable, like a web flasher. Six steps on a lilac page, beside a drawn radio "
           "that shows which buttons to press. It can be tried with a pretend radio, without any hardware.")

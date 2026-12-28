@@ -3,19 +3,18 @@
 Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it is and what's decided: [docs/PLAN.md](docs/PLAN.md). Read that first, then
 [docs/FIRST-RADIO.md](docs/FIRST-RADIO.md): what has been tried on real radios, and what hasn't.
 
-## Where it stands (2026-12-27)
+## Where it stands (2026-12-28)
 
-- **Both of Kara's radios run Beowulf 0.2.0 since 2026-12-27.**
+- **Both of Kara's radios run Beowulf 0.4.0 since 2026-12-28.** Kara put it on them with the page in the browser. Before that they had 0.2.0.
 - Kara has two radios. Both say `5RHNRF`, `V0.22`, `Factory`: the board **without** the B, radio chip FD6818. Beowulf fits both boards and asks the chip. **Kestrel doesn't fit Kara's.**
 - **Both have the same calibration, byte for byte.** Programs that tell radios apart need more than that ([how](docs/HARDWARE.md#two-real-radios)).
-- **The page in `install/` writes to real radios since the night to 2026-12-28:** Kara's decision, after the finished page had taken an emulated radio through update, way back and first install in two browsers
-  (`install/test_whole.py`, the last test before a new version goes online). **No real radio has been through it yet, nor through the way back** (`loader/beowulf.py stock`, and `#back` on the page). `TRIED` in
-  `install/build.py` stays `False` until one has, and the page says so.
+- **The page in `install/` has updated both real radios.** A first installation on a radio with Baofeng's firmware, and the way back (`loader/beowulf.py stock`, and `#back` on the page), have only met emulated ones.
+  `TRIED` in `install/build.py` names what a real radio has been through, and the page says the rest itself. The last test before a new version goes online is `install/test_whole.py`.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
 - **The program is full:** some 110 of its 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`):
   the animation, "Match a radio" and all of the extras. Kara wanted five of them (2026-12-27), and then "the other apps, and more" and a setting for the call sign (the night to 2026-12-28). Besides English there are
   fifteen languages. No voice.
-- **0.2.0 is the last version that has been on a real radio,** and the last release on GitHub. Everything newer has only run in the emulator, and nobody has tried two things on the plain chip that it needs:
+- **0.4.0 is the last release on GitHub** (Kara's yes of 2026-12-28). It runs on both radios, but most of what's new since 0.2.0 has only been tried in the emulator, and nobody has tried two things on the plain chip that it needs:
   [its modem](docs/HARDWARE.md#the-modem) and [SSB](docs/HARDWARE.md#ssb-and-morse). The installer on the website has the newest version that passed every test, `install/test_whole.py` included.
 
 - `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.

@@ -344,6 +344,8 @@ function turn() {
   STEPS = WAYS[way];
   all("li.now").forEach(e => e.classList.remove("now"));  // or the hidden way would have one, too
   all("[data-way]").forEach(e => { e.hidden = e.dataset.way !== way; });
+  // What no real radio has been through yet, that's said.
+  all("[data-untried]").forEach(e => { e.hidden ||= !about.ready || about.tried.includes(e.dataset.untried); });
   $("#steps").hidden = back();
   $("#steps-back").hidden = !back();
   all("#ways a").forEach(a => a.toggleAttribute("aria-current", a.hash === "#" + way));
@@ -522,6 +524,5 @@ addEventListener("beforeunload", e => { if (busy()) e.preventDefault(); });
 addEventListener("hashchange", () => { if (working && !leave) history.replaceState(null, "", "#" + way); else { fresh(); scrollTo({top: 0}); } });
 
 $("#early").hidden = about.ready;
-$("#untried").hidden = !about.ready || about.tried;
 $("#footer").textContent = `Beowulf ${about.version}, free software under the GPL 3. Lists of ${about.date}: repeaters from HearHam and from the clubs that run them, airports from the FAA, FM stations from the FCC, weather stations from the National Weather Service.`;
 fresh();

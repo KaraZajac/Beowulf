@@ -210,10 +210,16 @@ const tests = {
     await page.waitForSelector("#ready .save");
     check(`${name}: again, there's nothing to do`, (await text(page, "#lists .what")) === "It has all of them already." && (await onIt(page)).wrote === after.wrote);
   },
+  // For each of the two ways, until a real radio has been through it.
   async "nobody has tried it yet"(name) {
     const page = await open(name, READY), tried = await page.evaluate(() => JSON.parse(document.querySelector("#about").textContent).tried);
-    check(`${name}: it says so, until somebody has`, (await page.isVisible("#untried")) === !tried && !(await page.isVisible("#early")) && (tried || /No real radio/.test(await text(page, "#untried"))));
-    await picture(page, "untried");
+    for (const [way, what, words] of [["there", "first", /Baofeng's own firmware has only been tried with simulated/], ["back", "back", /way back has only been tried with simulated/], ["there", "first", /has updated two real radios/]]) {
+      await page.evaluate(h => { location.hash = h; }, way);
+      await page.waitForFunction(w => !document.querySelector(`h1`) || [...document.querySelectorAll("[data-way]")].every(e => e.dataset.way === w || e.hidden), way);
+      const says = await page.locator(".early:visible").allInnerTexts();
+      check(`${name}, ${way}: it says so, until somebody has`, tried.includes(what) ? !says.length : says.length === 1 && words.test(says[0]), says);
+      await picture(page, "untried-" + way);
+    }
   },
   async "too early for real radios"(name) {
     const page = await open(name, EARLY), before = await onIt(page);
