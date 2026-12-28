@@ -6,7 +6,7 @@ const radio = await start();
 small();
 
 const ready = async (radio) => {
-  radio.stop();
+  radio.own();
   if (!radio.on()) {
     radio.knob();
     await wait(2100);

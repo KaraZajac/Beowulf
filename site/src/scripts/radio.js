@@ -8,9 +8,19 @@ import pack from "../radio/us.pack?url";
 import { languages as numbers } from "../radio/made.json";
 import { say } from "./say.js";
 
-const get = async (address) => {
-  // All of it is the site's own, so this changes nothing but one thing: Safari takes what the page has preloaded (src/components/Radio.astro) instead of loading it once more.
-  const answer = await fetch(address, { mode: "no-cors" });
+// Three times, before it gives up: a line may be bad for a moment.
+const get = async (address, again = 2) => {
+  try {
+    return await load(address);
+  } catch (error) {
+    if (!again) throw Object.assign(error, { lost: true });
+    await sleep(1200);
+    return get(address, again - 1);
+  }
+};
+const load = async (address) => {
+  // All of it is the site's own, so these two change only one thing: every browser, Safari too, takes what the page has preloaded (src/components/Radio.astro) and doesn't load it twice.
+  const answer = await fetch(address, { mode: "no-cors", credentials: "include" });
   if (!answer.ok) throw new Error(`${address}: ${answer.status}`);
   return new Uint8Array(await answer.arrayBuffer());
 };
@@ -29,7 +39,7 @@ async function core() {
       const s = document.createElement("script");
       s.src = plain;
       s.onload = ok;
-      s.onerror = no;
+      s.onerror = () => no(Object.assign(new Error(plain), { lost: true }));
       document.head.append(s);
     });
     return native(globalThis.beowulfRadio());
@@ -71,8 +81,10 @@ export async function start({ heard = () => {} } = {}) {
     radio = await mountRadio(stage.querySelector(".radio"), {
       core,
       lists: await lists,
-      words: await words,
+      // Without them it speaks English, in small letters.
+      words: await words.catch(() => null),
       keeps: shelf,
+      tongue: number,
       says: tell,
       touched: () => (touched = performance.now()),
       fingers: (key, down) => caps.forEach((c) => (c.dataset.cap === key || (c.dataset.cap === "arrows" && (key === "up" || key === "down"))) && c.classList.toggle("hit", down)),
@@ -82,17 +94,30 @@ export async function start({ heard = () => {} } = {}) {
       listens: () => stage.contains(document.activeElement),
     });
   } catch (error) {
-    tell(say("This browser can't run the radio"), say("Please try another one, or a newer one."));
+    if (error?.lost) tell(say("The radio didn't get here"), say("Please check your connection, and load the page again."));
+    else tell(say("This browser can't run the radio"), say("Please try another one, or a newer one."));
     throw error;
   }
+  // Set up by its ZIP code on an earlier page: then the questions behind it aren't asked again.
+  if (note() && radio.info()[8] && radio.core.answer_questions(0)) radio.skip(2100);
   document.querySelectorAll("canvas[data-screen]").forEach((c) => radio.showOn(c));
   stage.radio = radio; // for scripts/test.mjs, and for whoever is curious
   return radio;
 }
 
+/** Whether it was this page that has answered the first questions, and that it has. */
+function note(done) {
+  try {
+    if (done) localStorage.setItem(shelf + "placed", "1");
+    return localStorage.getItem(shelf + "placed") !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Sets the radio up at a ZIP code, by its keys. True if nothing came in between. */
 export async function goTo(radio, zip) {
-  radio.stop();
+  radio.own();
   if (!radio.on()) {
     radio.knob();
     await sleep(2100);
@@ -101,6 +126,10 @@ export async function goTo(radio, zip) {
   // Later: the places, behind the lime key held down, and there the new code goes over the old one. From the shop: the first questions, language, use, and then this one.
   if (radio.info()[8]) return radio.steps([["exit", HOLD, 250], ["band", HOLD, 450], ...digits, [() => {}, 0, 250], ["menu", 90, 500]]);
   radio.fresh();
+  radio.own();
+  note(true);
   await sleep(1900);
-  return radio.steps([["menu", 90, 450], ["band", 90, 450], ...digits, [() => {}, 0, 250], ["menu", 90, 500]]);
+  // Everything it can be for: family is ticked already, ham radio and listening aren't.
+  const tick = [["down", 90, 170], ["menu", 90, 170]];
+  return radio.steps([["menu", 90, 450], ...tick, ...tick, ["band", 90, 450], ...digits, [() => {}, 0, 250], ["menu", 90, 500]]);
 }

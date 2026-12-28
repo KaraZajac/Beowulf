@@ -1,11 +1,18 @@
 // The one script that runs inside the page, before the first paint, and the policy that lets nothing else do so.
+// Besides the theme it does one more thing. On a slow line the ZIP code may be typed and sent off before the page's scripts are there. Then the browser would send it to the server,
+// although it says beside the field that it stays here. So no form ever leaves the page, and what's typed shows in the boxes at once.
 import { createHash } from "node:crypto";
 
-// The reader's theme, if they chose one, and that scripts run at all.
+// The reader's theme, if they chose one, that scripts run at all, and the field for the ZIP code.
 export const PREPAINT = `(function () {
   var d = document.documentElement;
   d.classList.add("js");
   try { var t = localStorage.getItem("beowulf-theme"); if (t === "light" || t === "dark") d.dataset.theme = t; } catch (e) {}
+  addEventListener("submit", function (e) { e.preventDefault(); });
+  addEventListener("input", function (e) {
+    var b = e.target.parentNode;
+    if (b && b.className === "boxes") b.querySelectorAll("i").forEach(function (x, i) { x.textContent = e.target.value.charAt(i); });
+  });
 })();`;
 
 export const CSP = [

@@ -14,6 +14,8 @@ let zip = 60601, map = null, current = null;
 
 // The radio and its lists take a moment to load. The field works at once, and what's typed meanwhile isn't lost.
 const loading = Promise.all([start(), lists.then(read)]);
+// Setting it up takes some seconds, and nothing else may press its keys meanwhile.
+let placing = Promise.resolve();
 
 // ---- Where are you? Five boxes, as on the radio.
 const form = $("#zip"), field = $("#zip input"), boxes = all("#zip i"), told = $("#zip output"), near = $("#near");
@@ -29,7 +31,14 @@ const setUp = async (code, from = "") => {
   const mine = ++asked;
   told.textContent = "";
   if (from !== "map") field.blur();
-  const [radio, known] = await loading;
+  let there;
+  try {
+    there = await loading;
+  } catch {
+    told.textContent = say("The radio didn't get here. Please load the page again.");
+    return;
+  }
+  const [radio, known] = there;
   if (mine !== asked) return; // somebody has typed another one meanwhile
   const i = find(known, code);
   if (i < 0) {
@@ -50,10 +59,15 @@ const setUp = async (code, from = "") => {
   }));
   near.hidden = false;
   current = null;
-  goTo(radio, zip);
+  placing = goTo(radio, zip);
 };
-field.addEventListener("input", () => {
-  field.value = field.value.replace(/\D/g, "").slice(0, 5);
+// As on the radio: a sixth digit begins a new code. And a click on the full field means another one, too.
+let full = "";
+field.addEventListener("click", () => field.value.length === 5 && field.select());
+field.addEventListener("input", (e) => {
+  const digits = field.value.replace(/\D/g, "");
+  field.value = (full.length === 5 && digits.length > 5 ? (e.data ?? "").replace(/\D/g, "") || digits.slice(5) : digits).slice(0, 5);
+  full = field.value;
   told.textContent = "";
   show();
   if (field.value.length === 5) setUp(+field.value);
@@ -71,6 +85,7 @@ form.addEventListener("submit", (e) => {
 if (field.value.length === 5) setUp(+field.value);
 else show();
 
+// Without the radio there's nothing more to do here; it says so itself.
 const [radio, known] = await loading;
 
 // ---- The map, once somebody gets near it.
@@ -88,13 +103,16 @@ new IntersectionObserver(([e], watch) => {
 }, { rootMargin: "600px" }).observe(mapBox);
 
 // ---- The stories. Each one has an example, and the radio plays it when one gets there.
-let waits = 0;
+let waits = 0, turn = 0;
 const play = async (button) => {
-  const name = button.dataset.example, story = button.closest(".story");
+  const mine = ++turn, name = button.dataset.example;
   all("[data-example].on").forEach((b) => b.classList.remove("on"));
   button.classList.add("on");
-  const through = await radio.play(name, zip);
-  if (through && !story?.querySelector(".on:not([data-example=" + name + "])")) button.classList.remove("on");
+  if (name === "learn") radio.wake(); // it's the only one with a sound, and that has to begin with the click
+  await placing;
+  // Another one was chosen while this one waited, or its end is no longer this one's business.
+  if (mine === turn) await radio.play(name, zip);
+  if (mine === turn) button.classList.remove("on");
 };
 all("[data-example]").forEach((b) => b.addEventListener("click", () => {
   current = b.closest(".story");

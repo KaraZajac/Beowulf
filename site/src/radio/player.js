@@ -42,11 +42,20 @@ const shelf=name=>({get:k=>{try{return localStorage.getItem(name+k)}catch{return
 
 // A button that's held down, with a finger, the mouse or the keyboard.
 const press=(b,on,off)=>{
- b.addEventListener('pointerdown',e=>{e.preventDefault();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);on()});
- for(const e of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(e,off);
+ let down=false,soon=0,tap=0,typed=0;
+ const begin=()=>{clearTimeout(soon);soon=0;if(!down){down=true;on()}},end=()=>{clearTimeout(soon);clearTimeout(tap);soon=tap=0;if(down){down=false;off()}};
+ // As short as a finger can, but long enough for the eye.
+ const short=()=>{begin();clearTimeout(tap);tap=setTimeout(end,90)};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();(b.closest('.radio')??b).focus({preventScroll:true});try{b.setPointerCapture(e.pointerId)}catch{}
+  // A finger may only want to move the page. Then the browser takes it over within a moment, and nothing was pressed.
+  if(e.pointerType==='touch')soon=setTimeout(begin,80);else begin()});
+ b.addEventListener('pointerup',()=>{if(soon)short();else if(!tap)end()});
+ for(const e of['pointercancel','lostpointercapture'])b.addEventListener(e,()=>{if(!tap)end()});
  b.addEventListener('contextmenu',e=>e.preventDefault());
- b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)on()}});
- b.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' '){e.stopPropagation();off()}});
+ // A screen reader only clicks. Fingers and the mouse have pressed already.
+ b.addEventListener('click',e=>{if(!e.detail&&performance.now()-typed>300)short()});
+ b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)begin()}});
+ b.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();typed=performance.now();end()}});
 };
 
 // The examples: which key, how long, and how long to look at the result. Instead of a key there may be something to do and to undo again.
@@ -66,7 +75,8 @@ const EXAMPLES={
  morse:[say("Read Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(4,['down',90,330]),['menu',90,1100],['menu']]],
  weather:[say("The weather"),()=>[...OPENED,['star']]],
  frequency:[say("Type a frequency"),x=>[...HOME,['vfo'],...String(Math.floor(x.info()[9]/1000)).split('').map(d=>[d,90,260])]],
- talk:[say("Talk for the first time"),()=>[...HOME,['5'],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
+ // Who has switched talking on already sees it asked all the same.
+ talk:[say("Talk for the first time"),x=>[...HOME,['5'],...x.info()[10]&1?[['menu'],['down'],['down'],['menu',90,900],['exit',90,900]]:[],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
  heard:[say("What's on the air?"),()=>[...HOME,['band'],['0']]],
  // The seventh line of the groups, over the end of the first page, and then through all of its channels.
  hunt:[say("Find a transmitter"),x=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(5,['down',90,260]),['menu',90,1100],[()=>x.core.hide(),0,100]]],
@@ -80,7 +90,8 @@ const EXAMPLES={
   [x.speak,0,3200]]],
  // A family talks on 3 now and then.
  music:[say("Music, until a call comes"),()=>[...HOME,['3',90,3300],['band'],['5'],['up'],['up']]],
- storm:[say("A storm warning"),x=>[...HOME,['3'],...x.info()[10]&2?[]:[['menu',HOLD],...again(5,['up']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
+ // Five, where nobody talks: the radio only looks in on the weather when it's quiet.
+ storm:[say("A storm warning"),x=>[...HOME,['5'],...x.info()[10]&2?[]:[['menu',HOLD],...again(5,['up']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
  // The second time the radio doesn't ask any more: every channel is open until it's turned off.
  help:[say("Call for help"),x=>[...OPENED,['band'],['8'],...again(4,['torch',90,180]),...x.info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['2',90,1700],
   [on=>on&&x.button(true),0,2600],[on=>on&&x.button(false),0,300],[()=>x.core.somebody_talks(),0,100]]],
@@ -91,14 +102,19 @@ const EXAMPLES={
 // Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists` and `words` are the files for its memory chip. The page hears of what's on the
 // air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
 // `voices` whether the friend's radio or the owner's voice is on. `listens()` says whether the computer's own keys are for the radio right now. What the radio remembers lies in the
-// browser's storage under names that begin with `keeps`.
-async function mountRadio(box,{core,lists,words,keeps='beowulf.',says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
+// browser's storage under names that begin with `keeps`. `tongue` is the number of the language that the radio goes back to after the example with another one.
+async function mountRadio(box,{core,lists,words,keeps='beowulf.',tongue=0,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
  const kept=shelf(keeps),$=q=>box.querySelector(q),cv=$('canvas'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
- let r,saved=0,said='',plays=0,trip='',speaks=false;
+ let r,saved=0,said='',plays=0,trip='',speaks=false,used=false,lent=null,shown='';
  const chip=(at,n)=>new Uint8Array(r.memory.buffer,r.chip_at()+at,n);
  const put=(at,b)=>{r.chip_at();chip(at,b.length).set(b)};
  const info=()=>new Int32Array(r.memory.buffer,r.info(),16);
- const save=()=>{kept.set('settings',toText(chip(r.settings_at(),16384)));const mine=chip(0,32000);let n=0;mine.forEach((b,i)=>{if(b!==255)n=i+1});kept.set('mine',n?toText(mine.subarray(0,n)):null)};
+ // What the radio remembers: the settings, the owner's channels, and the messages with the call sign behind them.
+ const parts=()=>[['settings',r.settings_at(),16384],['mine',0,32000],['texts',0x1A0000,20480]];
+ // It's saved once its owner has pressed something here. But when another tab has saved since, that's the newer one, and an old tab that's closed last undoes nothing.
+ addEventListener('storage',e=>{if(parts().some(([k])=>e.key===keeps+k))used=false});
+ const save=()=>{if(lent||!used)return;
+  for(const[k,at,n]of parts()){const b=chip(at,n);let l=0;b.forEach((v,i)=>{if(v!==255)l=i+1});kept.set(k,l?toText(b.subarray(0,l)):null)}};
 
  const tone=t=>t?t<10000?say("tone {hertz} Hz",{hertz:(t/10).toFixed(1)}):say("digital code {code}",{code:String(t%10000).padStart(3,'0')}):say("no code");
  const tell=(who,what,kind)=>{const s=who+what;if(s!==said){said=s;says(who,what,kind)}};
@@ -139,8 +155,15 @@ async function mountRadio(box,{core,lists,words,keeps='beowulf.',says=()=>{},tou
  let was=0,rest=0;
  // Morse, for whoever learns it: the only sound this page makes. The tone goes on and off a twentieth of a second later than in the radio, but as evenly.
  let audio=null,loud=null;
- const sound=()=>{const t=new Uint32Array(r.memory.buffer,r.tones(),64);if(!t[0]||typeof AudioContext==='undefined')return;
+ // An iPhone only lets a page make a sound that began with a finger: so whoever plays the lesson calls this at once.
+ const wake=()=>{if(typeof AudioContext==='undefined')return;
   if(!audio){audio=new AudioContext();loud=audio.createGain();loud.gain.value=0;const o=audio.createOscillator();o.frequency.value=700;o.connect(loud).connect(audio.destination);o.start()}
+  if(audio.state==='suspended')audio.resume().catch(()=>{})};
+ const hush=()=>{if(audio){loud.gain.cancelScheduledValues(0);loud.gain.setTargetAtTime(0,audio.currentTime,.003)}};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
+ const sound=()=>{const t=new Uint32Array(r.memory.buffer,r.tones(),64);if(!t[0]||typeof AudioContext==='undefined')return;
+  if(!audio)wake();
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
   for(let i=1;i<=t[0];i++)loud.gain.setTargetAtTime(t[i]&1?.12:0,Math.max(audio.currentTime,audio.currentTime+.05-(t[i]>>>1)/1000),.003)};
  const frame=now=>{requestAnimationFrame(frame);const ms=Math.min(250,now-was)+rest;was=now;rest=ms%1;if(r.run(ms|0))paint();sound();look()};
 
@@ -154,38 +177,50 @@ async function mountRadio(box,{core,lists,words,keeps='beowulf.',says=()=>{},tou
  // The friend's radio is set to one of these, and speak() is the owner's own voice.
  const FRIENDS=[[5,12],[14,7],[8,38],[20,22],[3,61]],mate=FRIENDS[Math.random()*FRIENDS.length|0];
  const friend=on=>{r.friend(on?mate[0]:0,mate[1]);friends(on)},speak=on=>{speaks=on;r.speak(on);voices(on)};
- const stop=()=>{plays++;if(thumb)button(false);friend(false);speak(false)};
+ const stop=()=>{plays++;if(thumb)button(false);friend(false);speak(false);hush()};
  // Turned off in Chicago, turned on in Milwaukee, or the other way round. Ten seconds later the radio asks.
- const drives=on=>{if(!on)return;const to=info()[8]===53202?60601:53202;r.turn_off();
-  setTimeout(()=>{r.drive(to);r.turn_on();trip=to===53202?'Milwaukee':'Chicago';setTimeout(()=>trip='',9000)},1600)};
- const on=()=>!!(info()[0]&16),turnOn=()=>{r.turn_on();saved=0};
+ const drives=on=>{if(!on)return;const to=info()[8]===53202?60601:53202,me=plays;r.turn_off();
+  setTimeout(()=>{if(me!==plays)return x.on()||turnOn();r.drive(to);turnOn();trip=to===53202?'Milwaukee':'Chicago';setTimeout(()=>trip='',9000)},1600)};
+ const on=()=>!!(info()[0]&16),turnOn=()=>{hush();r.turn_on();saved=0};
+ // Time passes for the radio, but not for whoever looks at it.
+ const skip=ms=>{for(;ms>0;ms-=100)r.run(Math.min(ms,100));paint()};
+ // An example only borrows the radio. Before the next one it's turned off and on, with everything as its owner had it: no alarm that runs on, no channel that's open, no other language or town.
+ const lend=()=>{r.turn_off();if(lent)parts().forEach(([,at],i)=>put(at,lent[i]));else{save();lent=parts().map(([,at,n])=>chip(at,n).slice())}
+  trip='';turnOn();if(info()[8])r.drive(info()[8]);skip(2100)};
+ // A finger at the radio: from here on it's their own, with what the example has left on it, but in their own language.
+ const mine=()=>{touched();stop();if(lent){lent=null;if(shown==='language')r.language(tongue)}shown='';used=true;if(audio)wake()};
 
- const x={info,button,drives,down,up,stop,showOn,paint,on,friend,speak,
+ const x={info,button,drives,down,up,stop,showOn,paint,on,friend,speak,skip,wake,
+  // Whoever sets it up by the page's own buttons gets their own radio back first, and what they do is saved.
+  own(){stop();if(lent){lend();lent=null}shown='';used=true},
   // An example that's running ends where it is, and what it holds down stays down.
   interrupt(){plays++},
   // Steps like those of the examples, until something else begins. True if they got to the end.
-  async steps(all){const me=plays;for(const[k,ms=90,wait=620]of all){if(me!==plays)return false;
+  async steps(all){const me=plays;for(const[k,ms=90,wait=620]of all){while(document.hidden&&me===plays)await sleep(200);if(me!==plays)return false;
    if(typeof k==='function'){k(true);await sleep(wait);if(me===plays)k(false);await sleep(500)}else{down(k);await sleep(ms);up(k);await sleep(wait)}}return me===plays},
   // An example by its name. The questions of the first start are answered for whoever hasn't.
-  async play(name,zip=60601){stop();const me=plays;if(!on()){turnOn();await sleep(2100)}if(r.answer_questions(zip))await sleep(2100);return me===plays&&x.steps(EXAMPLES[name][1](x))},
-  knob(){stop();if(on())r.turn_off();else turnOn()},
+  async play(name,zip=60601){stop();lend();shown=name;if(r.answer_questions(zip))skip(2100);return x.steps(EXAMPLES[name][1](x))},
+  knob(){mine();if(on())r.turn_off();else turnOn()},
   // As it comes from the shop.
-  fresh(){stop();chip(r.settings_at(),16384).fill(255);chip(0,32000).fill(255);turnOn();kept.set('settings',null);kept.set('mine',null)}};
+  fresh(){stop();lent=null;shown='';for(const[k,at,n]of parts()){chip(at,n).fill(255);kept.set(k,null)}turnOn()}};
 
  r=x.core=await core();
  put(r.lists_at(),lists);if(words)put(r.languages_at(),words);
- for(const[k,at]of[['settings',r.settings_at()],['mine',0]]){const s=kept.get(k);if(s)try{put(at,toBytes(s))}catch{}}
- box.querySelectorAll('[data-k]').forEach(b=>press(b,()=>{touched();stop();down(b.dataset.k)},()=>up(b.dataset.k)));
- $('.knob').addEventListener('click',()=>{touched();x.knob()});
+ for(const[k,at]of parts()){const s=kept.get(k);if(s)try{put(at,toBytes(s))}catch{}}
+ // The radio as a whole can be where the keyboard is: a key that was pressed with the mouse doesn't keep Enter and the space bar for itself.
+ const body=box.matches('.radio')?box:$('.radio');body.tabIndex=-1;body.style.outline='none';
+ box.querySelectorAll('[data-k]').forEach(b=>press(b,()=>{mine();down(b.dataset.k)},()=>up(b.dataset.k)));
+ $('.knob').addEventListener('click',()=>x.knob());
  // The computer's own keys, except where they mean something else.
  addEventListener('keydown',e=>{if(!listens()||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('a,input,textarea,select,summary,[data-own-keys]'))return;const k=keyOf(e);
-  if(!k||e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;e.preventDefault();if(!e.repeat){touched();stop();down(k)}});
+  if(!k||e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;e.preventDefault();if(!e.repeat){mine();down(k)}});
  addEventListener('keyup',e=>{const k=keyOf(e);if(k)up(k)});
  addEventListener('blur',()=>{if(held)up(held);up('ptt')});
  // The radio saves what's new when it has been quiet for a while, or when it's turned off. Whoever leaves the page turns it off, and whoever comes back finds it on.
  let left=false;
- addEventListener('pagehide',()=>{if(!on())return;left=true;stop();r.turn_off();save()});
+ addEventListener('pagehide',()=>{stop();if(on()){left=true;r.turn_off()}save()});
  addEventListener('pageshow',()=>{if(left){left=false;turnOn()}});
  r.turn_on();was=performance.now();requestAnimationFrame(frame);
+ box.radio=x; // for the tests, and for whoever is curious
  return x;
 }

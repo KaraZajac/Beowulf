@@ -32,7 +32,7 @@ const LAYERS = [
       <form id="zip" novalidate>
         <label for="zip-code">Where are you?</label>
         <div class="line">
-          <span class="boxes"><input id="zip-code" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" aria-describedby="zip-told" />{
+          <span class="boxes"><input id="zip-code" name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" aria-describedby="zip-told" />{
               [0, 1, 2, 3, 4].map(() => <i aria-hidden="true"></i>)
             }</span>
           <button class="button" type="submit">Set it up</button>
