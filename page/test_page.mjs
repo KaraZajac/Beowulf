@@ -99,6 +99,11 @@ const PARTS = [
     await shot(p, on + '-tones');
     await wait(p, 1500);
     check(`${on}: the button is up again`, !/on the air/.test(await bubble(p)));
+    await example(p, 'Send a message');
+    check(`${on}: a message goes out`, await says(p, /146\.520 MHz, high power/, 30));
+    check(`${on}: the friend writes back`, await says(p, /Your friend writes back/, 9));
+    await wait(p, 300);
+    await shot(p, on + '-message');
     await example(p, 'Everyone at once');
     await wait(p, 5000);
     await shot(p, on + '-busy');

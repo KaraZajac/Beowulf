@@ -46,6 +46,9 @@ TOLD |= {DELAYS}
 # Bits in there that are its own, and how it wakes up with them: nobody may change those.
 ITS_OWN = {0x33: (0x9700, 0x8787), 0x40: (0x34D0, 0xF000)}
 OSCILLATORS, FIRST, SECOND, ROUTE = 0x70, 0x71, 0x72, 0x47
+# The modem. Baofeng's firmware for the plain one never uses it. But that one calls itself 4819, like the chip in Quansheng's radios, and those copy their channels with it.
+CALLED, CALLS, MODEM, CONTROL, CHECKED, SIZE, FULL, WORD = 0x02, 0x3F, 0x58, 0x59, 0x5C, 0x5D, 0x5E, 0x5F
+TOLD |= {CALLED, MODEM, CONTROL, FULL, WORD}
 
 
 def touch_tone(first, second):
@@ -88,6 +91,158 @@ class Voice:
 
 
 @dataclasses.dataclass
+class Text(Voice):
+    """A short text on the air, as one chip's modem sends it to another's. `at` is when the wave goes up, in seconds."""
+    words: tuple = ()
+    lead: float = 0.06    # so much later the modem begins
+    run_up: int = 16      # bytes, before the four that say where the words begin
+    mixed: bool = True    # with the chip's fixed pattern, so that there's never a long row of zeros
+    whole: bool = True    # it was heard to the end
+
+    def begins(self):
+        """When the first word does, in microseconds."""
+        return (self.at + self.lead) * 1e6 + (self.run_up + 4) * 8 * Modem.BIT
+
+    def on(self, now):
+        return self.at <= now < self.begins() / 1e6 + (len(self.words) + 1) * 16 * Modem.BIT / 1e6 + 0.04
+
+
+def packet(what, number, sender, text=b"", to=b"ALL"):
+    """The words of a text (1), or of a receipt for the one with this number (2), as Kestrel's Messages has them. Worked out here a second time."""
+    p = bytearray(94)
+    text = struct.pack("<H", number) if what == 2 else text
+    p[:28] = struct.pack("<4sBBBHBB8s8sB", b"GGM2", 2, what, 0, number, 1, 1, sender, to, len(text))
+    p[28:28 + len(text)] = text
+    p[92:] = struct.pack("<H", binascii.crc_hqx(p[:92], 0xFFFF))
+    return (0xABCD, *struct.unpack("<47H", p), binascii.crc_hqx(p, 0xFFFF), 0xDCBA)
+
+
+def unpacked(words):
+    """And back: what it is, its number, from whom, and the text."""
+    p = struct.pack("<47H", *words[1:48])
+    _, _, what, _, number, _, _, sender, to, n = struct.unpack("<4sBBBHBB8s8sB", p[:28])
+    assert tuple(words) == packet(what, number, sender, p[28:28 + n], to), "that isn't a packet as it should be"
+    return what, number, sender.rstrip(b"\0"), p[28:28 + n]
+
+
+class Modem:
+    """The chip's modem: 1,200 bits a second. What the registers mean is from Fudan's list for the FD6818B, and what of that has been seen on real radios is in
+    reference/uv-5rm-research/HARDWARE.md. It's as unkind as those are: there's room for 8 words on the way in, and what isn't fetched in time is lost; which flag it was is only known
+    after a zero was written; and it hears nothing if one setting is wrong or comes too late. That four words are waiting it says once, when the fourth one comes. Kestrel and Quansheng clear
+    the flag first and then fetch the words: if it came again as long as they're there, that would never work, and on real radios it does."""
+    BIT = 1e6 / 1200  # microseconds
+    SETTINGS = {MODEM: 0x00C1, SECOND: 0x3065, CHECKED: 0x5665}
+
+    def __init__(self, chip):
+        self.chip, self.out, self.waiting = chip, [], []
+        self.pending = self.fetched = 0
+        self.on_since = self.hears_since = -1e9
+        self.ends = None        # when the text that's being sent is through
+        self.coming = None      # the one that's coming in: the text, and how many of its words have
+        self.known, self.lost = [], 0
+        self.never_ends = False  # some chips never say that a text is through (the research project saw that)
+
+    def right(self):
+        r = self.chip.regs
+        return all(r.get(k) == v for k, v in self.SETTINGS.items()) and r.get(OSCILLATORS, 0) & 0x80 and r.get(CONTROL, 0) & 0x0028 == 0x0028
+
+    def call(self, flag):
+        if self.chip.regs.get(CALLS, 0) >> flag & 1:
+            self.pending |= 1 << flag
+
+    def look(self):
+        """What has happened until now."""
+        chip, r = self.chip, self.chip.regs
+        now = chip.radio.t_us
+        if self.ends and now >= self.ends:
+            self.ends = None
+            self.call(15)
+        for t in chip.voices:
+            if not isinstance(t, Text) or t in self.known or now < t.begins():
+                continue
+            self.known.append(t)
+            # It has to have been there for the last bytes before the first word, on this channel and ready.
+            ready = t.begins() - 5 * 8 * self.BIT
+            there = not chip.deaf and r.get(STATE, 0) & 1 and chip.since <= ready - 3_000 and abs(t.hz - chip.freq_hz()) <= t.half
+            if there and self.right() and r[CONTROL] & 0x1000 and self.hears_since <= ready and bool(r[CONTROL] & 0x2000) == t.mixed:
+                self.coming = [t, 0]
+        if not self.coming:
+            return
+        t, n = self.coming
+        all_of_it = (r.get(SIZE, 0) >> 8) + 1 >> 1
+        while n < all_of_it and now >= t.begins() + (n + 1) * 16 * self.BIT:
+            if len(self.waiting) < 8:
+                self.waiting.append(t.words[n] if n < len(t.words) else 0x5A5A)
+            else:
+                self.lost += 1
+            n += 1
+            if len(self.waiting) == r.get(FULL, 0) & 7:
+                self.call(12)
+        self.coming[1] = n
+        if n == all_of_it and now >= t.begins() + (n + 1) * 16 * self.BIT:
+            self.coming = None
+            if not self.never_ends:
+                self.call(13)
+
+    def written(self, reg, was, value):
+        now = self.chip.radio.t_us
+        if reg == MODEM and value & 1 and not was & 1:
+            self.on_since = now
+        elif reg == CALLED:
+            self.fetched, self.pending = self.pending, 0
+        elif reg == CALLS:
+            self.pending &= value
+        elif reg == WORD:
+            assert not self.chip.regs.get(CONTROL, 0) & 0x8000, "words for a modem that's told to forget them"
+            self.out.append(value)
+            assert len(self.out) <= 128, "too many words at once"
+        elif reg == CONTROL:
+            if value & 0x8000:
+                self.out.clear()
+            if value & 0x4000:
+                self.waiting.clear()
+            if value & 0x1000 and not was & 0x1000:
+                self.hears_since = max(now, self.on_since + 20_000)
+            if not value & 0x1000:
+                self.coming = None
+            if value & 0x0800 and not was & 0x0800:
+                self.go(value)
+        elif reg == STATE and not value & 1:
+            self.coming = None
+
+    def go(self, value):
+        chip, now, n = self.chip, self.chip.radio.t_us, (self.chip.regs.get(SIZE, 0) >> 8) + 1
+        assert chip.sending, "the modem sends, but the transmitter is off"
+        assert self.right() and now - self.on_since >= 20_000, "the modem sends before it's ready"
+        assert len(self.out) * 2 >= n, f"{len(self.out)} words for {n} bytes"
+        run_up = (value >> 4 & 15) + 1
+        t = Text(chip.freq_hz(), 0, chip.subtone(), at=now / 1e6, words=tuple(self.out[:n // 2]), lead=0, run_up=run_up, mixed=bool(value & 0x2000))
+        chip.sending.texts.append(t)
+        del self.out[:n // 2]
+        self.ends = now + (run_up + 4 + n + 2) * 8 * self.BIT
+
+    def cut(self):
+        """The transmitter goes off. The last bits take a moment longer than the chip says."""
+        if self.chip.sending.texts:
+            t = self.chip.sending.texts[-1]
+            t.whole = self.ends is None and self.chip.radio.t_us >= t.begins() + (len(t.words) + 1) * 16 * self.BIT + 10_000
+        self.ends = None
+
+    def read(self, reg):
+        self.look()
+        if reg == CALLED:
+            return self.fetched
+        if not self.chip.regs.get(MODEM, 0) & 1:
+            return 0  # somebody at the cable reads all registers
+        assert self.waiting, "it fetches a word that isn't there"
+        return self.waiting.pop(0)
+
+    def calling(self):
+        self.look()
+        return bool(self.pending)
+
+
+@dataclasses.dataclass
 class Sent:
     """One transmission. `drive` is what the output stage may draw, as the factory's table has it."""
     at: float
@@ -97,7 +252,8 @@ class Sent:
     tone: object
     path: str
     seconds: float = 0
-    sounds: list = dataclasses.field(default_factory=list)  # what's in it, one after the other: a touch tone or "voice", and for how many milliseconds
+    sounds: list = dataclasses.field(default_factory=list)  # what's in it, one after the other: a touch tone, "voice" or "modem", and for how many milliseconds
+    texts: list = dataclasses.field(default_factory=list)
 
 
 class Registers(dict):
@@ -113,7 +269,9 @@ class Registers(dict):
             assert reg in TOLD, f"nobody knows what {value:#06x} in register {reg:#04x} does to this chip"
             now, bits = ITS_OWN.get(reg, (0, 0))
             assert (value ^ now) & bits == 0, f"{value:#06x} in register {reg:#04x} changes bits that are the chip's own"
+        self.chip.modem.look()
         super().__setitem__(reg, value)
+        self.chip.modem.written(reg, was, value)
         if reg == SUPPLIES:
             self.chip.power(value)
         if reg == STATE and value & 1 and not was & 1:
@@ -124,7 +282,7 @@ class Registers(dict):
             self.chip.dcs_word[value >> 15] = value & 0xFFF
         if reg in (STATE, POWER_STAGE, ANTENNA):
             self.chip.changed()
-        if reg in (STATE, POWER_STAGE, OSCILLATORS, FIRST, SECOND, ROUTE) and self.chip.sending:
+        if reg in (STATE, POWER_STAGE, OSCILLATORS, FIRST, SECOND, ROUTE, MODEM) and self.chip.sending:
             self.chip.mixes()
         if reg == STATE and value & 1 and self.chip.tuned[-1:] != [self.chip.freq_hz()]:
             self.chip.tuned.append(self.chip.freq_hz())
@@ -155,6 +313,7 @@ class Chip(base.Rf):
         self.counts_since = self.hunts_since = 0
         self.since, self.woke, self.asleep, self.deaf, self.slept = 0, -1e9, False, False, 0
         self.tuned, self.tuned_at = [], []  # every frequency it has listened to, and when, in milliseconds
+        self.modem = Modem(self)
         self.regs = Registers(self)
         for reg, (value, _) in ITS_OWN.items() if kind == PLAIN else ():
             dict.__setitem__(self.regs, reg, value)
@@ -163,14 +322,16 @@ class Chip(base.Rf):
     def mixes(self, over=False):
         """What the wave carries: the microphone, or the two tones of a telephone's key. Whoever listens doesn't notice the moment between two registers."""
         r, now, (what, since) = self.regs, self.radio.t_us, self.mix
-        on = r.get(OSCILLATORS, 0)
-        new = None if over else (r.get(STATE, 0) >> 2 & 1, on and (on, r.get(FIRST, 0), r.get(SECOND, 0), r.get(ROUTE, 0) & 0x0F00, self.radio.speaker))
+        on, modem = r.get(OSCILLATORS, 0), r.get(MODEM, 0) & 1
+        new = None if over else (r.get(STATE, 0) >> 2 & 1, "modem" if modem else on and (on, r.get(FIRST, 0), r.get(SECOND, 0), r.get(ROUTE, 0) & 0x0F00, self.radio.speaker))
         if new == what:
             return
         if what and now - since > 1_000:
             mic, tones = what
             sound = "voice" if mic else "nothing"
-            if tones:
+            if tones == "modem":
+                sound = "modem and the room" if mic else "modem"
+            elif tones:
                 on, first, second, route, speaker = tones
                 sound = touch_tone(first, second)
                 assert sound and on & 0x8080 == 0x8080 and on >> 8 == on & 0xFF, f"no key of a telephone sounds like that: {what}"
@@ -269,6 +430,8 @@ class Chip(base.Rf):
             w, turn = digital(v.tone), v.hz // 100 % 23
             w = (w << turn | w >> (23 - turn)) & 0x7F_FFFF
             return w >> 12 if a == 0x69 else w & 0xFFF
+        if a in (CALLED, WORD):
+            return self.modem.read(a)
         if a == 0x67 and not self.hears(self.LEVEL[self.regs.get(WIDTH) == 0x3028]):
             return 0
         if self.kind == PLAIN and a in (0x07, 0x63, 0x65):
@@ -276,6 +439,10 @@ class Chip(base.Rf):
             return 0 if a == 0x07 else self.unclean()[a == 0x63]
         if a != 0x0C:
             return super().read(a)
+        return self.squelch() | self.modem.calling()
+
+    def squelch(self):
+        """Is there somebody, and with the right tone?"""
         v = self.loudest()
         if not v:
             return 0
@@ -312,6 +479,7 @@ class Chip(base.Rf):
             self.sending.path = {0x08: "VHF", 0x10: "UHF"}.get(r.get(ANTENNA, 0) & 0x18, "none")
         elif self.sending:
             self.mixes(over=True)
+            self.modem.cut()
             self.sending.seconds = round(now - self.sending.at, 2)
             self.sending = None
         if r.get(STATE, 0) & 1 and self.radio.first_rx is None:

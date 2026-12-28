@@ -226,10 +226,37 @@ ItsTune        | 11 | Frequency and tone       | 周波数とトーン
 ScanIt         |  8 | Scan it                  | スキャンする
 MoveIt         |  8 | Move                     | 移動
 DeleteIt       |  8 | Delete                   | 削除
-ForGood        | 13 | It's gone for good.      | 元に戻せません。
+ForGood        | 13 | There's no way back.     | 元に戻せません。
 Saving         | 13 | Saving...                | 保存中...
 Failed1        | 13 | It didn't work.          | 失敗しました。
 Failed2        | 13 | Nothing has changed.     | 何も変わっていません。
+Messages       | 10 | Messages                 | メッセージ
+NoTexts1       | 13 | No messages yet          | メッセージなし
+NoTexts2       | 13 | The other radio needs    | 相手の無線機でも
+NoTexts3       | 13 | this open, too.          | これを開いてください。
+You            |  3 | You                      | 自分
+Sending        |  7 | sending                  | 送信中
+NotSent        |  7 | not sent                 | 未送信
+Sent           |  7 | sent                     | 送信済み
+Delivered      |  6 | delivered                | 届きました
+NoAnswer       |  7 | no answer                | 応答なし
+CallOrName     | 12 | Call sign or name:       | コールサインか名前：
+EraseAll       | 13 | Erase them all?          | 全部消しますか？
+Direct1        | 13 | Not over a repeater      | レピーターは不可
+Direct2        | 13 | Go to a channel where    | 無線機どうしで直接
+Direct3        | 13 | radios talk directly.    | 話すチャンネルへ。
+Fixed1         | 13 | Messages here, too?      | ここでも送りますか？
+Fixed2         | 13 | On family channels the   | 家族用チャンネルでは
+Fixed3         | 13 | rules want an antenna    | 外せないアンテナが
+Fixed4         | 13 | that can't come off.     | 規則で必要です。
+Phrase1        | 13 | OK                       | OK
+Phrase2        | 13 | Yes                      | Hai
+Phrase3        | 13 | No                       | Iie
+Phrase4        | 13 | On my way                | Ima ikimasu
+Phrase5        | 13 | Where are you?           | Doko desu ka?
+Phrase6        | 13 | Call me, please          | Yonde kudasai
+Phrase7        | 13 | I need help              | Tasukete
+Phrase8        | 13 | Thank you                | Arigatou
 About          |  8 | About                    | 情報
 Lists          |  6 | Lists of                 | リスト
 Free           | 13 | Free software, GPL 3     | フリーソフト、GPL 3
@@ -245,3 +272,6 @@ KeySave        |  4 | Save                     | 保存
 KeyWipe        |  4 | Erase                    | 消す
 KeyGo          |  4 | Go here                  | ここへ
 KeyZoom        |  4 | Zoom                     | ズーム
+KeyWrite       |  4 | Write                    | 書く
+KeySend        |  4 | Send                     | 送る
+KeyPhrases     |  5 | Phrases                  | 定型文

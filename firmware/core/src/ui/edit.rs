@@ -28,7 +28,7 @@ const PER_SECTOR: u16 = (SECTOR / RECORD) as u16;
 /// `Ui::extra_row` when one comes from the channel itself, and goes back there.
 pub(super) const STRAIGHT: u8 = 0xFF;
 
-typist!(Naming, 12, ".extra3");
+typist!(Naming, 12, true, ".extra3");
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum View {

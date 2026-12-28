@@ -8,10 +8,12 @@
 mod draw;
 pub mod extras;
 // The extras themselves.
+mod asks;
 mod band;
 mod calls;
 mod edit;
 mod matching;
+pub mod texts;
 mod typist;
 #[cfg(test)]
 mod tests;
@@ -456,6 +458,11 @@ pub struct Ui {
     locked: bool,
     /// The squelch is held open.
     open: bool,
+    /// A short text wants out, or a receipt for one: the transmitter goes on for it like for a voice.
+    texting: bool,
+    /// When the last one was out. And the number of the first text since the radio was turned on, and one. 0: nobody has looked yet.
+    texted_at: u32,
+    texted: u16,
     /// How many languages are in the memory chip, and whether the owner has just chosen another one.
     languages: u8,
     relearn: bool,
@@ -534,6 +541,9 @@ impl Ui {
             follow: true,
             locked: false,
             open: false,
+            texting: false,
+            texted_at: 0,
+            texted: 0,
             languages: 0,
             relearn: false,
             now: 0,
@@ -854,7 +864,7 @@ impl Ui {
 
     /// Leave to transmit, for as long as the button is down and nothing speaks against it. The moment this says None, transmitting ends.
     pub fn permit(&self) -> Option<Permit> {
-        if self.screen == Screen::Talking && self.held {
+        if self.screen == Screen::Talking && self.held || self.texting {
             self.leave().ok()
         } else {
             None
@@ -2025,6 +2035,7 @@ impl Ui {
         }
         self.screen = s;
         self.since = self.now;
+        self.texting = false;
         self.reading = READ;
         self.stay();
         // Half a number typed on one screen means nothing on the next.

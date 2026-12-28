@@ -11,6 +11,8 @@ use crate::rules::Owner;
 use crate::tongues;
 use crate::typing::WAIT;
 
+mod texts;
+
 const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false };
 const SPEECH: Status = Status { audio: true, signal: true, dbm: -80, voice: 9, ..SILENCE };
 const EVERYTHING: Owner = Owner { gmrs: true, ham: true, family_talk: true, anywhere: false };
@@ -982,6 +984,23 @@ fn dialing_a_frequency() {
     // Orange again: back where it was.
     b.keys("o");
     assert_eq!(b.at(), (Group::Family, 7));
+}
+
+/// Typed in frequency mode, an FM station takes away the line that says when somebody was last heard.
+#[test]
+fn from_a_frequency_to_music() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.keys("o146520");
+    b.wait(100, &SILENCE);
+    b.check(&SILENCE);
+    b.keys("920");
+    b.wait(2_100, &SILENCE);
+    assert!(b.ui.here.is_music());
+    b.check(&SILENCE);
+    b.keys("146");
+    b.wait(2_100, &SILENCE);
+    assert!(!b.ui.here.is_music());
+    b.check(&SILENCE);
 }
 
 #[test]
@@ -2050,6 +2069,17 @@ fn somebody_on_the_air(b: &mut Bench, hz: u32) {
     }
 }
 
+/// What somebody did last. If the test fails it tells.
+struct Steps(u32, Vec<String>);
+
+impl Drop for Steps {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            eprintln!("seed {}: {}", self.0, self.1[self.1.len().saturating_sub(14)..].join(" / "));
+        }
+    }
+}
+
 /// Somebody who presses anything at any time. Whatever they do: the picture is right, the radio transmits only with the rules' leave, on
 /// the channel it shows, while the button is down, and the red key held always leads home.
 fn anything(seed: u32) -> Vec<Screen> {
@@ -2069,14 +2099,19 @@ fn anything(seed: u32) -> Vec<Screen> {
         // The light. Now and then this one calls for help, too, and that lasts.
         keys.extend([Key::Side2; 3]);
     }
-    let (mut seen, mut talks, mut caught) = (Vec::new(), 0, 0);
+    let (mut seen, mut talks, mut caught, mut texted) = (Vec::new(), 0, 0, 0);
+    let mut steps = Steps(seed, vec![]);
     for _ in 0..8_000 {
         let st = [SILENCE, SILENCE, SPEECH, Status { audio: false, ..SPEECH }, Status { flat: random(4) == 0, battery: 0, ..SILENCE }][random(5) as usize];
-        match random(12) {
+        let what = random(12);
+        steps.1.push(format!("{:?} {what} {}", b.ui.screen, if st.somebody() { "voice" } else if st.signal { "signal" } else { "" }));
+        match what {
             0..=6 => {
                 let i = random(keys.len() as u32 + 8) as usize;
                 let k = keys.get(i).copied().unwrap_or(Key::Digit(random(10) as u8));
-                b.ui.key(k, [Press::Tap, Press::Tap, Press::Tap, Press::Hold, Press::Repeat][random(5) as usize], &mut b.chip);
+                let press = [Press::Tap, Press::Tap, Press::Tap, Press::Hold, Press::Repeat][random(5) as usize];
+                steps.1.push(format!("{k:?} {press:?}"));
+                b.ui.key(k, press, &mut b.chip);
                 if k == Key::Side2 {
                     // The light wakes nobody.
                     b.wait(5, &st);
@@ -2106,6 +2141,19 @@ fn anything(seed: u32) -> Vec<Screen> {
                 b.wait(33, &SPEECH);
             }
         }
+        // The modem, with some texts from others, and what goes out by itself.
+        if b.ui.texts() {
+            if b.ui.texting && random(2) == 0 {
+                b.ui.text_sent(&mut b.chip);
+            }
+            if !b.ui.texting {
+                if random(6) == 0 {
+                    texts::somebody_writes(&mut b, random(3) as u16);
+                }
+                b.ui.text_round(st.signal, st.flat, &mut b.chip);
+            }
+            texted += b.ui.texting as u32;
+        }
         // Whoever asks gets an answer.
         if let Some(p) = b.ui.probe(&mut b.chip) {
             let a = match p {
@@ -2131,14 +2179,21 @@ fn anything(seed: u32) -> Vec<Screen> {
         if let Some(p) = b.ui.permit() {
             talks += 1;
             let here = b.ui.book.at(&mut b.chip, b.ui.on(), &b.ui.kept).unwrap();
-            assert!(b.ui.held && b.ui.screen == Screen::Talking && p.hz() == here.talks && p.tone() == here.sends);
+            assert!(b.ui.held && b.ui.screen == Screen::Talking || b.ui.texts() && b.ui.texting && here.talks == here.hears);
+            assert!(p.hz() == here.talks && p.tone() == here.sends);
             assert_eq!(Ok(p), rules::permit(here.talks, here.wide, here.power, here.sends, &b.ui.kept.owner));
-            assert!(b.ui.now.wrapping_sub(b.ui.since) < b.ui.limit());
+            assert!(b.ui.texting || b.ui.now.wrapping_sub(b.ui.since) < b.ui.limit());
         }
         // Some screens are far from the beginning: somebody goes there now and then.
         if b.ui.screen == Screen::Channel && !b.ui.locked && random(20) == 0 {
-            match random(8) {
+            match random(9) {
                 6 => b.keys("b5"),
+                8 => {
+                    // The messages, and one of the phrases.
+                    texts::introduced(&mut b, seed);
+                    b.open(Part::Texts);
+                    b.keys("mdm");
+                }
                 4 | 7 => {
                     // What it has found so far, and then on with it. Its number depends on the groups that are out of sight.
                     let n = b.ui.groups().0.iter().position(|&g| g == Group::Caught).unwrap() + 1;
@@ -2208,6 +2263,7 @@ fn anything(seed: u32) -> Vec<Screen> {
         }
     }
     assert!(seed < 3 || talks > 30, "talked only {talks} times");
+    assert!(seed < 3 || texted > 0, "{seed}: no texts went out");
     assert!(caught >= 3, "radio sense found only {caught}");
     seen
 }

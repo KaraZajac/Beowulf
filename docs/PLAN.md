@@ -168,6 +168,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | See the band | the first of the extras: every signal between 144 and 148 MHz, for example, whether a list knows it or not, and how that was in the last half minute. The mark goes to the strongest one, finds its exact frequency and says who it is. The arrows go to the next one, lime zooms from 8 MHz down to 1, green goes there |
 | Who was on the air | the second: every call the radio has heard since it was turned on, the newest first, with its channel, how long ago and for how long. A pause of less than half a minute doesn't end a call. Green goes there. It's gone when the radio is turned off, and it can't know who talked |
 | My channels | the third: all of the owner's channels. Each one can get another name, written with the number keys as on a telephone, another frequency and tone, another place in the list, be left out of scans, or be deleted. "Change it" on one's own channel leads there, too. If the power goes in the middle, it's all of the change or nothing of it |
+| Messages | the fourth: short texts, 36 letters at most, to everybody who has this open on the same channel, Kestrel's Messages included. The other radio confirms by itself, and then it says "delivered". Up and down go through eight phrases that are ready to send. [What the rules say](#short-texts) |
 | Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
@@ -232,7 +233,7 @@ One firmware for everybody, tested once. What differs comes as a pack that the l
 
 - **Region:** the lists for the US fit as a whole, so there's one US pack. Other countries get their own, with their channel plans (PMR446
   instead of FRS and GMRS in Europe) and their rules about who may talk where.
-- **Languages:** English is in the program, fifteen others are in the memory chip, all in one file of 136 KB: Chinese, Dutch, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish,
+- **Languages:** English is in the program, fifteen others are in the memory chip, all in one file of 152 KB: Chinese, Dutch, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish,
   Portuguese, Russian, Spanish, Turkish and Ukrainian. Each brings the letters along that the radio hasn't got, in every size, so it costs the program nothing. A new radio asks for the language first, in a
   list where each one has the name it gives itself, and speaks it at once. The words are [text files](../firmware/languages) that anybody can correct. **Nobody who grew up with any of them has read them
   yet.** Vietnamese needs letters with two accents, which the small font has no room for, and Arabic is written from right to left: both would be new work.
@@ -246,7 +247,7 @@ One function decides, and every transmission goes through it. The owner ticks th
 |---|---|
 | no license | nowhere, until they switch family radio on; then channels 1 to 22, narrow and on low power |
 | GMRS | the same switch, because the UV-5RM isn't certified for GMRS or FRS either. Then also the 8 repeater channels, and more power and width where the rules allow it: medium on 1 to 7, high on 15 to 22 |
-| ham | 144 to 148, 222 to 225, 420 to 450 MHz, at any power |
+| ham | 144.1 to 148, 222 to 225, 420 to 450 MHz, at any power. Below 144.1 the rules leave only Morse (97.305), which this radio can't send |
 
 **Power is what the rules allow on each channel, until the owner wants more** (Kara, 2026-12-27). "Power" in the options goes over that to high, for this one channel. The radio
 says once that it's more than the rules allow, and remembers the choice. Who may talk where doesn't change by that.
@@ -257,6 +258,20 @@ minutes. The radio refuses with an empty battery, and when the factory's power t
 Whatever is set, never outside those bands: aircraft, weather, boats, trains, public safety. The one exception is [an emergency](#in-an-emergency), after a question,
 until the radio is turned off, and it's never remembered.
 
+### Short texts
+
+They go out where one may talk, and through the same permit. The packet is Kestrel's: 0.9 s on the air in all, with the call sign or name of whoever writes in every one of them, as hams have to (97.119). Nothing
+in it is hidden (97.309). A radio that gets one sends a receipt after 0.8 to 3 s, by itself, and as long as nobody else is talking. Without one the text goes out once more after 6 s, and that's all.
+Several texts wait in line. What still waits when "Messages" is closed stays "not sent".
+
+- **Ham channels:** with the license, anywhere it talks.
+- **Family channels:** the rules allow short texts there, a second at most and one in thirty (95.587, 95.1787), but only from radios whose antenna can't come off. This one's can. So the radio asks first, says why, and
+  remembers the answer. Before that it sends no receipts there either. It keeps to the second and the thirty, also when "Messages" is closed and opened again, and right after it's turned on, because it can't know what
+  went out just before. So a text may have to wait there for half a minute.
+- **Not over a repeater:** the modem's signal has parts that are too low for one, so it would hardly get through (nobody has tried). And where GMRS repeaters listen nobody may send data at all.
+
+They arrive only while "Messages" is open. The last 192 at least stay in the memory chip, until the owner erases them: lime, in the list. The hash key there changes the name.
+
 **The rule for family radio.** Only certified transmitters may be used on FRS, GMRS and MURS (47 CFR 95.335), and a radio that also works on the ham bands can't be certified for GMRS (95.1761(c)). So talking
 there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That's why talking there is off until the owner switches it on, after one plain sentence about the rule.
 
@@ -266,15 +281,15 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,428**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,652**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
 day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
 while a computer works on it.
 
 **What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs 5.5 KB of its stack while it runs, so 6 KB of
-the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", "My channels", and in one part together the animation, the list of
-the extras, "About" and who was on the air. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
+the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", "My channels", "Messages", and in one part together the animation, the list of
+the extras, "About", the languages and who was on the air. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
 else, starts without the animation, and says that a computer can bring what's missing. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once,
-so there's less to go wrong. They take 14 of the 28 KB they have there, and there's room for more behind them.
+so there's less to go wrong. They take 22 of the 28 KB they have there, and there's room for more behind them.
 
 **The memory chip, 2,048 KB:**
 
@@ -290,8 +305,9 @@ so there's less to go wrong. They take 14 of the 28 KB they have there, and ther
 | `0x14C000` | 16 KB | what the owner set: record after record, the newest counts, so a power cut costs the last change at most |
 | `0x150000` | 36 KB | "My channels": the channels' sectors as they'll be, until they're in their place, and a mark that says so. A radio that finds the mark when it's turned on finishes the work |
 | `0x159000` | 28 KB | free |
-| `0x160000` | 256 KB | the languages with their letters, 136 KB of them |
-| `0x1A0000` | 384 KB | free |
+| `0x160000` | 256 KB | the languages with their letters, 152 KB of them |
+| `0x1A0000` | 20 KB | messages: the last 192 to 256, and behind them the owner's name or call sign |
+| `0x1A5000` | 364 KB | free |
 
 The factory's font is gone after that, and its firmware needs it. The chip can only be copied with our firmware already running, so the loader makes a copy first and refuses to write the lists without it. For a
 radio that says `5RHNRF` the font is also in [the repository with Baofeng's V0.22](https://github.com/KaraZajac/baofeng-5rhnrf-stock): it's the same in every one of them we've seen.
@@ -323,6 +339,7 @@ Tests that must always pass (all of them run now, by `firmware/check.sh` and `lo
 4. 1,000 random ZIP codes: the radio finds the same nearest stations as a plain calculation on the computer. All 100,000 numbers a ZIP code can be give the right place, or the nearest one.
 5. A power cut at any point leaves a radio that starts. So does anything else in the memory chip: noise, or lists that are half gone.
 6. The radio chip gets the same settings as from Kestrel, or, on the other board, as from Baofeng's own firmware, for the same channel.
+7. Short texts go back and forth with Kestrel's own firmware, which runs in a second emulated radio.
 
 ## Steps
 
@@ -344,7 +361,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6f ✓ | **The other radio chip.** Kara's radio says `5RHNRF`, not `5RHNRFB`: another chip inside. Beowulf asks which one it is and fits both ([hardware](HARDWARE.md#the-other-radio-chip-fd6818)) | done 2026-12-27; on ten channels every register is as Baofeng's own firmware for that board sets it, and what's different is on purpose |
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 ✓ | **First radio.** Copies, the factory firmware out of both and back on one, then Beowulf, each step when Kara said go. [How it went, and what's open](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
-| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, then messages from radio to radio, and SSB and Morse to listen to | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
+| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, messages from radio to radio ✓, then SSB and Morse to listen to | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
 | 8 | **Computer companion and AIOC** | see below |
 
 ## Computer companion, later

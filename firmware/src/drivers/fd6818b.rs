@@ -19,7 +19,7 @@ const BIT_DELAY_US: u32 = 1;
 
 const REG_FREQ_LO: u8 = 0x38;
 const REG_FREQ_HI: u8 = 0x39;
-const REG_STATE: u8 = 0x30; // REG_03H in datasheet
+pub const REG_STATE: u8 = 0x30; // REG_03H in datasheet
 const REG_BANDWIDTH: u8 = 0x43;
 
 /// REG 0x30 is the master block-enable word (datasheet prints it as
@@ -39,7 +39,7 @@ const REG_BANDWIDTH: u8 = 0x43;
 const STATE_RX_ON: u16 = 0xBFF1; // 1 0 1111 1 11111 0001
 const STATE_TX_ON: u16 = 0xC1FE; // 1 1 0000 0 11111 1110
 /// The transmitter with the oscillators instead of the microphone, and with a sound output, so whoever dials hears it.
-const STATE_TX_TONE: u16 = 0xC3FA; // 1 1 0000 1 11111 1010
+pub const STATE_TX_TONE: u16 = 0xC3FA; // 1 1 0000 1 11111 1010
 
 const BANDWIDTH_WIDE: u16 = 0x3028;
 const BANDWIDTH_NARROW: u16 = 0x4048;
@@ -497,8 +497,11 @@ static START: [[u8; 3]; 53] = [
     set(REG_GPIO, 0x9000),
     set(REG_WORK_MODE, 0x0000),
 ];
+/// The modem for short texts, off again (`src/modem.rs`): nothing calls, nothing is received or sent, and its oscillator is silent. It would be in every voice otherwise.
+const MODEM_OFF: [[u8; 3]; 4] = [set(REG_WORK_MODE, 0), set(0x59, 0), set(0x58, 0), set(REG_TONE_GAIN, 0)];
+
 /// A register and its value, in three bytes.
-const fn set(reg: u8, value: u16) -> [u8; 3] {
+pub const fn set(reg: u8, value: u16) -> [u8; 3] {
     [reg, (value >> 8) as u8, value as u8]
 }
 
@@ -523,6 +526,8 @@ pub struct Fd6818<'a> {
     squelch_cal: SquelchCal,
     /// It hears nothing, and only `listen` wakes it.
     pub asleep: bool,
+    /// The modem is on.
+    pub modem: bool,
 }
 
 impl<'a> Fd6818<'a> {
@@ -544,6 +549,7 @@ impl<'a> Fd6818<'a> {
             fm_42_2a: (0, 0),
             band_uhf: true,
             asleep: false,
+            modem: false,
         }
     }
 
@@ -706,9 +712,9 @@ impl<'a> Fd6818<'a> {
 
     /// A tone on the speaker. The transmitter stays off. `beep_off` goes back to listening.
     pub fn beep(&mut self, syst: &mut SYST, hz: u32) {
+        self.idle(syst);
         let gain = self.read_reg(syst, REG_TONE_GAIN);
         self.write_reg(syst, REG_TONE_GAIN, (gain & TONE_GAIN_MASK) | TONE_GAIN_ON_BITS);
-        self.write_reg(syst, REG_STATE, 0x0000);
         self.write_reg(syst, REG_STATE, STATE_TONE);
         self.sound(syst, Sound::Beep, true);
         self.write_reg(syst, REG_TONE_FREQ, Self::tone_reg_word(hz));
@@ -1125,7 +1131,7 @@ impl<'a> Fd6818<'a> {
     }
 
     /// write 16bit reg
-    fn write_reg(&mut self, syst: &mut SYST, addr: u8, value: u16) {
+    pub fn write_reg(&mut self, syst: &mut SYST, addr: u8, value: u16) {
         board::set_fd6818_scn(self.gpioc, false);
         delay::us(syst, BIT_DELAY_US);
         self.write_bits(syst, addr & 0x7F);
@@ -1223,8 +1229,20 @@ impl<'a> Fd6818<'a> {
         self.write_reg(syst, reg, if on { v | bit } else { v & !bit });
     }
 
+    /// Neither hears nor sends, and the modem is off.
     fn idle(&mut self, syst: &mut SYST) {
         self.write_reg(syst, REG_STATE, Self::STATE_PREFIX_NARROW);
+        if core::mem::take(&mut self.modem) {
+            self.tell(syst, &MODEM_OFF);
+        }
+    }
+
+    /// Many registers, one after the other.
+    #[inline(never)]
+    pub fn tell(&mut self, syst: &mut SYST, all: &[[u8; 3]]) {
+        for &[reg, high, low] in all {
+            self.write_reg(syst, reg, (high as u16) << 8 | low as u16);
+        }
     }
 
     pub fn init(&mut self, syst: &mut SYST) {
@@ -1239,9 +1257,7 @@ impl<'a> Fd6818<'a> {
             }
             delay::ms(syst, 1);
         }
-        for &[reg, high, low] in if self.plain() { &PLAIN_START[..] } else { &START[..] } {
-            self.write_reg(syst, reg, (high as u16) << 8 | low as u16);
-        }
+        self.tell(syst, if self.plain() { &PLAIN_START } else { &START });
         self.scramble_off(syst);
     }
 }

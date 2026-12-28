@@ -226,10 +226,37 @@ ItsTune        | 11 | Frequency and tone       | 频率和亚音
 ScanIt         |  8 | Scan it                  | 参与扫描
 MoveIt         |  8 | Move                     | 移动
 DeleteIt       |  8 | Delete                   | 删除
-ForGood        | 13 | It's gone for good.      | 删除后无法恢复。
+ForGood        | 13 | There's no way back.     | 删除后无法恢复。
 Saving         | 13 | Saving...                | 正在保存...
 Failed1        | 13 | It didn't work.          | 没有成功。
 Failed2        | 13 | Nothing has changed.     | 什么都没有改变。
+Messages       | 10 | Messages                 | 消息
+NoTexts1       | 13 | No messages yet          | 还没有消息
+NoTexts2       | 13 | The other radio needs    | 另一台对讲机也要
+NoTexts3       | 13 | this open, too.          | 打开这个界面。
+You            |  3 | You                      | 我
+Sending        |  7 | sending                  | 发送中
+NotSent        |  7 | not sent                 | 未发送
+Sent           |  7 | sent                     | 已发送
+Delivered      |  6 | delivered                | 已送达
+NoAnswer       |  7 | no answer                | 无回应
+CallOrName     | 12 | Call sign or name:       | 呼号或名字：
+EraseAll       | 13 | Erase them all?          | 全部删除？
+Direct1        | 13 | Not over a repeater      | 不能经过中继台
+Direct2        | 13 | Go to a channel where    | 请换到对讲机
+Direct3        | 13 | radios talk directly.    | 直接通话的频道。
+Fixed1         | 13 | Messages here, too?      | 这里也发吗？
+Fixed2         | 13 | On family channels the   | 在家庭频道上，
+Fixed3         | 13 | rules want an antenna    | 规定要求天线
+Fixed4         | 13 | that can't come off.     | 不可拆卸。
+Phrase1        | 13 | OK                       | OK
+Phrase2        | 13 | Yes                      | Yes
+Phrase3        | 13 | No                       | No
+Phrase4        | 13 | On my way                | On my way
+Phrase5        | 13 | Where are you?           | Where are you?
+Phrase6        | 13 | Call me, please          | Call me, please
+Phrase7        | 13 | I need help              | I need help
+Phrase8        | 13 | Thank you                | Thank you
 About          |  8 | About                    | 关于
 Lists          |  6 | Lists of                 | 列表
 Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3
@@ -245,3 +272,6 @@ KeySave        |  4 | Save                     | 保存
 KeyWipe        |  4 | Erase                    | 删除
 KeyGo          |  4 | Go here                  | 去这里
 KeyZoom        |  4 | Zoom                     | 缩放
+KeyWrite       |  4 | Write                    | 编写
+KeySend        |  4 | Send                     | 发送
+KeyPhrases     |  5 | Phrases                  | 常用语

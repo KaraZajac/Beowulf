@@ -28,7 +28,7 @@ What everything goes through:
   transmitter on. It doesn't work without a permit.
 - **The memory chip:** `src/memory.rs` is the only code that writes to it, and only from `0x14C000` on. The factory's settings and
   calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there. Only `core/src/ui/edit.rs` erases a sector with channels, and
-  only when the whole new one is in a place of our own, with a mark: whenever the power goes, it's all of a change or nothing of it.
+  only when the whole new one is in a place of our own, with a mark: whenever the power goes, it's all of a change or nothing of it. Messages have their place at `0x1A0000`.
   A computer at the cable may write channels, lists, languages and the large letters, and nothing else (`may_erase` in `core/src/cable.rs`).
 - **What's fetched from the memory chip:** the program is full, so what isn't needed every day lies in the memory chip, in parts of up to 6 KB, and one of them at a time is fetched into the working
   memory when somebody opens it (`core/src/extra.rs`, `core/src/ui/extras.rs`, `extra.x`). They're compiled together with everything else, and call the rest like any other function does. The program calls
@@ -37,6 +37,9 @@ What everything goes through:
   run any others.
 - **A new part** takes these steps: a name in `extra::Part` (`PARTS` counts to the last one), a file in `core/src/ui/` with the five functions, a line in `Doors::of` and in the four functions below it, one each in `src/parts.rs` and `extra.x`, and
   the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing.
+- **Short texts:** `core/src/ui/texts.rs` decides what goes out and when, and keeps what comes in. The chip's modem has a driver of its own, `src/modem.rs`, which lies in the same part, behind a sixth door that the main loop goes
+  through in every round while the messages are open. A text sets `Ui::texting`, and that only asks for the transmitter: it comes with a permit or not at all. The questions around it are in the part with the small
+  ones (`core/src/ui/asks.rs`), because this one is full to the last hundred bytes.
 - **The keys:** `look` in `src/keys.rs` reads them. Everything that takes longer than a few milliseconds calls it in between, or a quick finger is missed.
 - **The cable:** its receiving wire is the talk button's, too. `button` in `src/radio.rs` doesn't believe the button while bytes arrive; without
   that, data can switch the transmitter on, and the tests show it.
@@ -57,15 +60,16 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
 ## What the tests check
 
 - **In the core:** every frequency from 18 to 1300 MHz with every kind of owner; every screen in all sixteen languages, painted bit by bit and
-  compared with the same screen painted at once; six people who press anything at any time, 48,000 steps; a power cut at every moment of saving; every ZIP code, and what's near 1,000 of them,
+  compared with the same screen painted at once; three radios that text each other while up to two thirds of it get lost; six people who press anything at any time, 48,000 steps; a power cut at every moment of saving; every ZIP code, and what's near 1,000 of them,
   against a plain calculation.
 - **In the emulated radio:** it listens before it paints; twelve keys a second, and none is lost; every channel and all 121 codes; every transmission's frequency, width, power and
   tone; the two-minute limit, a stuck button, an empty battery, a missing power table; the battery saver, two channels in turn, talking hands-free, and the
-  loudest noise there is without it; the emergency mode, its light and alarm as Morse code, and that it's gone after turning off; FM stations, and calls that interrupt them; a weather station's alarm, and beeps that are none; touch tones, as a repeater's decoder hears them; the first start in four places, with
+  loudest noise there is without it; the emergency mode, its light and alarm as Morse code, and that it's gone after turning off; FM stations, and calls that interrupt them; a weather station's alarm, and beeps that are none; touch tones, as a repeater's decoder hears them; short texts, also while somebody types, damaged ones, and what's left of the modem afterwards; the first start in four places, with
   the lists of the whole country; scanning, the busy view, frequency mode; finding out what another radio is set to; stations that are in no list; a drive
   to another city; random keys; noise, zeros and
   text on the cable; a memory chip full of garbage.
 - **Against Kestrel:** both firmwares get the same channel, and every register of the FD6818B must be the same, listening, talking, and asleep.
+- **With Kestrel:** its own firmware with its own Messages runs in a second emulated radio, and the two text each other (`emu/test_texts_with_kestrel.py`).
 - **Against Baofeng:** the same for the FD6818, with what their own firmware for that board says to it (`emu/factory-5rhnrf.json`, written by `emu/factory.py`). What Beowulf does differently is
   in a list, each with its reason.
 
@@ -73,7 +77,7 @@ The emulated radio has the FD6818, as Kara's has. The tests that look at the chi
 
 The emulated radio takes the time a real one takes: for the display's wire, the memory chip and waiting, and with `works=True` for the processor's own work, too.
 It sleeps as the manual says, and stops the test when a wake-up call could get lost. Its radio chip isn't too kind either: it needs its time for a level, a carrier
-and a tone, hears nothing while it sleeps, and complains when somebody transmits before its supplies are steady, or, for the FD6818, writes to a register that Baofeng's firmware never touches. The chip for FM stations takes its time to tune, and doesn't answer when it's off.
+and a tone, hears nothing while it sleeps, and complains when somebody transmits before its supplies are steady, or, for the FD6818, writes to a register that neither Baofeng's firmware nor Quansheng's modem needs. The modem has room for eight words, and what isn't fetched in time is lost. The chip for FM stations takes its time to tune, and doesn't answer when it's off.
 
 What an emulator can't show: sound, range, heat, and how the keys feel. For the rest, [`loader/beside.py`](../loader/README.md) compares a real radio with it.
 

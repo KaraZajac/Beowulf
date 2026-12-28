@@ -96,9 +96,10 @@ impl Permit {
     }
 }
 
-/// Half of a wide signal and a little for the crystal: a transmission stays inside its band with all of it.
-const EDGE: u32 = 10_000;
 const HAM: [(u32, u32); 3] = [(144_000_000, 148_000_000), (222_000_000, 225_000_000), (420_000_000, 450_000_000)];
+/// Where hams may use voice and data: not in the lowest 100 kHz of 2 meters, those are for Morse alone (47 CFR 97.305). At both ends 10 kHz less, half of a wide signal and a little for the
+/// crystal: a transmission stays inside with all of it.
+const VOICE: [(u32, u32); 3] = [(144_110_000, 147_990_000), (222_010_000, 224_990_000), (420_010_000, 449_990_000)];
 
 /// How far apart a ham repeater's two frequencies usually are. 0 where there are none.
 pub fn usual_shift(hz: u32) -> u32 {
@@ -179,10 +180,33 @@ pub fn permit(hz: u32, wide: bool, power: Power, tone: Tone, owner: &Owner) -> R
         },
         Use::GmrsRepeater => (true, Power::High),
         Use::Ham if !owner.ham => return Err(Why::NeedsHam),
-        Use::Ham if HAM.iter().any(|&(lo, hi)| within(hz, lo + EDGE, hi - EDGE)) => (true, Power::High),
+        Use::Ham if VOICE.iter().any(|&(lo, hi)| within(hz, lo, hi)) => (true, Power::High),
         _ => return Err(Why::OnlyListening(what)),
     };
     Ok(Permit { hz, wide: wide && may_wide, power: power.within(most), tone })
+}
+
+/// Short texts (`ui/texts.rs`) go out where one may talk, but not everywhere just like that.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Texting {
+    Fine,
+    /// On family channels the rules want a radio whose antenna can't come off, and this one's can. There, one in 30 seconds is the most (47 CFR 95.587 and 95.1787). Whether to do it is up to the
+    /// owner.
+    Family,
+    /// Over a repeater they would hardly arrive: the modem's signal has parts that are too low for one. And where GMRS repeaters listen, nobody may send data at all.
+    OnlyDirectly,
+}
+
+/// Whether one may talk here at all is `permit`'s business, and without a permit there's no transmission of any kind.
+#[cfg_attr(target_arch = "arm", link_section = ".extra4")]
+pub fn texts_here(hears: u32, talks: u32, owner: &Owner) -> Texting {
+    if talks != hears {
+        Texting::OnlyDirectly
+    } else if family::on(hears).is_some() && !owner.anywhere {
+        Texting::Family
+    } else {
+        Texting::Fine
+    }
 }
 
 /// The highest power the rules leave the owner here, or why they may not talk at all.
@@ -213,7 +237,7 @@ mod tests {
         for step in 0..=(1_300_000_000u32 - 18_000_000) / 2_500 {
             let hz = 18_000_000 + step * 2_500;
             let family = groups.iter().position(|g| g.0.contains(&(hz / 100)) && hz % 100 == 0);
-            let ham = (144_010_000..=147_990_000).contains(&hz) || (222_010_000..=224_990_000).contains(&hz) || (420_010_000..=449_990_000).contains(&hz);
+            let ham = (144_110_000..=147_990_000).contains(&hz) || (222_010_000..=224_990_000).contains(&hz) || (420_010_000..=449_990_000).contains(&hz);
             for (i, o) in everybody().enumerate() {
                 let got = permit(hz, true, Power::High, Tone::None, &o);
                 let should = match family {
@@ -247,6 +271,23 @@ mod tests {
         for hz in [146_520_000, 446_000_000, 462_550_000, 467_550_000, 462_562_500, 467_562_500] {
             let p = permit(hz, false, Power::Low, Tone::Ctcss(1000), &all).unwrap();
             assert_eq!((p.hz(), p.wide(), p.power(), p.tone()), (hz, false, Power::Low, Tone::Ctcss(1000)));
+        }
+    }
+
+    #[test]
+    fn texts_are_another_matter() {
+        let help = Owner { anywhere: true, ..Owner::NEW };
+        for (hears, talks, may) in [
+            (146_520_000, 146_520_000, Texting::Fine),
+            (446_000_000, 446_000_000, Texting::Fine),
+            (146_910_000, 146_310_000, Texting::OnlyDirectly),
+            (462_662_500, 462_662_500, Texting::Family),
+            (467_712_500, 467_712_500, Texting::Family),
+            (462_550_000, 467_550_000, Texting::OnlyDirectly),
+        ] {
+            assert_eq!(texts_here(hears, talks, &Owner::NEW), may, "{hears}");
+            let then = if may == Texting::Family { Texting::Fine } else { may };
+            assert_eq!(texts_here(hears, talks, &help), then, "{hears} in an emergency");
         }
     }
 
@@ -290,7 +331,8 @@ mod tests {
         assert_eq!(why(467_550_000, &new), Why::FamilyOff);
         assert_eq!(why(467_550_000, &Owner { family_talk: true, ..new }), Why::NeedsGmrs);
         assert_eq!(why(146_520_000, &new), Why::NeedsHam);
-        assert_eq!(why(144_005_000, &Owner { ham: true, ..new }), Why::OnlyListening(Use::Ham), "too near the edge");
+        assert_eq!(why(147_995_000, &Owner { ham: true, ..new }), Why::OnlyListening(Use::Ham), "too near the edge");
+        assert_eq!(why(144_050_000, &Owner { ham: true, ..new }), Why::OnlyListening(Use::Ham), "only Morse");
         assert_eq!(why(121_500_000, &Owner { ham: true, gmrs: true, family_talk: true, ..Owner::NEW }), Why::OnlyListening(Use::Aircraft));
     }
 }

@@ -4,9 +4,10 @@
 /// A key that's pressed again within this time, in milliseconds, still means the same letter.
 pub(super) const AGAIN: u32 = 1_000;
 
-/// `typist!(Name, 12, ".extra3")`: writes up to twelve letters, in part 3.
+/// `typist!(Name, 12, true, ".extra3")`: writes up to twelve letters, in part 3. True: it's a name, so every word begins with a capital letter. False: it's a sentence, where only the first one
+/// does, and the signs that belong into sentences come first.
 macro_rules! typist {
-    ($name:ident, $room:literal, $section:literal) => {
+    ($name:ident, $room:literal, $names:literal, $section:literal) => {
         #[derive(Clone)]
         pub struct $name {
             b: [u8; $room],
@@ -29,7 +30,7 @@ macro_rules! typist {
                 match key {
                     0 if turn % 2 == 0 => b' ',
                     0 => b'0',
-                    1 => match turn % 7 {
+                    1 if $names => match turn % 7 {
                         0 => b'1',
                         1 => b'.',
                         2 => b'-',
@@ -37,6 +38,17 @@ macro_rules! typist {
                         4 => b'?',
                         5 => b'!',
                         _ => b'&',
+                    },
+                    1 => match turn % 9 {
+                        0 => b'.',
+                        1 => b',',
+                        2 => b'?',
+                        3 => b'!',
+                        4 => b'1',
+                        5 => b'\'',
+                        6 => b'-',
+                        7 => b'/',
+                        _ => b':',
                     },
                     _ => {
                         // Three letters, four on 7 and 9, and then the number itself.
@@ -63,7 +75,7 @@ macro_rules! typist {
                 }
                 (self.key, self.at) = (key, now);
                 let i = self.n as usize - 1;
-                let begins = i == 0 || self.b[(i - 1) % $room] == b' ';
+                let begins = i == 0 || $names && self.b[(i - 1) % $room] == b' ';
                 let c = Self::letter(key, self.turn);
                 self.b[i % $room] = if self.caps || begins { c.to_ascii_uppercase() } else { c };
             }
@@ -119,7 +131,7 @@ macro_rules! typist {
                             t.add(if self.caps { b"AA" } else { b"Aa" });
                         }
                         _ => {
-                            let mut k = (i == 0) as u8;
+                            let mut k = ($names && i == 0) as u8;
                             while k < 5 && Self::letter(key, k) != b'0' + key {
                                 t.ascii(Self::letter(key, k));
                                 k += 1;

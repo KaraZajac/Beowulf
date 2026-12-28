@@ -39,7 +39,7 @@ const FRONTS: [u32; 2] = [145_000_000, 435_000_000];
 const FADES: u8 = 8;
 
 pub struct Radio<'a> {
-    chip: Fd6818<'a>,
+    pub chip: Fd6818<'a>,
     fm: Rda5807<'a>,
     /// The station the music chip plays, 0 if it's off.
     plays: u32,
@@ -91,9 +91,9 @@ impl<'a> Radio<'a> {
         }
     }
 
-    /// Is it listening, and to this?
-    pub fn listens_to(&self, t: &Tuning) -> bool {
-        self.asked.is_none() && !self.chip.asleep && self.tuning == *t
+    /// Is it listening, and to this? With the modem on only if there may be texts.
+    pub fn listens_to(&self, t: &Tuning, texts: bool) -> bool {
+        self.asked.is_none() && !self.chip.asleep && self.tuning == *t && (texts || !self.chip.modem)
     }
 
     /// The battery saver: the receiver sleeps until there's something to do. `listen` wakes it, too.
@@ -170,6 +170,13 @@ impl<'a> Radio<'a> {
         self.signal = false;
         self.signal_count = 0;
         board::set_rx_led(self.gpioa, false);
+    }
+
+    /// Nothing in the speaker until the next one talks. For the modem.
+    #[link_section = ".extra4"]
+    pub fn hush(&mut self, syst: &mut SYST) {
+        self.speaker(false);
+        self.chip.sound(syst, Sound::Mute, true);
     }
 
     pub fn is_sending(&self) -> bool {

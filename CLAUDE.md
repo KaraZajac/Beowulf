@@ -11,9 +11,9 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - **The way back to the factory firmware** (`loader/beowulf.py stock`, and `#back` on the page in `install/`) and **the page itself** have only met simulated radios. `READY` in `install/build.py` stays
   `False` until the page has been on a real one.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
-- 1 KB of the program's 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`): "See the
-  band", "Who was on the air", "My channels", "Match a radio", the animation. Kara wants two more extras, messages, and SSB and Morse, and along with them twelve languages or more (2026-12-27): fifteen besides English are built. No voice. Version 0.3.0 with them hasn't been on a real
-  radio yet. **0.2.0 is the released version,** on the website, too.
+- 800 of the program's 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`): "See the
+  band", "Who was on the air", "My channels", "Messages", "Match a radio", the animation. Kara wants one more, SSB and Morse to listen to. Besides English there are fifteen languages (Kara wanted twelve or more, 2026-12-27). No voice. Version 0.3.0 with all this hasn't
+  been on a real radio yet, and nobody has tried the plain chip's modem, which the messages need ([what's known](docs/HARDWARE.md#the-modem)). **0.2.0 is the released version,** on the website, too.
 - `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
 
 ## What only Kara decides
@@ -49,6 +49,8 @@ cd page && BINARYEN=.../node_modules/.bin ./build.sh && PLAYWRIGHT=.../ node tes
 
 - `firmware/emu/factory.py` runs Baofeng's own V0.14 for this board and writes down what it tells the radio chip. That's the best source there is; ask it before a forum. Kara's V0.22 runs there,
   too, from Kara's own folder.
+- Kestrel's own firmware runs there, too, and texts with ours (`emu/test_texts_with_kestrel.py`, part of `check.sh`).
+- Call signs in tests and pictures are ones that nobody can have: the letters after the digit begin with X, or are QRA to QUZ.
 - An emulator that's too kind hides faults. For every new access to the hardware, ask what the emulator makes easier than it is.
 - Read a change once more before committing it, and look at the pictures. Both have found faults that no test had caught.
 

@@ -226,10 +226,37 @@ ItsTune        | 20 | Frequency and tone       | Частота и тон
 ScanIt         | 14 | Scan it                  | Искать здесь
 MoveIt         | 14 | Move                     | Переместить
 DeleteIt       | 14 | Delete                   | Удалить
-ForGood        | 22 | It's gone for good.      | Вернуть нельзя.
+ForGood        | 22 | There's no way back.     | Вернуть нельзя.
 Saving         | 22 | Saving...                | Сохранение...
 Failed1        | 22 | It didn't work.          | Не получилось.
 Failed2        | 22 | Nothing has changed.     | Ничего не изменилось.
+Messages       | 18 | Messages                 | Сообщения
+NoTexts1       | 22 | No messages yet          | Сообщений нет
+NoTexts2       | 22 | The other radio needs    | На другой рации тоже
+NoTexts3       | 22 | this open, too.          | должно быть открыто.
+You            |  6 | You                      | Вы
+Sending        | 12 | sending                  | отправка
+NotSent        | 12 | not sent                 | не послано
+Sent           | 12 | sent                     | отправлено
+Delivered      | 11 | delivered                | доставлено
+NoAnswer       | 12 | no answer                | нет ответа
+CallOrName     | 21 | Call sign or name:       | Позывной или имя:
+EraseAll       | 22 | Erase them all?          | Стереть все?
+Direct1        | 22 | Not over a repeater      | Без ретранслятора
+Direct2        | 22 | Go to a channel where    | Выберите канал, где
+Direct3        | 22 | radios talk directly.    | связь прямая.
+Fixed1         | 22 | Messages here, too?      | Здесь тоже?
+Fixed2         | 22 | On family channels the   | На семейных каналах
+Fixed3         | 22 | rules want an antenna    | правила требуют
+Fixed4         | 22 | that can't come off.     | несъёмную антенну.
+Phrase1        | 22 | OK                       | OK
+Phrase2        | 22 | Yes                      | Da
+Phrase3        | 22 | No                       | Net
+Phrase4        | 22 | On my way                | Uzhe edu
+Phrase5        | 22 | Where are you?           | Gde vy?
+Phrase6        | 22 | Call me, please          | Vyzovite menya
+Phrase7        | 22 | I need help              | Nuzhna pomosch
+Phrase8        | 22 | Thank you                | Spasibo
 About          | 14 | About                    | О рации
 Lists          | 11 | Lists of                 | Списки от
 Free           | 22 | Free software, GPL 3     | Свободное ПО, GPL 3
@@ -245,3 +272,6 @@ KeySave        |  8 | Save                     | Запись
 KeyWipe        |  8 | Erase                    | Стереть
 KeyGo          |  8 | Go here                  | Сюда
 KeyZoom        |  7 | Zoom                     | Зум
+KeyWrite       |  8 | Write                    | Написать
+KeySend        |  8 | Send                     | Послать
+KeyPhrases     | 10 | Phrases                  | Фразы

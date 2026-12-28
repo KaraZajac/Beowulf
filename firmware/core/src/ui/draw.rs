@@ -335,12 +335,13 @@ impl Ui {
         // When somebody was last heard here, and how far away the station is.
         let ago = self.heard.ago(self.logged(self.on(), m), self.now).unwrap_or(u32::MAX - 1);
         let near = self.here.near;
-        if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13) {
+        let music = self.here.is_music();
+        if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13 ^ (music as u32) << 31) {
             // With music it says nothing here: somebody always plays.
             let words = if near.is_some() { [Word::Now, Word::Minutes, Word::Hours, Word::NotYet] } else { [Word::HeardNow, Word::HeardMinutes, Word::HeardHours, Word::NothingYet] };
             let mut t = Line::new();
             match ago {
-                _ if self.here.is_music() => &mut t,
+                _ if music => &mut t,
                 0 => t.word(words[0], self.lang, 0),
                 1..=59 => t.word(words[1], self.lang, ago),
                 60..=5_999 => t.word(words[2], self.lang, ago / 60),

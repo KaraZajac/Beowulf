@@ -226,10 +226,37 @@ ItsTune        | 20 | Frequency and tone       | Frekuensi dan nada
 ScanIt         | 14 | Scan it                  | Ikut dipindai
 MoveIt         | 14 | Move                     | Pindah
 DeleteIt       | 14 | Delete                   | Hapus
-ForGood        | 22 | It's gone for good.      | Tak bisa kembali.
+ForGood        | 22 | There's no way back.     | Tak bisa kembali.
 Saving         | 22 | Saving...                | Menyimpan...
 Failed1        | 22 | It didn't work.          | Tidak berhasil.
 Failed2        | 22 | Nothing has changed.     | Tak ada yang berubah.
+Messages       | 18 | Messages                 | Pesan
+NoTexts1       | 22 | No messages yet          | Belum ada pesan
+NoTexts2       | 22 | The other radio needs    | Radio lain juga harus
+NoTexts3       | 22 | this open, too.          | membuka ini.
+You            |  6 | You                      | Anda
+Sending        | 12 | sending                  | mengirim
+NotSent        | 12 | not sent                 | tak terkirim
+Sent           | 12 | sent                     | terkirim
+Delivered      | 11 | delivered                | sampai
+NoAnswer       | 12 | no answer                | tak dijawab
+CallOrName     | 21 | Call sign or name:       | Tanda panggil / nama:
+EraseAll       | 22 | Erase them all?          | Hapus semua?
+Direct1        | 22 | Not over a repeater      | Tidak lewat repeater
+Direct2        | 22 | Go to a channel where    | Pilih kanal langsung
+Direct3        | 22 | radios talk directly.    | antar radio.
+Fixed1         | 22 | Messages here, too?      | Di sini juga?
+Fixed2         | 22 | On family channels the   | Di kanal keluarga,
+Fixed3         | 22 | rules want an antenna    | aturan meminta antena
+Fixed4         | 22 | that can't come off.     | yang tak bisa dilepas.
+Phrase1        | 22 | OK                       | OK
+Phrase2        | 22 | Yes                      | Ya
+Phrase3        | 22 | No                       | Tidak
+Phrase4        | 22 | On my way                | Sedang di jalan
+Phrase5        | 22 | Where are you?           | Anda di mana?
+Phrase6        | 22 | Call me, please          | Tolong panggil saya
+Phrase7        | 22 | I need help              | Saya perlu bantuan
+Phrase8        | 22 | Thank you                | Terima kasih
 About          | 14 | About                    | Tentang
 Lists          | 11 | Lists of                 | Daftar
 Free           | 22 | Free software, GPL 3     | Perangkat bebas, GPL 3
@@ -245,3 +272,6 @@ KeySave        |  8 | Save                     | Simpan
 KeyWipe        |  8 | Erase                    | Hapus
 KeyGo          |  8 | Go here                  | Ke sini
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyWrite       |  8 | Write                    | Tulis
+KeySend        |  8 | Send                     | Kirim
+KeyPhrases     | 10 | Phrases                  | Frasa

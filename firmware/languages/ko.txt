@@ -226,10 +226,37 @@ ItsTune        | 11 | Frequency and tone       | 주파수와 톤
 ScanIt         |  8 | Scan it                  | 검색에 포함
 MoveIt         |  8 | Move                     | 이동
 DeleteIt       |  8 | Delete                   | 삭제
-ForGood        | 13 | It's gone for good.      | 되돌릴 수 없습니다.
+ForGood        | 13 | There's no way back.     | 되돌릴 수 없습니다.
 Saving         | 13 | Saving...                | 저장 중...
 Failed1        | 13 | It didn't work.          | 실패했습니다.
 Failed2        | 13 | Nothing has changed.     | 바뀐 것이 없습니다.
+Messages       | 10 | Messages                 | 메시지
+NoTexts1       | 13 | No messages yet          | 메시지가 없습니다
+NoTexts2       | 13 | The other radio needs    | 상대 무전기에서도
+NoTexts3       | 13 | this open, too.          | 이 화면을 여세요.
+You            |  3 | You                      | 나
+Sending        |  7 | sending                  | 보내는 중
+NotSent        |  7 | not sent                 | 안 보냄
+Sent           |  7 | sent                     | 보냄
+Delivered      |  6 | delivered                | 전달됨
+NoAnswer       |  7 | no answer                | 응답 없음
+CallOrName     | 12 | Call sign or name:       | 호출부호나 이름:
+EraseAll       | 13 | Erase them all?          | 모두 지울까요?
+Direct1        | 13 | Not over a repeater      | 중계기로는 안 됨
+Direct2        | 13 | Go to a channel where    | 무전기끼리 직접
+Direct3        | 13 | radios talk directly.    | 통하는 채널로 가세요.
+Fixed1         | 13 | Messages here, too?      | 여기서도 보낼까요?
+Fixed2         | 13 | On family channels the   | 규정상 가족 채널에는
+Fixed3         | 13 | rules want an antenna    | 고정 안테나가
+Fixed4         | 13 | that can't come off.     | 필요합니다.
+Phrase1        | 13 | OK                       | OK
+Phrase2        | 13 | Yes                      | Yes
+Phrase3        | 13 | No                       | No
+Phrase4        | 13 | On my way                | On my way
+Phrase5        | 13 | Where are you?           | Where are you?
+Phrase6        | 13 | Call me, please          | Call me, please
+Phrase7        | 13 | I need help              | I need help
+Phrase8        | 13 | Thank you                | Thank you
 About          |  8 | About                    | 정보
 Lists          |  6 | Lists of                 | 목록
 Free           | 13 | Free software, GPL 3     | 자유 소프트웨어 GPL 3
@@ -245,3 +272,6 @@ KeySave        |  4 | Save                     | 저장
 KeyWipe        |  4 | Erase                    | 지우기
 KeyGo          |  4 | Go here                  | 여기로
 KeyZoom        |  4 | Zoom                     | 확대
+KeyWrite       |  4 | Write                    | 쓰기
+KeySend        |  4 | Send                     | 전송
+KeyPhrases     |  5 | Phrases                  | 상용구

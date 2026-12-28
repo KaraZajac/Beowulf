@@ -56,6 +56,24 @@ On boards that say `5RHNRF`. It calls itself `0x4819` and has the registers of a
 - With the squelch at 0 it never says that somebody is there ([seen on a real one](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues/4)). Beowulf opens the speaker itself then.
 - Below 174 MHz it reads signals 20 to 25 dB too strong, as [UV-K5 firmware](https://github.com/egzumer/uv-k5-firmware-custom) corrects it. Not measured on this board yet.
 
+### The modem
+
+The radio chip has one of its own, 1,200 bits a second, for data like short texts. **On the plain chip nobody has tried it on this board yet:** Baofeng's firmware never touches it. What's known is from three sides that agree.
+[Fudan's list of registers](https://github.com/cnt7/BAOFENG-UV-K6-Firmware/issues/1) is for the FD6818B; [k5njm](https://github.com/k5njm/uv-5rm-research) went through it with a real one; and Quansheng's UV-K5, whose chip
+calls itself `4819` like the plain one, copies its channels from radio to radio with the very values that Kestrel uses for its texts, and Beowulf, too.
+
+| Register | What goes in | What it means |
+|---|---|---|
+| `0x70`, `0x72` | `00E0`, `3065` | the modem's oscillator on, and its speed: 1,200 times 10.32444 |
+| `0x58` | `00C1` | on, and the simplest of its modes: two frequencies, without tones that one could hear |
+| `0x5C`, `0x5D`, `0x5E` | `5665`, `6300`, `3204` | a checksum of its own, 100 bytes, and when to call: with 4 words waiting |
+| `0x59` | `3068` to listen, `28F8` to send | four bytes to know the beginning by, 7 or 16 bytes of run-up, the bits mixed with a fixed pattern. `4000` and `8000` empty the two queues |
+| `0x5F` | | words in and out. 8 fit in on the way in, 128 on the way out |
+| `0x3F`, `0x02` | `3000` or `8000`, then 0 | what it may call for: 4 words are there, all is there, all is sent. The lowest bit of `0x0C` says that it calls, a zero in `0x02` fetches the reason, and then it can be read there |
+
+It needs 30 ms after it's set up. Four words come every 53 ms, so whoever looks less often than every hundred loses some. While it's on it hears along beside the voice. Its oscillator has to be off again before
+anybody talks, or it would be in their voice.
+
 ## Power and charging
 
 From the [5RM manual](https://www.miklor.com/5RM/DOC/5RM%20Manual.pdf) (section 2.7) and

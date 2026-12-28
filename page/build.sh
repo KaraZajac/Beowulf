@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the page: build/index.html with radio.js, plain.js, lists.js, player.js and beside.js beside it. The website (site/) takes the same files.
+# Makes the page: build/index.html with radio.js, plain.js, lists.js, player.js and beside.js beside it. The website (site/) has copies of these, taken when a version is out.
 # Uses the firmware's own compiler. plain.js, the same program as JavaScript for browsers that don't run the first, needs wasm-opt and wasm2js from
 # binaryen (npm install binaryen); BINARYEN names the folder they're in. The lists come from lists/build.py, the languages from firmware/build.sh.
 set -euo pipefail

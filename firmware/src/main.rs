@@ -14,6 +14,7 @@ mod drivers;
 mod hal;
 mod keys;
 mod memory;
+mod modem;
 mod parts;
 mod radio;
 mod watchdog;
@@ -234,10 +235,14 @@ fn main() -> ! {
                 // Asleep it hears nothing, not even whoever was there a moment ago.
                 elsewhere |= !radio.rests();
                 radio.rest(syst);
-            } else if !radio.is_sending() && !radio.listens_to(&wanted) {
+            } else if !radio.is_sending() && !radio.listens_to(&wanted, ui.texts()) {
                 radio.listen(syst, wanted);
                 elsewhere = true;
             }
+        }
+        if ui.texts() {
+            // The part for short texts has the modem to itself, beside everything else.
+            parts::modem(&mut radio, syst, &mut ui, &status, &mut nor);
         }
         if elsewhere {
             // The other chip's station stays where it is.

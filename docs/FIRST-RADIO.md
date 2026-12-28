@@ -75,6 +75,9 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 3. A repeater nearby: does it answer?
 4. Hold `4`, hands-free, medium: does it hear a normal voice at arm's length, and does it keep quiet when nobody talks? Holding the red key ends it.
 5. Touch tones: hold the talk button and press `1`, `4`, `6`. The other radio hears three clear tones, this one's speaker plays them softly, and in between the voice is back.
+6. Messages, with two radios that have them: both on the same channel, green key, "Extras", "Messages", and the call sign. One of them sends "OK" (green, down, green). Does it say "delivered" within four seconds,
+   and does the other one show it? Then the other way round, ten times, and from the next room. Nobody has tried the modem of the plain chip yet: if nothing arrives, what does another radio hear, a short rattle or
+   nothing at all?
 
 `python3 loader/beside.py /dev/ttyUSB0 FOLDER` presses the same keys on a radio and on an emulated one, and compares every dot and what the radio chip was told ([more](../loader/README.md#a-radio-and-its-emulated-twin)).
 What it writes into FOLDER helps to find a fault. The pictures show the place that's set up, though, so look at them before you send them to anybody.

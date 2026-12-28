@@ -15,6 +15,7 @@ use beowulf_core::kept::{Kept, Uses};
 use beowulf_core::lists::{units, Air, List, Lists, Near, AT};
 use beowulf_core::memory::{Keeper, Memory, OURS};
 use beowulf_core::paint::{Canvas, Color, H, W};
+use beowulf_core::ui::texts::{self, Frame, EVERYBODY, RECEIPT, TEXT, TEXTS, WORDS};
 use beowulf_core::ui::{Key, Notice, Press, Screen, Status, Tuning, Ui};
 use beowulf_core::letters::LANGUAGES;
 use beowulf_core::words::{self, Lang};
@@ -176,9 +177,21 @@ struct Page {
     plays: (u32, u32),
     /// Until when the weather station sends its alarm.
     alarm: u32,
+    /// Short texts: when the one that's going out is through, or 0. What the friend is about to send, and when. How often they've written, and when they last did.
+    through: u32,
+    mail: Vec<(u32, Frame)>,
+    wrote: (u32, u32),
     /// What the page wants to know: see `info`.
     info: [i32; 16],
 }
+
+/// The friend has messages, too, and is always on the same channel. Not the name that the example types: a radio doesn't listen to itself. What they answer, one after the other.
+const KIM: &[u8; 8] = b"KIM\0\0\0\0\0";
+const ANSWERS: [&[u8]; 3] = [b"Got it! See you soon.", b"OK. Bring something to eat?", b"Almost there."];
+/// How long a text is on the air, how long until the receipt comes, and until the answer.
+const TEXT_LASTS: u32 = 900;
+const CONFIRMS: u32 = 1_600;
+const WRITES_BACK: u32 = 6_500;
 
 const PATIENCE_OPEN: i8 = 2;
 const PATIENCE_CLOSE: i8 = 10;
@@ -221,6 +234,9 @@ impl Page {
             music: vec![],
             plays: (0, 0),
             alarm: 0,
+            through: 0,
+            mail: vec![],
+            wrote: (0, 0),
             info: [0; 16],
         }
     }
@@ -354,6 +370,40 @@ impl Page {
         self.ui.key(key, press, &mut self.chip);
     }
 
+    /// What `firmware/src/modem.rs` does with the chip's modem, and the friend at the other end.
+    fn modem(&mut self) {
+        if self.sending {
+            if self.through == 0 {
+                self.through = self.now + TEXT_LASTS;
+            } else if self.now >= self.through {
+                self.through = 0;
+                let (what, id) = texts::what(self.ui.text_frame());
+                self.ui.text_sent(&mut self.chip);
+                if what == TEXT {
+                    let mut f = [0; WORDS];
+                    texts::pack(&mut f, RECEIPT, id, KIM, &EVERYBODY, &id.to_le_bytes());
+                    self.mail.push((self.now + CONFIRMS, f));
+                    let n = self.wrote.0;
+                    texts::pack(&mut f, TEXT, id ^ 1, KIM, &EVERYBODY, ANSWERS[n as usize % ANSWERS.len()]);
+                    self.mail.push((self.now + WRITES_BACK, f));
+                }
+            }
+            return;
+        }
+        self.through = 0;
+        match self.mail.first() {
+            Some(&(at, f)) if at <= self.now => {
+                self.mail.remove(0);
+                *self.ui.text_frame() = f;
+                if self.ui.text_came(&mut self.chip) && texts::what(&f).0 == TEXT {
+                    self.wrote = (self.wrote.0 + 1, self.now);
+                }
+                self.dark = self.light();
+            }
+            _ => self.ui.text_round(self.status.signal, false, &mut self.chip),
+        }
+    }
+
     /// One round of `firmware/src/main.rs`.
     fn step(&mut self) {
         self.now = self.now.wrapping_add(ROUND);
@@ -400,6 +450,12 @@ impl Page {
             } else if !self.sending && self.tuning != Some(wanted) {
                 (self.tuning, elsewhere) = (Some(wanted), true);
             }
+        }
+        if self.ui.texts() {
+            self.modem();
+        } else {
+            // Nobody hears them any more.
+            self.mail.clear();
         }
         if elsewhere {
             (self.count, self.signals) = (0, 0);
@@ -662,7 +718,8 @@ pub extern "C" fn screen() -> *const u32 {
 
 /// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on, 32 the alarm, 64 everything is unlocked for an emergency); who is heard, which transmission of theirs, on how many hertz,
 /// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; 1 if talking on family radio is
-/// switched on, 2 if the storm alert is, and 4 with a ham license; the letter of the touch tone it sends, or 0; 0; 0; how many times something was saved; whether a notice is on the screen that talking is off.
+/// switched on, 2 if the storm alert is, 4 with a ham license, and 8 if the owner has said who they are, for short texts; the letter of the touch tone it sends, or 0; 1 if the friend has just written;
+/// 0; how many times something was saved; whether a notice is on the screen that talking is off.
 #[no_mangle]
 pub extern "C" fn info() -> *const i32 {
     let Some(p) = page() else { return std::ptr::null() };
@@ -681,7 +738,9 @@ pub extern "C" fn info() -> *const i32 {
     p.info[8] = p.ui.kept.zip().unwrap_or(0) as i32;
     // What an example types: the nearest repeater, right behind the one ham whom no list knows. Without lists it's that one.
     p.info[9] = p.air.iter().filter(|s| s.kind == Kind::Ham).take(2).last().map_or(0, |s| s.hz as i32);
-    p.info[10] = p.ui.kept.owner.family_talk as i32 | (p.ui.kept.storm as i32) << 1 | (p.ui.kept.owner.ham as i32) << 2;
+    let named = p.chip.0[TEXTS as usize + 0x4000] != 0xFF;
+    p.info[10] = p.ui.kept.owner.family_talk as i32 | (p.ui.kept.storm as i32) << 1 | (p.ui.kept.owner.ham as i32) << 2 | (named as i32) << 3;
+    p.info[12] = (p.ui.texts() && p.wrote.0 > 0 && p.now - p.wrote.1 < 8_000) as i32;
     p.info[15] = matches!(p.ui.notice(), Some(Notice::NoTalking(_))) as i32;
     p.info.as_ptr()
 }

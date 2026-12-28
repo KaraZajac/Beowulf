@@ -49,6 +49,13 @@ impl Radio {
         self
     }
 
+    /// Another radio sends something, and nobody has to press anything for it.
+    fn text(&mut self, what: u8, id: u16, from: &[u8; 8], text: &[u8]) -> &mut Self {
+        texts::pack(self.ui.text_frame(), what, id, from, &texts::EVERYBODY, text);
+        self.ui.text_came(&mut self.chip);
+        self
+    }
+
     fn save(&mut self, name: &str, st: &Status) -> &mut Self {
         self.ui.draw(&mut self.p, st, &mut self.chip);
         self.p.png(&format!("{}/{}-{name}.png", self.dir, self.lang), 3).unwrap();
@@ -140,6 +147,30 @@ fn main() {
         r.press(&[Exit, Up, Up]).save("a3-boats-16", &VOICE).wait(3_000, &QUIET);
         r.press(&[Side2; 5]).save("a4-emergency", &QUIET).press(&[Menu]).save("a5-calling", &QUIET).press(&[Up]).talk(&QUIET).wait(4_000, &VOICE).save("a6-to-rescuers", &VOICE).let_go();
         r.press(&[Menu]).save("a7-options", &QUIET).press(&[Exit, d(8)]).save("a8-anywhere", &QUIET);
+        // Short texts, on the ham calling channel first.
+        let me = beowulf_core::rules::Owner { gmrs: true, ham: true, family_talk: true, ..beowulf_core::rules::Owner::NEW };
+        let mut r = Radio::new(&dir, lang, Kept { set_up: true, group: beowulf_core::channels::Group::Ham, uses: beowulf_core::kept::Uses::ALL, owner: me, ..Kept::NEW });
+        r.press(&[Exit, Menu, Down, Down, Down, Down, Menu, Up]).save("c0-extras", &QUIET).press(&[Menu]).save("c1-who", &QUIET);
+        // KJ7XQZ, letter by letter.
+        for (key, times) in [(5, 2), (5, 1), (7, 5), (9, 2), (7, 2), (9, 4)] {
+            for _ in 0..times {
+                r.press(&[d(key)]);
+            }
+            r.wait(1_100, &QUIET);
+        }
+        r.save("c2-name", &QUIET).press(&[Menu]).save("c3-none", &QUIET).press(&[Menu]).save("c4-write", &QUIET);
+        r.press(&[Down; 5]).save("c5-phrase", &QUIET).press(&[Menu]).wait(20, &QUIET).save("c6-sending", &QUIET);
+        r.ui.text_round(false, false, &mut r.chip);
+        let (_, id) = texts::what(r.ui.text_frame());
+        r.ui.text_sent(&mut r.chip);
+        r.save("c7-sent", &QUIET).text(texts::RECEIPT, id, b"KJ7XYZ\0\0", &id.to_le_bytes()).save("c8-delivered", &QUIET);
+        r.text(texts::TEXT, 1, b"KJ7XYZ\0\0", b"At the trailhead in ten minutes. OK?").wait(200_000, &QUIET).text(texts::TEXT, 2, b"KG7QRS\0\0", b"Bring water!");
+        r.save("c9-list", &QUIET).press(&[Band]).save("d0-erase", &QUIET).press(&[Exit]);
+        r.ui.key(Exit, Press::Hold, &mut r.chip);
+        r.press(&[Band, d(1), d(5), Menu, Up, Up, Menu, Up, Menu, Menu]).save("d1-family", &QUIET);
+        r.ui.key(Exit, Press::Hold, &mut r.chip);
+        // "Long Lake" is a repeater.
+        r.press(&[Band, d(9), Menu, Up, Up, Menu, Up, Menu, Menu]).save("d2-repeater", &QUIET);
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, ..Kept::NEW });
         for i in 0..5 {
             r.save(&format!("00-start{i}"), &QUIET).wait(230, &QUIET);

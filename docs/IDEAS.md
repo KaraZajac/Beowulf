@@ -2,7 +2,7 @@
 
 Collected with Kara on 2026-12-26 and sorted out since. **Nothing here is decided,** except that Kara wants the data link one day. What has been built is in [the plan](PLAN.md).
 
-What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). There's room for four more parts like the picture of the band, and much more behind them.
+What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). There's room for one more part where they lie now, and for many behind it.
 
 "License" means sending, which takes a ham license. Listening takes none.
 
@@ -10,13 +10,14 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 
 | Idea | License | Needs | State |
 |---|---|---|---|
-| **Data link (wanted):** messages and files from one radio to another, or to everyone who listens | yes | firmware | Kestrel and Radio-Mod send short texts; the rest is to build. [More](#the-data-link) |
+| **Data link (wanted):** messages and files from one radio to another, or to everyone who listens | yes | firmware | short texts are built, ["Messages"](PLAN.md#short-texts); the rest is to build. [More](#the-data-link) |
 | **Home base:** a radio on the computer at home, and texts to it from the other one. It answers, or passes a message on | yes | data link, programming cable | to build |
 | **Pager:** the computer texts the radio one carries: storm warning, doorbell, server down | yes | home base | to build |
 | **Switches:** lights or the garage by text, with a one-time code so that nobody can fake it | yes | home base | to build |
-| **Quick messages:** "On my way", "Need help" with one key and a receipt | yes | firmware | Radio-Mod has ten |
+| **Quick messages:** "On my way", "Need help" with one key and a receipt | yes | firmware | built, with a few keys: eight phrases in "Messages" |
+| **Messages that arrive while something else is on the screen** | no | firmware | to build, once the modem has been on a real radio: does it disturb what one hears? |
 | **Car mode:** big letters, a loud tone for a new message, one key to answer, no typing | yes | quick messages | to build |
-| **Robot voice:** reads messages aloud | yes | quick messages | to build; the factory firmware plays its voice through `PA11`, so the hardware can speak |
+| **Robot voice:** reads messages aloud | yes | quick messages | not wanted (Kara, 2026-12-27); the factory firmware plays its voice through `PA11`, so the hardware could speak |
 | **Find my car:** one radio stays in the car, the other shows warmer or colder | yes | data link | Kestrel's Range check and Fox hunt come close |
 | **Buddy alert:** two radios check on each other, and warn when one is out of range | yes | data link | Kestrel's Range check comes close |
 | **Sensors:** a small board on the radio's port sends temperature, a leak, an open door | yes | data link | to build |
@@ -54,6 +55,7 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 
 - The radio chip has a modem: 1,200 baud, by its list of registers also 2,400. That's about 100 to 200 bytes a second. A text takes about a second, a page of text 20, a picture of 10 KB nearly two minutes.
 - Kestrel's Messages uses it for texts of up to 36 characters with receipts. Radio-Mod's TEXT has run between two real radios, at 450 baud.
+- Beowulf's Messages does the same with the same packets, and in the emulator the two understand each other. Neither has been tried on the plain chip.
 - To build: any data instead of short texts, big things in numbered pieces with the missing ones sent again, and the link to the computer.
 - The rules (47 CFR 97.111, 97.113 and 97.119, read on 2026-12-26): telecommand, telemetry and information bulletins are allowed. Hiding what a message means, business, and broadcasting to the public are not. A code that
   proves who sent something is fine, as long as the message itself can be read. The call sign at least every ten minutes.

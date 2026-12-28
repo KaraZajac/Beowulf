@@ -226,10 +226,37 @@ ItsTune        | 20 | Frequency and tone       | Frequentie en toon
 ScanIt         | 14 | Scan it                  | Meezoeken
 MoveIt         | 14 | Move                     | Verplaatsen
 DeleteIt       | 14 | Delete                   | Wissen
-ForGood        | 22 | It's gone for good.      | Dit is definitief.
+ForGood        | 22 | There's no way back.     | Dit is definitief.
 Saving         | 22 | Saving...                | Opslaan...
 Failed1        | 22 | It didn't work.          | Het is niet gelukt.
 Failed2        | 22 | Nothing has changed.     | Er is niets veranderd.
+Messages       | 18 | Messages                 | Berichten
+NoTexts1       | 22 | No messages yet          | Nog geen berichten
+NoTexts2       | 22 | The other radio needs    | De andere radio moet
+NoTexts3       | 22 | this open, too.          | dit ook open hebben.
+You            |  6 | You                      | Jij
+Sending        | 12 | sending                  | verzenden
+NotSent        | 12 | not sent                 | onverzonden
+Sent           | 12 | sent                     | verzonden
+Delivered      | 11 | delivered                | bezorgd
+NoAnswer       | 12 | no answer                | onbeantwoord
+CallOrName     | 21 | Call sign or name:       | Roepletters of naam:
+EraseAll       | 22 | Erase them all?          | Alles wissen?
+Direct1        | 22 | Not over a repeater      | Niet via repeater
+Direct2        | 22 | Go to a channel where    | Kies een kanaal zonder
+Direct3        | 22 | radios talk directly.    | repeater ertussen.
+Fixed1         | 22 | Messages here, too?      | Hier ook?
+Fixed2         | 22 | On family channels the   | Op familiekanalen
+Fixed3         | 22 | rules want an antenna    | eisen de regels een
+Fixed4         | 22 | that can't come off.     | vaste antenne.
+Phrase1        | 22 | OK                       | OK
+Phrase2        | 22 | Yes                      | Ja
+Phrase3        | 22 | No                       | Nee
+Phrase4        | 22 | On my way                | Ik kom eraan
+Phrase5        | 22 | Where are you?           | Waar ben je?
+Phrase6        | 22 | Call me, please          | Roep me even op
+Phrase7        | 22 | I need help              | Ik heb hulp nodig
+Phrase8        | 22 | Thank you                | Bedankt
 About          | 14 | About                    | Over
 Lists          | 11 | Lists of                 | Lijsten van
 Free           | 22 | Free software, GPL 3     | Vrije software, GPL 3
@@ -245,3 +272,6 @@ KeySave        |  8 | Save                     | Opslaan
 KeyWipe        |  8 | Erase                    | Wissen
 KeyGo          |  8 | Go here                  | Hierheen
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyWrite       |  8 | Write                    | Schrijf
+KeySend        |  8 | Send                     | Verstuur
+KeyPhrases     | 10 | Phrases                  | Zinnen

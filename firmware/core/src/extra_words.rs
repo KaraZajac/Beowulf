@@ -51,10 +51,39 @@ extra_words! {
     ScanIt       BODY 100  "Scan it";
     MoveIt       BODY 100  "Move";
     DeleteIt     BODY 100  "Delete";
-    ForGood      BODY 156  "It's gone for good.";
+    ForGood      BODY 156  "There's no way back.";
     Saving       HEAD 156  "Saving...";
     Failed1      HEAD 156  "It didn't work.";
     Failed2      BODY 156  "Nothing has changed.";
+    // short texts
+    Messages     BODY 128  "Messages";
+    NoTexts1     HEAD 156  "No messages yet";
+    NoTexts2     BODY 156  "The other radio needs";
+    NoTexts3     BODY 156  "this open, too.";
+    You          BODY  42  "You";
+    Sending      BODY  84  "sending";
+    NotSent      BODY  84  "not sent";
+    Sent         BODY  84  "sent";
+    Delivered    BODY  77  "delivered";
+    NoAnswer     BODY  84  "no answer";
+    CallOrName   BODY 150  "Call sign or name:";
+    EraseAll     HEAD 156  "Erase them all?";
+    Direct1      HEAD 156  "Not over a repeater";
+    Direct2      BODY 156  "Go to a channel where";
+    Direct3      BODY 156  "radios talk directly.";
+    Fixed1       HEAD 156  "Messages here, too?";
+    Fixed2       BODY 156  "On family channels the";
+    Fixed3       BODY 156  "rules want an antenna";
+    Fixed4       BODY 156  "that can't come off.";
+    // ready to send, in plain letters: the other radio may not know any others
+    Phrase1      BODY 156  "OK";
+    Phrase2      BODY 156  "Yes";
+    Phrase3      BODY 156  "No";
+    Phrase4      BODY 156  "On my way";
+    Phrase5      BODY 156  "Where are you?";
+    Phrase6      BODY 156  "Call me, please";
+    Phrase7      BODY 156  "I need help";
+    Phrase8      BODY 156  "Thank you";
     // about the radio
     About        BODY 100  "About";
     Lists        BODY  77  "Lists of";
@@ -73,6 +102,9 @@ extra_words! {
     KeyWipe      BODY  56  "Erase";
     KeyGo        BODY  56  "Go here";
     KeyZoom      BODY  49  "Zoom";
+    KeyWrite     BODY  56  "Write";
+    KeySend      BODY  56  "Send";
+    KeyPhrases   BODY  70  "Phrases";
 }
 
 impl Line {

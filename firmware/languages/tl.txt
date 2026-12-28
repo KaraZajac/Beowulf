@@ -226,10 +226,37 @@ ItsTune        | 20 | Frequency and tone       | Frequency at tone
 ScanIt         | 14 | Scan it                  | Isama sa scan
 MoveIt         | 14 | Move                     | Ilipat
 DeleteIt       | 14 | Delete                   | Burahin
-ForGood        | 22 | It's gone for good.      | Hindi na maibabalik.
+ForGood        | 22 | There's no way back.     | Hindi na maibabalik.
 Saving         | 22 | Saving...                | Itinatabi...
 Failed1        | 22 | It didn't work.          | Hindi gumana.
 Failed2        | 22 | Nothing has changed.     | Walang nagbago.
+Messages       | 18 | Messages                 | Mga mensahe
+NoTexts1       | 22 | No messages yet          | Wala pang mensahe
+NoTexts2       | 22 | The other radio needs    | Dapat bukas din ito
+NoTexts3       | 22 | this open, too.          | sa kabilang radyo.
+You            |  6 | You                      | Ikaw
+Sending        | 12 | sending                  | ipinapadala
+NotSent        | 12 | not sent                 | di naipadala
+Sent           | 12 | sent                     | naipadala
+Delivered      | 11 | delivered                | natanggap
+NoAnswer       | 12 | no answer                | walang sagot
+CallOrName     | 21 | Call sign or name:       | Call sign o pangalan:
+EraseAll       | 22 | Erase them all?          | Burahin lahat?
+Direct1        | 22 | Not over a repeater      | Hindi sa repeater
+Direct2        | 22 | Go to a channel where    | Pumili ng channel na
+Direct3        | 22 | radios talk directly.    | direkta ang usapan.
+Fixed1         | 22 | Messages here, too?      | Dito rin ba?
+Fixed2         | 22 | On family channels the   | Sa channel ng pamilya,
+Fixed3         | 22 | rules want an antenna    | kailangan ng antenang
+Fixed4         | 22 | that can't come off.     | hindi natatanggal.
+Phrase1        | 22 | OK                       | OK
+Phrase2        | 22 | Yes                      | Oo
+Phrase3        | 22 | No                       | Hindi
+Phrase4        | 22 | On my way                | Papunta na ako
+Phrase5        | 22 | Where are you?           | Nasaan ka?
+Phrase6        | 22 | Call me, please          | Tawagan mo ako
+Phrase7        | 22 | I need help              | Kailangan ko ng tulong
+Phrase8        | 22 | Thank you                | Salamat
 About          | 14 | About                    | Tungkol
 Lists          | 11 | Lists of                 | Listahan
 Free           | 22 | Free software, GPL 3     | Free software, GPL 3
@@ -245,3 +272,6 @@ KeySave        |  8 | Save                     | I-save
 KeyWipe        |  8 | Erase                    | Burahin
 KeyGo          |  8 | Go here                  | Dito
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyWrite       |  8 | Write                    | Sumulat
+KeySend        |  8 | Send                     | Ipadala
+KeyPhrases     | 10 | Phrases                  | Parirala

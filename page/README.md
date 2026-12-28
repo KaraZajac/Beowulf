@@ -14,7 +14,7 @@ PLAYWRIGHT=.../ node test_page.mjs [FOLDER]             # every example in a rea
 
 - `src/lib.rs` does what `firmware/src/main.rs` and `radio.rs` do with real chips, in the same rounds. **When the main loop there changes, this has to follow.**
 - `page.html` is the page: the examples to press, the table of keys, and under them the chart that puts Beowulf beside the factory firmware and other handhelds.
-  It's put together from pieces that the website ([site/](../site)) uses, too:
+  It's put together from pieces that the website ([site/](../site)) uses, too, as copies taken when a version is out:
   - `player.js` is the radio at work: the screen, the fingers, what people say, the examples.
   - `radio.html` and `radio.css` draw it. Every size there is so many times `--u`, so it can be made smaller as a whole.
   - `beside.js` and `beside.css` are the chart. Where its boxes come from is in [docs/COMPARISON.md](../docs/COMPARISON.md); Beowulf's numbers come from the lists while

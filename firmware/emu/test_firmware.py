@@ -16,7 +16,8 @@ import sys
 import time
 
 import screen_emu
-from radio import ANY_TONE, CALIBRATION, FACTORY, LANGUAGES, LISTS, PARTS, STACK, Radio, Voice, calibrated, digital, languages, load_letters, load_lists, parts, write_channel
+from radio import (ANY_TONE, CALIBRATION, FACTORY, LANGUAGES, LISTS, PARTS, STACK, Radio, Text, Voice, calibrated, digital, languages, load_letters, load_lists, packet, parts, unpacked,
+                   write_channel)
 
 W, H = 160, 128
 OURS = 0x14_C000
@@ -1367,7 +1368,7 @@ def test_radio_sense_repeater():
 ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, half=9_000), Voice(147_555_000, -92, half=9_000)]
 
 
-SMALL, BAND, MATCH, EDIT = range(4)  # the numbers of the parts
+SMALL, BAND, MATCH, EDIT, TEXTING = range(5)  # the numbers of the parts
 
 
 def extras(r):
@@ -1524,7 +1525,10 @@ def test_a_computer_while_the_band_is_shown():
     same(bytes(r.uc.mem_read(0x2000_0D80, 0x80)), b"\xA5" * 0x80, "the end of that, where nothing is")
 
 
-def wild_keys(r, seed, presses, opens):
+ANY_KEY = ["UP", "DOWN", "UP", "DOWN", "BAND", "BAND", "MENU", "EXIT", "VM", "AB", "SIDE1", "SIDE2", "*", "#", *"0123456789"]
+
+
+def wild_keys(r, seed, presses, opens, keys=ANY_KEY):
     """Every key there is, for as long or as short as one likes, in a part from the memory chip. It never sends without the button."""
     rnd = random.Random(int(os.environ.get("SEED", seed)))
     for n in range(presses):
@@ -1532,8 +1536,9 @@ def wild_keys(r, seed, presses, opens):
             r.hold("EXIT")
             r.tap("BAND", "2")
             opens(r, n // 10)
-        r.press(rnd.choice(["UP", "DOWN", "UP", "DOWN", "BAND", "BAND", "MENU", "EXIT", "VM", "AB", "SIDE1", "SIDE2", "*", "#", *"0123456789"]), ms=rnd.choice((30, 60, 120, 700)), after_ms=rnd.choice((20, 60, 400)))
-    same(r.sent, [], "transmissions")
+        r.press(rnd.choice(keys), ms=rnd.choice((30, 60, 120, 700)), after_ms=rnd.choice((20, 60, 400)))
+    same([s for s in r.sent if not s.texts], [], "transmissions without a text")
+    assert all(s.seconds <= 1 and [x for x, _ in s.sounds] == ["modem"] for s in r.sent), r.sent
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
     return f"the stack used {r.stack_used()} bytes, the watchdog waited {r.hungry / 1000:.0f} ms at most"
@@ -1672,6 +1677,177 @@ def test_who_was_on_the_air():
     r.run_ms(200)
     at(r, family(5), "green goes to the second one")
     same(r.sent, [], "transmissions")
+
+
+# --- short texts ---
+
+TEXTS = 0x1A_0000
+
+
+def said_who(memory, name=b"KJ7XQZ", family=0):
+    """The owner has said who they are, and perhaps that texts are all right on family channels."""
+    b = bytes([0xB3, family]) + name.ljust(8, b"\0")
+    memory[TEXTS + 0x4000:TEXTS + 0x400C] = b + struct.pack("<H", binascii.crc_hqx(b, 0xFFFF))
+    return memory
+
+
+def messages(r):
+    """From a ham channel: the last one of the extras."""
+    extras(r)
+    r.tap("UP", "MENU")
+    r.run_ms(300)
+
+
+def write(r, text):
+    """Letters and digits on the number keys, as on a telephone."""
+    keys = {c: (str(n), i + 1) for n, cs in enumerate(["", "", "ABC2", "DEF3", "GHI4", "JKL5", "MNO6", "PQRS7", "TUV8", "WXYZ9"]) for i, c in enumerate(cs)}
+    for c in text:
+        key, times = keys[c]
+        r.tap(*[key] * times)
+        r.run_ms(1_050)
+
+
+def kept_texts(r):
+    """The ones in the radio's memory, the oldest first: did it go out, what has become of it, from whom, who has it, and the text."""
+    out = []
+    for i in range(256):
+        b = bytes(r.nor.mem[TEXTS + 64 * i:TEXTS + 64 * i + 64])
+        if b[0] == 0xB3:
+            out.append((struct.unpack_from("<H", b, 4)[0], (b[1] == 2, b[2], b[12:20].rstrip(b"\0"), b[20:28].rstrip(b"\0").replace(b"\xff", b""), b[28:28 + b[3]])))
+    return [t for _, t in sorted(out)]
+
+
+def somebody_sends(r, words, later=0.3, hz=146_520_000, **k):
+    t = Text(hz, -70, at=r.t_us / 1e6 + later, words=words, **k)
+    r.rf.voices.append(t)
+    return t
+
+
+def test_messages():
+    """The first one, from the question who one is to the receipt, and then one that comes in. The transmitter goes on for nothing else, and afterwards nothing is left of the modem."""
+    r = owned(group=1)
+    messages(r)
+    same(r.fetched(), SMALL, "it asks who one is")
+    write(r, "KJ7XQZ")
+    r.tap("MENU")
+    r.run_ms(300)
+    same(r.fetched(), TEXTING, "and then it's there")
+    same(bytes(r.nor.mem[TEXTS + 0x4000:TEXTS + 0x400C]), bytes(said_who(bytearray(b"\xff" * 0x20_0000))[TEXTS + 0x4000:TEXTS + 0x400C]), "what it has written down")
+    r.tap("MENU")
+    write(r, "HI")
+    r.tap("MENU")
+    r.run_ms(1_500)
+    (s,) = r.sent
+    same((s.hz, s.wide, s.tone, [x for x, _ in s.sounds], [(t.whole, t.mixed) for t in s.texts]), (146_520_000, True, None, ["modem"], [(True, True)]), "what goes out")
+    assert s.seconds <= 1, f"{s.seconds} s on the air"
+    what, number, who, text = unpacked(s.texts[0].words)
+    same((what, who, text), (1, b"KJ7XQZ", b"Hi"), "what's in it")
+    before = r.snap()
+    somebody_sends(r, packet(2, number, b"N7XYZ"))
+    r.run_ms(1_800)
+    same(kept_texts(r), [(True, 0, b"KJ7XQZ", b"N7XYZ", b"Hi")], "after the receipt")
+    assert r.snap() != before, "it doesn't show that it's there"
+    # One comes in. The beginning can be heard, and then nobody needs to; two tones afterwards. Then the receipt goes out by itself.
+    r.sounds.clear()
+    t = somebody_sends(r, packet(1, 777, b"N7XYZ", b"Where are you? I'm at the north gate"))
+    r.run_ms(1_600)
+    same(kept_texts(r)[1:], [(False, 0xFF, b"N7XYZ", b"", b"Where are you? I'm at the north gate")], "what came in")
+    noise, news = r.sounds
+    assert noise[1] / 1000 < t.begins() / 1e6 + 0.12 and 150 < news[1] - news[0] < 250 and news[0] / 1000 > t.begins() / 1e6 + 0.6, r.sounds
+    r.run_ms(3_500)
+    s = r.sent[1]
+    same((len(r.sent), unpacked(s.texts[0].words)), (2, (2, 777, b"KJ7XQZ", struct.pack("<H", 777))), "the receipt")
+    gap = s.at - t.begins() / 1e6 - 0.67
+    assert 0.8 <= gap <= 3.2, f"the receipt after {gap:.1f} s"
+    # The talk button: only a voice, and as strong as the text was.
+    r.talk(700)
+    same(([x for x, _ in r.sent[2].sounds], r.sent[2].drive, r.sent[2].texts), (["voice"], s.drive, []), "talking right after it")
+    same([r.rf.regs[x] for x in (0x58, 0x59, 0x70)], [0, 0, 0], "what's left of the modem")
+    at(r, 146_520_000, "where it is")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"{r.sent[0].seconds} s on the air, the receipt after {gap:.1f} s, the stack used {r.stack_used()} bytes"
+
+
+def test_texts_while_somebody_types():
+    """Keys, beeps and new pictures all the time, and other radios' texts in between. Each one has to get through, at whatever moment it comes."""
+    r = owned(memory=said_who(calibrated()), group=1, beep=1)
+    messages(r)
+    r.tap("MENU")
+    rnd, want = random.Random(3), []
+    for n in range(8):
+        somebody_sends(r, packet(1, 50 + n, b"N7XYZ", b"No. %d" % n), later=1 + 5 * n + rnd.random())
+        want.append(b"No. %d" % n)
+    end = r.t_us + 41e6
+    while r.t_us < end:
+        # Now and then back to the list and to writing again: whole new pictures.
+        r.tap(*rnd.choice([["EXIT", "MENU"], ["DOWN"], ["BAND"], ["#"], [rnd.choice("0123456789")], [rnd.choice("0123456789")]]), after_ms=rnd.choice((20, 60, 150)))
+    same([t[4] for t in kept_texts(r) if not t[0]], want, "what came in")
+    same(r.rf.modem.lost, 0, "words that nobody fetched in time")
+    same([unpacked(s.texts[0].words)[:2] for s in r.sent], [(2, 50 + n) for n in range(8)], "a receipt for each")
+
+
+def test_texts_that_are_not_whole():
+    """Damaged ones, half ones, and ones on another channel or without the chip's pattern: none of them counts. And a chip that never says that it's done still gets all of it."""
+    r = owned(memory=said_who(calibrated()), group=1)
+    messages(r)
+    good = packet(1, 5, b"N7XYZ", b"Hello")
+    for k in (3, 20, 40):
+        somebody_sends(r, tuple(w ^ 0x0100 if i == k else w for i, w in enumerate(good)))
+        r.run_ms(1_700)
+    somebody_sends(r, good[:22])
+    r.run_ms(1_700)
+    somebody_sends(r, good, hz=146_580_000)
+    r.run_ms(1_700)
+    somebody_sends(r, good, mixed=False)
+    r.run_ms(5_000)
+    same((kept_texts(r), r.sent), ([], []), "none of them")
+    r.rf.modem.never_ends = True
+    somebody_sends(r, good)
+    r.run_ms(5_000)
+    same([t[4] for t in kept_texts(r)], [b"Hello"], "without being told that it's all there")
+    same(len(r.sent), 1, "its receipt")
+
+
+def test_texts_on_family_channels():
+    """It asks first. Then the channel's own width, power and tone, and one in thirty seconds."""
+    r = owned(memory=said_who(calibrated()), codes={5: 12})
+    r.tap("5")
+    r.run_ms(400)
+    r.talk(500)
+    voice = r.sent.pop()
+    r.tap("MENU", "UP", "UP", "MENU", "UP", "MENU")
+    r.run_ms(300)
+    same(r.fetched(), TEXTING, "there")
+    r.tap("MENU")
+    r.run_ms(300)
+    same((r.fetched(), r.sent), (SMALL, []), "it asks")
+    r.tap("MENU")
+    r.run_ms(300)
+    same((r.fetched(), r.nor.mem[TEXTS + 0x4001]), (TEXTING, 1), "and remembers")
+    # Two of them right after each other. The first one may have to wait, too: nobody knows whether something went out just before the radio was turned off.
+    r.tap("DOWN", "MENU")
+    r.run_ms(500)
+    r.tap("MENU", "DOWN", "DOWN", "MENU")
+    r.run_ms(33_000 - r.t_us / 1000)
+    # The second one goes out as soon as the first one is there and the pause is over.
+    somebody_sends(r, packet(2, unpacked(r.sent[0].texts[0].words)[1], b"N7XYZ"), hz=family(5), tone=1000)
+    r.run_ms(66_000 - r.t_us / 1000)
+    same([(s.hz, s.wide, s.tone, s.drive, unpacked(s.texts[0].words)[3]) for s in r.sent],
+         [(family(5), voice.wide, 1000, voice.drive, text) for text in (b"OK", b"Yes")], "what goes out")
+    pause = r.sent[1].at - r.sent[0].at - r.sent[0].seconds
+    assert 30.9 < pause < 31.3 and 31 <= r.sent[0].at < 31.5, f"{pause:.1f} s between two, the first one after {r.sent[0].at:.1f} s"
+
+
+def test_wild_keys_in_the_messages():
+    r = owned(memory=said_who(own_channels(load_lists(calibrated())), family=1), zips=(98101,), on_air=[Voice(146_520_000, -84, every=9, lasts=2)])
+    for n in range(12):
+        somebody_sends(r, packet(1, n, b"N7XYZ", b"Anybody there?"), later=5 + 7 * n)
+    before = bytes(r.nor.mem)
+    # Not so many that lead away from there.
+    said = wild_keys(r, 9, 90, lambda r, _: messages(r), ["UP", "DOWN", "DOWN", "MENU", "MENU", "MENU", "BAND", "#", *"0123456789"])
+    assert len(r.sent) > 3, f"only {len(r.sent)} went out"
+    assert bytes(r.nor.mem[0x8000:0x14_C000]) == before[0x8000:0x14_C000], "something of the factory's has changed, or of the lists"
+    return f"{len(r.sent)} texts and receipts went out; {said}"
 
 
 def weather_around(lat, lon):
@@ -2104,7 +2280,7 @@ def test_same_picture_as_on_the_computer():
     assert not wrong, f"{len(wrong)} dots differ, the first at {wrong[0] % W}, {wrong[0] // W}"
 
 
-ON_BOTH = ("codes_let", "match_a", "radio_sense_repeater", "groups_and", "a_voice_that", "the_battery_saver", "storm", "touch_tones", "hear_directly", "open_squelch",
+ON_BOTH = ("messages", "texts_", "codes_let", "match_a", "radio_sense_repeater", "groups_and", "a_voice_that", "the_battery_saver", "storm", "touch_tones", "hear_directly", "open_squelch",
            "sends_on_ham", "frequency_mode", "talking_in_an", "somebody_answers", "random_keys_a")
 SECOND = " on the FD6818B"
 
