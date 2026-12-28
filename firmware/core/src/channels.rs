@@ -64,6 +64,11 @@ impl Place {
     pub fn key(self) -> u16 {
         (self.group as u16) << 12 | self.n
     }
+
+    /// The place with this number. Not for frequency mode and for what radio sense found: those places are only for now.
+    pub fn of(key: u16) -> Place {
+        Place { group: Group::ALL[(key >> 12) as usize % Group::ALL.len()], n: key & 0xFFF }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -355,10 +360,12 @@ pub struct Book {
 }
 
 impl Book {
-    pub fn open<M: Memory>(m: &mut M) -> Book {
+    /// Without the lists: `open` looks for them. Not a constant: that would lie in the program, a kilobyte of zeros.
+    #[inline(always)]
+    pub fn new() -> Book {
         Book {
             mine: Mine::NONE,
-            lists: Lists::open(m),
+            lists: None,
             ham: [Near::NOTHING; HAMS],
             hams: 0,
             station: [Near::NOTHING; STATIONS],
@@ -373,6 +380,10 @@ impl Book {
             finds: 0,
             newest: 0,
         }
+    }
+
+    pub fn open<M: Memory>(&mut self, m: &mut M) {
+        self.lists = Lists::open(m);
     }
 
     /// Somebody new on the air. The number it has from now on.
@@ -734,10 +745,16 @@ mod tests {
         b.at(m, Place { group, n }, &Kept::NEW)
     }
 
+    fn opened<M: Memory>(m: &mut M) -> Book {
+        let mut b = Book::new();
+        b.open(m);
+        b
+    }
+
     #[test]
     fn the_fixed_lists_are_what_they_say() {
         let mut m = Chip::blank();
-        let b = Book::open(&mut m);
+        let b = opened(&mut m);
         for (g, count, usual) in [
             (Group::Ham, 3, Use::Ham),
             (Group::Weather, 7, Use::Weather),
@@ -765,7 +782,7 @@ mod tests {
     #[test]
     fn boats_and_trains_have_their_usual_numbers() {
         let mut m = Chip::blank();
-        let b = Book::open(&mut m);
+        let b = opened(&mut m);
         let mut hz = |g, n| get(&b, &mut m, g, n).map(|c| c.hears / 1_000);
         for (n, khz) in [(6, 156_300), (9, 156_450), (13, 156_650), (16, 156_800), (22, 157_100), (28, 157_400), (67, 156_375), (68, 156_425), (72, 156_625), (77, 156_875), (88, 157_425)] {
             assert_eq!(hz(Group::Boats, n), Some(khz), "boats {n}");
@@ -792,7 +809,7 @@ mod tests {
         write_mine(&mut m.bytes, 3, "N0CALL North", 146_910_000, Some(146_310_000), (0, 770), 0, 0x04);
         write_mine(&mut m.bytes, 4, "", 155_700_000, None, (0, 0), 1, 0x40);
         write_mine(&mut m.bytes, 1_000, "Last", 446_006_250, Some(446_006_250), (1, 211 - 105), 2, 0x80);
-        let mut b = Book::open(&mut m);
+        let mut b = opened(&mut m);
         assert_eq!(b.step(Place { group: Group::Mine, n: 7 }, true, false).n, 7, "nothing there");
         b.look_for_mine(&mut m);
         assert_eq!(b.mine(), 3);
@@ -838,7 +855,7 @@ mod tests {
             x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             *b = (x >> 24) as u8;
         }
-        let mut b = Book::open(&mut m);
+        let mut b = opened(&mut m);
         assert!(!b.has_lists());
         b.look_for_mine(&mut m);
         for n in 1..=MINE {
@@ -863,7 +880,7 @@ mod tests {
                 x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 m.bytes[AT as usize + 64 + (x >> 8) as usize % (whole.len() - 64)] = x as u8;
             }
-            let mut b = Book::open(&mut m);
+            let mut b = opened(&mut m);
             for code in [98101, 98040, 98399] {
                 if let Some(z) = b.zip(&mut m, code) {
                     b.go_to(&mut m, z.spot);
@@ -884,9 +901,9 @@ mod tests {
     #[test]
     fn who_helps() {
         let mut m = Chip::blank();
-        assert_eq!(Book::open(&mut m).last(Group::Emergency, false), 0, "no lists, no channels");
+        assert_eq!(opened(&mut m).last(Group::Emergency, false), 0, "no lists, no channels");
         m.load_lists();
-        let b = Book::open(&mut m);
+        let b = opened(&mut m);
         let table = include_str!("../../../lists/emergency.csv");
         for (i, line) in table.lines().skip(1).enumerate() {
             let mut f = line.split(',');
@@ -906,7 +923,7 @@ mod tests {
     fn seattle() {
         let mut m = Chip::blank();
         m.load_lists();
-        let mut b = Book::open(&mut m);
+        let mut b = opened(&mut m);
         let z = b.zip(&mut m, 98101).unwrap();
         assert_eq!((z.code, &z.state), (98101, b"WA"));
         b.go_to(&mut m, z.spot);
@@ -936,7 +953,7 @@ mod tests {
     fn music_in_seattle() {
         let mut m = Chip::blank();
         m.load_lists();
-        let mut b = Book::open(&mut m);
+        let mut b = opened(&mut m);
         assert_eq!((b.last(Group::Music, false), get(&b, &mut m, Group::Music, 1)), (0, None));
         let z = b.zip(&mut m, 98101).unwrap();
         b.go_to(&mut m, z.spot);
@@ -961,7 +978,7 @@ mod tests {
     fn frequency_mode_knows_the_repeaters() {
         let mut m = Chip::blank();
         m.load_lists();
-        let mut b = Book::open(&mut m);
+        let mut b = opened(&mut m);
         let z = b.zip(&mut m, 98101).unwrap();
         b.go_to(&mut m, z.spot);
         let vfo = |hz| Kept { vfo: crate::kept::Vfo { hz, ..crate::kept::Vfo::NEW }, ..Kept::NEW };
@@ -981,7 +998,7 @@ mod tests {
     #[test]
     fn repeaters_only_with_the_license() {
         let mut m = Chip::blank();
-        let b = Book::open(&mut m);
+        let b = opened(&mut m);
         let p = Place { group: Group::Family, n: 22 };
         assert_eq!((b.step(p, true, false).n, b.step(p, true, true).n), (1, 23));
         let c = get(&b, &mut m, Group::Family, 23).unwrap();
@@ -995,7 +1012,7 @@ mod tests {
     #[test]
     fn finds() {
         let mut m = Chip::blank();
-        let mut b = Book::open(&mut m);
+        let mut b = opened(&mut m);
         let find = |n: u32| Vfo { hz: 150_000_000 + n * 50_000, ..Vfo::NEW };
         let has = |b: &Book, n: u32| b.finds().iter().any(|f| f.hz == find(n).hz);
         let all = |b: &Book| b.caught[..b.finds as usize].iter().map(|f| (f.hz - 150_000_000) / 50_000).collect::<Vec<_>>();

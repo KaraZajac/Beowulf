@@ -16,6 +16,8 @@ pub struct Rooms {
     pub(super) band: band::Band,
     #[cfg(not(target_arch = "arm"))]
     pub(super) copying: crate::copying::Copying,
+    #[cfg(not(target_arch = "arm"))]
+    pub(super) calls: calls::Calls,
 }
 
 impl Rooms {
@@ -24,6 +26,8 @@ impl Rooms {
         band: band::Band::NEW,
         #[cfg(not(target_arch = "arm"))]
         copying: crate::copying::Copying::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        calls: calls::Calls::NEW,
     };
 }
 
@@ -163,36 +167,49 @@ impl Ui {
     }
 }
 
-// --- the small ones: the animation, the list of the extras, and what there is to say about the radio ---
+// --- the small ones: the animation, the list of the extras, what there is to say about the radio, and who was on the air (`calls.rs`) ---
 
-/// The extras, as they stand in the list, and what they're called there.
-const OTHERS: u8 = 1;
+/// How many lines the list has.
+const OTHERS: u8 = 2;
 
 impl Ui {
+    /// What stands in a line of the list, and what it opens.
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    fn small_open<M: Memory>(&mut self, _: &mut M) {
-        // Back from one of them: the mark is still at its line.
-        self.row = self.extra_row;
+    pub(super) fn other(row: u8) -> (Say, Part) {
+        match row {
+            0 => (Say::SeeBand, Part::Band),
+            _ => (Say::WhoWas, Part::Calls),
+        }
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    fn small_key<M: Memory>(&mut self, go: Go, _: &mut M) {
-        match go {
-            Go::Back => self.back(),
-            _ if self.part != Part::List => self.back(),
-            Go::Up => self.row = (self.row + OTHERS - 1) % OTHERS,
-            Go::Down => self.row = (self.row + 1) % OTHERS,
-            Go::Ok => {
+    fn small_open<M: Memory>(&mut self, _: &mut M) {
+        // Back from one of them: the mark is still at its line.
+        self.row = if self.part == Part::List { self.extra_row } else { 0 };
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    fn small_key<M: Memory>(&mut self, go: Go, m: &mut M) {
+        match (self.part, go) {
+            (Part::Calls, _) => self.calls_key(go, m),
+            (_, Go::Back) => self.back(),
+            (Part::List, Go::Up) => self.row = (self.row + OTHERS - 1) % OTHERS,
+            (Part::List, Go::Down) => self.row = (self.row + 1) % OTHERS,
+            (Part::List, Go::Ok) => {
                 self.extra_row = self.row;
-                self.wants = Some(Part::Band);
+                self.wants = Some(Ui::other(self.row).1);
             }
-            _ => {}
+            (Part::List, _) => {}
+            _ => self.back(),
         }
     }
 
     /// The radio goes on hearing its channel.
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
     fn small_probe<M: Memory>(&mut self, _: &mut M) -> Option<Probe> {
+        if self.part == Part::Calls {
+            self.calls_follow();
+        }
         None
     }
 
@@ -200,7 +217,10 @@ impl Ui {
     fn small_answer(&mut self, _: Answer, _: u32) {}
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    fn draw_small<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
+    fn draw_small<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
+        if self.part == Part::Calls {
+            return self.draw_calls(c, st, m, fresh);
+        }
         let lang = self.kept.lang;
         if self.part == Part::Start {
             let ms = self.now.wrapping_sub(self.since).min(start::RUN);
@@ -232,7 +252,7 @@ impl Ui {
         for i in 0..OTHERS {
             let chosen = self.row == i;
             if self.shown.new(1 + i as usize, chosen as u32) {
-                line(c, 16 + i as i16 * 19, 18, chosen, 0, Line::new().say(Say::SeeBand, lang, m).as_str(), "");
+                line(c, 16 + i as i16 * 19, 18, chosen, 0, Line::new().say(Ui::other(i).0, lang, m).as_str(), "");
             }
         }
     }

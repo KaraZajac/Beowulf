@@ -81,7 +81,7 @@ const GLOW: Tint = Tint(10);
 const UNLIT: Tint = Tint(11);
 /// Small text on the marking colour, once in options and once in lists.
 const SOFT_ON_MARK: Tint = Tint(12);
-const DIM_ON_MARK: Tint = Tint(13);
+pub(super) const DIM_ON_MARK: Tint = Tint(13);
 /// A marked bar with nobody there, and the mark of somebody heard a while ago.
 pub(super) const MARK_DARK: Tint = Tint(14);
 const GREEN_DARK: Tint = Tint(15);
@@ -179,7 +179,7 @@ pub(super) fn put<C: Canvas>(c: &mut C, s: &str, p: Put) -> i16 {
 
 /// Writes a text between the place's x and `to`, and wipes the rest of that.
 #[inline(never)]
-fn put_in<C: Canvas>(c: &mut C, s: &str, p: Put, to: i16) {
+pub(super) fn put_in<C: Canvas>(c: &mut C, s: &str, p: Put, to: i16) {
     label(c, p.the_font(), s, (p.0 & 255) as i16, to, (p.0 >> 8 & 255) as i16, p.side(), p.tint(21), p.tint(25));
 }
 
@@ -218,7 +218,7 @@ impl Ui {
         }
         match self.screen {
             Screen::Start if self.part != Part::Start => {}
-            Screen::Channel | Screen::Scan => self.draw_channel(c, st, fresh),
+            Screen::Channel | Screen::Scan => self.draw_channel(c, st, m, fresh),
             Screen::Busy => self.draw_busy(c, m, fresh),
             Screen::Extra | Screen::Start => self.draw_extra(c, st, m, fresh),
             Screen::Cable => self.draw_cable(c, fresh),
@@ -299,7 +299,7 @@ impl Ui {
 
     // --- the channel ---
 
-    fn draw_channel<C: Canvas>(&mut self, c: &mut C, st: &Status, fresh: bool) {
+    fn draw_channel<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
         let scan = self.screen == Screen::Scan;
         if fresh {
             fill(c, 5, 72, 150, 1, LINE);
@@ -333,10 +333,7 @@ impl Ui {
         }
         self.draw_signal(c, st, 88);
         // When somebody was last heard here, and how far away the station is.
-        let ago = match self.heard.at(self.on().key()) {
-            None => u32::MAX - 1,
-            Some(at) => self.minute().saturating_sub(at) as u32,
-        };
+        let ago = self.heard.ago(self.logged(self.on(), m), self.now).unwrap_or(u32::MAX - 1);
         let near = self.here.near;
         if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13) {
             // With music it says nothing here: somebody always plays.
@@ -654,7 +651,7 @@ impl Ui {
             };
             let chosen = rank == self.rank;
             // A green mark: somebody was heard there in the last hour, or right now.
-            let ago = self.heard.at(p.key()).map(|at| self.minute().saturating_sub(at));
+            let ago = self.heard.ago(self.logged(p, m), self.now);
             let mark = if chosen && st.audio { 2 } else { ago.is_some_and(|a| a < 60) as u32 };
             if !self.shown.new(part, (p.key() as u32) << 3 | mark << 1 | chosen as u32) {
                 continue;
@@ -1140,7 +1137,7 @@ pub(super) fn bar<C: Canvas>(c: &mut C, title: &str, right: &str) {
 }
 
 /// Which page of how many, for the right end of the top bar. Nothing if there's only one.
-fn pages(page: u32, of: u32) -> Line {
+pub(super) fn pages(page: u32, of: u32) -> Line {
     let mut t = Line::new();
     if of > 1 {
         t.number(page + 1, 1).add("/").number(of, 1);

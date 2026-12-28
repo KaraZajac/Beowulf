@@ -11,7 +11,7 @@ BASE, LIMIT = 0x08001000, 60 * 1024
 # Not a place, only a mark for what goes into the memory chip (extra.x). All of it runs at RUNS_AT, one part at a time.
 STORE, SECTOR, RUNS_AT = 0x90000000, 4096, 0x20001000
 # What belongs to the parts, as it stands in the names of their functions.
-MODULES = [b"2ui4band", b"2ui8matching", b"small_"]
+MODULES = [b"2ui4band", b"2ui8matching", b"small_", b"2ui5calls"]
 
 
 def calls(b):

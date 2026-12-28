@@ -9,6 +9,7 @@ mod draw;
 pub mod extras;
 // The extras themselves.
 mod band;
+mod calls;
 mod matching;
 #[cfg(test)]
 mod tests;
@@ -299,31 +300,49 @@ const LEFT: u32 = 24;
 /// Loud enough to be somebody, in dBm: about where the squelch opens.
 const SOMEBODY: i16 = -112;
 
-/// When channels were last heard: the 40 most recent ones.
+/// Who was on the air, the latest ones, each a channel with the time it was last heard: the newest first.
 struct Heard {
-    /// A place's key, and the minute since turning on.
-    list: [(u16, u16); 40],
+    /// The channel, as `logged` has it, or 0. Then when it was last heard, in milliseconds since turning on, but the lowest bits of that, `LONG`, are for how long, in seconds.
+    list: [(u32, u32); 32],
+    /// For how long the newest one has talked, in milliseconds.
+    spent: u32,
 }
 
+const LONG: u32 = 0xFFF;
+/// A conversation has pauses. Whoever is heard again before that is still the same call.
+const BREAK: u32 = 30_000;
+
 impl Heard {
-    fn mark(&mut self, key: u16, minute: u16) {
-        // This channel's entry, or an empty one, or the oldest.
-        let mut to = 0;
-        for (i, &(k, at)) in self.list.iter().enumerate() {
-            if k == key {
-                to = i;
+    /// Somebody has been there for the last `ms`.
+    fn mark(&mut self, what: u32, now: u32, ms: u32) {
+        if what == 0 {
+            return;
+        }
+        let last = self.list.len() - 1;
+        let mut n = 0;
+        while self.list[n].0 != what || now.wrapping_sub(self.list[n].1 & !LONG) >= BREAK {
+            n += 1;
+            if n > last {
+                // A new one. The oldest one goes that was heard again since, or simply the oldest.
+                n = (1..last + 1).rev().find(|&i| self.list[..i].iter().any(|e| e.0 == self.list[i].0)).unwrap_or(last);
+                self.list[n] = (what, 0);
                 break;
             }
-            let (k0, at0) = self.list[to];
-            if k0 != 0 && (k == 0 || at < at0) {
-                to = i;
+        }
+        if n > 0 {
+            self.spent = (self.list[n].1 & LONG) * 1_000;
+            while n > 0 {
+                self.list.swap(n, n - 1);
+                n -= 1;
             }
         }
-        self.list[to] = (key, minute);
+        self.spent += ms;
+        self.list[0].1 = now & !LONG | (self.spent / 1_000).min(LONG);
     }
 
-    fn at(&self, key: u16) -> Option<u16> {
-        self.list.iter().find(|e| e.0 == key).map(|e| e.1)
+    /// The minutes since a channel was last heard.
+    fn ago(&self, what: u32, now: u32) -> Option<u32> {
+        self.list.iter().find(|e| e.0 == what).map(|e| now.wrapping_sub(e.1 & !LONG) / 60_000)
     }
 }
 
@@ -440,13 +459,20 @@ pub struct Ui {
 }
 
 impl Ui {
-    /// Starts on the channel the radio was turned off on. Never inlined: then it's built where it stays, and not in the working memory twice.
-    #[inline(never)]
+    /// Starts on the channel the radio was turned off on.
     pub fn start<M: Memory>(kept: Kept, m: &mut M) -> Ui {
-        let mut ui = Ui {
+        let mut ui = Ui::new(kept);
+        ui.wake(m);
+        ui
+    }
+
+    /// The first half of that. It does nothing else and is never inlined: then it's built where it stays, and not in the working memory twice. That's half of what the stack may take.
+    #[inline(never)]
+    pub fn new(kept: Kept) -> Ui {
+        Ui {
             kept,
             lang: Lang::START,
-            book: Book::open(m),
+            book: Book::new(),
             here: Channel::first(&kept),
             there: Channel::first(&kept),
             other: false,
@@ -509,30 +535,35 @@ impl Ui {
             arrived: 0,
             typing: Typing::NONE,
             held: false,
-            heard: Heard { list: [(0, 0); 40] },
+            heard: Heard { list: [(0, 0); 32], spent: 0 },
             shown: draw::Shown::NOTHING,
-        };
-        let mut p = kept.here();
+        }
+    }
+
+    /// And the second half.
+    pub fn wake<M: Memory>(&mut self, m: &mut M) {
+        self.book.open(m);
+        let mut p = self.kept.here();
+        let gmrs = self.kept.owner.gmrs;
         if p.group.is_local() {
-            ui.look_around(m);
-            if !ui.book.exists(p, kept.owner.gmrs) {
-                p.n = ui.book.opens(p.group);
+            self.look_around(m);
+            if !self.book.exists(p, gmrs) {
+                p.n = self.book.opens(p.group);
             }
         }
         // The owner's own channels aren't counted yet, but the record itself says whether there is one.
-        let there = p.group == Group::Mine || ui.book.exists(p, kept.owner.gmrs);
-        match ui.book.at(m, p, &kept).filter(|_| there) {
-            Some(c) => ui.here = c,
+        let there = p.group == Group::Mine || self.book.exists(p, gmrs);
+        match self.book.at(m, p, &self.kept).filter(|_| there) {
+            Some(c) => self.here = c,
             None => p = Place::FIRST,
         }
-        ui.kept.group = p.group;
-        if let Some(at) = ui.kept.at.get_mut(p.group as usize) {
+        self.kept.group = p.group;
+        if let Some(at) = self.kept.at.get_mut(p.group as usize) {
             *at = p.n;
         }
         if extra::fetch(m, Part::Start) {
-            ui.part = Part::Start;
+            self.part = Part::Start;
         }
-        ui
     }
 
     /// What takes a moment: the owner's own channels, and what's near. So the radio listens first.
@@ -945,7 +976,8 @@ impl Ui {
         }
         if st.somebody() && self.screen != Screen::Talking {
             let there = if self.music() != 0 { self.kept.last } else { self.on() };
-            self.heard.mark(there.key(), self.minute());
+            let there = self.logged(there, m);
+            self.heard.mark(there, self.now, ms);
         }
         let here = self.now.wrapping_sub(self.since);
         match self.screen {
@@ -992,8 +1024,12 @@ impl Ui {
         }
     }
 
-    fn minute(&self) -> u16 {
-        (self.now / 60_000) as u16
+    /// How `Heard` knows a channel: by its place, or by its frequency in hertz where the places are only for now.
+    fn logged<M: Memory>(&self, p: Place, m: &mut M) -> u32 {
+        match p.group {
+            Group::Vfo | Group::Caught => self.book.at(m, p, &self.kept).map_or(0, |c| c.hears),
+            _ => p.key() as u32,
+        }
     }
 
     // --- the keys ---
@@ -1929,6 +1965,17 @@ impl Ui {
 
     /// The radio is at another place now: the numbers of its ham and listening channels mean other stations.
     fn travel<M: Memory>(&mut self, slot: u8, m: &mut M) {
+        // Whoever was heard here is known by the frequency from now on.
+        for i in 0..self.heard.list.len() {
+            let what = self.heard.list[i].0;
+            let p = Place::of(what as u16);
+            // (`calls.rs` leaves out the weather, by its number or its frequency.)
+            if what >> 16 == 0 && p.group.is_local() {
+                if let Some(c) = self.book.at(m, p, &self.kept) {
+                    self.heard.list[i].0 = c.hears;
+                }
+            }
+        }
         self.kept.place = slot;
         self.slot = slot;
         // The owner has said where it is, or wants to look at another place from here. Either way: no questions, unless it fits first and then doesn't.

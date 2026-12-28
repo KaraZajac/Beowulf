@@ -61,8 +61,9 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 16. On a repeater's channel, hold orange: "Direct" on the screen, and its other frequency. Hold it again: back.
 17. On a ham channel: green key, "Extras", "See the band". Within two seconds every signal is a bar, and the mark is at the strongest one. Does the name fit? The arrows go to the next one, lime zooms, green
     goes there. Is every station a single thin bar, or does a strong one smear over its neighbors?
-18. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
-19. Tap the small black side key five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody touches the talk button now,** those channels are for
+18. Then "Extras", "Who was on the air". Is every call in the list, on the right channel, about as long as it was? Leave it open while somebody talks: the seconds count up, without a click in the speaker.
+19. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
+20. Tap the small black side key five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody touches the talk button now,** those channels are for
     real emergencies. Turned off and on, it has to be over: no orange "Emergency" at the top.
 
 **With a license,** on low power and a free frequency, 446.000 for example, with the call sign, five seconds at a time:

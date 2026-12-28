@@ -165,6 +165,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Busy view | one bar per channel of the group, refreshed in turn; go to the one that's talking |
 | Extras | in the options, and new since 0.3.0: a list of what isn't needed every day |
 | See the band | the first of the extras: every signal between 144 and 148 MHz, for example, whether a list knows it or not, and how that was in the last half minute. The mark goes to the strongest one, finds its exact frequency and says who it is. The arrows go to the next one, lime zooms from 8 MHz down to 1, green goes there |
+| Who was on the air | the second: every call the radio has heard since it was turned on, the newest first, with its channel, how long ago and for how long. A pause of less than half a minute doesn't end a call. Green goes there. It's gone when the radio is turned off, and it can't know who talked |
 | Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
@@ -263,13 +264,13 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **59,872**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
-day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 8, 4 of them for the words of another language, 11 for a moment at the start,
-and 13 while a computer works on it.
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,100**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 4 of them for the words of another language, and 13
+while a computer works on it.
 
-**What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs less than 8 KB of its stack while it runs, so 4 KB of
-the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", and in one part together the animation, the list of the extras and
-"About". They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
+**What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs 5.5 KB of its stack while it runs, so 4 KB of
+the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", and in one part together the animation, the list of the extras,
+"About" and who was on the air. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
 else, starts without the animation, and says that a computer can bring what's missing. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once,
 so there's less to go wrong. Seven parts have room there, and **for more there are 704 KB,** from `0x150000` on.
 

@@ -75,7 +75,9 @@ fn main() -> ! {
     let (mut keeper, kept) = Keeper::open(&mut nor);
     // Turned on with the red key held: all settings are new again. For somebody who can't read the language it's set to, for example.
     let kept = kept.filter(|_| held != Some(Key::Exit));
-    let mut ui = Ui::start(kept.map_or(Kept::NEW, |b| Kept::read(&b)), &mut nor);
+    // In two steps, so that it's in the working memory only once.
+    let mut ui = Ui::new(kept.map_or(Kept::NEW, |b| Kept::read(&b)));
+    ui.wake(&mut nor);
 
     let mut radio = Radio::new(chip, Rda5807 { gpioa: &dp.gpioa, gpioc: &dp.gpioc }, &dp.gpioa, &dp.gpiob, &dp.adc, ui.tuning());
     // The radio listens from here on, before the first picture.

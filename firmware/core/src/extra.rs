@@ -18,7 +18,7 @@ pub const SECTORS: usize = 8;
 /// Where they run. The stack never gets down to its end, and what the program always remembers ends below it.
 pub const RUNS_AT: usize = 0x2000_1000;
 
-/// What there is. The first three are so small that they lie in one sector together, and every other one has a sector of its own, in this order.
+/// What there is. The first four are so small that they lie in one sector together, and every other one has a sector of its own, in this order.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
 pub enum Part {
@@ -28,6 +28,8 @@ pub enum Part {
     List,
     /// The version, and how old the lists are.
     About,
+    /// Who was on the air.
+    Calls,
     /// The picture of the band.
     Band,
     /// Finding out what another radio is set to.
@@ -37,7 +39,7 @@ pub enum Part {
 impl Part {
     /// Which sector it's in.
     pub const fn sector(self) -> usize {
-        (self as usize).saturating_sub(2)
+        (self as usize).saturating_sub(3)
     }
 }
 

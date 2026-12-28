@@ -27,6 +27,16 @@ extra_words! {
     // the list of them
     Extras       BODY 100  "Extras"              "Extras";
     SeeBand      BODY 140  "See the band"        "Ver la banda";
+    WhoWas       BODY 128  "Who was on the air"  "Quién habló";
+    // who was on the air
+    Nobody       HEAD 156  "Nobody so far"       "Nadie todavía";
+    SinceOn      BODY 156  "since it was turned on" "desde que se encendió";
+    Now          BODY  88  "now"                 "ahora";
+    JustNow      BODY  88  "just now"            "ahora mismo";
+    MinutesAgo   BODY  88  "# min ago"           "hace # min";
+    HoursAgo     BODY  88  "# h ago"             "hace # h";
+    ForSeconds   BODY  72  "for # s"             "por # s";
+    ForMinutes   BODY  72  "for # min"           "por # min";
     // about the radio
     About        BODY 100  "About"               "Acerca de";
     Lists        BODY  77  "Lists of"            "Listas de";
@@ -57,6 +67,12 @@ impl Line {
     #[cfg(not(target_arch = "arm"))]
     pub fn say<M: crate::memory::Memory>(&mut self, w: Say, lang: u8, _: &mut M) -> &mut Self {
         self.add(LANGUAGES[(lang as usize).min(LANGUAGES.len() - 1)][w as usize])
+    }
+
+    /// One with a number in it, in place of its `#`.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    pub fn say_with<M: crate::memory::Memory>(&mut self, w: Say, n: u32, lang: u8, m: &mut M) -> &mut Self {
+        self.with(Line::new().say(w, lang, m).as_str(), n)
     }
 }
 

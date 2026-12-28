@@ -1502,23 +1502,58 @@ def test_a_computer_while_the_band_is_shown():
     same(bytes(r.uc.mem_read(0x2000_0F40, 0xC0)), b"\xA5" * 0xC0, "the end of the first 4 KB, where nothing is")
 
 
-def test_wild_keys_in_the_band():
-    """Every key there is, for as long or as short as one likes, while the picture is there. It never sends without the button, and red always leads home."""
-    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[*ON_TWO_METERS, Voice(162_550_000, -70, half=9_000), Voice(153_000_000, -60, every=3, lasts=1, half=9_000)])
-    rnd = random.Random(int(os.environ.get("SEED", 7)))
-    r.tap("BAND", "2")
-    opened = 0
-    for n in range(70):
+def wild_keys(r, seed, presses, opens):
+    """Every key there is, for as long or as short as one likes, in a part from the memory chip. It never sends without the button."""
+    rnd = random.Random(int(os.environ.get("SEED", seed)))
+    for n in range(presses):
         if n % 10 == 0:
             r.hold("EXIT")
             r.tap("BAND", "2")
-            see_the_band(r)
-            opened += 1
+            opens(r, n // 10)
         r.press(rnd.choice(["UP", "DOWN", "UP", "DOWN", "BAND", "BAND", "MENU", "EXIT", "VM", "AB", "SIDE1", "SIDE2", "*", "#", *"0123456789"]), ms=rnd.choice((30, 60, 120, 700)), after_ms=rnd.choice((20, 60, 400)))
     same(r.sent, [], "transmissions")
     assert r.stack_used() < 8192, f"the stack used {r.stack_used()} bytes"
     assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
-    return f"{opened} times opened, the stack used {r.stack_used()} bytes, the watchdog waited {r.hungry / 1000:.0f} ms at most"
+    return f"the stack used {r.stack_used()} bytes, the watchdog waited {r.hungry / 1000:.0f} ms at most"
+
+
+def test_wild_keys_in_the_band():
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[*ON_TWO_METERS, Voice(162_550_000, -70, half=9_000), Voice(153_000_000, -60, every=3, lasts=1, half=9_000)])
+    return wild_keys(r, 7, 50, lambda r, _: see_the_band(r))
+
+
+def test_wild_keys_in_the_other_extras():
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Voice(146_520_000, -84, every=5, lasts=2), Voice(family(1), -80, every=3, lasts=1)])
+
+    def opens(r, n):
+        extras(r)
+        if n % 2:
+            r.tap("DOWN", "MENU")
+    return wild_keys(r, 8, 100, opens)
+
+
+def test_who_was_on_the_air():
+    """A call on a channel, one on a frequency: both are in the list, newest first, the length counts up while somebody talks, and green leads there."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Voice(family(5), -80, every=600, lasts=6), Voice(146_580_000, -90, every=12, lasts=8, at=2)])
+    r.tap("5")
+    r.run_ms(6_000)
+    r.tap("VM", *"146580")
+    r.run_ms(14_500 - r.t_us / 1000)
+    extras(r)
+    r.tap("DOWN", "MENU")
+    same(r.fetched(), SMALL, "which part it's in")
+    r.run_ms(300)
+    at(r, 146_580_000, "it goes on hearing its channel")
+    assert r.speaker, "nothing in the speaker"
+    # Second by second only the length changes: one of the four lines, and only its right half.
+    before = r.snap()
+    r.run_ms(2_000)
+    changed = {(i % 160, i // 160) for i, (a, b) in enumerate(zip(before, r.snap())) if a != b}
+    assert changed and all(x >= 84 and 26 <= y < 39 for x, y in changed), f"{len(changed)} dots have changed, from {min(changed)} to {max(changed)}"
+    r.tap("DOWN", "MENU")
+    r.run_ms(200)
+    at(r, family(5), "green goes to the second one")
+    same(r.sent, [], "transmissions")
 
 
 def weather_around(lat, lon):

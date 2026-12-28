@@ -485,7 +485,12 @@ impl Line {
 
     /// A word with its `#` filled in.
     pub fn word(&mut self, w: Word, lang: Lang, n: u32) -> &mut Self {
-        for c in lang.text(w).chars() {
+        self.with(lang.text(w), n)
+    }
+
+    /// A text with this number in place of its `#`.
+    pub fn with(&mut self, s: &str, n: u32) -> &mut Self {
+        for c in s.chars() {
             if c == '#' {
                 self.number(n, 1);
             } else {

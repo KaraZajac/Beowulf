@@ -80,6 +80,32 @@ impl Bench {
         let p = self.ui.kept.here();
         (p.group, p.n)
     }
+    /// When somebody was last heard there.
+    fn heard(&self, p: Place) -> Option<u32> {
+        self.ui.heard.list.iter().find(|e| e.0 == p.key() as u32).map(|e| e.1)
+    }
+    /// Somebody talks for so many seconds.
+    fn speech(&mut self, seconds: u32) {
+        for _ in 0..seconds * 10 {
+            self.wait(100, &SPEECH);
+        }
+    }
+    /// Opens an extra from the options of the channel.
+    fn open(&mut self, part: Part) {
+        self.keys("m");
+        let (rows, n) = self.ui.rows();
+        let at = rows[..n as usize].iter().position(|&r| r == Row::Extras).expect("no line for them");
+        self.keys(&"d".repeat(at));
+        self.check(&SILENCE);
+        self.keys("m");
+        assert_eq!((self.ui.screen, self.ui.part), (Screen::Extra, Part::List));
+        self.check(&SILENCE);
+        let at = (0..).position(|n| Ui::other(n).1 == part).unwrap();
+        self.keys(&"d".repeat(at));
+        self.check(&SILENCE);
+        self.keys("m");
+        assert_eq!((self.ui.screen, self.ui.part), (Screen::Extra, part));
+    }
 
     /// Painting part by part must give the same picture as painting everything new.
     fn check(&mut self, st: &Status) {
@@ -592,8 +618,7 @@ fn heard_belongs_to_the_channel_it_was_heard_on() {
     b.keys("71");
     b.wait(WAIT, &SPEECH);
     assert_eq!(b.at().1, 1);
-    let key = |n| Place { group: Group::Family, n }.key();
-    assert!(b.ui.heard.at(key(7)).is_some() && b.ui.heard.at(key(1)).is_none());
+    assert!(b.heard(Place { group: Group::Family, n: 7 }).is_some() && b.heard(Place { group: Group::Family, n: 1 }).is_none());
     // Counts up, and the picture with it.
     for _ in 0..130 {
         b.wait(60_000, &SILENCE);
@@ -602,15 +627,51 @@ fn heard_belongs_to_the_channel_it_was_heard_on() {
 }
 
 #[test]
-fn heard_keeps_the_latest_forty() {
-    let mut h = Heard { list: [(0, 0); 40] };
+fn the_latest_calls_are_remembered() {
+    let new = || Heard { list: [(0, 0); 32], spent: 0 };
+    let long = |h: &Heard| h.list[0].1 & LONG;
+    // Sixty channels, a minute each: the last ones are left, the newest first.
+    let mut h = new();
     for i in 1..=60 {
-        h.mark(i, i);
-        h.mark(i, i);
+        for s in 0..10 {
+            h.mark(i, i * 60_000 + 5_000 + s * 1_000, 1_000);
+        }
+        assert_eq!((h.list[0].0, long(&h)), (i, 10));
     }
+    let now = 61 * 60_000 + 30_000;
     for i in 1..=60 {
-        assert_eq!(h.at(i), (i > 20).then_some(i));
+        assert_eq!(h.ago(i, now), (i > 28).then_some(61 - i), "{i}");
     }
+    // A pause doesn't end a call, not even if somebody talks on another channel meanwhile. After half a minute it's a new one.
+    let mut h = new();
+    let mut now = 100_000;
+    for what in [5, 5, 7, 5, 7, 7, 5] {
+        for _ in 0..40 {
+            now += 100;
+            h.mark(what, now, 100);
+        }
+        now += 6_000;
+    }
+    assert_eq!((h.list[0].0, long(&h), h.list[1].0, h.list[1].1 & LONG, h.list[2].0), (5, 16, 7, 12, 0));
+    now += BREAK;
+    h.mark(5, now, 10);
+    assert_eq!((h.list[0].0, long(&h), h.list[1].0, h.list[1].1 & LONG, h.list[2].0), (5, 0, 5, 16, 7));
+    // One channel that talks all day doesn't push the others out.
+    let mut h = new();
+    for i in 1..=20 {
+        h.mark(i, i * 100_000, 10);
+    }
+    for i in 0..100 {
+        h.mark(99, 3_000_000 + i * 100_000, 10);
+    }
+    let there: Vec<u32> = h.list.iter().map(|e| e.0).collect();
+    assert!(there.starts_with(&[99; 11]) && there[11..] == (0..=20).rev().collect::<Vec<u32>>(), "{there:?}");
+    // Somebody who never stops: the length ends at an hour and some, and the time stays right.
+    let mut h = new();
+    for i in 1..=9_000 {
+        h.mark(8, i * 1_000, 1_000);
+    }
+    assert_eq!((long(&h), h.ago(8, 9_000_000 + 120_000), h.list[1].0), (LONG, Some(2), 0));
 }
 
 #[test]
@@ -792,7 +853,7 @@ fn the_list_lets_you_hear_what_you_choose() {
     b.keys("ddd");
     b.wait(10, &SPEECH);
     b.check(&SPEECH);
-    assert!(b.ui.heard.at(Place { group: Group::Ham, n: 4 }.key()).is_some() && b.ui.heard.at(Place { group: Group::Ham, n: 1 }.key()).is_none());
+    assert!(b.heard(Place { group: Group::Ham, n: 4 }).is_some() && b.heard(Place { group: Group::Ham, n: 1 }).is_none());
     // Red forgets the choice, green takes it, and so does the talk button.
     b.keys("x");
     assert_eq!((b.at().1, b.ui.tuning().hears), (1, 146_520_000));
@@ -1641,7 +1702,7 @@ fn locked_keys_and_an_open_squelch() {
     let noise = Status { signal: false, ..SPEECH };
     b.wait(60_000, &noise);
     b.check(&noise);
-    assert_eq!(b.ui.heard.at(b.ui.on().key()), None);
+    assert_eq!(b.heard(b.ui.on()), None);
     b.hold(Key::Exit);
     assert_eq!((b.ui.tuning().squelch, b.ui.tuning().tone), (3, codes::tone(12)));
     // Squelch 0 does the same for good. A scan needs one that closes.
@@ -1994,12 +2055,12 @@ fn music_and_calls() {
     // In a menu a call doesn't take the screen away.
     b.keys("b5");
     b.keys("m");
-    let (here, there) = (b.ui.kept.here().key(), b.ui.kept.last.key());
-    let before = b.ui.heard.at(there);
+    let (here, there) = (b.ui.kept.here(), b.ui.kept.last);
+    let before = b.heard(there);
     b.wait(120_000, &SILENCE);
     b.wait(GRACE + 1_000, &CALL);
     assert!(b.ui.screen == Screen::Options && b.ui.music() != 0);
-    assert!(b.ui.heard.at(there) > before && b.ui.heard.at(here).is_none(), "whose voice it was");
+    assert!(b.heard(there) > before && b.heard(here).is_none(), "whose voice it was");
     b.keys("x");
     // Coming from the weather, which never stops talking, there's nobody to wait for, and nobody to talk to.
     b.keys("*");
@@ -2453,18 +2514,92 @@ fn receive(b: &mut Bench, air: &[(u32, i16)], questions: usize) {
     }
 }
 
-/// Opens it from the options of the channel.
 fn see_the_band(b: &mut Bench) {
-    b.keys("m");
-    let (rows, n) = b.ui.rows();
-    let at = rows[..n as usize].iter().position(|&r| r == Row::Extras).expect("no line for them");
-    b.keys(&"d".repeat(at));
+    b.open(Part::Band);
+}
+
+#[test]
+fn who_was_on_the_air() {
+    let mut b = bench(Kept { zips: [98101, 0, 98040, 0, 0], owner: EVERYTHING, ..USED });
+    let there = |b: &Bench| -> Vec<(u32, u32)> { (0..32).map(|n| b.ui.call(n)).take_while(|c| c.0 != 0).map(|c| (c.0, c.1 & LONG)).collect() };
+    // Nobody yet. The keys do nothing there, and red leads back to the list.
+    b.open(Part::Calls);
+    for k in ["d", "u", "m", ""] {
+        b.keys(k);
+        b.check(&SILENCE);
+        assert_eq!((b.ui.screen, b.ui.part, there(&b).len()), (Screen::Extra, Part::Calls, 0), "{k}");
+    }
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.ui.part, Ui::other(b.ui.row).1), (Screen::Extra, Part::List, Part::Calls));
+    b.keys("xxx");
+    // Five channels, one of them the weather, which isn't anybody, and a frequency.
+    let family = |n: u32| n;
+    for (keys, seconds) in [("5", 12), ("b2", 75), ("b3", 9), ("o146580", 3), ("b117", 20)] {
+        b.keys(keys);
+        b.wait(2_100, &SILENCE);
+        b.speech(seconds);
+        b.wait(60_000, &SILENCE);
+    }
+    let ham = Place { group: Group::Ham, n: 1 }.key() as u32;
+    assert_eq!(there(&b), [(family(17), 20), (146_580_000, 3), (ham, 75), (family(5), 12)]);
+    b.open(Part::Calls);
     b.check(&SILENCE);
-    b.keys("m");
-    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::List));
+    // The mark is at the third one. Somebody new comes in at the top, and it's still at that one, now on the next line.
+    b.keys("dd");
     b.check(&SILENCE);
+    assert_eq!(b.ui.call(b.ui.row).0, ham);
+    b.wait(120_000, &SILENCE);
+    for _ in 0..30 {
+        b.wait(100, &SPEECH);
+        assert!(b.ui.probe(&mut b.chip).is_none(), "the radio goes on hearing its channel");
+        b.check(&SPEECH);
+    }
+    assert_eq!((there(&b)[0], there(&b).len(), b.ui.row, b.ui.call(b.ui.row).0), ((family(17), 3), 5, 3, ham));
+    // The next page, the last line, and around to the top, where the mark stays when somebody comes.
+    b.keys("d");
+    b.check(&SILENCE);
+    assert_eq!((b.ui.row, b.ui.call(4).0), (4, family(5)));
+    b.keys("d");
+    b.wait(60_000, &SILENCE);
+    b.wait(1_500, &SPEECH);
+    b.ui.probe(&mut b.chip);
+    b.check(&SPEECH);
+    assert_eq!((b.ui.row, there(&b).len()), (0, 6));
+    b.keys("u");
+    b.check(&SPEECH);
+    assert_eq!(b.ui.row, 5);
+    // Green goes there: to a channel, or to a frequency.
+    b.keys("um");
+    assert_eq!((b.ui.screen, b.at()), (Screen::Channel, (Group::Ham, 1)));
+    b.open(Part::Calls);
+    b.keys("dddm");
+    assert_eq!((b.ui.screen, b.at().0, b.ui.tuning().hears), (Screen::Channel, Group::Vfo, 146_580_000));
+    // At another place the same numbers are other stations. What was heard stays right, by its frequency.
+    let hz = b.ui.book.at(&mut b.chip, Place { group: Group::Ham, n: 1 }, &b.ui.kept).unwrap().hears;
+    b.keys("b2dddd");
+    b.wait(STAYED, &SILENCE);
+    b.speech(2);
+    let (n, heard) = (b.at().1, b.ui.tuning().hears);
+    assert_eq!(there(&b)[0].0, Place { group: Group::Ham, n }.key() as u32);
+    b.ui.travel(2, &mut b.chip);
+    assert_eq!((there(&b)[0].0, there(&b)[5].0, there(&b)[6].0, there(&b).len()), (heard, hz, family(5), 7));
+    assert_eq!(b.heard(Place { group: Group::Ham, n }), None, "no green mark at a station nobody has heard");
+}
+
+/// What radio sense finds is only there for now: it's remembered by its frequency.
+#[test]
+fn calls_on_what_was_found() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    let v = b.ui.book.usual(&mut b.chip, 151_820_000);
+    let n = b.ui.book.catch(v);
+    b.ui.tune(Place { group: Group::Caught, n }, &mut b.chip);
+    b.speech(1);
+    b.check(&SPEECH);
+    assert_eq!(b.ui.call(0), (151_820_000, 1));
+    b.open(Part::Calls);
+    b.check(&SPEECH);
     b.keys("m");
-    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Band));
+    assert_eq!((b.at().0, b.ui.tuning().hears), (Group::Vfo, 151_820_000));
 }
 
 /// What's written under the picture: the frequency at the mark, and the channel there.
