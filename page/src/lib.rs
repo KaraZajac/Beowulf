@@ -18,6 +18,7 @@ use beowulf_core::paint::{Canvas, Color, H, W};
 use beowulf_core::ui::{finder, keying};
 use beowulf_core::ui::texts::{self, Frame, EVERYBODY, RECEIPT, TEXT, TEXTS, WORDS};
 use beowulf_core::ui::{Key, Notice, Press, Screen, Status, Tuning, Ui};
+use beowulf_core::exam::EXAMS;
 use beowulf_core::letters::LANGUAGES;
 use beowulf_core::words::{self, Lang};
 
@@ -629,7 +630,7 @@ fn chip() -> &'static mut Flash {
     }
 }
 
-/// The memory chip, all 2 MB of it. The page puts the lists and the languages there before it turns the radio on.
+/// The memory chip, all 2 MB of it. The page puts the lists, the languages and the license questions there before it turns the radio on.
 #[no_mangle]
 pub extern "C" fn chip_at() -> *mut u8 {
     chip().0.as_mut_ptr()
@@ -643,6 +644,11 @@ pub extern "C" fn lists_at() -> u32 {
 #[no_mangle]
 pub extern "C" fn languages_at() -> u32 {
     LANGUAGES
+}
+
+#[no_mangle]
+pub extern "C" fn exams_at() -> u32 {
+    EXAMS
 }
 
 /// Where the radio keeps what the owner set, 16 KB.

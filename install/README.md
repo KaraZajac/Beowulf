@@ -13,7 +13,7 @@ radio with Baofeng's own firmware, and the way back, have only met emulated ones
 python3 build.py                                        # makes build/index.html, one file with everything in it
 ```
 
-That one file is the whole thing: the firmware, the lists, the languages, the fonts, the pictures. It works from a web server (`https`) or saved on a disk, without the
+That one file is the whole thing: the firmware, the lists, the languages, the license questions, the fonts, the pictures. It works from a web server (`https`) or saved on a disk, without the
 internet. Its own rules (a Content-Security-Policy) forbid it to connect to anything but the place where Baofeng's two files are, and it only asks there when somebody presses the button for the way
 back. So what it copies from a radio stays on that computer. It knows both files by their sums and takes no others.
 

@@ -3,7 +3,7 @@ members = ["core"]
 
 [package]
 name = "beowulf"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "Firmware for the Baofeng UV-5RM (AT32F421, FD6818B). The radio part comes from UV-5RM-Kestrel."

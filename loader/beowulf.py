@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Puts Beowulf on a Baofeng UV-5RM, through its programming cable.
 
-  beowulf.py install             the firmware, the lists of repeaters and airports, languages, letters. Also brings a radio up to date.
+  beowulf.py install             the firmware, the lists of repeaters and airports, letters, languages, license questions. Also brings a radio up to date.
                                  Before anything changes, it copies everything that can be copied
   beowulf.py check               what's on the radio
   beowulf.py channels FILE.csv   adds channels from a CHIRP or RepeaterBook file to "Mine"
@@ -39,9 +39,10 @@ CHANNELS = 32_000
 CALIBRATION = 0xF000
 MARKS = 0xE000  # from here to 0x1_0000: what tells one radio from another
 LISTS, LISTS_ROOM = 0x1_0000, 640 * 1024
-# Behind the lists: parts of the program that the radio fetches from there, and the large letters. The languages have a place of their own.
+# Behind the lists: parts of the program that the radio fetches from there, and the large letters. The languages have a place of their own, and so do the questions of the license exams.
 WORDS, WORDS_ROOM = 0xB_0000, 64 * 1024
 LANGUAGES, LANGUAGES_ROOM = 0x16_0000, 256 * 1024
+EXAMS, EXAMS_ROOM = 0x1B_0000, 224 * 1024
 LISTS_END = 0xC_0000
 PROGRAM_ROOM = 61_440
 FD6818 = 0x4819  # what the radio chip says on boards without a B
@@ -780,6 +781,13 @@ class Files:
             raise Trouble("languages.pack is damaged. Nothing was changed.")
         return b
 
+    def exams(self):
+        """The questions of the license exams, whole sectors, and at the end a checksum."""
+        b = self.find("exams.pack", "firmware/build/exams.pack")
+        if b[:5] != b"BEOX\x01" or len(b) % SECTOR or len(b) > EXAMS_ROOM or binascii.crc_hqx(b, 0xFFFF):
+            raise Trouble("exams.pack is damaged. Nothing was changed.")
+        return b
+
     def stock(self, keep, say):
         """Baofeng's firmware and its letters: from the folder `keep`, or from the internet, and then they're kept there."""
         out = []
@@ -1073,7 +1081,7 @@ class Loader:
 
     def install(self):
         say = self.person.say
-        program, lists, words, languages = self.files.program(), self.files.lists(), self.files.words(), self.files.languages()
+        program, lists, words, languages, exams = self.files.program(), self.files.lists(), self.files.words(), self.files.languages(), self.files.exams()
         who = self.who()
         if who == "nobody":
             raise Trouble(self.NOBODY)
@@ -1114,6 +1122,7 @@ class Loader:
         news = self.fill("Writing the lists", LISTS, lists, first_last=True)
         news |= self.fill("Writing the letters", WORDS, words)
         news |= self.fill("Writing the languages", LANGUAGES, languages)
+        news |= self.fill("Writing the license questions", EXAMS, exams, first_last=True)
         if not news:
             say("Its lists and languages are up to date, too.")
         self.radio.restart()
@@ -1189,9 +1198,13 @@ class Loader:
         date = int.from_bytes(head[24:28], "little")
         tongues = self.radio.read(LANGUAGES, 512)
         names = [n.decode("utf-8", "replace") for n in tongues[8 + 4 * tongues[6]:].split(b"\0")[:tongues[6]]] if tongues[:4] == b"BEOT" else []
+        exams = self.radio.read(EXAMS, 512)
+        asked = [exams[18 + 40 * i:30 + 40 * i].split(b"\0")[0].decode("ascii", "replace") for i in range(min(exams[5], 3))] if exams[:5] == b"BEOX\x01" else []
+        if not asked and tongues[:4] == b"BEOT" and 0 < tongues[7] < 64:
+            asked = ["Technician"]  # 0.4.0 had only this one, behind the languages
         channels = sum(to_row(0, b) is not None for b in self.channels())
         self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {date // 10000}-{date // 100 % 100:02}-{date % 100:02}"
-                        if head[:5] == b"BEOL\x03" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels"
+                        if head[:5] == b"BEOL\x03" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  exams      {', '.join(asked) or 'none'}\n  Mine       {channels} channels"
                         f"\n  radio chip {({0x4819: 'FD6818', 0x4829: 'FD6818B'}.get(inside, 'unknown'))} ({inside:#06x})\n  processor  {h.number}")
         self.radio.restart()
 
@@ -1337,7 +1350,7 @@ def main():
     p.add_argument("file", nargs="?")
     p.add_argument("--port", help="the cable, if there's more than one")
     p.add_argument("--backups", default=str(pathlib.Path.home() / "beowulf-backup"), metavar="FOLDER", help="where copies go (%(default)s)")
-    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, us.pack, words.pack and languages.pack are")
+    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, us.pack, words.pack, languages.pack and exams.pack are")
     a = p.parse_args()
     if (a.what in ("channels", "save", "restore", "screen")) != bool(a.file):
         p.error(f"{a.what} needs a file" if not a.file else f"{a.what} takes no file")

@@ -1,5 +1,5 @@
 //! Saves the screens as PNG files: cargo run --features picture --example screens -- FOLDER [LANGUAGE ...]
-use beowulf_core::{channels::write_mine, codes, copying::{Answer, Probe}, kept::Kept, letters::LANGUAGES, memory::Chip, picture::Picture, tongues, ui::*};
+use beowulf_core::{channels::write_mine, codes, copying::{Answer, Probe}, exam, kept::Kept, letters::LANGUAGES, memory::Chip, picture::Picture, tongues, ui::*};
 
 const QUIET: Status = Status { audio: false, signal: false, dbm: -118, battery: 4, flat: false, voice: 0, music: false };
 const VOICE: Status = Status { audio: true, signal: true, dbm: -79, battery: 3, flat: false, voice: 13, music: false };
@@ -21,6 +21,7 @@ impl Radio {
         write_mine(&mut chip.bytes, 12, "", 446_006_250, Some(446_006_250), (1, 1), 0, 4);
         chip.load_lists();
         chip.bytes[LANGUAGES as usize..][..tongues::PACK.len()].copy_from_slice(&tongues::PACK);
+        chip.bytes[exam::EXAMS as usize..][..exam::pack::PACK.len()].copy_from_slice(&exam::pack::PACK);
         let mut ui = Ui::start(kept, &mut chip);
         ui.speak(tongues::lang(lang));
         ui.settle(&mut chip);
@@ -261,9 +262,13 @@ fn main() {
             r.keys_it(3_500);
         }
         r.save("f8-later", &QUIET);
-        // Practicing for the license: questions, answers, and an exam.
+        // Practicing for the license: which exam, questions, answers, and an exam.
         r.ui.key(Exit, Press::Hold, &mut r.chip);
-        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 8]).press(&[Menu]);
+        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 8]).press(&[Menu]).save("g-exams", &QUIET);
+        for (i, name) in ["technician", "general", "extra"].into_iter().enumerate() {
+            r.press(&[Menu]).save(&format!("g-{name}"), &QUIET).press(&[Exit, Down]).save(&format!("g-exams{}", i + 1), &QUIET);
+        }
+        r.press(&[Menu]);
         for i in 0..6 {
             r.save(&format!("g{i}-question"), &QUIET).press(&[d(1 + i % 4)]).save(&format!("g{i}-right"), &QUIET).press(&[Menu]);
         }
@@ -272,6 +277,7 @@ fn main() {
             r.press(&[d(1 + i % 4), Menu]);
         }
         r.save("g8-over", &QUIET);
+        r.press(&[Menu, Exit]).save("g9-exams", &QUIET);
         // A quiet channel, for a ham and for a family, and two channels as QR codes.
         for (n, keys) in [(1, [Band, d(2), d(1)]), (2, [Band, d(1), d(5)])] {
             r.ui.key(Exit, Press::Hold, &mut r.chip);

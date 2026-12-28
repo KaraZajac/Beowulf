@@ -618,7 +618,7 @@ def load_lists(memory):
     return memory
 
 
-PARTS, LETTERS, END, LANGUAGES = 0xB_0000, 0xB_D000, 0xC_0000, 0x16_0000
+PARTS, LETTERS, END, LANGUAGES, EXAMS = 0xB_0000, 0xB_D000, 0xC_0000, 0x16_0000, 0x1B_0000
 
 
 RUNS_AT, ROOM = 0xE00, 6 * 1024  # where the parts run in the working memory
@@ -642,10 +642,10 @@ def parts():
 
 
 def load_letters(memory):
-    """Puts the large letters where the loader will, the parts of the program with their words, and all languages."""
-    memory[PARTS:END] = IMAGE.with_name("words.pack").read_bytes()
-    tongues = IMAGE.with_name("languages.pack").read_bytes()
-    memory[LANGUAGES:LANGUAGES + len(tongues)] = tongues
+    """Puts the large letters where the loader will, the parts of the program with their words, all languages, and the questions of the license exams."""
+    for at, name in ((PARTS, "words"), (LANGUAGES, "languages"), (EXAMS, "exams")):
+        b = IMAGE.with_name(f"{name}.pack").read_bytes()
+        memory[at:at + len(b)] = b
     return memory
 
 

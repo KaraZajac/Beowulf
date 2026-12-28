@@ -94,6 +94,8 @@ def installed(t, lists=None):
     same(nor[0xB_0000:0xC_0000] == t.files.words(), True, "the parts of the program and the letters")
     tongues = t.files.languages()
     same(nor[0x16_0000:0x16_0000 + len(tongues)] == tongues, True, "the languages")
+    exams = t.files.exams()
+    same(nor[0x1B_0000:0x1B_0000 + len(exams)] == exams, True, "the questions of the license exams")
     same(without_list(nor)[:0x1_0000] == without_list(t.before)[:0x1_0000], True, "channels, settings and calibration, untouched")
     list_goes_on(t)
     same(nor[0xC_0000:0x14_C000] == t.before[0xC_0000:0x14_C000], True, "the factory's voices, untouched")
@@ -238,11 +240,18 @@ def test_what_is_on_it():
     t = Table("beowulf")
     t.loader.check()
     chip = {0x4819: "FD6818", 0x4829: "FD6818B"}[emulated.KIND]
-    for line in (f"radio chip {chip} ({emulated.KIND:#06x})", "lists      none", "languages  English", "Mine       22 channels"):
+    for line in (f"radio chip {chip} ({emulated.KIND:#06x})", "lists      none", "languages  English", "exams      none", "Mine       22 channels"):
         assert line in t.owner.text, f"{line}: {t.owner.text}"
     t.body.run(3_000)
     same(bytes(t.body.nor[:OURS]) == t.before[:OURS], True, "the factory's part of the memory chip")
     assert isinstance(t.body.state, Beowulf), "Beowulf doesn't run"
+    # 0.4.0 had the questions of one exam, behind the languages: the eighth byte says where. Since 0.5.0 they have a place of their own.
+    pack = t.files.exams()
+    for at, b, says in ((0x16_0000, b"BEOT\x05\0\0\x2c", "Technician"), (0x1B_0000, pack, "Technician, General, Extra"), (0x1B_0000, b"\xff" * 64, "Technician"), (0x16_0000, b"BEOT\x05\0\0\0", "none")):
+        t.body.nor[at:at + len(b)] = b
+        t.again()
+        t.loader.check()
+        assert f"exams      {says}\n" in t.owner.text, f"{says}: {t.owner.text}"
 
 
 def starts_late(*delays):

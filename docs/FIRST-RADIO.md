@@ -28,6 +28,7 @@
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from a file, with `loader/beowulf.py`.
+- **0.5.0:** the license practice with three exams to choose from, and its questions in a new place in the memory chip. So far it has only run in the emulator.
 - **The new functions in depth.** They work, and nobody knows more than that: how far a message carries and how many get lost, how well a voice in SSB can be understood, whether the Morse is written down right.
 - "Find a transmitter" with a real one: where the chip's meter ends, and what its filter holds back beside a signal. One radio with "Hide a radio" and the other one looking for it shows both.
 - What it sends, measured with a receiver on a computer.

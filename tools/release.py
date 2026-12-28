@@ -15,7 +15,7 @@ import zipfile
 
 PROJECT = pathlib.Path(__file__).resolve().parents[1]
 SOURCES = ["firmware", "lists/us.pack", "loader/beowulf.py", "LICENSE", "tools/release.py"]
-FILES = {"beowulf.py": "loader/beowulf.py", "beowulf.bin": "firmware/build/beowulf.bin", "words.pack": "firmware/build/words.pack", "languages.pack": "firmware/build/languages.pack", "us.pack": "lists/us.pack", "LICENSE": "LICENSE"}
+FILES = {"beowulf.py": "loader/beowulf.py", "beowulf.bin": "firmware/build/beowulf.bin", "words.pack": "firmware/build/words.pack", "languages.pack": "firmware/build/languages.pack", "exams.pack": "firmware/build/exams.pack", "us.pack": "lists/us.pack", "LICENSE": "LICENSE"}
 README = """Beowulf {version}, free firmware for the Baofeng UV-5RM
 {line}
 

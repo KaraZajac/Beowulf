@@ -81,7 +81,7 @@ const EXAMPLES={
  // The seventh line of the groups, over the end of the first page, and then through all of its channels.
  hunt:[say("Find a transmitter"),x=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(5,['down',90,260]),['menu',90,1100],[()=>x.core.hide(),0,100]]],
  learn:[say("Learn Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(7,['down',90,220]),['menu',90,1100]]],
- exam:[say("Practice for the license"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(8,['down',90,200]),['menu',90,3500],['1',90,3000]]],
+ exam:[say("Practice for the license"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(8,['down',90,200]),['menu',90,1500],['menu',90,3500],['1',90,3000]]],
  share:[say("Share a channel"),()=>[...HOME,['5',90,1100],['menu'],['up'],['up'],['menu'],...again(10,['down',90,180]),['menu',90,1100]]],
  train:[say("Wait for a train"),()=>[...HOME,['band',90,900],...again(6,['down',90,330]),['menu',90,900],['up',HOLD]]],
  // Three and nine: two families.
@@ -99,18 +99,18 @@ const EXAMPLES={
  drive:[say("A long drive"),x=>[['exit',HOLD,3200],[x.drives,0,300]]],
  language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(4,['up']),['menu'],['down'],['down'],['menu'],['exit']]]};
 
-// Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists` and `words` are the files for its memory chip. The page hears of what's on the
+// Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists`, `words` and `exams` are the files for its memory chip. The page hears of what's on the
 // air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
 // `voices` whether the friend's radio or the owner's voice is on. `listens()` says whether the computer's own keys are for the radio right now. What the radio remembers lies in the
 // browser's storage under names that begin with `keeps`. `tongue` is the number of the language that the radio goes back to after the example with another one.
-async function mountRadio(box,{core,lists,words,keeps='beowulf.',tongue=0,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
+async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
  const kept=shelf(keeps),$=q=>box.querySelector(q),cv=$('canvas'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
  let r,saved=0,said='',plays=0,trip='',speaks=false,used=false,lent=null,shown='';
  const chip=(at,n)=>new Uint8Array(r.memory.buffer,r.chip_at()+at,n);
  const put=(at,b)=>{r.chip_at();chip(at,b.length).set(b)};
  const info=()=>new Int32Array(r.memory.buffer,r.info(),16);
- // What the radio remembers: the settings, the owner's channels, and the messages with the call sign behind them.
- const parts=()=>[['settings',r.settings_at(),16384],['mine',0,32000],['texts',0x1A0000,20480]];
+ // What the radio remembers: the settings, the owner's channels, the messages with the call sign behind them, and what one has learned: Morse, and the questions of each exam.
+ const parts=()=>[['settings',r.settings_at(),16384],['mine',0,32000],['texts',0x1A0000,20480],['learned',0x1A5000,20480]];
  // It's saved once its owner has pressed something here. But when another tab has saved since, that's the newer one, and an old tab that's closed last undoes nothing.
  const save=()=>{if(lent||!used)return;
   for(const[k,at,n]of parts()){const b=chip(at,n);let l=0;b.forEach((v,i)=>{if(v!==255)l=i+1});kept.set(k,l?toText(b.subarray(0,l)):null)}};
@@ -204,7 +204,7 @@ async function mountRadio(box,{core,lists,words,keeps='beowulf.',tongue=0,says=(
   fresh(){stop();lent=null;shown='';for(const[k,at,n]of parts()){chip(at,n).fill(255);kept.set(k,null)}turnOn()}};
 
  r=x.core=await core();
- put(r.lists_at(),lists);if(words)put(r.languages_at(),words);
+ put(r.lists_at(),lists);if(words)put(r.languages_at(),words);if(exams)put(r.exams_at(),exams);
  for(const[k,at]of parts()){const s=kept.get(k);if(s)try{put(at,toBytes(s))}catch{}}
  // The radio as a whole can be where the keyboard is: a key that was pressed with the mouse doesn't keep Enter and the space bar for itself.
  const body=box.matches('.radio')?box:$('.radio');body.tabIndex=-1;body.style.outline='none';

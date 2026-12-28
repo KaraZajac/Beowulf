@@ -231,8 +231,9 @@ impl Memory for Chip {
         }
         let end = at as usize + data.len();
         let channel = data.len() == 32 && at % 32 == 0 && end <= CHANNELS_END as usize && self.bytes[at as usize..end].iter().all(|&b| b == 0xFF);
-        let cable = self.cable && crate::cable::may_erase(at) && crate::cable::may_erase(end as u32 - 1);
-        assert!(channel || cable || at >= OURS && end <= END as usize, "writes outside its own part: {at:#x}");
+        // A computer may write what it's allowed to and nothing else, as in the firmware (`Open` in src/memory.rs).
+        let fine = if self.cable { crate::cable::may_erase(at) && crate::cable::may_erase(end as u32 - 1) } else { channel || at >= OURS && end <= END as usize };
+        assert!(fine, "writes outside its own part: {at:#x}");
         for (i, &d) in data.iter().enumerate() {
             if self.dead {
                 return;
@@ -248,7 +249,7 @@ impl Memory for Chip {
     }
 
     fn erase(&mut self, at: u32) {
-        let ours = at >= OURS && at + SECTOR <= END || at < CHANNELS_END || self.cable && crate::cable::may_erase(at);
+        let ours = if self.cable { crate::cable::may_erase(at) } else { at >= OURS && at + SECTOR <= END || at < CHANNELS_END };
         assert!(ours && at % SECTOR == 0, "erases outside its own part: {at:#x}");
         self.erased += 1;
         for k in 0..16 {

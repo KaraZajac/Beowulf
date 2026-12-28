@@ -183,7 +183,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Find a transmitter | the sixth, since 0.4.0: how strong the signal on this channel is, as a large number and as a picture of the last 15 seconds. Hold the radio to your chest and turn around once: where it's weakest, the transmitter is behind you. It beeps faster and higher the closer you get, or lime puts what's heard into the speaker. Close by, where the receiver has more than it can measure, it listens 10 or 25 kHz beside the frequency and finds out by itself how much its filter holds back there. For fox hunts, and for a radio that lies somewhere with its talk button down |
 | Hide a radio | the seventh, and the other half of it: this radio sends "FOX DE" and its owner's call sign in Morse, as a tone in an ordinary FM channel, again and again, and others look for it. The arrows choose the pause, from 15 seconds to 5 minutes. Only on ham channels where radios talk directly, with the license and a call sign, never into somebody else's words. It stays dark and silent, its microphone is off, and it ends by itself after an hour, when the battery is low, or with any key. Whoever hides it stays in charge of it (97.7) |
 | Learn Morse | the eighth: the radio plays a letter, and one picks it from up to four with the keys 1 to 4. It begins with K and M and adds the next one after eight right answers; a wrong one costs half of them. The letters come at full speed from the first day, in the order that Ludwig Koch found in the 1930s. Up and down change the speed. The radio remembers how far one has got, and nothing goes on the air |
-| License practice | the ninth: 397 of the 409 official questions of the Technician exam, the first ham license, valid until June 30, 2030. The other twelve need a drawing. Keys 1 to 4 answer, the arrows go on to answers that are further down. What one knew doesn't come up again, and what one didn't comes back after four others. Lime begins an exam as it really is: one question of each of the 35 groups, and 26 right ones pass. In English only, because the exam is |
+| License practice | the ninth: the official questions of the ham exams. Since 0.5.0 one chooses which exam it's for (Kara, 2026-12-28): Technician, General or Extra, 397 of 409, 418 of 423 and 571 of 599 questions. The others need a drawing. Behind each exam stands how far one is, and below them how many right answers it takes and from when to when its questions are asked: Technician until June 2030, General until June 2027, Extra until June 2028. Keys 1 to 4 answer, the arrows go on to answers that are further down. What one knew doesn't come up again, and what one didn't comes back after three others, for each exam by itself. Lime begins an exam as it really is: one question of each group, 35 of them, and 26 right ones pass, for Extra 37 of 50. In English only, because the exams are |
 | A quiet channel | the tenth: listens to the 22 family channels for a minute, a moment each, over and over, with a bar for how often somebody was on each of them, and suggests the one with the least going on. Among equals it's never 1, where every radio begins, nor 8 to 14, which allow only little power. For a ham on a ham channel it's the 22 usual frequencies in the 2-meter band where radios talk directly, never 146.520, where everybody calls. Green goes there, lime does it once more. It can't know who comes later |
 | Share this channel | the eleventh: a QR code for the camera of any phone, with the frequency and what else has to be set on another radio. Plain text, so it takes no app and no internet, and always in English |
 | Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
@@ -299,7 +299,7 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,328**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.5.0 **61,340**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
 day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
 while a computer works on it.
 
@@ -307,7 +307,7 @@ while a computer works on it.
 the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio" together with "Find a transmitter" and "A quiet channel", "My channels", "Messages", "SSB and Morse" together with "Share this channel", and in one part together the animation, the list of
 the extras, "About", the languages, the call sign and who was on the air. "Hide a radio" and "Learn Morse" share one, and "License practice" has its own. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
 else, starts without the animation, and says that a computer can bring what's missing. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once,
-so there's less to go wrong. They take 40 of the 48 KB they have there.
+so there's less to go wrong. They take 41 of the 48 KB they have there.
 
 **The memory chip, 2,048 KB:**
 
@@ -322,10 +322,12 @@ so there's less to go wrong. They take 40 of the 48 KB they have there.
 | `0x14C000` | 16 KB | what the owner set: record after record, the newest counts, so a power cut costs the last change at most |
 | `0x150000` | 36 KB | "My channels": the channels' sectors as they'll be, until they're in their place, and a mark that says so. A radio that finds the mark when it's turned on finishes the work |
 | `0x159000` | 28 KB | free |
-| `0x160000` | 256 KB | the languages with their letters, 180 KB, and behind them the questions for the license, packed into 52 KB |
+| `0x160000` | 256 KB | the languages with their letters, 176 KB of them |
 | `0x1A0000` | 20 KB | messages: the last 192 to 256, and behind them the owner's name or call sign |
-| `0x1A5000` | 8 KB | how far one has got: in Morse, and with the questions for the license |
-| `0x1A7000` | 356 KB | free |
+| `0x1A5000` | 20 KB | how far one has got: in Morse, and with the questions of each license exam. The last sector says which exam was chosen |
+| `0x1AA000` | 24 KB | free |
+| `0x1B0000` | 224 KB | the questions of the three license exams, 324 KB of text packed into 200 |
+| `0x1E8000` | 96 KB | free |
 
 The factory's font is gone after that, and its firmware needs it. The chip can only be copied with our firmware already running, so the loader makes a copy first and refuses to write the lists without it. For a
 radio that says `5RHNRF` the font is also in [the repository with Baofeng's V0.22](https://github.com/KaraZajac/baofeng-5rhnrf-stock): it's the same in every one of them we've seen.

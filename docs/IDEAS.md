@@ -2,7 +2,7 @@
 
 Collected with Kara on 2026-12-26 and sorted out since. **Nothing here is decided,** except that Kara wants the data link one day. What has been built is in [the plan](PLAN.md).
 
-What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). There's room for four more like the ones there are, and for many behind them.
+What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). Where they lie there's room for one more like the ones there are, and elsewhere in the chip 150 KB are free.
 
 "License" means sending, which takes a ham license. Listening takes none.
 
@@ -53,7 +53,7 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 | **Meteor counter:** the moments when a meteor's trail reflects a far-away FM station | firmware, an empty FM frequency | known method |
 | **Ghost alarm:** somebody moves in the room, seen in the wobble of a steady station's strength | firmware | shown in research with FM stations, unproven here |
 | **Key check:** does a car key transmit, and how strong against last time | firmware | to build; 315 or 433.92 MHz |
-| **License trainer:** the 409 questions of the Technician exam (public domain, valid to 2030-06-30) | firmware | built, "License practice", without the twelve that need a drawing. **Next: all three exams, and one chooses which one to practice for (Kara, 2026-12-28).** General has 423 questions, 5 with a drawing (valid to 2027-06-30), Extra 599, 27 with one (2024 to 2028). Packed like these they take about 59 and 86 KB, and 356 are free behind the messages. Only one question at a time is in the working memory; the longest have 712 letters, and there's room for 600 now |
+| **License trainer:** the 409 questions of the Technician exam (public domain, valid to 2030-06-30) | firmware | built, "License practice", without the twelve that need a drawing. Since 0.5.0 with General and Extra, too, and one chooses which exam it's for |
 | **Radio to text:** the computer writes down what's said | AIOC | to build |
 | **Plane picker:** click a plane, and the radio tunes to its controller | a computer at the cable | to build |
 
@@ -88,10 +88,10 @@ As [Quansheng Dock](https://github.com/nicsure/QuanshengDock) does it for the UV
 
 1. **Hiding:** ticks in the settings say which apps are in the list. All of them stay in the memory chip.
 2. **Choosing in the installer:** the memory chip gets a directory of its apps, with name, place, length and checksum, and the program reads that instead of its own table. The installer writes what's chosen. If every app also gets the same doors, the sixth one included, a new one costs the program nothing, and
-   that's the larger gain: the 384 KB that are free hold some 60 of them. They're still made for one version of the firmware, and an update brings all of them anew.
+   that's the larger gain: the 150 KB that are free hold some 25 of them. They're still made for one version of the firmware, and an update brings all of them anew.
 3. **Apps by others,** that run with any version: that takes a list of functions which never changes, and somebody who looks at each app, because one could transmit wherever it likes. Kestrel and Radio-Mod load apps this way, and theirs have to be made again whenever the interface changes.
 
-The questions for the license are the easiest beginning: they're only data.
+The questions of the license exams were the beginning, in 0.5.0: they're only data, in a place of their own with a directory, and one chooses on the radio. In the installer one can't choose yet.
 
 ## Small faults that are known
 

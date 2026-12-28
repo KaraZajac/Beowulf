@@ -16,7 +16,7 @@ import sys
 import time
 
 import screen_emu
-from radio import (ANY_TONE, CALIBRATION, FACTORY, LANGUAGES, LISTS, PARTS, PLAIN, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_letters, load_lists, packet, parts, unpacked,
+from radio import (ANY_TONE, CALIBRATION, EXAMS, FACTORY, LANGUAGES, LISTS, PARTS, PLAIN, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_letters, load_lists, packet, parts, unpacked,
                    write_channel)
 
 W, H = 160, 128
@@ -2405,89 +2405,128 @@ def test_wild_keys_with_morse():
     return wild_keys(r, 13, 60, opens, [*ANY_KEY, "MENU", "MENU", "1", "2", "3", "4"], itself=("nothing", "700 Hz"))
 
 
-def questions():
+def questions(name):
     """The questions, out of the plain file: number, right answer, question, answers."""
     out = []
-    for q in (pathlib.Path(__file__).resolve().parent.parent / "exam/technician.txt").read_text().split("\n\n"):
+    for q in (pathlib.Path(__file__).resolve().parent.parent / f"exam/{name}.txt").read_text().split("\n\n"):
         lines = [x for x in q.splitlines() if not x.startswith("#")]
         if lines and not lines[0].endswith("*"):
             out.append((lines[0][:5], "ABCD".index(lines[0][6]) + 1, *lines[1:]))
     return out
 
 
-def test_practice_for_the_license():
-    """Question after question from the memory chip. What was answered right is written down there, a bit for each, and still there the next day. The radio goes on hearing its channel meanwhile."""
+KNOWN, CHOICES = 0x1A_6000, 0x1A_9000  # a sector for each of the three exams, and one that says which of them was chosen
+
+
+def practice(n, questions):
+    """Somebody chooses the n-th exam and practices. What was answered right is written down, a bit for each, and still there the next day. The radio goes on hearing its channel meanwhile. Whether every
+    question looks as it should is for the core's tests (core/src/ui/tests/quiz.rs)."""
     memory = load_letters(said_who(calibrated()))
     r = owned(memory=memory, group=1, on_air=[Voice(146_520_000, -80, at=8, every=600, lasts=3)])
     before = bytes(r.nor.mem)
     extras(r)
+    r.hungry = 0
     r.tap(*["DOWN"] * 8, "MENU")
-    r.run_ms(400)
-    same(r.fetched(), EXAM, "the part for the exam")
+    r.run_ms(600)
+    same(r.fetched(), EXAM, "the part for the exams")
+    begins, which = r.hungry, r.snap()
+    r.tap(*["DOWN"] * n, "MENU", after_ms=150)
+    assert r.snap() != which, "nothing was chosen"
     slowest, pictures = 0, set()
-    for n in range(24):
+    for _ in range(12):
         r.hungry = 0
-        r.tap("1", after_ms=150)
+        r.tap("1", after_ms=100)
         pictures.add(tuple(r.snap()))
-        r.tap("DOWN", "MENU", after_ms=150)
+        r.tap("DOWN", "MENU", after_ms=100)
         pictures.add(tuple(r.snap()))
         slowest = max(slowest, r.hungry)
-    assert len(pictures) > 45, f"{len(pictures)} different pictures"
-    known = lambda mem: sum(8 - bin(b).count("1") for b in mem[0x1A_6002:0x1A_6042])
-    some = known(r.nor.mem)
-    assert 1 <= some <= 16, f"{some} of 24 were right by accident"
+    assert len(pictures) > 21, f"{len(pictures)} different pictures"
+    known = lambda mem, i: sum(8 - bin(b).count("1") for b in mem[KNOWN + 4096 * i + 2:KNOWN + 4096 * i + 82])
+    some = known(r.nor.mem, n)
+    assert 1 <= some <= 9, f"{some} of 12 were right by accident"
     assert r.speaker or any(a > 8_000 for a, _ in r.sounds), "nobody was heard meanwhile"
-    # Only that place has changed.
+    # Only those places have changed, and for the other exams nothing counts.
     now = bytes(r.nor.mem)
     changed = {i // 4096 for i in range(0, 0x20_0000, 64) if now[i:i + 64] != before[i:i + 64]} - {0x14C, 0x14D, 0x14E, 0x14F}
-    same(changed, {0x1A6}, "sectors that have changed")
+    same(changed, {0x1A6, 0x1A7, 0x1A8, 0x1A9}, "sectors that have changed")
+    same([known(now, i) for i in range(3)], [some if i == n else 0 for i in range(3)], "what one knows")
+    same(now[CHOICES + 2:CHOICES + 5], bytes([n, 255, 255]), "which exam was chosen")
     r = Radio(nor=r.turn_off())
     r.run_ms(2_300)
     extras(r)
     r.tap(*["DOWN"] * 8, "MENU")
     r.run_ms(400)
-    same(known(r.nor.mem), some, "what one knows, the next day")
-    # An exam: 35 questions, and then how many were right.
+    # The mark is at the same exam.
+    r.tap("MENU", after_ms=150)
+    same(known(r.nor.mem, n), some, "what one knows, the next day")
+    same(bytes(r.nor.mem[CHOICES + 2:CHOICES + 5]), bytes([n, 255, 255]), "which exam was chosen, the next day")
+    # An exam, and then how many were right.
     r.tap("BAND")
     first = r.snap()
-    for n in range(35):
+    for i in range(questions):
+        r.hungry = 0
         r.tap("2", "MENU", after_ms=80)
+        slowest = max(slowest, r.hungry)
+        if i == questions - 2:
+            r.tap("1", "2", "UP")
+            assert r.snap() != first, f"the exam is over after {questions - 1} questions"
     last = r.snap()
     r.tap("1", "2", "UP")
-    assert r.snap() == last != first, "the exam isn't over after 35 questions"
+    assert r.snap() == last != first, f"the exam isn't over after {questions} questions"
     same(r.sent, [], "nothing on the air")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
-    return f"{some} of 24 right by accident, a question takes {slowest / 1000:.0f} ms at most, the stack used {r.stack_used()} bytes"
+    return f"{some} of 12 right by accident, the first time it takes {begins / 1000:.0f} ms, a question {slowest / 1000:.0f} ms at most, the stack used {r.stack_used()} bytes"
+
+
+def test_practice_for_technician():
+    """Question after question from the memory chip."""
+    return practice(0, 35)
+
+
+def test_practice_for_general():
+    return practice(1, 35)
+
+
+def test_practice_for_extra():
+    """The largest set, with the longest questions, and its exam has 50 of them."""
+    return practice(2, 50)
 
 
 def test_the_questions_are_the_ones_of_the_examiners():
-    """What lies in the memory chip, unpacked here a second time, is what stands in the plain file."""
+    """What lies in the memory chip, unpacked here a second time, is what stands in the plain files."""
     memory = load_letters(calibrated())
-    at = LANGUAGES + memory[LANGUAGES + 7] * 4096
-    same(bytes(memory[at:at + 4]), b"EXAM", "how it begins")
-    n, sum_ = struct.unpack_from("<HH", memory, at + 4)
-    pairs = [bytes(memory[at + 8 + 2 * i:at + 10 + 2 * i]) for i in range(128)]
-    plain = lambda c: bytes([c]) if c < 128 else b"".join(map(plain, pairs[c - 128]))
-    want = questions()
-    same(n, len(want), "how many")
-    for i, q in enumerate(want):
-        from_, what = struct.unpack_from("<HB", memory, at + 264 + 3 * i)
-        where, parts, text = at + 264 + 3 * n + from_, 0, b""
-        while text.count(b"\0") < 6:
-            text += plain(memory[where])
-            where += 1
-        same((what & 3) + 1, q[1], f"{q[0]}: the right answer")
-        same(text.decode().split("\0")[:6], [q[0][1:], *q[2:]], q[0])
-    return f"{n} questions"
+    same(bytes(memory[EXAMS:EXAMS + 6]), b"BEOX\x01\x03", "how it begins")
+    same(int.from_bytes(memory[EXAMS + 6:EXAMS + 8], "little"), binascii.crc_hqx(bytes(memory[EXAMS + 8:EXAMS + 128]), 0xFFFF), "the checksum of the heads")
+    out = []
+    for k, name in enumerate(("Technician", "General", "Extra")):
+        sector, groups, passes, _, n, sum_, far, title, dates = struct.unpack_from("<BBBBHHH12s16s", memory, EXAMS + 8 + 40 * k)
+        at = EXAMS + 4096 * sector
+        same((title.rstrip(b"\0").decode(), groups, passes), (name, *((50, 37) if k == 2 else (35, 26))), "the exam")
+        pairs = [bytes(memory[at + 2 * i:at + 2 + 2 * i]) for i in range(128)]
+        plain = lambda c: bytes([c]) if c < 128 else b"".join(map(plain, pairs[c - 128]))
+        want = questions(name.lower())
+        same(n, len(want), f"{name}: how many")
+        for i, q in enumerate(want):
+            from_, what = struct.unpack_from("<HB", memory, at + 256 + 3 * i)
+            where, text = at + 256 + 3 * n + from_ + (65_536 if i >= far else 0), b""
+            while text.count(b"\0") < 6:
+                text += plain(memory[where])
+                where += 1
+            same((what & 3) + 1, q[1], f"{q[0]}: the right answer")
+            same(text.decode().split("\0")[:6], [q[0][1:], *q[2:]], q[0])
+        same(binascii.crc_hqx(bytes(memory[at:where]), 0xFFFF), sum_, f"{name}: its checksum")
+        out.append(f"{name} {n}, {dates.rstrip(bytes(1)).decode()}")
+    return "; ".join(out)
 
 
 def test_wild_keys_in_the_exam():
     r = owned(memory=load_letters(load_lists(said_who(calibrated()))), zips=(98101,), group=1)
 
-    def opens(r, _):
+    def opens(r, n):
         r.tap("BAND", "2", "1")
         extras(r)
         r.tap(*["DOWN"] * 8, "MENU")
+        r.tap(*["DOWN"] * (n % 3), "MENU")
     return wild_keys(r, 14, 60, opens, [*ANY_KEY, "1", "2", "3", "4", "MENU", "MENU", "BAND", "UP", "DOWN"])
 
 

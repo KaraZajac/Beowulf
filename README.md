@@ -141,4 +141,4 @@ come from [HearHam](https://hearham.com), [Indiana Ham Radio](https://indianaham
 Census Bureau.
 
 **License:** [GPL-3.0](LICENSE), because Kestrel is. [Our own list of repeaters](lists/repeaters-us.csv) is free for everyone and for any use ([CC0](lists/LICENSE)), and the fonts are under the
-[Open Font License](design/fonts). The questions of the ham exam are by its examiners, who put them into the public domain ([where they're from](firmware/exam/technician.txt)). There's no warranty: what you put on your radio is at your own risk. Beowulf has nothing to do with Baofeng.
+[Open Font License](design/fonts). The questions of the ham exams are by their examiners, who put them into the public domain ([where they're from](firmware/exam)). There's no warranty: what you put on your radio is at your own risk. Beowulf has nothing to do with Baofeng.

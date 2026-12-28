@@ -26,7 +26,7 @@ TELL = {"found": lambda d: FOUND[d["who"]], "kept": lambda d: f"Kept in radio-{d
 ASK = {"board": (Python.BOARD, lambda a: a), "no way back": (Python.WARNING, lambda a: a == "yes"), "back": (Python.BACK, lambda a: a == "yes"), "halfway": (Python.HALFWAY, lambda a: a == "go on"),
        "no copy": ("The radio is in flash mode, and I have no copy. Can you turn it off and on normally? If that's not possible, go on:", lambda a: a == "go on")}
 WORK = {"copy": "Copying channels, settings and calibration", "chip": "Copying the memory chip", "firmware": "Installing the firmware", "lists": "Writing the lists",
-        "words": "Writing the letters", "languages": "Writing the languages", "letters": "Putting the factory's letters back", "stock": "Installing the factory firmware"}
+        "words": "Writing the letters", "languages": "Writing the languages", "exams": "Writing the license questions", "letters": "Putting the factory's letters back", "stock": "Installing the factory firmware"}
 
 
 class Loader:
@@ -41,6 +41,7 @@ class Loader:
             (folder / "us.pack").write_bytes(lists[:int.from_bytes(lists[28:32], "little")])
             (folder / "words.pack").write_bytes(files.words())
             (folder / "languages.pack").write_bytes(files.languages())
+            (folder / "exams.pack").write_bytes(files.exams())
         self.node = subprocess.Popen(["node", str(HERE / "bridge.mjs"), str(folder), str(backups)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def order(self, what):
@@ -126,7 +127,8 @@ def test_damaged_files():
     """Nothing is sent to a radio if a file of the page isn't what it should be."""
     good = beowulf.Files()
     for what, hurt in (("program", lambda b: b[:8] + b.replace(b"BEOWULF", b"BEOWOLF")[8:]), ("program", lambda b: b"\0" * 8 + b[8:]), ("lists", lambda b: b[:9_999] + bytes([b[9_999] ^ 1]) + b[10_000:]),
-                       ("words", lambda b: b"X" + b[1:]), ("words", lambda b: b[:30_000] + bytes([b[30_000] ^ 1]) + b[30_001:]), ("languages", lambda b: b[:5_000] + bytes([b[5_000] ^ 1]) + b[5_001:])):
+                       ("words", lambda b: b"X" + b[1:]), ("words", lambda b: b[:30_000] + bytes([b[30_000] ^ 1]) + b[30_001:]), ("languages", lambda b: b[:5_000] + bytes([b[5_000] ^ 1]) + b[5_001:]),
+                       ("exams", lambda b: b[:150_000] + bytes([b[150_000] ^ 1]) + b[150_001:]), ("exams", lambda b: b[:-4096])):
         class Hurt(theirs.Few):
             pass
         plain = getattr(theirs.Few if what in ("lists", "languages") else beowulf.Files, what)

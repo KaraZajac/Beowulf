@@ -1,35 +1,40 @@
-//! Practicing for the license: the questions of the ham exam (`exam.rs`), one after the other. The keys 1 to 4 answer, and the right answer is shown either way. What one knew doesn't come up again,
-//! and what one didn't comes back after a few others. The lime key begins an exam as it really is: one question of each of the 35 groups, and 26 right answers pass.
+//! Practicing for the license. First one chooses the exam, Technician, General or Extra, and then its questions come (`exam.rs`), one after the other. The keys 1 to 4 answer, and the right answer is
+//! shown either way. What one knew doesn't come up again, and what one didn't comes back after a few others. The lime key begins an exam as it really is: one question of each group, 35 or 50 of them.
 //!
-//! In English only, because the exam is. It lies in the memory chip (`extra.rs`), and so does what one knows already.
+//! In English only, because the exam is. It lies in the memory chip (`extra.rs`), and so does what one knows already, for each exam by itself.
 
-use super::draw::{at, bar, fill, put, put_in, sum, GREEN, INK, LINE, MARK, PAPER, RED, SOFT, TITLE};
+use super::draw::{at, bar, fill, line, put, put_in, sum, GREEN, INK, LINE, MARK, PAPER, RED, SOFT, TITLE};
 use super::extras::{room, Rooms};
 use super::*;
-use crate::exam::{entry, find, unpack, GROUPS, LIST, LONGEST, PAIRS, PASSES};
+use crate::exam::{entry, exam, exams, unpack, Exam, LONGEST, MOST, PAIRS};
 use crate::extra_words::Say;
 use crate::keycaps::Cap;
 use crate::memory::SECTOR;
 use crate::paint::{Canvas, W};
 
-/// What one knows: the questions' checksum, and then a bit for each of them, 1 for those that one doesn't know yet. Only ones become zeros, so nothing has to be erased until everything is known.
+/// What one knows, a sector for each exam: its questions' checksum, and then a bit for each of them, 1 for those that one doesn't know yet. Only ones become zeros, so nothing has to be erased until
+/// everything is known.
 pub const KNOWN: u32 = 0x1A_6000;
-const BYTES: usize = 64;
+const BYTES: usize = 80;
+/// Behind them which exam one has chosen, one byte behind the other. The last one counts.
+pub const CHOICES: u32 = KNOWN + MOST as u32 * SECTOR;
+const CHOOSES: u16 = 0x3E0B;
 /// So many lines of text fit on the screen, so many letters into one, and an answer has less room, because its number stands in front of it.
 const SHOWN: u8 = 8;
 const WIDE: usize = 21;
 const NARROW: usize = 19;
-const LINES: usize = 48;
-/// What was wrong comes back after so many others.
+const LINES: usize = 52;
+/// What was wrong is asked again so many questions later: after three others.
 const AGAIN: u8 = 4;
 
 #[derive(Clone)]
 pub struct Quiz {
+    /// How many exams there are, and the one that's chosen. While that has no questions, the list of them is on the screen.
+    exams: u8,
+    of: Exam,
     pairs: [u8; 256],
-    /// Where the questions are, how many, and their checksum.
-    from: u32,
-    many: u16,
-    mark: u16,
+    /// What one knows of it, and where that's written down.
+    at: u32,
     known: [u8; BYTES],
     knows: u16,
     /// The one that's asked: its text, which answer is right, and which was given, from 1 on.
@@ -41,7 +46,7 @@ pub struct Quiz {
     lines: [(u16, u8, u8); LINES],
     n: u8,
     top: u8,
-    /// One that was wrong, and how many others come first.
+    /// One that was wrong, and how many questions later it's asked again.
     wrong: u16,
     wait: u8,
     /// An exam: which question this is, from 1 on, or 0. And how many were right. After the last one: `OVER`, and `ALL` when everything is known.
@@ -58,10 +63,10 @@ const NONE: u16 = u16::MAX;
 
 impl Quiz {
     pub const NEW: Quiz = Quiz {
+        exams: 0,
+        of: Exam::NONE,
         pairs: [0; 256],
-        from: 0,
-        many: 0,
-        mark: 0,
+        at: KNOWN,
         known: [0xFF; BYTES],
         knows: 0,
         q: NONE,
@@ -88,6 +93,11 @@ impl Quiz {
         self.top
     }
 
+    #[cfg(test)]
+    pub fn of(&self) -> Exam {
+        self.of
+    }
+
     /// What's on the screen, all lines of it.
     #[cfg(test)]
     pub fn all(&self) -> Vec<(u8, String)> {
@@ -111,7 +121,7 @@ impl Quiz {
         let last = core::mem::replace(&mut self.q, NONE);
         if self.exam > 0 {
             self.exam = if self.exam == BEGINS { 1 } else { self.exam + 1 };
-            if self.exam > GROUPS {
+            if self.exam > self.of.groups {
                 self.exam = OVER;
                 return;
             }
@@ -124,8 +134,8 @@ impl Quiz {
         if self.q == NONE {
             // Of all that could come each one has the same chance.
             let (mut i, mut seen) = (0, 0);
-            while i < self.many {
-                let could = if self.exam > 0 { entry(m, self.from, i).1 + 1 == self.exam } else { !self.knows(i) && (i != last || self.knows + 1 >= self.many) && i != self.wrong };
+            while i < self.of.many {
+                let could = if self.exam > 0 { entry(m, &self.of, i).1 + 1 == self.exam } else { !self.knows(i) && (i != last || self.knows + 1 >= self.of.many) && i != self.wrong };
                 if could {
                     seen += 1;
                     if self.random(seen) == 0 {
@@ -143,8 +153,8 @@ impl Quiz {
             self.exam = ALL;
             return;
         }
-        let (from, _, right) = entry(m, self.from, self.q);
-        let long = unpack(m, self.from + LIST + 3 * self.many as u32 + from as u32, &self.pairs, &mut self.text);
+        let (from, _, right) = entry(m, &self.of, self.q);
+        let long = unpack(m, from, &self.pairs, &mut self.text);
         (self.right, self.picked, self.top) = (right + 1, 0, 0);
         self.wrap(long);
     }
@@ -207,7 +217,7 @@ impl Quiz {
                 let i = self.q as usize / 8 % BYTES;
                 self.known[i] &= !(1 << (self.q % 8));
                 self.knows += 1;
-                m.write(KNOWN + 2 + i as u32, &[self.known[i]]);
+                m.write(self.at + 2 + i as u32, &[self.known[i]]);
             }
         } else if self.exam == 0 {
             (self.wrong, self.wait) = (self.q, AGAIN);
@@ -235,15 +245,78 @@ impl Quiz {
     /// Nothing is known any more: from the beginning.
     #[cfg_attr(target_arch = "arm", link_section = ".extra7")]
     fn forget<M: Memory>(&mut self, m: &mut M) {
-        m.erase(KNOWN / SECTOR * SECTOR);
-        m.write(KNOWN, &[self.mark as u8, (self.mark >> 8) as u8]);
-        (self.knows, self.wrong) = (0, NONE);
-        let mut i = 0;
-        while i < BYTES {
-            self.known[i] = 0xFF;
-            i += 1;
-        }
+        begin(m, self.at, self.of.sum, true);
+        self.knows = known(m, self.at, &mut self.known);
+        self.wrong = NONE;
     }
+
+    /// This exam from now on, also the next time.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra7")]
+    fn choose<M: Memory>(&mut self, n: u8, m: &mut M) {
+        let (last, mut free) = chosen(m);
+        if n != last {
+            if free >= CHOICES + SECTOR {
+                begin(m, CHOICES, CHOOSES, true);
+                free = CHOICES + 2;
+            }
+            m.write(free, &[n]);
+        }
+        self.of = exam(m, n);
+        m.read(self.of.at + PAIRS, &mut self.pairs);
+        self.at = KNOWN + n as u32 * SECTOR;
+        self.knows = known(m, self.at, &mut self.known);
+        (self.q, self.wrong, self.exam) = (NONE, NONE, 0);
+        self.next(m);
+    }
+}
+
+/// A sector begins with two bytes that say what it's for. If it's something else it becomes a new one, and so it does if it should.
+#[cfg_attr(target_arch = "arm", link_section = ".extra7")]
+fn begin<M: Memory>(m: &mut M, at: u32, what: u16, anew: bool) {
+    let mut b = [0; 2];
+    m.read(at, &mut b);
+    if anew || b[0] as u16 | (b[1] as u16) << 8 != what {
+        m.erase(at);
+        m.write(at, &[what as u8, (what >> 8) as u8]);
+    }
+}
+
+/// What one knows of an exam, and how much that is.
+#[cfg_attr(target_arch = "arm", link_section = ".extra7")]
+fn known<M: Memory>(m: &mut M, at: u32, b: &mut [u8; BYTES]) -> u16 {
+    m.read(at + 2, b);
+    let (mut i, mut n) = (0, 0);
+    while i < 8 * BYTES {
+        n += (b[i / 8] >> (i % 8) & 1 == 0) as u16;
+        i += 1;
+    }
+    n
+}
+
+/// The exam that was chosen last, 255 if there's none, and where the next choice goes.
+#[cfg_attr(target_arch = "arm", link_section = ".extra7")]
+fn chosen<M: Memory>(m: &mut M) -> (u8, u32) {
+    let (mut last, mut at) = (0xFF, CHOICES + 2);
+    while at < CHOICES + SECTOR {
+        let mut b = [0];
+        m.read(at, &mut b);
+        if b[0] == 0xFF {
+            break;
+        }
+        last = b[0];
+        at += 1;
+    }
+    (last, at)
+}
+
+/// What stands in front of the first zero.
+#[cfg_attr(target_arch = "arm", link_section = ".extra7")]
+fn text(b: &[u8]) -> &[u8] {
+    let mut n = 0;
+    while n < b.len() && b[n] != 0 {
+        n += 1;
+    }
+    &b[..n]
 }
 
 room!(quiz, Quiz, ".extra7.room");
@@ -252,35 +325,48 @@ impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra7")]
     pub(super) fn quiz_open<M: Memory>(&mut self, m: &mut M) {
         let now = self.now;
+        let many = exams(m);
         let k = self.rooms.quiz();
-        k.dice = now | 1;
-        (k.from, k.many, k.mark) = find(m);
-        if k.many == 0 {
+        (k.dice, k.exams) = (now | 1, many);
+        if many == 0 {
             return;
         }
-        m.read(k.from + PAIRS, &mut k.pairs);
-        let mut b = [0; 2];
-        m.read(KNOWN, &mut b);
-        if b[0] as u16 | (b[1] as u16) << 8 == k.mark {
-            m.read(KNOWN + 2, &mut k.known);
-            let mut i = 0;
-            while i < k.many {
-                k.knows += k.knows(i) as u16;
-                i += 1;
-            }
-        } else {
+        let mut i = 0;
+        while i < many {
             // Nobody has practiced here, or it was for other questions.
-            k.forget(m);
+            let sum = exam(m, i).sum;
+            begin(m, KNOWN + i as u32 * SECTOR, sum, false);
+            i += 1;
         }
-        k.next(m);
+        begin(m, CHOICES, CHOOSES, false);
+        // The mark is at the one that was chosen last.
+        let last = chosen(m).0;
+        self.row = if last < many { last } else { 0 };
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra7")]
     pub(super) fn quiz_key<M: Memory>(&mut self, go: Go, m: &mut M) {
-        let now = self.now;
+        let (now, row) = (self.now, self.row);
         let k = self.rooms.quiz();
         k.dice ^= now << 7;
-        let top = k.top as i16;
+        if k.of.many == 0 {
+            // Which exam?
+            let many = k.exams;
+            match go {
+                Go::Side => self.home(m),
+                Go::Back => self.wants = Some(Part::List),
+                _ if many == 0 => {}
+                Go::Up => self.row = (row + many - 1) % many,
+                Go::Down => self.row = (row + 1) % many,
+                Go::Ok => {
+                    k.choose(row, m);
+                    self.repaint();
+                }
+                _ => {}
+            }
+            return;
+        }
+        let (top, over) = (k.top as i16, k.exam >= OVER);
         match go {
             Go::Side => self.home(m),
             // Out of an exam, back to practicing, if there's anything left to practice.
@@ -288,8 +374,11 @@ impl Ui {
                 k.exam = 0;
                 k.next(m);
             }
-            Go::Back => self.wants = Some(Part::List),
-            _ if k.many == 0 => {}
+            // Back to the exams. The mark is still at this one.
+            Go::Back => {
+                k.of.many = 0;
+                self.repaint();
+            }
             Go::Lime => {
                 (k.exam, k.hits) = (BEGINS, 0);
                 k.next(m);
@@ -308,6 +397,10 @@ impl Ui {
             Go::Ok if k.picked > 0 => k.next(m),
             _ => {}
         }
+        // How an exam went, and that one knows everything, are screens of their own. What comes after them may be the very question that was there before, so it's painted as a whole.
+        if (self.rooms.quiz().exam >= OVER) != over {
+            self.repaint();
+        }
     }
 
     /// The radio goes on hearing its channel.
@@ -322,9 +415,13 @@ impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra7")]
     pub(super) fn draw_quiz<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, _: bool) {
         let k = self.rooms.quiz();
-        let (many, knows, exam, hits, picked, right, n, top, q) = (k.many, k.knows, k.exam, k.hits, k.picked, k.right, k.n, k.top, k.q);
+        let (many, knows, exam, hits, picked, right, n, top, q) = (k.of.many, k.knows, k.exam, k.hits, k.picked, k.right, k.n, k.top, k.q);
+        let (groups, passes, letter, exams) = (k.of.groups, k.of.passes, k.of.name[0], k.exams);
+        if many == 0 && exams > 0 {
+            return self.draw_exams(c, exams, m);
+        }
         if many == 0 {
-            // The languages of another version are in the chip, or none.
+            // They aren't in the chip, or only half of them.
             if self.shown.new(TITLE, 1) {
                 bar(c, Line::new().say(Say::Exam, m).text(), b"");
                 put(c, self.lang.text(Word::NoLists), at(W / 2, 48).head().mid());
@@ -342,14 +439,14 @@ impl Ui {
         } else if exam == 0 {
             right_side.number(knows as u32, 1).add(b"/").number(many as u32, 1);
         } else {
-            right_side.number(exam as u32, 1).add(b"/").number(GROUPS as u32, 1);
+            right_side.number(exam as u32, 1).add(b"/").number(groups as u32, 1);
         }
         if self.shown.new(TITLE, sum(right_side.text()) ^ (q as u32) << 8 ^ (over as u32) << 31) {
             let mut t = Line::new();
             t.say(Say::Exam, m);
             if !over {
                 t = Line::new();
-                t.ascii(b'T');
+                t.ascii(letter);
                 let k = self.rooms.quiz();
                 let mut i = 0;
                 while i < 8 && k.text[i] != 0 {
@@ -363,14 +460,14 @@ impl Ui {
         if self.shown.new(1, if all { 5 } else if over { 4 } else if picked > 0 { 3 } else { 1 + more as u32 }) {
             if over {
                 fill(c, 0, 14, W, 99, PAPER);
-                let (one, of, what, good) = if all { (knows, many, Say::AllKnown, true) } else { (hits as u16, GROUPS as u16, if hits >= PASSES { Say::Passed } else { Say::NotPassed }, hits >= PASSES) };
+                let (one, of, what, good) = if all { (knows, many, Say::AllKnown, true) } else { (hits as u16, groups as u16, if hits >= passes { Say::Passed } else { Say::NotPassed }, hits >= passes) };
                 let mut t = Line::new();
                 t.number(one as u32, 1).add(b"/").number(of as u32, 1);
                 put(c, t.text(), at(W / 2, 46).name().mid().ink(if good { GREEN } else { INK }));
                 put(c, Line::new().say(what, m).text(), at(W / 2, 72).head().mid());
                 if !all {
                     let mut t = Line::new();
-                    t.with(Line::new().say(Say::Enough, m).text(), PASSES as u32);
+                    t.with(Line::new().say(Say::Enough, m).text(), passes as u32);
                     put(c, t.text(), at(W / 2, 92).mid().ink(SOFT));
                 }
             }
@@ -424,6 +521,33 @@ impl Ui {
                 fill(c, W - 3, 15, 2, 97, LINE);
                 fill(c, W - 3, 15 + from, 2, long, SOFT);
             }
+        }
+    }
+
+    /// Which exam? Behind each one stands how far one is, and below them what the marked one takes, and from when to when its questions are asked.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra7")]
+    fn draw_exams<C: Canvas, M: Memory>(&mut self, c: &mut C, many: u8, m: &mut M) {
+        if self.shown.new(TITLE, 1) {
+            bar(c, Line::new().say(Say::Exam, m).text(), b"");
+            self.keys(c, Cap::Menu, Word::KeyChoose, Cap::Exit, Word::KeyBack);
+        }
+        let mut i = 0;
+        while i < many {
+            if self.shown.new(1 + i as usize, (i == self.row) as u32) {
+                let e = exam(m, i);
+                let mut t = Line::new();
+                t.number(known(m, KNOWN + i as u32 * SECTOR, &mut [0; BYTES]) as u32, 1).add(b"/").number(e.many as u32, 1);
+                line(c, 16 + i as i16 * 19, 18, i == self.row, 0, text(&e.name), t.text());
+            }
+            i += 1;
+        }
+        if self.shown.new(12, self.row as u32) {
+            let e = exam(m, self.row);
+            let mut t = Line::new();
+            t.with(Line::new().say(Say::Enough, m).text(), e.passes as u32);
+            fill(c, 0, 80, W, 30, PAPER);
+            put(c, t.text(), at(W / 2, 91).mid().ink(SOFT));
+            put(c, text(&e.dates), at(W / 2, 105).mid().ink(SOFT));
         }
     }
 }

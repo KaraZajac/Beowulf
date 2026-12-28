@@ -56,6 +56,8 @@ function screen(what) {
 const WAYS = {there: ["connect", "copy", "check", "firmware", "lists", "ready"], back: ["files", "plug-in", "letters", "stock", "home"]};
 let way = "there", STEPS = WAYS.there;
 const back = () => way === "back";
+// What goes into the memory chip behind the lists, in this order.
+const REST = ["words", "languages", "exams"];
 const TITLE = () => back() ? "Back to the factory firmware" : "Put Beowulf on your radio";
 const TICK = '<svg fill="none" stroke="currentColor" stroke-width="4" aria-label="Done"><path d="M3 12l5 5L19 5"/></svg>';
 const can = {able: "serial" in navigator, unable: !("serial" in navigator), finished: about.ready, early: !about.ready, firefox: "serial" in navigator && /Firefox\//.test(navigator.userAgent)};
@@ -251,12 +253,12 @@ const owner = {
   },
   progress(what, share) {
     if (what === "lists" && work === "chip") { go("lists", "lists"); }
-    // The large letters and the languages come last. That's half a minute with a bar of its own, or it would look as if everything were over while the radio still needs its cable.
-    if (what === "words" || what === "languages") {
-      const {words, languages} = files, before = what === "words" ? 0 : words.length;
+    // The large letters, the languages and the license questions come last. That's most of a minute with a bar of its own, or it would look as if everything were over while the radio still needs its cable.
+    if (REST.includes(what)) {
+      const long = REST.map(k => files[k].length), n = REST.indexOf(what), sum = list => list.reduce((a, b) => a + b, 0);
       if (work !== "rest") go("lists", "rest");
-      if ($("#lists").dataset.result === undefined) result("lists", "Its letters and languages are new.");
-      return progress("rest", (before + share * (before ? languages : words).length) / (words.length + languages.length));
+      if ($("#lists").dataset.result === undefined) result("lists", "Its letters, languages and license questions are new.");
+      return progress("rest", (sum(long.slice(0, n)) + share * long[n]) / sum(long));
     }
     // At the end of the way back it's only read, to compare.
     if (back() && what === "copy") return;
@@ -328,7 +330,7 @@ async function fetched() {
   return out;
 }
 
-const unpacked = async () => ({program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words"), languages: await unpack("languages")});
+const unpacked = async () => ({program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words"), languages: await unpack("languages"), exams: await unpack("exams")});
 
 function forget() {
   now = null;

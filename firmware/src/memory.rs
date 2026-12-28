@@ -36,7 +36,7 @@ impl Memory for NorFlash<'_> {
     }
 }
 
-/// The same chip for a computer at the cable: it may write the owner's channels, the lists, the languages and the large letters, and nothing else.
+/// The same chip for a computer at the cable: it may write the owner's channels, the lists, the languages, the large letters and the license questions, and nothing else.
 pub struct Open<'a, 'b>(pub &'a mut NorFlash<'b>);
 
 impl Memory for Open<'_, '_> {

@@ -127,8 +127,11 @@ const PARTS = [
     check(`${on}: one hears the first letters`, marks.length > 8 && marks.some(ms => ms > 150) && marks.every(ms => Math.abs(ms - 66) < 40 || Math.abs(ms - 198) < 40), JSON.stringify(marks));
     await shot(p, on + '-learn');
     await example(p, 'Practice for the license');
-    await wait(p, 14_000);
+    await wait(p, 15_600);
     await shot(p, on + '-exam');
+    // It has come to a question and answered it: the right answer is green then, and nothing else is, between the title and the keys.
+    check(`${on}: a question of the exam, and its answer`, await p.evaluate(() => { const c = document.querySelector('canvas'), k = c.width / 160, d = c.getContext('2d').getImageData(0, 16 * k, c.width, 94 * k).data;
+      let green = 0; for (let i = 0; i < d.length; i += 4) green += d[i + 1] > 200 && d[i] < 190 && d[i + 2] < 190; return green / k / k > 20; }));
     await example(p, 'Share a channel');
     await wait(p, 11_000);
     await shot(p, on + '-share');
@@ -207,7 +210,7 @@ const PARTS = [
     const [first, french, back] = await p.evaluate(async () => {
       const radio = async () => {
         const r = (await WebAssembly.instantiate(toBytes(BEOWULF), {})).instance.exports;
-        for (const [at, b] of [[r.lists_at(), LISTS], [r.languages_at(), LANGUAGES]]) { const chip = r.chip_at(); new Uint8Array(r.memory.buffer, chip + at).set(toBytes(b)); }
+        for (const [at, b] of [[r.lists_at(), LISTS], [r.languages_at(), LANGUAGES], [r.exams_at(), EXAMS]]) { const chip = r.chip_at(); new Uint8Array(r.memory.buffer, chip + at).set(toBytes(b)); }
         return r;
       };
       const run = (r, ms) => { for (let t = 0; t < ms; t += 200) r.run(200); return new Uint32Array(r.memory.buffer, r.screen(), 160 * 128).join() };

@@ -29,7 +29,7 @@ What everything goes through:
 - **The memory chip:** `src/memory.rs` is the only code that writes to it, and only from `0x14C000` on. The factory's settings and
   calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there. Only `core/src/ui/edit.rs` erases a sector with channels, and
   only when the whole new one is in a place of our own, with a mark: whenever the power goes, it's all of a change or nothing of it. Messages have their place at `0x1A0000`.
-  A computer at the cable may write channels, lists, languages and the large letters, and nothing else (`may_erase` in `core/src/cable.rs`).
+  A computer at the cable may write channels, lists, languages, the large letters and the license questions, and nothing else (`may_erase` in `core/src/cable.rs`).
 - **What's fetched from the memory chip:** the program is full, so what isn't needed every day lies in the memory chip, in parts of up to 6 KB, and one of them at a time is fetched into the working
   memory when somebody opens it (`core/src/extra.rs`, `core/src/ui/extras.rs`, `extra.x`). They're compiled together with everything else, and call the rest like any other function does. The program calls
   a part through the table it begins with, its doors. Every function of a part says `link_section = ".extra1"`, or whatever its number is; closures and tables can't say that, so there are none. What a part
@@ -38,8 +38,8 @@ What everything goes through:
 - **A new part** takes these steps: a name in `extra::Part` and its number in `Part::number` (`PARTS` counts to the highest one), a file in `core/src/ui/` with the five functions, a line in `Doors::of` and in the four functions
   below it, one each in `src/parts.rs` and `extra.x`, and the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing. Something
   small better shares a part with another one, as "Find a transmitter" does with "Match a radio" (`two_open` and the four after it).
-- **The questions for the license** are in `exam/technician.txt`, as the examiners wrote them, with their source. `core/src/exam.rs` packs them behind the languages (the loader needn't know) and unpacks one at a time on
-  the radio. A new pool, in 2030, is a new text file: what somebody has practiced so far counts only for the questions it was made with.
+- **The questions of the license exams** are in `exam/`, a text file for each exam, as the examiners wrote them, with their source. `core/src/exam.rs` packs them into `build/exams.pack` and unpacks one at a time on the
+  radio. New questions, for General in July 2027, are a new text file and new dates in `FILES`: what somebody has practiced so far counts only for the questions it was made with, and nothing of the other exams gets lost.
 - **Morse out of the radio:** `core/src/ui/keying.rs` says in every round whether the key is down, and `Radio::key`, behind that part's sixth door, makes a tone of it, on the air or in the speaker. `Ui::hides` is a radio that's
   hidden: the main loop leaves the transmitter's sound to the part then, and the display dark.
 - **The QR code:** `core/src/qr.rs` makes the one kind this radio needs, 33 dots wide, and its test reads it like a phone, without knowing how it was made.

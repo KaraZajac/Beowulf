@@ -57,10 +57,10 @@ async function open(name, file, {radio = "{pace: 0}", serial = true, slow = 0, k
 const picture = async (page, name) => { if (pictures) { await page.waitForTimeout(1000); await page.screenshot({path: path.join(pictures, name + ".png")}); } };
 const now = page => page.locator(".now").getAttribute("id");
 const text = (page, q) => page.locator(q).innerText();
-/** What's on the radio now: sums of its parts, to compare. `voices` is what the factory has behind the lists, what Beowulf keeps there, and everything behind the languages. */
+/** What's on the radio now: sums of its parts, to compare. `voices` is what the factory has behind the lists, what Beowulf keeps there, and everything around the license questions. */
 /** What's on the radio, and what runs there. The page is done as soon as the radio restarts, and that takes it a moment. */
 const onIt = async page => await page.waitForFunction(() => real.runs !== "starting") && page.evaluate(() => { const {crc32} = T["radio.js"], m = real.memory; return {program: real.program && crc32(real.program), all: crc32(m), channels: crc32(m.subarray(0, 0x1_0000)),
-  lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), voices: [crc32(m.subarray(0xC_0000, 0x16_0000)), crc32(m.subarray(0x1A_0000))].join(), wrote: real.wrote.size, runs: real.runs}; });
+  lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), voices: [crc32(m.subarray(0xC_0000, 0x16_0000)), crc32(m.subarray(0x1A_0000, 0x1B_0000)), crc32(m.subarray(0x1E_8000))].join(), wrote: real.wrote.size, runs: real.runs}; });
 
 async function answer(page, line = "5rhnrf b") {
   await page.fill("#check input", line);
@@ -85,6 +85,7 @@ async function wayBack(name, options = {}) {
     real.memory.set(await unpack("pack"), 0x1_0000);
     real.memory.set(await unpack("words"), 0xB_0000);
     real.memory.set(await unpack("languages"), 0x16_0000);
+    real.memory.set(await unpack("exams"), 0x1B_0000);
     real.turnOn();
   });
   await page.click("#ways a[href='#back']");

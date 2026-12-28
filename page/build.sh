@@ -9,7 +9,7 @@ export RUSTUP_HOME="$T/rustup" CARGO_HOME="$T/cargo" CARGO_TARGET_DIR="$T/target
 [ -d "$RUSTUP_HOME/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/wasm32-unknown-unknown" ] || rustup target add wasm32-unknown-unknown --toolchain 1.100.1
 # No names of this computer's folders in the program.
 export RUSTFLAGS="--remap-path-prefix=$(realpath "$PWD/..")=beowulf --remap-path-prefix=$CARGO_HOME=cargo"
-env -u RUSTFLAGS ../firmware/build.sh > /dev/null  # for the languages
+env -u RUSTFLAGS ../firmware/build.sh > /dev/null  # for the languages and the license questions
 cargo +1.100.1 build --release --locked --target wasm32-unknown-unknown
 mkdir -p build
 cp "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/beowulf_page.wasm" build/radio.wasm
@@ -26,7 +26,7 @@ b = pathlib.Path("build")
 numbers = {"en": 0} | {f.stem: int(re.search(r"^number: (\d+)$", f.read_text(), re.M)[1]) for f in sorted(pathlib.Path("../firmware/languages").glob("??.txt"))}
 pack = lambda name, f: f'window.{name} = "{base64.b64encode(pathlib.Path(f).read_bytes()).decode()}";\n'
 (b / "radio.js").write_text("// Beowulf's core, built from firmware/core and page/src. GPL-3.0.\n" + pack("BEOWULF", b / "small.wasm"))
-(b / "lists.js").write_text("// The lists of ZIP codes, repeaters, airports and weather stations (docs/LISTS.md), and all languages with their letters.\n" + pack("LISTS", "../lists/us.pack") + pack("LANGUAGES", "../firmware/build/languages.pack")
+(b / "lists.js").write_text("// The lists of ZIP codes, repeaters, airports and weather stations (docs/LISTS.md), all languages with their letters, and the questions of the license exams.\n" + pack("LISTS", "../lists/us.pack") + pack("LANGUAGES", "../firmware/build/languages.pack") + pack("EXAMS", "../firmware/build/exams.pack")
     + "// The numbers they have for the radio (language() in its program).\n" + f"window.LANGUAGE_NUMBERS = {json.dumps(numbers)};\n")
 def fill(name, pieces):
     text = pathlib.Path(name).read_text()

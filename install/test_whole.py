@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE.parent / "loader"))
 import beowulf  # noqa: E402
 import simulated  # noqa: E402
 import stock  # noqa: E402
-from beowulf import LANGUAGES, LISTS, LISTS_END, WORDS  # noqa: E402
+from beowulf import EXAMS, LANGUAGES, LISTS, LISTS_END, WORDS  # noqa: E402
 from simulated import Body, at32emu, without_list  # noqa: E402
 
 OURS = 0x14_C000  # from here on Beowulf keeps what the owner set
@@ -219,10 +219,10 @@ class Life:
 
     def __init__(self, page, old=None, memory=None, pictures=None, name=""):
         self.page, self.name, self.pictures, self.bad, self.done = with_us(page), name, pictures, 0, threading.Event()
-        parts = {k: zlib.decompress(base64.b64decode(re.search(f'<script type="text/plain" id="{k}">(.*?)</script>', page, re.S)[1]), -15) for k in ("program", "pack", "words", "languages")}
+        parts = {k: zlib.decompress(base64.b64decode(re.search(f'<script type="text/plain" id="{k}">(.*?)</script>', page, re.S)[1]), -15) for k in ("program", "pack", "words", "languages", "exams")}
         self.version = json.loads(re.search(r'<script type="application/json" id="about">(.*?)</script>', page, re.S)[1])["version"]
         self.program = parts["program"].ljust(-(-len(parts["program"]) // 1024) * 1024, b"\0")
-        self.packs = ((LISTS, parts["pack"]), (WORDS, parts["words"]), (LANGUAGES, parts["languages"]))
+        self.packs = ((LISTS, parts["pack"]), (WORDS, parts["words"]), (LANGUAGES, parts["languages"]), (EXAMS, parts["exams"]))
         keep = pathlib.Path.home() / "beowulf-backup"
         self.temp = pathlib.Path(tempfile.mkdtemp(prefix="beowulf-whole-"))
         firmware, letters = beowulf.Files().stock(keep if keep.exists() else self.temp, lambda _: None)
@@ -282,7 +282,7 @@ class Life:
         else:
             name = {"updated": "the update", "again": "Beowulf once more, after the cable"}[what]
             self.say(f"{name}: Beowulf {self.version} runs", isinstance(b.state, simulated.Beowulf) and flash[0x1000:0x1000 + len(self.program)] == self.program, time_)
-            self.say("its lists, letters and languages are on it", all(nor[at:at + len(x)] == x for at, x in self.packs))
+            self.say("its lists, letters, languages and license questions are on it", all(nor[at:at + len(x)] == x for at, x in self.packs))
             self.say("what the owner had set is still there", nor[OURS:OURS + 128] == self.set)
             self.say("channels, settings, calibration and voices are as they came from the shop", without_list(nor)[:LISTS] == without_list(self.shop)[:LISTS] and nor[LISTS_END:OURS] == self.shop[LISTS_END:OURS])
             self.picture(what)
