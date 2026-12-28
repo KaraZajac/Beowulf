@@ -36,7 +36,7 @@ whole United States are inside, so that takes no computer, no phone and no inter
 - **It works with [CHIRP](https://chirpmyradio.com):** choose Baofeng 5RM, and edit your own channels on the computer, up to a thousand. [More about it](loader/README.md#chirp)
 - **It speaks sixteen languages,** English, Spanish, French and Japanese among them. The channels you entered stay, and no list ever overwrites them.
 - **And a list of extras:** a picture of the band, who was on the air, your channels changed on the radio itself, short messages from radio to radio, SSB and Morse to listen to, with the Morse written down as
-  text, a way to find a hidden transmitter and a way to be one, lessons in Morse, the official questions of the ham exam to practice with, the quietest channel, and
+  text, a way to find a hidden transmitter and a way to be one, lessons in Morse, the official questions of all three ham exams to practice with, the quietest channel, and
   any channel as a QR code for a friend's phone.
 
 [All screens in one picture](docs/img/screens.png) · [All keys in one picture](design/keys.png) · [Beside radios for up to $750](docs/COMPARISON.md)
@@ -45,7 +45,7 @@ whole United States are inside, so that takes no computer, no phone and no inter
 
 **Beowulf 0.4.0 runs on two real radios since December 28, 2026,** put there from the browser. Before that they had 0.2.0. Part of what it does has only been tried in an emulator so far, the storm alert and the emergency
 mode among it. Until those have worked on a real radio, don't rely on them. What's new since 0.2.0, the sixteen languages, the call sign and all of the extras, works on both: a message and its receipt,
-for example, have gone from one to the other.
+for example, have gone from one to the other. The installer on the website has 0.5.0 since the same day, with the questions of all three ham exams. That one hasn't been on a real radio yet, only through every test in the emulator.
 [What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens)
 
 ## Does it fit your radio?
