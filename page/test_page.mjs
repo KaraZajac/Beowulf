@@ -30,6 +30,8 @@ const open = async (name, options, server = any, own = false) => {
   const page = await (await browser.newContext(options)).newPage();
   page.on('pageerror', e => check(`${name}: no errors`, false, e.message));
   if (own) { quick.add(page); await page.clock.install({ time: 0 }); }
+  // Another tab saves while this one is still loading its radio.
+  await page.addInitScript(() => document.addEventListener('readystatechange', () => dispatchEvent(new StorageEvent('storage', { key: 'beowulf.settings' }))));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   // Far ahead: loading may take a while on a busy computer, and there is no way back.
   if (own) await page.clock.pauseAt(60_000);

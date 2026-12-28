@@ -112,7 +112,6 @@ async function mountRadio(box,{core,lists,words,keeps='beowulf.',tongue=0,says=(
  // What the radio remembers: the settings, the owner's channels, and the messages with the call sign behind them.
  const parts=()=>[['settings',r.settings_at(),16384],['mine',0,32000],['texts',0x1A0000,20480]];
  // It's saved once its owner has pressed something here. But when another tab has saved since, that's the newer one, and an old tab that's closed last undoes nothing.
- addEventListener('storage',e=>{if(parts().some(([k])=>e.key===keeps+k))used=false});
  const save=()=>{if(lent||!used)return;
   for(const[k,at,n]of parts()){const b=chip(at,n);let l=0;b.forEach((v,i)=>{if(v!==255)l=i+1});kept.set(k,l?toText(b.subarray(0,l)):null)}};
 
@@ -218,6 +217,7 @@ async function mountRadio(box,{core,lists,words,keeps='beowulf.',tongue=0,says=(
  addEventListener('blur',()=>{if(held)up(held);up('ptt')});
  // The radio saves what's new when it has been quiet for a while, or when it's turned off. Whoever leaves the page turns it off, and whoever comes back finds it on.
  let left=false;
+ addEventListener('storage',e=>{if(parts().some(([k])=>e.key===keeps+k))used=false});
  addEventListener('pagehide',()=>{stop();if(on()){left=true;r.turn_off()}save()});
  addEventListener('pageshow',()=>{if(left){left=false;turnOn()}});
  r.turn_on();was=performance.now();requestAnimationFrame(frame);
