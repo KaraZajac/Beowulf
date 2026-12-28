@@ -24,7 +24,7 @@ const FEATURES=[
  [say("Finds a friend's channel"),yes(say("channel and code")),some(say("frequency and tone")),some(say("frequency and tone")),some(say("frequency and tone")),some(say("only the tone")),
   some(say("only the tone")),some(say("only the tone"))],
  [say("Shows who's talking"),yes(say("all channels as bars")),no(),some(say("some versions")),no(),yes(say("{n} channels",{n:79})),some(say("with a computer")),yes(say("the band as a picture"))],
- [say("Set up without a computer"),yes(say("ZIP code, three questions")),no(say("channel by channel")),no(say("channel by channel")),some(say("with a phone")),no(say("channel by channel")),
+ [say("Set up without a computer"),yes(say("ZIP code, a few questions")),no(say("channel by channel")),no(say("channel by channel")),some(say("with a phone")),no(say("channel by channel")),
   some(say("digital repeaters only")),some(say("repeaters only"))],
  [say("Every day")],
  [say("Battery saver"),yes(),yes(),yes(),yes(),yes(),yes(),yes()],

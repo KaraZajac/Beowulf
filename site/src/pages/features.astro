@@ -5,7 +5,7 @@ import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
 import { day, lists, made, many, megabytes } from "../lib/facts.js";
 import { GROUPS } from "../lib/groups.js";
-import { INSTALLS } from "../lib/stage.js";
+import { CALLSIGN, EXTRAS, INSTALLS } from "../lib/stage.js";
 import "../styles/features.css";
 
 // What each group looks like when one gets there, and that in words.
@@ -26,22 +26,97 @@ const PARTS = [
   ["groups", "Groups"],
   ["listening", "Listening"],
   ["talking", "Talking"],
+  ["extras", "Extras"],
   ["emergency", "Emergency"],
   ["everyday", "Every day"],
   ["computer", "Computer"],
   ["numbers", "In numbers"],
   ["not", "What it can't do"],
 ];
+// The extras of the version on the site: each one's name on the radio, what it does, its picture, and that in words.
+const ALL: Record<string, { name: string; says: string[]; shows: string; alt: string }> = {
+  band: {
+    name: "See the band",
+    says: ["Every signal from 144 to 148 MHz, for example, is a bar, whether it's in a list or not, and below it is the last half minute. The mark goes to the strongest one and says who it is."],
+    shows: "band",
+    alt: "144 to 148 MHz: a bar for everybody who is on the air, and below it the name and the frequency of the marked one.",
+  },
+  calls: {
+    name: "Who was on the air",
+    says: ["Every call the radio has heard since you turned it on: on which channel, how long ago, and how long it was. The green key takes you there."],
+    shows: "calls",
+    alt: "Who was on the air: channel 22, just now, for 3 seconds. Then channels 20, 16 and 3.",
+  },
+  mychannels: {
+    name: "My channels",
+    says: ["Give your own channels another name, another frequency or another place in the list, or delete them: all on the radio itself."],
+    shows: "mychannels",
+    alt: "Magnolia, a channel of your own: name, frequency and tone, scan it, move, delete.",
+  },
+  messages: {
+    name: "Messages",
+    says: [
+      "Short texts from radio to radio, up to 36 letters. The other radio confirms by itself, and then yours says \"delivered\". Both need \"Messages\" open, on the same channel, without a repeater in between.",
+      "On family channels the FCC allows this only for radios whose antenna can't come off. This one's can, so the radio asks first.",
+    ],
+    shows: "message",
+    alt: "Messages: On my way, delivered. KIM answers: Got it! See you soon.",
+  },
+  sideband: {
+    name: "SSB and Morse",
+    says: ["A receiver for what hams do away from the repeaters, and for shortwave from 18 MHz on. Morse code appears on the screen as text. It takes a better antenna than the one on the radio."],
+    shows: "morse",
+    alt: "SSB and Morse, 144.280, 2 m beacons. Written down: VVV DE W1XQZ BEACON = 10 WATTS AND A SMALL ANTENNA.",
+  },
+  find: {
+    name: "Find a transmitter",
+    says: ["Shows how strong a signal is, large and in fine steps, and beeps faster the stronger it gets. That's for fox hunts, where hams look for a hidden radio, or for one that was lost and still transmits. To find the direction, hold the radio against your chest and turn around."],
+    shows: "find",
+    alt: "Find a transmitter: how strong the signal is, as a large number.",
+  },
+  hide: {
+    name: "Hide a radio",
+    says: ["The other half of a fox hunt: this radio sends your call sign in Morse code again and again, and the others look for it. It takes a ham license, and you have to stay in control of it: any key ends it, and after an hour it stops by itself."],
+    shows: "hide",
+    alt: "Hide a radio: it sends the call sign in Morse code.",
+  },
+  learn: {
+    name: "Learn Morse",
+    says: ["The radio plays a letter, and you pick it from four. It begins with two letters and adds the next one when you know those. Nothing goes on the air."],
+    shows: "learn",
+    alt: "Learn Morse: four letters to pick from.",
+  },
+  practice: {
+    name: "License practice",
+    says: ["The official questions of the Technician exam, the first ham license, valid until June 30, 2030. What you got wrong comes up again. In English only, because the exam is. Questions that need a drawing are left out."],
+    shows: "practice",
+    alt: "License practice: a question with four answers.",
+  },
+  quiet: {
+    name: "A quiet channel",
+    says: ["Listens to all family channels for a minute and suggests the one with the least going on. It can't know who comes later."],
+    shows: "quiet",
+    alt: "A quiet channel: the one with the least going on.",
+  },
+  share: {
+    name: "Share this channel",
+    says: ["A QR code with the channel's name, its frequency, shift and tone, for the camera of any phone."],
+    shows: "share",
+    alt: "Share this channel: a QR code.",
+  },
+};
+const extras = EXTRAS.map((k) => ALL[k]);
 const NUMBERS = [
   ["Fits", "Baofeng UV-5RM with the radio chip FD6818 or FD6818B"],
   ["Version", `${made.version}, ${day(made.date)}`],
   ["Tunes", "18 to 620 MHz, in steps of 2.5 to 50 kHz. How well it hears away from its usual bands is up to the hardware"],
-  ["Hears", "FM, wide and narrow. AM for aircraft, 108 to 137 MHz. FM stations through a chip of their own, 87.5 to 108 MHz"],
+  ["Hears", "FM, wide and narrow. AM for aircraft, 108 to 137 MHz. SSB and Morse code. FM stations through a chip of their own, 87.5 to 108 MHz"],
   ["Talks", "FM. Ham bands: 144 to 148, 222 to 225 and 420 to 450 MHz. Family radio, once you've switched that on: channels 1 to 22 and the 8 GMRS repeater channels. The FCC hasn't approved this radio for those"],
   ["Codes", "121 privacy codes by number. For repeaters 50 tones and 105 digital codes"],
   ["Your own channels", "Up to 1,000"],
+  ["Messages", "Up to 36 letters each. At least the last 192 stay in the radio, until you erase them"],
   ["In its lists", `${many(lists.zips)} ZIP codes, ${many(lists.repeaters)} ham repeaters, ${many(lists.airports)} airports, ${many(lists.weather)} weather stations, ${many(lists.fm)} FM transmitters and ${lists.emergency} emergency channels, as of ${day(lists.date)}`],
-  ["Languages", "English and Spanish"],
+  ["Languages", "English and 15 others"],
   ["License", "GPL 3: free to use, to read, to change and to pass on"],
 ];
 ---
@@ -60,15 +135,25 @@ const NUMBERS = [
       <h2>Set up by ZIP code</h2>
       <p>Radios like this one come empty: somebody has to look up every frequency and type it in. Beowulf brings the whole country along.</p>
       <div class="shots">
-        <Screen name="first" alt="What's it for? Family and friends, ham radio, just listening." />
+        <Screen name="first" alt="Language: English, Deutsch, Español, Filipino, Français." />
         <Screen name="where" alt="Where are you? 98101. Found it." />
         <Screen name="near" alt="Near 98101: 40 repeaters, 16 airports, 4 weather stations, each with the nearest one." />
         <Screen name="places" alt="Places: home, 98101. Work, weekend, vacation and on the way are still empty." />
       </div>
       <ul class="can">
         <li>
-          <h3>Three questions</h3>
-          <div><p>What it's for, where you are, and which licenses you have. Each one can be skipped, and the radio already listens while it asks.</p></div>
+          <h3>A few questions</h3>
+          <div><p>Your language, what the radio is for, where you are, and which licenses you have. You can skip them all, and the radio already listens while it asks.</p></div>
+        </li>
+        <li>
+          <h3>Sixteen languages</h3>
+          <div>
+            <p>
+              Chinese, Dutch, English, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian, on every screen. Vietnamese and Arabic aren't among them yet.
+            </p>
+            <Untried what="languages">So far only tried on a simulated radio. And apart from English, nobody who grew up with one of them has read its words yet. <a href="/about/#help">You can help</a></Untried>
+          </div>
+          <p class="caps">Hold <Cap k="menu" /></p>
         </li>
         <li>
           <h3>The whole country inside</h3>
@@ -88,7 +173,7 @@ const NUMBERS = [
         </li>
         <li>
           <h3>Five places</h3>
-          <div><p>Home, work, weekend, vacation, and one for on the way. Pick one and press the green key. An empty one then asks for its ZIP code. With the others you press the red key next, to give them a new one.</p></div>
+          <div><p>Home, work, weekend, vacation, and one for on the way. Pick one and press the green key. To give it another ZIP code, just type that over the old one. The places are the first line of the settings, too.</p></div>
           <p class="caps">Hold <Cap k="band" /></p>
         </li>
         <li>
@@ -245,6 +330,20 @@ const NUMBERS = [
           <h3>Only where it belongs</h3>
           <div><p>On the channels of aircraft, weather stations, boats, trains, police and fire departments it only listens. The one exception is an emergency, and even then it never talks to aircraft.</p></div>
         </li>
+        {
+          CALLSIGN && (
+            <li>
+              <h3>Your call sign</h3>
+              <div>
+                <p>Type it in once, in the settings. It's on the screen when you turn the radio on, and it goes out with every message. After ten minutes of talking on a ham channel the radio reminds you to say it.</p>
+                <Untried what="callsign" />
+              </div>
+              <p class="caps">
+                Hold <Cap k="menu" />
+              </p>
+            </li>
+          )
+        }
         <li>
           <h3>Privacy codes</h3>
           <div><p>The 121 codes of family radios by their numbers. 1 to 38 are the same with most brands. A repeater's tone comes from the list. In spite of the name, a code keeps nobody from listening.</p></div>
@@ -276,6 +375,27 @@ const NUMBERS = [
           <div><p>One to five minutes, and two unless you change it. So a stuck button doesn't block a channel for long.</p></div>
           <p class="caps">Hold <Cap k="9" /></p>
         </li>
+      </ul>
+    </section>
+
+    <section id="extras">
+      <h2>Extras</h2>
+      <p>What nobody needs every day. Press the green key on any channel and choose "Extras".</p>
+      <Untried what="extras">So far all of these have only been tried on a simulated radio.</Untried>
+      <ul class="groups extras">
+        {
+          extras.map(({ name, says, shows, alt }) => (
+            <li>
+              <Screen name={shows} alt={alt} />
+              <div>
+                <h3>{name}</h3>
+                {says.map((t) => (
+                  <p>{t}</p>
+                ))}
+              </div>
+            </li>
+          ))
+        }
       </ul>
     </section>
 
@@ -321,11 +441,6 @@ const NUMBERS = [
           <div><p>When something doesn't work, the screen gives the reason in plain words.</p></div>
         </li>
         <li>
-          <h3>English and Spanish</h3>
-          <div><p>On every screen. The memory chip has room for more languages.</p></div>
-          <p class="caps">Hold <Cap k="menu" /></p>
-        </li>
-        <li>
           <h3>Your own channels</h3>
           <div><p>Up to 1,000, and no list ever overwrites one.</p></div>
           <p class="caps"><Cap k="band" /> <Cap k="9" /></p>
@@ -354,12 +469,13 @@ const NUMBERS = [
                 : "It takes the programming cable and a program for Python. The installer in the browser hasn't met a real radio yet."}
               {" "}A later update needs none of the radio's keys, and your settings stay. <a href="/install/">How it goes</a>
             </p>
+            <Untried what="installer">So far the web page has only been tried on simulated radios.</Untried>
           </div>
         </li>
-                <li>
+        <li>
           <h3>And back again</h3>
           <div>
-            <p>If your radio says 5RHNRF, without a B, the same program puts Baofeng's own firmware back. Your channels stay. <a href="/install/#back">The way back</a></p>
+            <p>If your radio says 5RHNRF, without a B, the same page or program puts Baofeng's own firmware back. Your channels stay. <a href="/install/#back">The way back</a></p>
             <Untried what="stock">A real radio has gone back with an earlier program. The present ones have only done it with simulated radios so far.</Untried>
           </div>
         </li>

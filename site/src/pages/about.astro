@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
-import { day, lists, made, many, RELEASE, SOURCE } from "../lib/facts.js";
-import { FIRST_RADIO } from "../lib/stage.js";
+import { day, lists, made, many, newer, RELEASE, SOURCE } from "../lib/facts.js";
+import { CALLSIGN, FIRST_RADIO, ON_RADIOS, UNTRIED } from "../lib/stage.js";
 import "../styles/about.css";
 
 // What it's built by: "Rules we build by" in ../../../docs/PLAN.md.
@@ -16,9 +16,10 @@ const RULES = [
 const TRIED = [
   "Every frequency from 18 to 1,300 MHz, with every kind of license: it only transmits where it's supposed to.",
   "All 100,000 numbers a ZIP code can be, and what's near a thousand of them, against a plain calculation.",
-  "Every screen, in both languages: no word is cut off.",
+  "Every screen, in all sixteen languages: no word is cut off.",
   "Six simulated users who press anything at any time, 48,000 times: it never gets stuck, and holding the red key always leads home.",
   "The power fails at every possible moment while it's saving: it starts again, and at most the last change is lost.",
+  "Three radios that send each other messages while up to two thirds of those get lost.",
   "The same channel, set by Beowulf and by Baofeng's own firmware: the radio chip gets the same settings, except where Beowulf differs on purpose.",
   "A memory chip full of garbage, noise on the cable, an empty battery, a button that's stuck.",
 ];
@@ -30,16 +31,21 @@ const SHOWN = [
   "When all channels are shown at once, noise isn't mistaken for a voice.",
   "Talking works.",
 ];
+if (!UNTRIED.has("installer")) SHOWN.push("The installer in the browser has brought both of them up to date.");
+if (!UNTRIED.has("stock")) SHOWN.push("It has put the factory firmware back on one of them, and then Beowulf again.");
 const OPEN = [
+  ...(newer ? [`Version ${made.version} as a whole, with its languages and all of its extras.`] : []),
   "The storm alert and the alarm for emergencies. Until they have worked on a real radio, nobody should rely on them.",
   "What the radio sends: its frequency, its width and its sound haven't been measured.",
   "Aircraft: none have been heard so far.",
   "The battery saver, two channels in turn, hands-free talking, touch tones, and the squelch levels.",
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
   "Radios with a B at the end of their first line.",
-  "The installer in the browser, in either direction. These two got Beowulf from a program on a computer.",
+  ...(UNTRIED.has("installer") ? ["The installer in the browser, in either direction. These two got Beowulf from a program on a computer."] : []),
 ];
 const VERSIONS = [
+  ...(CALLSIGN ? [["0.4.0", "2026-12-28", "More extras, and your call sign in the settings."]] : []),
+  ["0.3.0", "2026-12-28", "Sixteen languages, and the radio's first question is which one. A new list, the extras: a picture of the whole band, who was on the air, your own channels to rename, to move and to delete, messages from radio to radio, and a receiver for SSB and Morse code, with the Morse written out as text."],
   ["0.2.0", "2026-12-27", "What two real radios taught us in their first hours: the squelch opens at once, so a scan doesn't skip anybody. Noise isn't mistaken for a voice. FM stations play as soon as they're strong enough. And the nine squelch levels say how clean a signal has to be."],
   ["0.1.0", "2026-12-27", "The first version on a real radio."],
 ];
@@ -92,6 +98,7 @@ const LISTS = [
         Beowulf has been running on two real radios since {day(FIRST_RADIO)}. Before that it only ran in an emulator, and most of its tests still happen there. So part of what it does hasn't been
         tried on a real radio yet.
       </p>
+      {newer && <p>Those two have version {ON_RADIOS}. The newest one, {made.version}, is what the installer brings and what runs on these pages. It hasn't been on a real radio yet.</p>}
       <div class="halves">
         <div class="panel yes">
           <h3>What real radios have shown</h3>
@@ -122,7 +129,10 @@ const LISTS = [
                 <th scope="row">
                   {v} <small>{day(on)}</small>
                 </th>
-                <td>{what}</td>
+                <td>
+                  {what}
+                  {newer && v === made.version && <p class="untried"><i aria-hidden="true" /><span>It hasn't been on a real radio yet.</span></p>}
+                </td>
               </tr>
             ))
           }
@@ -180,7 +190,7 @@ const LISTS = [
       <ul>
         <li>You have a radio with a B at the end of its first line? Beowulf hasn't been on a real one. <a href={`${SOURCE}/blob/main/docs/FIRST-RADIO.md#trying-it-on-another-radio`}>What to look at</a></li>
         <li>You know a repeater that's missing or wrong? Tell us, and where the people who run it say so. <a href={`${SOURCE}/blob/main/lists/README.md`}>What may go into the list</a></li>
-        <li>You grew up with Spanish? The radio speaks it, and somebody who did should read its words. <a href={`${SOURCE}/blob/main/firmware/core/src/words.rs`}>All of them in one table</a></li>
+        <li>You grew up with one of the radio's fifteen other languages? Nobody who did has read its words yet. <a href={`${SOURCE}/tree/main/firmware/languages`}>All of them, with the English beside them</a></li>
       </ul>
     </section>
 

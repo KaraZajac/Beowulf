@@ -1,14 +1,15 @@
 ---
 // One thing the radio can do. The radio acts it out when one gets here, or on the button.
+import { screen } from "../lib/facts.js";
 interface Props {
   title: string;
-  /** Which example of page/player.js. */
+  /** Which example of src/radio/player.js, or of src/scripts/home.js. */
   example: string;
-  /** What the screen shows then, for whoever comes without scripts. */
-  screen: { src: string };
+  /** What the screen shows then, for whoever comes without scripts: one of public/screens/en. */
+  shows: string;
   alt: string;
 }
-const { title, example, screen, alt } = Astro.props;
+const { title, example, shows, alt } = Astro.props;
 ---
 
 <section class="story" data-plays>
@@ -19,5 +20,5 @@ const { title, example, screen, alt } = Astro.props;
     <button class="button" type="button" data-example={example}><i class="play" aria-hidden="true"></i>Show me</button>
     <slot name="acts" />
   </div>
-  <noscript><img class="shot" src={screen.src} width="320" height="256" alt={alt} loading="lazy" /></noscript>
+  <noscript><img class="shot" src={screen(shows)} width="320" height="256" alt={alt} loading="lazy" /></noscript>
 </section>

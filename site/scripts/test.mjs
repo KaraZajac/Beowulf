@@ -74,6 +74,8 @@ const looks = Object.entries(SCREENS).map(([screen, viewport], i) => async () =>
       return t.top - o.top < 4 || o.bottom - t.bottom < 4;
     }).map((b) => b.textContent.trim().slice(0, 40)));
     check(`${name}: buttons have room for their text`, !tight.length, tight);
+    const askew = await p.evaluate(() => [...document.querySelectorAll("main .button")].filter((b) => b.checkVisibility() && b.getBoundingClientRect().left < b.parentElement.getBoundingClientRect().left - 1).map((b) => b.textContent.trim()));
+    check(`${name}: buttons stand in line`, !askew.length, askew);
     await shot(p, `${screen}${address.replace(/\W+/g, "-")}`, { fullPage: true });
     await p.context().close();
   }
@@ -130,10 +132,10 @@ const tests = [
   async function stories() {
     const p = await open("the stories", "/", { reducedMotion: "reduce" });
     await on(p);
-    const EXPECT = { everyone: null, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/ };
+    const EXPECT = { everyone: null, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, message: /Your friend writes back/, morse: /A beacon, far away/, band: null, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/, language: null };
     for (const [name, what] of Object.entries(EXPECT)) {
       await p.locator(`[data-example=${name}]`).click();
-      if (what) check(`example ${name}`, await until(async () => what.test(await caption(p)), 22), await caption(p));
+      if (what) check(`example ${name}`, await until(async () => what.test(await caption(p)), 40), await caption(p));
       // Whoever presses the friend's button ends the example, so this one has to be through first: its button is no longer lit.
       else if (name === "match") check("the example with the friend comes to its end", await until(async () => !(await p.locator("[data-example=match].on").count()), 25));
       else await p.waitForTimeout(4500);
@@ -224,6 +226,40 @@ const tests = [
     await p.reload();
     check("and the next page remembers", (await ground()) === dark);
   },
+  async function tongues() {
+    // The pages in other languages are made on the server. Here it's enough that the page says which one it is: the radio has to begin in it, just like its picture.
+    const same = (p, lang) => p.evaluate(async (lang) => {
+      const small = (source) => { const c = document.createElement("canvas"); c.width = 160; c.height = 128; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(source, 0, 0, 160, 128); return x.getImageData(0, 0, 160, 128).data; };
+      const i = new Image();
+      i.src = `/screens/${lang}/first.png`;
+      await i.decode();
+      const a = small(i), b = small(document.querySelector("#stage canvas"));
+      let far = 0;
+      for (let n = 0; n < a.length; n += 4) far += Math.abs(a[n] - b[n]) > 60;
+      return far / 160 / 128;
+    }, lang);
+    await Promise.all([["en", "en"], ["es", "es"], ["fr", "fr"], ["de", "de"], ["uk", "uk"], ["ru", "ru"], ["zh", "zh-Hans"], ["pt", "pt-BR"], ["en", "vi"], ["en", "ar"]].map(async ([speaks, lang]) => {
+      const c = await browser.newContext({ viewport: { width: 1280, height: 860 } }), p = await c.newPage();
+      p.on("pageerror", (e) => check(`${lang}: no errors`, false, e.message));
+      let now = lang;
+      await p.route((u) => u.pathname === "/", async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace(/<html lang="en"/, `<html lang="${now}"`) }); });
+      await p.goto(base() + "/");
+      await on(p);
+      let far = 1;
+      await until(async () => (far = await same(p, speaks)) < 0.02, 8);
+      check(`${lang}: the radio begins in it, just like its picture`, far < 0.02, far.toFixed(3));
+      if (lang !== "de") return c.close();
+      await p.fill("#zip input", "98101");
+      check("de: a ZIP code sets it up", await until(async () => (await zip(p)) === 98101, 16), await zip(p));
+      await p.waitForTimeout(5000);
+      check("de: and it's still German", await p.evaluate(() => { const r = document.getElementById("stage").radio.core; return Object.keys(localStorage).some((k) => k.startsWith("beowulf.de.")) && !!r.language; }));
+      now = "en";
+      await p.goto(base() + "/");
+      await on(p);
+      check("the English page has a radio of its own", (await zip(p)) === 0, await zip(p));
+      await c.close();
+    }));
+  },
   async function plain() {
     const p = await open("without WebAssembly", "/", {}, strict);
     check("the radio starts without WebAssembly", await until(() => p.evaluate(() => typeof beowulfRadio === "function" && !!document.getElementById("stage").radio), 20));
@@ -232,7 +268,8 @@ const tests = [
   },
   async function scriptless() {
     const p = await open("without scripts", "/", { javaScriptEnabled: false });
-    check("without scripts there are pictures of the screens", (await p.locator(".story img.shot").count()) === 8);
+    const plays = await p.locator(".story[data-plays]").count();
+    check("without scripts there are pictures of the screens", plays >= 8 && (await p.locator(".story img.shot").count()) === plays);
     check("and the menu", await p.locator("#menu a").first().isVisible());
     check("and no field that does nothing", !(await p.locator("#zip").isVisible()));
     await shot(p, "test-scriptless", { fullPage: true });
@@ -256,7 +293,7 @@ const tests = [
       const address = queue.pop();
       if (seen.has(address)) continue;
       seen.add(address);
-      const [file, part] = address.split("#"), f = path.join(dist, file.endsWith("/") ? file + "index.html" : file);
+      const [file, part] = address.replace(/\?[^#]*/, "").split("#"), f = path.join(dist, file.endsWith("/") ? file + "index.html" : file);
       if (!check(`the link ${address} leads somewhere`, fs.existsSync(f))) continue;
       const html = fs.readFileSync(f, "utf8");
       // The installer's two ways are in its address, too.
@@ -268,7 +305,9 @@ const tests = [
   async function installer() {
     const p = await open("the installer", "/installer/");
     check("the installer opens", /Put Beowulf/.test(await p.innerText("h1")));
-    check("and says that it isn't ready", await p.locator("#early").isVisible());
+    check("and writes to real radios", !(await p.locator("#early").isVisible()));
+    const { UNTRIED } = await import("../src/lib/stage.js");
+    check("and says whether a real one has been through it", (await p.locator("#untried").isVisible()) === UNTRIED.has("installer"));
     await p.goto(p.url() + "#back");
     check("and has a way back", /Back to the factory/.test(await p.locator("h1:visible").innerText()));
   },

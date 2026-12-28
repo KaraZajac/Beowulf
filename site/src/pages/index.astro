@@ -5,18 +5,10 @@ import Story from "../components/Story.astro";
 import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
 import { day, lists, many, megabytes } from "../lib/facts.js";
-import { FIRST_RADIO, INSTALLS } from "../lib/stage.js";
+import { EXTRAS, FIRST_RADIO, INSTALLS } from "../lib/stage.js";
 import { besideBars } from "../radio/beside.js";
 import "../radio/beside.css";
 import "../styles/home.css";
-import drive from "../radio/screens/elsewhere.png";
-import everyone from "../radio/screens/everyone.png";
-import help from "../radio/screens/help.png";
-import match from "../radio/screens/match.png";
-import music from "../radio/screens/music.png";
-import repeater from "../radio/screens/repeater.png";
-import rules from "../radio/screens/ask.png";
-import storm from "../radio/screens/storm.png";
 
 const LAYERS = [
   ["repeaters", "Ham repeaters", lists.repeaters, true],
@@ -82,12 +74,12 @@ const LAYERS = [
         </div>
       </section>
 
-      <Story title="See who's talking" example="everyone" screen={everyone} alt="The radio's screen: 22 channels in a row, and the tallest bar on channel 19. Talking now.">
+      <Story title="See who's talking" example="everyone" shows="everyone" alt="The radio's screen: 22 channels in a row, and the tallest bar on channel 19. Talking now.">
         <p>One press on the orange key on the side, and every channel is a bar. Whoever talks makes theirs jump, and the green key takes you there.</p>
         <Fragment slot="keys"><Cap k="side" /> <Cap k="menu" /></Fragment>
       </Story>
 
-      <Story title="Find a friend's channel" example="match" screen={match} alt="The radio's screen: Match a radio. Channel 14, code 7.">
+      <Story title="Find a friend's channel" example="match" shows="match" alt="The radio's screen: Match a radio. Channel 14, code 7.">
         <p>
           The other radio is set to something, and nobody remembers what. Put the two side by side and hold down talk on that one: Beowulf reads its channel and its code in a second or two,
           whatever the brand.
@@ -97,12 +89,12 @@ const LAYERS = [
         <button slot="acts" class="button quiet hold" type="button" id="friend">Hold: your friend talks</button>
       </Story>
 
-      <Story title="Music, until somebody calls" example="music" screen={music} alt="The radio's screen: FM radio, KNHC, 89.5, hearing.">
+      <Story title="Music, until somebody calls" example="music" shows="music" alt="The radio's screen: FM radio, KNHC, 89.5, hearing.">
         <p>The FM stations that reach you, by name. When somebody calls on your channel, the music stops at once. Six seconds after the last word it's back.</p>
         <Fragment slot="keys"><Cap k="band" /> <Cap k="5" /> <Cap k="arrows" /></Fragment>
       </Story>
 
-      <Story title="It wakes up for a storm" example="storm" screen={storm} alt="The radio's screen: Storm alert. Listen to what the station says.">
+      <Story title="It wakes up for a storm" example="storm" shows="storm" alt="The radio's screen: Storm alert. Listen to what the station says.">
         <p>
           Switch the storm alert on, and every four seconds the radio looks in on the nearest weather station, without a sound. When the station sends its alarm, the radio goes there and
           tells you.
@@ -111,7 +103,7 @@ const LAYERS = [
         <Fragment slot="keys"><Cap k="menu" text="Hold the green key: settings" /></Fragment>
       </Story>
 
-      <Story title="For hams, too" example="nearest" screen={repeater} alt="The radio's screen: Ham, WW7SEA, Magnolia, 444.550, plus 5, tone 103.5, hearing.">
+      <Story title="For hams, too" example="nearest" shows="repeater" alt="The radio's screen: Ham, WW7SEA, Magnolia, 444.550, plus 5, tone 103.5, hearing.">
         <p>
           The repeaters around you, the nearest first, with their shift and tone. Hold the orange VFO/MR key to hear the others without the repeater. Hold the talk button, and the keys are touch tones.
         </p>
@@ -123,7 +115,37 @@ const LAYERS = [
         </Fragment>
       </Story>
 
-      <Story title="Five taps for help" example="help" screen={help} alt="The radio's screen: Emergency. Loud alarm. Talk on any channel, only to save a life.">
+      <Story title="Messages from radio to radio" example="message" shows="message" alt="The radio's screen: Messages. On my way, delivered. KIM answers: Got it! See you soon.">
+        <p>
+          Up to 36 letters, without a phone and without a network. The other radio confirms by itself, and then yours says "delivered". Both need "Messages" open, on the same channel. You'll find it in the extras.
+        </p>
+        <Untried what="extras" />
+        <Fragment slot="keys"><Cap k="menu" /></Fragment>
+      </Story>
+
+      <Story title="It reads Morse code for you" example="morse" shows="morse" alt="The radio's screen: SSB and Morse, 144.280, 2 m beacons. Written down: VVV DE W1XQZ BEACON = 10 WATTS AND A SMALL ANTENNA.">
+        <p>
+          Among the extras is a receiver for what hams do away from the repeaters, and for shortwave from 18 MHz on. What comes in as Morse code appears on the screen as text.
+        </p>
+        <Untried what="extras" />
+        <Fragment slot="keys"><Cap k="menu" /></Fragment>
+      </Story>
+
+      {
+        EXTRAS.includes("practice") && (
+          <Story title="Practice for your ham license" example="practice" shows="practice" alt="The radio's screen: License practice. A question with four answers.">
+            <p>
+              The official questions of the Technician exam, the first ham license, are in the radio. Keys 1 to 4 answer, and what you got wrong comes up again. In English only, because the exam is.
+            </p>
+            <Untried what="extras" />
+            <Fragment slot="keys">
+              <Cap k="menu" />
+            </Fragment>
+          </Story>
+        )
+      }
+
+      <Story title="Five taps for help" example="help" shows="help" alt="The radio's screen: Emergency. Loud alarm. Talk on any channel, only to save a life.">
         <p>
           Five quick taps on the flashlight's key, and a yes. Light and loudspeaker call SOS, and every channel it can talk on is open, those of boats and rescue teams too, until you turn the radio off. Only to save a life.
         </p>
@@ -131,7 +153,7 @@ const LAYERS = [
         <Fragment slot="keys"><Cap k="torch" /> <Cap k="menu" /></Fragment>
       </Story>
 
-      <Story title="It asks before it talks" example="talk" screen={rules} alt="The radio's screen: Talk on Family. The FCC allows only approved radios here. This one isn't. GMRS also needs a license.">
+      <Story title="It asks before it talks" example="talk" shows="ask" alt="The radio's screen: Talk on Family. The FCC allows only approved radios here. This one isn't. GMRS also needs a license.">
         <p>
           At first it only listens. Press the talk button, and it says what this channel takes: a ham license, a GMRS license, or a radio the FCC has approved for it, which this one isn't.
           What you switch on is your own responsibility.
@@ -139,9 +161,15 @@ const LAYERS = [
         <Fragment slot="keys"><Cap k="ptt" /> <Cap k="menu" /></Fragment>
       </Story>
 
-      <Story title="Somewhere else? It notices" example="drive" screen={drive} alt="The radio's screen: Somewhere new? The weather stations aren't the usual ones.">
+      <Story title="Somewhere else? It notices" example="drive" shows="elsewhere" alt="The radio's screen: Somewhere new? The weather stations aren't the usual ones.">
         <p>There's no GPS in this radio, so it listens. When the weather stations are no longer the ones from home, it asks for your new ZIP code.</p>
         <Untried what="moved" />
+      </Story>
+
+      <Story title="It speaks sixteen languages" example="language" shows="first" alt="The radio's screen: Language. English, Deutsch, Español, Filipino, Français.">
+        <p>From Chinese to Ukrainian, on every screen. It asks when you turn it on for the first time, and you can change it in the settings at any time.</p>
+        <Untried what="languages" />
+        <Fragment slot="keys"><Cap k="menu" text="Hold the green key: settings" /></Fragment>
       </Story>
 
       <section class="story more">
@@ -155,7 +183,7 @@ const LAYERS = [
           <button class="button quiet" type="button" data-example="train">Wait for a train</button>
           <button class="button quiet" type="button" data-example="frequency">Type a frequency</button>
           <button class="button quiet" type="button" data-example="weather">The weather</button>
-          <button class="button quiet" type="button" data-example="language">Another language</button>
+          <button class="button quiet" type="button" data-example="band">See the band</button>
         </div>
         <p class="next"><a class="arrow" href="/features/">Everything it can do</a> <a class="arrow" href="/keys/">What every key does</a></p>
       </section>
@@ -193,7 +221,8 @@ const LAYERS = [
         {
           INSTALLS ? (
             <Fragment>
-              <p>Yes. It goes on through the programming cable, right from your browser, and your radio is backed up first.</p>
+              <p>Yes. It goes on through the programming cable, right from your browser, and your radio is backed up first. If your radio says 5RHNRF, the same page also brings the factory firmware back.</p>
+              <Untried what="installer">So far the installer has only been tried on simulated radios.</Untried>
               <p class="next"><a class="button arrow" href="/install/">Install Beowulf</a></p>
             </Fragment>
           ) : (

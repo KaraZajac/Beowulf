@@ -12,12 +12,13 @@ PLAYWRIGHT=/folder/with/node_modules/ node scripts/test.mjs      # the whole sit
 
 - **The radio** in `src/radio/` is `player.js`, `radio.html` and `radio.css`, and **the chart** is `beside.js` and `beside.css`, all from `../page`. Vite gives them the site's own `say()`
   while building (`astro.config.mjs`).
-- **The program** beside them was made from the firmware's core by `../page/build.sh`: `radio.wasm`, the same as plain JavaScript for browsers without WebAssembly, and the Spanish
-  words. `made.json` says from which commit, and holds every number the pages name. The lists are `us.pack` from `../lists`.
+- **The program** beside them was made from the firmware's core by `../page/build.sh`: `radio.wasm`, the same as plain JavaScript for browsers without WebAssembly, and `languages.pack`, all
+  languages of the radio. `made.json` says from which commit, and holds every number the pages name. The lists are `us.pack` from `../lists`.
 - **These are copies on purpose.** `scripts/take.mjs` takes them all at once when a version is out. `../page` goes on with the next one meanwhile, and the player, the program and its words
   only fit each other. Whatever is wrong in them gets mended in `../page`, not here. The site needs nothing outside its own folder to be built.
 - **The installer** in `public/installer/` is `../install/build/index.html`, one file with everything in it. `/install/` is the page that leads into it.
-- **The screens** in `src/radio/screens/` are painted by the same core in Node. They're on `/features/`, for whoever comes without scripts, and in the picture that links show (`scripts/og.mjs`).
+- **The screens** in `public/screens/` are painted by the same core in Node, once in every language that the site and the radio have in common. They're on `/features/`, for whoever comes without
+  scripts, and in the picture that links show (`scripts/og.mjs`). Their addresses carry a number (`src/radio/screens.json`), because the pictures change and their names don't.
 
 **When a new version is out** and the site should show it, in a clone with the toolchain:
 
@@ -32,6 +33,8 @@ npm run build && PLAYWRIGHT=... node scripts/test.mjs
 `src/lib/stage.js` is the one place that knows what has been tried on a real radio, whether the installer writes to one, and whether the site is open.
 
 - `UNTRIED` has a word for each function that only the simulated radio has seen. Take one out, and the note beside that function goes away on the front page and on `/features/`.
+- `ON_RADIOS` is the version that real radios have, `RELEASED` the one on GitHub. As long as the site shows a newer one, the pages say so by themselves.
+- `EXTRAS` are the extras of the version on the site, in the order of the radio's list. `/features/` has the text for more of them already.
 - The two lists on `/about/`, "What real radios have shown" and "What's still open there", are written by hand, and so are the versions.
 - `../docs/FIRST-RADIO.md` says what's true.
 
@@ -46,6 +49,7 @@ the end of every page are dark in both themes. The styles all pages share are in
 - `src/scripts/lists.js` reads the radio's lists in the browser and works out distances as the radio does, so the page and the screen say the same.
 - The map has no borders and asks nobody for anything: the ZIP codes draw the country. Its colors were checked for color blindness, all pairs, on the dark ground.
 - A story on the front page is acted out when one gets to it. Not for whoever wants less motion, and not within 20 seconds after somebody pressed a key.
-- The radio speaks English and Spanish. On the Spanish pages it asks its first question in Spanish, the pictures are the Spanish ones (`src/radio/screens/es/`), and it remembers its settings apart from
-  the other pages' radio.
+- The radio speaks the page's language where it can, from its first question on, and remembers its settings in every language apart from the others (`src/scripts/radio.js`). The pictures come from the
+  folder of that language; which pages get them says `pictures` where the site's languages are made.
+- `SAYS=later npm run build` makes the site as it will be one day, with every extra and everything tried: for the translators, so that those sentences are ready in time. It never goes on the server.
 - What's typed stays in the browser. The site sets no cookies and asks no other computer for anything; the test checks that.

@@ -73,7 +73,7 @@ button,input{font:inherit;color:inherit}
 [dir=rtl] .arrow::after{content:" ←"}
 /* Where to go from here. */
 .next{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:26px;max-width:none}
-.next .button+.button{margin-left:-10px}
+.next:has(.button+.button){column-gap:14px}
 
 /* The top. */
 .top{position:sticky;top:0;z-index:20;background:var(--lilac)}

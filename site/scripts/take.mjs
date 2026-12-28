@@ -10,17 +10,18 @@ import { nearest, read } from "../src/scripts/lists.js";
 
 const root = path.join(import.meta.dirname, "../.."), to = path.join(import.meta.dirname, "../src/radio");
 const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf8" }).trim();
-const packed = (file, name) => Buffer.from(fs.readFileSync(path.join(root, "page/build", file), "utf8").match(new RegExp(`window\\.${name} = "([^"]+)"`))[1], "base64");
+const built = (file, what) => fs.readFileSync(path.join(root, "page/build", file), "utf8").match(what)[1];
+const packed = (file, name) => Buffer.from(built(file, new RegExp(`window\\.${name} = "([^"]+)"`)), "base64");
 
 // The parts of the project the program is made of, and those that are taken as they are.
-const SOURCES = ["firmware/core", "page/src", "page/Cargo.lock", "lists/us.pack"];
+const SOURCES = ["firmware/core", "firmware/languages", "page/src", "page/Cargo.lock", "lists/us.pack"];
 const PARTS = ["page/player.js", "page/radio.html", "page/radio.css", "page/beside.js", "page/beside.css", "lists/us.pack"];
 const dirty = git("status", "--porcelain", "--", ...SOURCES, ...PARTS);
 if (dirty) throw new Error(`commit these first, so that the site can say what it shows:\n${dirty}`);
 
 const files = {
   "radio.wasm": packed("radio.js", "BEOWULF"),
-  "es.lang": packed("lists.js", "SPANISH"),
+  "languages.pack": packed("lists.js", "LANGUAGES"),
   "plain.js": fs.readFileSync(path.join(root, "page/build/plain.js")),
 };
 const pack = fs.readFileSync(path.join(root, "lists/us.pack"));
@@ -55,6 +56,8 @@ const made = {
     emergency: pack[6],
     states: Object.fromEntries(Object.entries(states).sort((a, b) => b[1] - a[1])),
   },
+  // Their numbers in the radio's program. They stay the same for good.
+  languages: JSON.parse(built("lists.js", /LANGUAGE_NUMBERS = (\{[^}]+\})/)),
   sha256: Object.fromEntries(Object.entries(files).map(([n, b]) => [n, createHash("sha256").update(b).digest("hex")])),
 };
 fs.writeFileSync(path.join(to, "made.json"), JSON.stringify(made, null, 2) + "\n");

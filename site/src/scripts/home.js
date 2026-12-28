@@ -2,9 +2,12 @@
 import { lists, goTo, start, still, touched } from "./radio.js";
 import { read } from "./lists.js";
 import { around, drawMap, find } from "./map.js";
-import { press } from "../radio/player.js";
+import { EXAMPLES, press } from "../radio/player.js";
 import { small } from "./mini.js";
 import { say } from "./say.js";
+
+// One more than the player brings along: a ham channel, its options, the extras, and the first of them.
+EXAMPLES.band = [say("See the band"), () => [["exit", 1150, 250], ["band"], ["2"], ["1", 90, 1100], ["menu"], ...Array(3).fill(["up", 90, 330]), ["menu"], ["menu"]]];
 
 const $ = (q) => document.querySelector(q), all = (q) => [...document.querySelectorAll(q)];
 let zip = 60601, map = null, current = null;

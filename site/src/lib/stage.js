@@ -1,18 +1,34 @@
 // Where Beowulf stands. The one place to change when more has been tried on a real radio, or when something opens; every sentence about it on the site hangs on this.
 // What has been tried: ../../../docs/FIRST-RADIO.md.
 
+// For the translators only: SAYS=later npm run build makes the site as it will be one day, with every extra and everything tried. Never for the server.
+export const later = globalThis.process?.env.SAYS === "later";
+
 /** The day Beowulf first ran on real radios: on two of them. */
 export const FIRST_RADIO = "2026-12-27";
+/** The version those two have. As long as the site shows a newer one (src/radio/made.json), the pages say that no real radio has it yet. */
+export const ON_RADIOS = "0.2.0";
+/** The newest release on GitHub: what the program for Python brings. */
+export const RELEASED = "0.2.0";
 /** true once install/build.py says READY: then the installer writes to real radios. */
-export const INSTALLS = false;
+export const INSTALLS = true;
 /** true once the site is open, and the source code with it. They belong together: the pages carry the firmware, and what it's built on is under the GPL. */
 export const PUBLIC = true;
+
+/** What the extras of the version on the site are, in the order of the radio's own list. The pages show no others. */
+export const EXTRAS = later
+  ? ["band", "calls", "mychannels", "messages", "sideband", "find", "hide", "learn", "practice", "quiet", "share"]
+  : ["band", "calls", "mychannels", "messages", "sideband"];
+/** Whether that version has "My call sign" in its settings. */
+export const CALLSIGN = later;
 
 /**
  * What only the simulated radio has seen so far. Whoever takes a word out of here also takes the note away that stands beside that function on the front page and on
  * /features/. The two lists on /about/ are written by hand.
  */
-export const UNTRIED = new Set([
+export const UNTRIED = new Set(later ? [] : [
+  "installer", // the installer in the browser, on a real radio
+  "stock", // the way back to the factory firmware, with the present programs
   "moved", // it notices that it's somewhere else
   "sense", // the search for whoever is on the air
   "match", // finding a friend's channel and code
@@ -25,5 +41,7 @@ export const UNTRIED = new Set([
   "vox", // hands-free
   "emergency", // the alarm, and every channel open
   "chirp", // channels from CHIRP or from a file
-  "stock", // the way back to the factory firmware, in the browser
+  "languages", // all but English and Spanish
+  "extras", // all of the extras
+  "callsign", // the call sign in the settings
 ]);

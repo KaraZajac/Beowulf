@@ -1,18 +1,13 @@
 ---
-// A picture of the radio's screen in its frame: painted by the firmware's own core (scripts/screens.mjs). The Spanish pages get the Spanish one (src/scripts/page.js).
+// A picture of the radio's screen in its frame: painted by the firmware's own core (scripts/screens.mjs), in the page's language as far as the radio speaks it.
+import { screen } from "../lib/facts.js";
 interface Props {
-  /** Which one of src/radio/screens. */
+  /** Which one of public/screens/en. */
   name: string;
   /** What's on it, for whoever can't see it. */
   alt: string;
 }
 const { name, alt } = Astro.props;
-const PICTURES = import.meta.glob<{ default: { src: string } }>("../radio/screens/**/*.png", { eager: true });
-const of = (file: string) => {
-  const picture = PICTURES[`../radio/screens/${file}.png`];
-  if (!picture) throw new Error(`no picture ${file}`);
-  return picture.default.src;
-};
 ---
 
-<span class="screen"><img src={of(name)} data-es={of(`es/${name}`)} width="640" height="512" alt={alt} loading="lazy" decoding="async" /></span>
+<span class="screen"><img src={screen(name)} width="640" height="512" alt={alt} loading="lazy" decoding="async" /></span>

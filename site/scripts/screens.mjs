@@ -1,22 +1,28 @@
 // Photographs the radio's screen for the pages: the firmware's own core, run here as fast as the computer can. Its 160 by 128 dots, each one four times as large, so that
 // the browser can shrink them without losing any.
 //   node scripts/screens.mjs [NAME ...]        after scripts/take.mjs
-// Twice: in English, and in Spanish for the Spanish pages (screens/es).
+// In every language that the site and the radio have in common: public/screens/de/first.png is what the German pages show. Which one a page gets is decided when the site's
+// languages are made ("pictures" in their site.json); without that it's the English one.
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import zlib from "node:zlib";
+import made from "../src/radio/made.json" with { type: "json" };
+import { EXTRAS } from "../src/lib/stage.js";
 
-const here = path.join(import.meta.dirname, "../src/radio"), to = path.join(here, "screens");
+const here = path.join(import.meta.dirname, "../src/radio"), to = path.join(import.meta.dirname, "../public/screens");
 const file = (f) => fs.readFileSync(path.join(here, f));
+const LANGUAGES = ["en", "es", "fr", "de", "uk", "ru", "zh", "pt"];
 const CODE = { star: 10, hash: 11, menu: 12, exit: 13, up: 14, down: 15, vfo: 16, ab: 17, band: 18, side: 19, torch: 20 };
 const program = await WebAssembly.compile(file("radio.wasm")), pack = file("us.pack");
 
-function radio() {
+function radio(language) {
   const r = new WebAssembly.Instance(program, {}).exports;
   const put = (at, b) => new Uint8Array(r.memory.buffer, r.chip_at() + at, b.length).set(b);
   r.chip_at();
   put(r.lists_at(), pack);
-  put(r.languages_at(), file("es.lang"));
+  put(r.languages_at(), file("languages.pack"));
+  if (language !== "en") r.language(made.languages[language]);
   r.turn_on();
   const x = {
     core: r,
@@ -68,10 +74,14 @@ function png(r) {
 }
 
 const HOLD = 1150, digits = (s) => [...s].map((d) => [d, 90, 170]), again = (n, s) => Array(n).fill(s);
+// On a ham channel: the options, and in them the extras, the third line from the end. There one goes down to `name`.
+const extra = (x, name) => x.steps(["band"], ["2"], ["1", 90, 1500], ["menu"], ...again(3, ["up", 90, 330]), ["menu", 90, 900], ...again(EXTRAS.indexOf(name), ["down", 90, 330]));
+const HAM = [["band"], ["2"], ["1", 90, 1500], ["ptt", 90, 1800], ["menu", 90, 900], ["down"], ["menu", 90, 900], ["exit", 90, 900]];
 const SCREENS = {
   first: (x) => x.run(2200),
-  where: (x) => x.run(2200).steps(["band"], ...digits("98101")),
-  near: (x) => x.run(2200).steps(["band"], ...digits("98101"), ["menu", 90, 900]),
+  uses: (x) => x.run(2200).steps(["menu", 90, 900]),
+  where: (x) => x.run(2200).steps(["menu"], ["band"], ...digits("98101")),
+  near: (x) => x.run(2200).steps(["menu"], ["band"], ...digits("98101"), ["menu", 90, 900]),
   everyone: (x) => x.zip(98101).steps(["band"], ["1"], ["side"]).best([0xb4, 0xbe, 0xff]),
   match: (x) => { x.zip(98101).steps(["band"], ["1"], ["menu"], ["up"], ["menu", 90, 1300]); x.core.friend(14, 7); x.run(3400); x.core.friend(0, 0); return x.run(300); },
   music: (x) => x.zip(98101).steps(["band"], ["5"], ["up"], ["up"]).run(900),
@@ -96,6 +106,13 @@ const SCREENS = {
   // A repeater, kept: "Keep in Mine" is the last of its options but one.
   mine: (x) => x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500], ["menu"], ["up"], ["up"], ["menu", 90, 2600], ["exit", HOLD, 400], ["band"], ["9", 90, 1200]),
   places: (x) => x.zip(98101).steps(["band", HOLD, 900]),
+  // What's fetched from the memory chip.
+  extras: (x) => extra(x.zip(98101), "band"),
+  band: (x) => extra(x.zip(98101), "band").steps(["menu", 90, 700]).best([0xa4, 0xe2, 0xa4]),
+  calls: (x) => extra(x.zip(98101).steps(["band"], ["1"], ["up", HOLD, 45_000], ["exit", HOLD, 400]), "calls").steps(["menu", 90, 900]),
+  mychannels: (x) => { x.zip(98101); for (const n of ["4", "6", "8"]) x.steps(["band"], ["2"], [n, 90, 1500], ["menu"], ["up"], ["up"], ["menu", 90, 2600], ["exit", HOLD, 400]); return extra(x, "mychannels").steps(["menu", 90, 900], ["menu", 90, 900]); },
+  message: (x) => extra(x.zip(98101).steps(...HAM), "messages").steps(["menu", 90, 900], ...again(4, ["7", 90, 160]), ["2", 90, 330], ["6", 90, 1300], ["menu", 90, 1300], ["menu", 90, 900], ...again(4, ["down", 90, 500]), ["menu", 90, 9000]),
+  morse: (x) => extra(x.zip(98101), "sideband").steps(["menu", 90, 1100], ["menu", 90, 44_000]),
   options: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900], ["menu", 90, 900]),
   settings: (x) => x.zip(98101).steps(["menu", HOLD, 900]),
   code: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900], ["menu"], ["menu"], ...again(7, ["up", 90, 120]), [() => {}, 0, 500]),
@@ -105,18 +122,20 @@ const SCREENS = {
     for (const k of ["1", "4", "6"]) { x.core.key(CODE[k] ?? +k); x.run(220); x.core.key(255); x.run(200); } return x; },
 };
 
-// Out of the questions, into the settings, "Language", and then "Set up again": as in src/scripts/radio.js.
-const SPANISH = [["exit", HOLD, 200], ["menu", HOLD], ...again(3, ["up"]), ["menu"], ["exit", 90, 2600], ["menu", HOLD], ...again(2, ["up"]), ["menu", 90, 900]];
-
-const only = process.argv.slice(2);
-for (const folder of [to, path.join(to, "es")]) {
-  fs.mkdirSync(folder, { recursive: true });
+const only = process.argv.slice(2), sum = createHash("sha256");
+if (!only.length) fs.rmSync(to, { recursive: true, force: true });
+for (const language of LANGUAGES) {
+  fs.mkdirSync(path.join(to, language), { recursive: true });
   for (const [name, act] of Object.entries(SCREENS)) {
-    if (only.length && !only.includes(name)) continue;
-    const x = radio();
-    if (folder !== to) x.run(2200).steps(...SPANISH);
-    act(x);
-    fs.writeFileSync(path.join(folder, name + ".png"), x.kept ?? png(x.core));
+    const f = path.join(to, language, name + ".png");
+    if (!only.length || only.includes(name)) {
+      const x = radio(language);
+      act(x);
+      fs.writeFileSync(f, x.kept ?? png(x.core));
+    }
+    sum.update(fs.readFileSync(f));
   }
 }
-console.log(Object.keys(SCREENS).length, "screens in English and in Spanish in", path.relative(process.cwd(), to));
+// The pictures keep their names when they change, so their addresses carry this.
+fs.writeFileSync(path.join(here, "screens.json"), JSON.stringify({ version: sum.digest("hex").slice(0, 8), names: Object.keys(SCREENS) }, null, 2) + "\n");
+console.log(Object.keys(SCREENS).length, "screens in", LANGUAGES.length, "languages in", path.relative(process.cwd(), to));

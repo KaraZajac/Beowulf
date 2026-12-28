@@ -59,6 +59,11 @@ const EXAMPLES={
  direct:[say("Hear them directly"),x=>[...OPENED,['band'],['2'],['4',90,1500],[()=>x.core.somebody_talks(),0,2300],['vfo',HOLD,3000],['vfo',HOLD]]],
  tones:[say("Dial with touch tones"),x=>[...OPENED,['band'],['2'],['4',90,1500],...x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],
   [on=>on&&x.button(true),0,600],...'146#'.split('').map(k=>[k==='#'?'hash':k,220,330]),[on=>on&&x.button(false),0,100]]],
+ // S, A, M: the radio only asks once who one is.
+ message:[say("Send a message"),x=>[...OPENED,['band'],['2'],['1',90,1500],...x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],
+  ['menu'],...again(3,['up',90,330]),['menu'],...again(2,['up',90,330]),['menu',90,900],...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,1300]],
+  ['menu',90,900],...again(4,['down',90,500]),['menu',90,600]]],
+ morse:[say("Read Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],['up'],['menu',90,1100],['menu']]],
  weather:[say("The weather"),()=>[...OPENED,['star']]],
  frequency:[say("Type a frequency"),x=>[...HOME,['vfo'],...String(Math.floor(x.info()[9]/1000)).split('').map(d=>[d,90,260])]],
  talk:[say("Talk for the first time"),()=>[...HOME,['5'],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
@@ -77,7 +82,7 @@ const EXAMPLES={
   [on=>on&&x.button(true),0,2600],[on=>on&&x.button(false),0,300],[()=>x.core.somebody_talks(),0,100]]],
  // First it has to know what home is like.
  drive:[say("A long drive"),x=>[['exit',HOLD,3200],[x.drives,0,300]]],
- language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(3,['up']),['menu'],['exit']]]};
+ language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(3,['up']),['menu'],['down'],['down'],['menu'],['exit']]]};
 
 // Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists` and `words` are the files for its memory chip. The page hears of what's on the
 // air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
@@ -106,6 +111,8 @@ async function mountRadio(box,{core,lists,words,keeps='beowulf.',says=()=>{},tou
    tell(speaks?say("You're on the air, hands-free"):say("You're on the air"),
     i[11]?say("Touch tone {key}.",{key:String.fromCharCode(i[11])})+' '+on:speaks?say("“Both my hands are full, and I can still talk.”")+' '+on:on,'out')}
   else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,say("“{words}”",{words:all[Math.abs(i[2])%all.length]}),'in')}
+  else if(i[12])tell(say("Your friend writes back"),say("Their radio has confirmed your message by itself. Both need “Messages” open, on the same channel."),'in');
+  else if(i[13])tell(say("A beacon, far away"),say("It sends Morse, day and night, so that others know how far the waves carry. The radio reads it for you."),'in');
   else if(l&32)tell(say("The alarm"),say("Light and loudspeaker say SOS: three short, three long, three short. Any key ends it."),'alarm');
   else if(trip)tell(say("A long drive later"),say("You turn the radio on again in {city}. It takes some seconds to find out.",{city:trip}),'trip');
   else if(!(l&4))tell(say("The light is out"),say("That saves the battery. Any key brings it back."),'dark');

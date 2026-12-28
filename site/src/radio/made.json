@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0",
-  "commit": "ac7099ba09b7a50d8e743693d1e1bdeb773a6723",
+  "version": "0.3.0",
+  "commit": "741c53902967f6d1f140a191eaf7e53b775627a2",
   "date": "2026-12-27",
   "lists": {
     "date": "2026-12-26",
@@ -67,9 +67,27 @@
       "DE": 2
     }
   },
+  "languages": {
+    "en": 0,
+    "de": 4,
+    "es": 1,
+    "fr": 2,
+    "id": 13,
+    "it": 6,
+    "ja": 3,
+    "ko": 15,
+    "nl": 7,
+    "pl": 8,
+    "pt": 5,
+    "ru": 10,
+    "tl": 12,
+    "tr": 11,
+    "uk": 9,
+    "zh": 14
+  },
   "sha256": {
-    "radio.wasm": "0aa37b2c69637781b26c957e6813a3552d5d6f0cc0fa4a1318530954c0a0c59d",
-    "es.lang": "3f9886d6dad93ed12c0da1af66bdf2bb4fb7dcbea80d16181fef15b8651b2495",
-    "plain.js": "5767d8e6c4f22167b1f9d0a9705aba95710acbe77e391c0652e8f3d96793e963"
+    "radio.wasm": "519f342244ab979622450eed16a0d899cf9c46cf7bb02190d4722884659e379d",
+    "languages.pack": "6c1756c88237803a59105fe811eb2f960ba36541f19a120da8ae5051c4b1f9af",
+    "plain.js": "6899628ea9fbd444fe906fe432aec731785f4fda2faee87e125ebd41d12bad0e"
   }
 }

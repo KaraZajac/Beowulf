@@ -2,8 +2,8 @@
 import Cap from "../components/Cap.astro";
 import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
-import { RELEASE } from "../lib/facts.js";
-import { INSTALLS } from "../lib/stage.js";
+import { ahead, made, newer, RELEASE } from "../lib/facts.js";
+import { INSTALLS, ON_RADIOS, RELEASED } from "../lib/stage.js";
 import "../styles/install.css";
 
 // The same six steps, in the same words, as in the installer itself (../../../install/page.html).
@@ -13,11 +13,11 @@ const STEPS = [
   ["See which radio it is", "You type what its first line says. If Beowulf doesn't fit, it ends here, and nothing has changed."],
   ["Replace the firmware", "Turn the radio off, hold both small buttons on its left side, and turn it on. The screen stays dark. That's right."],
   ["Fill in the lists", "First a backup of the memory chip. The factory firmware isn't in it. Then the repeaters, airports and stations of the whole country."],
-  ["Ready to use", "The radio starts and asks what it's for, where you are, and which licenses you have. You can unplug the cable."],
+  ["Ready to use", "The radio starts and asks for your language, what it's for, where you are, and which licenses you have. You can unplug the cable."],
 ];
 const TROUBLE = [
   ["The power fails, or the cable comes out", "Start again. The part of the radio that takes in a firmware is never touched, so an interrupted installation can be finished. So far that has only happened on simulated radios."],
-  ["The screen stays dark", "Hold both small buttons on the left side, the orange one and the black one, while you turn the radio on, and start again."],
+  ["The screen stays dark afterwards", "Hold both small buttons on the left side, the orange one and the black one, while you turn the radio on, and start again."],
   ["The radio doesn't answer", "It has to be on, with its normal screen, and the plug all the way in."],
   [
     "The browser finds no cable",
@@ -31,13 +31,23 @@ const TROUBLE = [
   <div class="wide page install">
     <header class="opening lilac">
       <h1>Install Beowulf</h1>
-      <p class="lead">It goes on through the programming cable. Your channels, your settings and the factory's calibration are backed up first.</p>
+      <p class="lead">It goes on through the programming cable, right from your browser. Your channels, your settings and the factory's calibration are backed up first.</p>
       <div class="go">
         {
           INSTALLS ? (
-            <a class="button arrow" href="/installer/">
-              Open the installer
-            </a>
+            <Fragment>
+              <a class="button arrow" href="/installer/">
+                Open the installer
+              </a>
+              <a class="button quiet" href="/installer/#back">
+                Back to the factory firmware
+              </a>
+              <Untried what="installer">
+                No real radio has been through this installer yet, only simulated ones.{" "}
+                {newer && `The version it brings, ${made.version}, hasn't been on a real radio either. `}
+                If you'd rather not be the first: <a href="#python">the program for Python</a> has put version {ON_RADIOS} on both of our radios.
+              </Untried>
+            </Fragment>
           ) : (
             <Fragment>
               <a class="button arrow" href="/installer/">
@@ -101,7 +111,7 @@ const TROUBLE = [
         </li>
         <li>
           <h3>A computer</h3>
-          <p>For the installer it takes Chrome, Edge or an up-to-date Firefox, for the other way Python. A phone won't do.</p>
+          <p>With Firefox, Chrome or Edge, up to date. A phone or a tablet won't do. The other way needs only Python.</p>
         </li>
         <li>
           <h3>A full battery</h3>
@@ -122,6 +132,7 @@ const TROUBLE = [
           ))
         }
       </ol>
+      <p class="after">Before the first step your browser asks which port the cable is on. Firefox also wants to know once whether this page may use such ports at all. That's as it should be: without your yes, no page gets at a cable.</p>
       <p class="after">Updates go on the same way later. You don't have to hold any button then, and your settings stay.</p>
     </section>
 
@@ -131,6 +142,7 @@ const TROUBLE = [
         <p>
           A program for the command line does the same, in the same steps, and it has put Beowulf on both of our radios. Take <a href={RELEASE}>the latest release</a>, unpack it, and start it in its folder.
         </p>
+        {ahead && <p>That release is version {RELEASED}. What's new in {made.version} only comes with the installer in the browser so far.</p>}
         <p>Linux and macOS need nothing but Python. Windows also needs pyserial.</p>
       </div>
       <dl class="shell">
@@ -153,8 +165,8 @@ const TROUBLE = [
       <section id="back">
         <h2>The way back</h2>
         <p>
-          <b>If your radio says 5RHNRF, without a B,</b> you can have Baofeng's own firmware back, in version V0.22. That takes a few minutes and no buttons. Your channels and the
-          calibration stay, and Beowulf can go on again at any time.
+          <b>If your radio says 5RHNRF, without a B,</b> you can have Baofeng's own firmware back, in version V0.22, right from the browser. That takes a few minutes and no buttons. Your channels
+          and the calibration stay, and Beowulf can go on again at any time.
         </p>
         <p><b>If there's a B at the end,</b> there's no way back: nobody has a copy of that factory firmware.</p>
         <Untried what="stock">A real radio has gone back with an earlier program. The present ones, for Python and in the browser, have only done it with simulated radios so far.</Untried>
