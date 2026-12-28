@@ -53,7 +53,7 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 | **Meteor counter:** the moments when a meteor's trail reflects a far-away FM station | firmware, an empty FM frequency | known method |
 | **Ghost alarm:** somebody moves in the room, seen in the wobble of a steady station's strength | firmware | shown in research with FM stations, unproven here |
 | **Key check:** does a car key transmit, and how strong against last time | firmware | to build; 315 or 433.92 MHz |
-| **License trainer:** the 409 questions of the Technician exam (public domain, valid to 2030-06-30) | firmware | built, "License practice", without the twelve that need a drawing. The General exam would be the next one |
+| **License trainer:** the 409 questions of the Technician exam (public domain, valid to 2030-06-30) | firmware | built, "License practice", without the twelve that need a drawing. **Next: all three exams, and one chooses which one to practice for (Kara, 2026-12-28).** General has 423 questions, 5 with a drawing (valid to 2027-06-30), Extra 599, 27 with one (2024 to 2028). Packed like these they take about 59 and 86 KB, and 356 are free behind the messages. Only one question at a time is in the working memory; the longest have 712 letters, and there's room for 600 now |
 | **Radio to text:** the computer writes down what's said | AIOC | to build |
 | **Plane picker:** click a plane, and the radio tunes to its controller | a computer at the cable | to build |
 
