@@ -40,7 +40,4 @@ export const UNTRIED = new Set(later ? [] : [
   "emergency", // the alarm, and every channel open
   "chirp", // channels from CHIRP or from a file
   "music", // a call stops the music
-  "languages", // all but English and Spanish
-  "extras", // all of the extras
-  "callsign", // the call sign in the settings
 ]);

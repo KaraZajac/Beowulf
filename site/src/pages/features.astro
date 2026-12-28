@@ -154,7 +154,7 @@ const NUMBERS = [
             <p>
               Chinese, Dutch, English, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian, on every screen. The names of the emergency channels and the exam questions stay in English. Vietnamese and Arabic aren't among the languages yet.
             </p>
-            <Untried what="languages">So far only tried on a simulated radio. And apart from English, nobody who grew up with one of them has read its words yet. <a href="/about/#help">You can help</a></Untried>
+            <p class="soft aside">Apart from English, nobody who grew up with one of them has read its words yet. <a href="/about/#help">You can help</a></p>
           </div>
           <p class="caps">Hold <Cap k="menu" /></p>
         </li>
@@ -340,7 +340,6 @@ const NUMBERS = [
               <h3>Your call sign</h3>
               <div>
                 <p>The radio asks a ham for it once, and after that it's in the settings. It's on the screen when you turn the radio on, and it goes out with every message. After ten minutes of talking on a ham channel the radio reminds you to say it.</p>
-                <Untried what="callsign" />
               </div>
               <p class="caps">
                 Hold <Cap k="menu" />
@@ -385,7 +384,6 @@ const NUMBERS = [
     <section id="extras">
       <h2>Extras</h2>
       <p>What nobody needs every day. Press the green key on any channel and choose "Extras".</p>
-      <Untried what="extras">So far all of these have only been tried on a simulated radio.</Untried>
       <ul class="groups extras">
         {
           extras.map(({ name, says, shows, alt }) => (
