@@ -15,6 +15,7 @@
 | What's new since 0.2.0: the extras, the languages, the call sign | On 2026-12-28, the morning they went on both radios, Kara tried them: everything works, the license practice, the Morse lessons, the messages and the QR code by name. Nobody has measured anything yet |
 | Messages | A text from one radio showed up on the other, and the first one said "delivered" (Kara, 2026-12-28). So the modem of the plain chip works, in both directions |
 | CHIRP | It works in both directions, as a Baofeng 5RM: it read the 22 channels of a real radio, and wrote the list back without them (Kara, 2026-12-28). Its Settings page doesn't work with Beowulf ([why](../loader/README.md#chirp)) |
+| The headset from the box, in the side jack | The weather station is heard in it, and another radio heard its microphone (Kara, 2026-12-28) |
 | Receiving | Weather and FM stations come in clearly. A scan stops at a real station. With all channels shown at once, noise isn't taken for a voice |
 | Talking | It works. Nobody has measured it yet: the frequency, the width, the tone, how a voice sounds |
 

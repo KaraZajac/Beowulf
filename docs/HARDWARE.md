@@ -94,6 +94,8 @@ From the [5RM manual](https://www.miklor.com/5RM/DOC/5RM%20Manual.pdf) (section 
 
 - The USB-C port is on the back of the battery pack. It only charges; data goes through the side jack, so charging and
   a computer cable should work at the same time.
+- **What the side jack carries, tried on 2026-12-28:** data in both directions (flashing and CHIRP), the received sound, and a microphone (the headset from the box, heard by another radio). The talk button is on the wire that data comes in on, `PA10`, so while it's down the
+  radio hears nothing from a computer. An all-in-one cable ([AIOC](https://github.com/skuep/AIOC)) needs just these. Not tried with one yet: whether its levels fit, and sound and data at the same time.
 - The radio works while it charges, and can transmit once the battery has one bar. The manual still recommends turning
   it off: with the radio on, the charger can't tell when the battery is full and the light never turns green.
 - Empty to full takes about 4 hours. Unplug within 6. Charge between 5 and 40 °C (40 to 105 °F).
