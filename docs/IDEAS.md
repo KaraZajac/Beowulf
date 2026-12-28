@@ -19,6 +19,7 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 | **Car mode:** big letters, a loud tone for a new message, one key to answer, no typing | yes | quick messages | to build |
 | **Robot voice:** reads messages aloud | yes | quick messages | not wanted (Kara, 2026-12-27); the factory firmware plays its voice through `PA11`, so the hardware could speak |
 | **Find my car:** one radio stays in the car, the other shows warmer or colder | yes | firmware | built, "Hide a radio" and "Find a transmitter", for an hour at a time |
+| **Range test:** one radio sends a tiny message now and then, the other one is carried away and shows how many arrive | yes | firmware | to build, on top of "Messages" |
 | **Buddy alert:** two radios check on each other, and warn when one is out of range | yes | data link | Kestrel's Range check comes close |
 | **Sensors:** a small board on the radio's port sends temperature, a leak, an open door | yes | data link | to build |
 | **Serial cable without the cable:** what goes into one radio's port comes out of the other's | yes | data link | to build |
@@ -31,6 +32,10 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 
 | Idea | Needs | State |
 |---|---|---|
+| **Sending Morse, to practice (Kara, 2026-12-28):** the other half of "Learn Morse". One keys a letter or a word with a side key and hears it, and the radio writes down what it understood, and whether the dashes are long enough. With one key by hand, or with two, one for dots and one for dashes, whose lengths the radio makes. Not the talk button, so that nobody gets used to pressing it without meaning to talk | firmware | to build. The keys are looked at every 4 ms and a dot lasts 100 or more, and what reads Morse is there: some 500 bytes, and that part has 1,500 left |
+| **Which repeaters work here?** The radio lies on the windowsill for an hour, listens to the nearest ones in turn, and then shows which ones it has really heard, and how strong | firmware | to build |
+| **Antenna test:** a weather station sends all day with the same strength. Measured with one antenna, then with the other, and the difference is on the screen | firmware | to build; the meter of "Find a transmitter" is there |
+| **Spelling alphabet and Q codes:** the radio shows a K, one thinks "Kilo", and the next key says whether that's right | firmware | to build, a small one |
 | **Morse from a repeater:** they give their call sign that way, as a tone in an ordinary FM channel. "SSB and Morse" reads only what switches the wave itself on and off | firmware | to build, if the chip says how loud a tone is |
 | **Weather alarm** for one county | firmware | the chip lists the mode for the alert codes, unproven here |
 | **Where am I?** from the FM stations that come in, instead of the weather stations | firmware | the radio has the driver and the list |
