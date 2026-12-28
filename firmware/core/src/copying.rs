@@ -18,6 +18,10 @@ pub enum Probe {
     Tone { hz: u32, least: i16 },
     /// SSB and Morse from this frequency into the speaker, for as long as somebody asks, and how strong is it?
     Sideband(u32),
+    /// How strong is it on this frequency, over and over, with or without what's heard there, and perhaps a beep first? `ui/finder.rs` says how that fits into one number.
+    Trace(u32),
+    /// A tone for Morse, on the air or in the speaker, or none, as `ui/keying.rs` says. What the answer is doesn't matter.
+    Morse(u32),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -188,7 +192,7 @@ mod tests {
                     assert_eq!(on, hz);
                     Answer::Tone(if tone != Tone::None && c.ear.spent > 300 { Some(tone) } else { None })
                 }
-                Probe::Sideband(_) => unreachable!(),
+                Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_) => unreachable!(),
                 Probe::Level(_) => unreachable!(),
             };
             c.found(a, 10);

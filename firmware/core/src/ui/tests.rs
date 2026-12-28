@@ -11,6 +11,11 @@ use crate::rules::Owner;
 use crate::tongues;
 use crate::typing::WAIT;
 
+mod finder;
+mod keying;
+mod quiet;
+mod quiz;
+mod share;
 mod sideband;
 mod texts;
 
@@ -77,6 +82,23 @@ impl Bench {
     }
     fn hold(&mut self, k: Key) {
         self.ui.key(k, Press::Hold, &mut self.chip);
+    }
+    /// Whose radio it is, as it's written down.
+    fn call(&mut self) -> Option<String> {
+        let b = asks::owner(&mut self.chip);
+        let name: Vec<u8> = b[2..2 + super::texts::NAME].iter().copied().take_while(|&c| c != 0).collect();
+        assert_eq!(asks::known(&mut self.chip), !name.is_empty());
+        (!name.is_empty()).then(|| String::from_utf8(name).unwrap())
+    }
+    /// Tells it a call sign, in the settings.
+    fn sign(&mut self, call: &str) {
+        self.hold(Key::Menu);
+        let (rows, n) = self.ui.rows();
+        self.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Call).unwrap()));
+        self.keys("m");
+        self.write(call);
+        self.keys("mx");
+        assert_eq!((self.ui.screen, self.call()), (Screen::Channel, Some(call.into())));
     }
     /// Five quick taps on the light's key.
     fn call_for_help(&mut self) {
@@ -760,12 +782,166 @@ fn the_first_questions_for_a_ham() {
     b.keys("1mm");
     assert_eq!((b.ui.screen, b.ui.row), (Screen::Licenses, 1), "ham is the line that matters");
     b.keys("mb");
+    // A ham has a call sign. Red goes back to the licenses, as everywhere here.
+    assert_eq!((b.ui.screen, b.ui.part, b.ui.value), (Screen::Extra, Part::Asks, asks::CALL));
+    b.check(&SILENCE);
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.ui.row, b.ui.kept.set_up), (Screen::Licenses, 1, false));
+    b.check(&SILENCE);
+    b.keys("b");
+    b.write("KJ7XQZ");
+    b.check(&SILENCE);
+    b.keys("m");
     assert_eq!((b.ui.screen, b.at(), b.ui.kept.owner), (Screen::Channel, (Group::Ham, 4), Owner { ham: true, ..Owner::NEW }), "the nearest repeater");
+    assert_eq!(b.call(), Some("KJ7XQZ".into()));
     assert!(b.ui.here.near.is_some() && b.ui.here.call[0] != b' ');
     // And it can talk to it right away.
     b.talk(true);
     let p = b.ui.permit().unwrap();
     assert!(p.hz() != b.ui.here.hears && p.tone() == b.ui.here.sends);
+}
+
+/// The call sign in the settings: put in, changed, corrected, taken out, and left as it is.
+#[test]
+fn my_call_sign() {
+    let mut b = bench(Kept { owner: EVERYTHING, group: Group::Ham, ..USED });
+    assert_eq!(b.call(), None);
+    let ask = |b: &mut Bench| {
+        b.hold(Key::Exit);
+        b.hold(Key::Menu);
+        let (rows, n) = b.ui.rows();
+        b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Call).expect("no line for it")));
+        b.keys("m");
+        assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Asks));
+        b.check(&SILENCE);
+    };
+    ask(&mut b);
+    b.write("KJ7XQZ");
+    b.check(&SILENCE);
+    b.keys("m");
+    // Back at its line in the settings.
+    assert_eq!((b.ui.screen, b.ui.rows().0[b.ui.row as usize], b.call()), (Screen::Settings, Row::Call, Some("KJ7XQZ".into())));
+    b.check(&SILENCE);
+    // It stands there the next time, and red leaves it alone.
+    ask(&mut b);
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.call()), (Screen::Settings, Some("KJ7XQZ".into())));
+    // Lime takes the last letter away, and whoever just begins to type means another one.
+    ask(&mut b);
+    b.keys("b");
+    b.write("X");
+    b.keys("m");
+    assert_eq!(b.call(), Some("KJ7XQX".into()));
+    ask(&mut b);
+    b.write("N7XYZ");
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!(b.call(), Some("N7XYZ".into()));
+    // Whether texts on family channels are all right stays as it was.
+    let flag = b.chip.bytes[super::texts::OWNER as usize + 1];
+    ask(&mut b);
+    b.keys("bbbbbm");
+    assert_eq!((b.call(), b.chip.bytes[super::texts::OWNER as usize + 1]), (None, flag), "none any more");
+    assert!(!asks::known(&mut b.chip));
+}
+
+/// The settings are older than this version, and somebody has the license: it asks once, when the radio is turned on, whatever the answer is.
+#[test]
+fn a_ham_is_asked_once() {
+    for (kept, asks_) in [(Kept { owner: EVERYTHING, group: Group::Ham, ..USED }, true), (USED, false)] {
+        for answer in ["m", "x"] {
+            let mut b = bench(USED);
+            b.ui.kept = kept;
+            for start in 0..3 {
+                let mut again = Ui::start(b.ui.kept, &mut b.chip);
+                again.settle(&mut b.chip);
+                assert_eq!(again.screen, Screen::Start);
+                again.tick(start::RUN + start::STAY, &SILENCE, &mut b.chip);
+                b.ui = again;
+                b.p = Picture::new();
+                assert_eq!(b.ui.screen == Screen::Extra && b.ui.part == Part::Asks && b.ui.value == asks::CALL, asks_ && start == 0, "start {start}");
+                if b.ui.screen == Screen::Extra {
+                    b.check(&SILENCE);
+                    b.keys(answer);
+                }
+                assert_eq!(b.ui.screen, Screen::Channel);
+                b.check(&SILENCE);
+            }
+        }
+    }
+}
+
+/// Whose radio it is stands under its name when it's turned on.
+#[test]
+fn the_call_sign_when_it_starts() {
+    let rows = |call: &str| {
+        let mut b = bench(Kept { owner: EVERYTHING, group: Group::Ham, ..USED });
+        if !call.is_empty() {
+            b.sign(call);
+        }
+        let mut ui = Ui::start(b.ui.kept, &mut b.chip);
+        for _ in 0..30 {
+            ui.draw(&mut b.p, &SILENCE, &mut b.chip);
+            ui.tick(33, &SILENCE, &mut b.chip);
+        }
+        assert_eq!(ui.screen, Screen::Start);
+        (90..H).filter(|&y| (0..W).any(|x| b.p.at(x, y) != crate::paint::PAPER)).count()
+    };
+    assert_eq!(rows(""), 0);
+    assert!((9..16).contains(&rows("KJ7XQZ")));
+}
+
+/// Hams say their call sign every ten minutes. Whoever has told the radio theirs hears that in time, and only while they talk to somebody.
+#[test]
+fn ten_minutes_of_talking() {
+    let mut b = bench(Kept { owner: EVERYTHING, group: Group::Ham, ..USED });
+    b.ui.settle(&mut b.chip);
+    let over = |b: &mut Bench, seconds: u32| {
+        b.talk(true);
+        assert_eq!(b.ui.screen, Screen::Talking);
+        for _ in 0..seconds {
+            b.wait(1_000, &SILENCE);
+        }
+        b.talk(false);
+        let said = b.ui.notice() == Some(Notice::CallSign);
+        b.check(&SILENCE);
+        said
+    };
+    // Nobody has told it any call sign.
+    for _ in 0..30 {
+        assert!(!over(&mut b, 30));
+        b.wait(30_000, &SPEECH);
+    }
+    b.sign("KJ7XQZ");
+    b.wait(TEN, &SILENCE);
+    for round in 0..3 {
+        // A minute for each turn: after nine and a half of them it says so.
+        for n in 1.. {
+            if over(&mut b, 30) {
+                assert_eq!(n, if round == 0 { 11 } else { 10 }, "round {round}");
+                break;
+            }
+            assert!(n < 12, "it forgot");
+            b.wait(30_000, &SPEECH);
+        }
+        assert_eq!(b.ui.screen, Screen::Notice);
+        b.wait(OFFER - 1, &SILENCE);
+        assert_eq!(b.ui.screen, Screen::Notice);
+        b.wait(1, &SILENCE);
+        assert_eq!(b.ui.screen, Screen::Channel);
+        b.wait(24_000, &SPEECH);
+    }
+    // A word now and then isn't a conversation.
+    for _ in 0..5 {
+        b.wait(TEN + 1_000, &SILENCE);
+        assert!(!over(&mut b, 5));
+    }
+    // On family channels nobody has a ham call sign.
+    b.ui.tune(Place { group: Group::Family, n: 3 }, &mut b.chip);
+    for _ in 0..15 {
+        assert!(!over(&mut b, 30));
+        b.wait(30_000, &SPEECH);
+    }
 }
 
 #[test]
@@ -1692,7 +1868,7 @@ fn settings() {
     assert_eq!((b.ui.light(), b.ui.kept.beep, b.ui.limit()), (30, true, 180_000));
     // No other language in this chip, so there's no line for it.
     let (rows, n) = b.ui.rows();
-    assert_eq!(rows[..n as usize], [Row::Places, Row::Light, Row::Beep, Row::Limit, Row::Saver, Row::Voice, Row::Storm, Row::Questions, Row::About]);
+    assert_eq!(rows[..n as usize], [Row::Places, Row::Light, Row::Beep, Row::Limit, Row::Saver, Row::Voice, Row::Storm, Row::Call, Row::Questions, Row::About]);
     b.keys("um");
     assert!(!b.ui.kept.beep);
     b.keys("uuum");
@@ -2063,7 +2239,7 @@ fn somebody_on_the_air(b: &mut Bench, hz: u32) {
         let a = match p {
             Probe::Level(t) => Answer::Level(-60 - (t.hears.abs_diff(hz) / 300).min(62) as i16),
             Probe::Tone { .. } => Answer::Tone(Some(Tone::Ctcss(1148))),
-            Probe::Count { .. } | Probe::Sideband(_) => panic!(),
+            Probe::Count { .. } | Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_) => panic!(),
         };
         b.ui.answer(a, 6);
         b.wait(6, &SILENCE);
@@ -2165,6 +2341,16 @@ fn anything(seed: u32) -> Vec<Screen> {
                     assert!(b.ui.screen == Screen::Extra && (LOWEST..=HIGHEST).contains(&hz) && hz % 10 == 0);
                     Answer::Level(-130 + random(90) as i16)
                 }
+                Probe::Trace(what) => {
+                    let off = ((what & (super::finder::VOICE - 1)) * 10).wrapping_sub(b.ui.here.hears / 10 * 10);
+                    let silent = what & super::finder::VOICE == 0 || what >> super::finder::BEEP == 0;
+                    assert!(b.ui.screen == Screen::Extra && matches!(off, 0 | 10_000 | 25_000) && silent, "{off}");
+                    Answer::Level(-130 + random(120) as i16)
+                }
+                Probe::Morse(what) => {
+                    assert!(b.ui.screen == Screen::Extra && (what & super::keying::AIR != 0) == b.ui.hides());
+                    Answer::Level(0)
+                }
             };
             b.ui.answer(a, 200);
         }
@@ -2184,7 +2370,7 @@ fn anything(seed: u32) -> Vec<Screen> {
         if let Some(p) = b.ui.permit() {
             talks += 1;
             let here = b.ui.book.at(&mut b.chip, b.ui.on(), &b.ui.kept).unwrap();
-            assert!(b.ui.held && b.ui.screen == Screen::Talking || b.ui.texts() && b.ui.texting && here.talks == here.hears);
+            assert!(b.ui.held && b.ui.screen == Screen::Talking || (b.ui.texts() || b.ui.hides() && here.talks > 144_000_000 && b.ui.kept.owner.ham) && b.ui.texting && here.talks == here.hears);
             assert!(p.hz() == here.talks && p.tone() == here.sends);
             assert_eq!(Ok(p), rules::permit(here.talks, here.wide, here.power, here.sends, &b.ui.kept.owner));
             assert!(b.ui.texting || b.ui.now.wrapping_sub(b.ui.since) < b.ui.limit());

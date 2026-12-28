@@ -95,6 +95,22 @@ class Voice:
     def on(self, now):
         return not self.every or (now - self.at) % self.every < self.lasts
 
+    def heard(self, hz, now):
+        """What of it arrives at a radio that listens there."""
+        return self
+
+
+@dataclasses.dataclass
+class Hidden(Voice):
+    """A transmitter that somebody looks for: `walk` says how strong it is at each second. Beside its frequency a filter lets a little of it through, 3 dB less for each kilohertz it's off, and no receiver
+    reads more than -42 dBm. All of that is only a guess: nobody has measured it on this chip."""
+    half: int = 60_000
+    walk: object = None
+
+    def heard(self, hz, now):
+        beside = max(0, abs(self.hz - hz) - 3_000) / 1_000 * 3.2
+        return Voice(self.hz, min(self.walk(now) - beside, -42))
+
 
 @dataclasses.dataclass
 class Text(Voice):
@@ -355,7 +371,7 @@ class Chip(base.Rf):
         self.mix = None, 0.0  # what the wave carries right now, and since when
 
     def mixes(self, over=False):
-        """What the wave carries: the microphone, or the two tones of a telephone's key. Whoever listens doesn't notice the moment between two registers."""
+        """What the wave carries: the microphone, the two tones of a telephone's key, or a single one, for Morse. Whoever listens doesn't notice the moment between two registers."""
         r, now, (what, since) = self.regs, self.radio.t_us, self.mix
         on, modem = r.get(OSCILLATORS, 0), r.get(MODEM, 0) & 1
         new = None if over else (r.get(STATE, 0) >> 2 & 1, "modem" if modem else on and (on, r.get(FIRST, 0), r.get(SECOND, 0), r.get(ROUTE, 0) & 0x0F00, self.radio.speaker))
@@ -368,6 +384,12 @@ class Chip(base.Rf):
                 sound = "modem and the room" if mic else "modem"
             elif tones:
                 on, first, second, route, speaker = tones
+                if not on & 0x80:
+                    # Only the first oscillator: a tone, with nothing of it in this radio's own speaker.
+                    assert on & 0x8000 and not mic and not speaker, f"half a tone: {what}"
+                    self.sending.sounds.append((f"{first / 10.32444:.0f} Hz", round((now - since) / 1000)))
+                    self.mix = new, now
+                    return
                 sound = touch_tone(first, second)
                 assert sound and on & 0x8080 == 0x8080 and on >> 8 == on & 0xFF, f"no key of a telephone sounds like that: {what}"
                 assert not mic, "the microphone is on beside a touch tone"
@@ -402,7 +424,7 @@ class Chip(base.Rf):
 
     def loudest(self):
         here, now = self.freq_hz(), self.radio.t_us / 1e6
-        near = [v for v in self.voices if v.on(now) and abs(v.hz - here) <= v.half]
+        near = [v.heard(here, now) for v in self.voices if v.on(now) and abs(v.hz - here) <= v.half]
         return max(near, key=lambda v: v.dbm, default=None)
 
     def dbm(self):

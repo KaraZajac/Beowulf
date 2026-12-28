@@ -56,7 +56,7 @@ ChannelNo      | 11 | Channel #                | 채널 #
 LetGo          | 13 | Let go to listen         | 놓으면 수신
 Pause          | 13 | Pause to listen          | 멈추면 수신
 SecondsLeft    | 12 | # s left                 | #초 남음
-TalkOff        | 12 | Talking is off           | 송신할 수 없음
+TalkOff        | 12 | Talking is off           | 송신 꺼짐
 CanListen      | 13 | You can listen.          | 수신은 됩니다.
 WhyFamily      | 13 | Family channel.          | 가족 채널입니다.
 WhyAircraft    | 13 | Aircraft channel.        | 항공 채널입니다.
@@ -64,13 +64,13 @@ WhyWeather     | 13 | Weather channel.         | 날씨 채널입니다.
 WhyBoats       | 13 | Boat channel.            | 선박 채널입니다.
 WhyTrains      | 13 | Train channel.           | 철도 채널입니다.
 WhyMusic       | 13 | FM station.              | FM 방송입니다.
-WhyOther       | 13 | Not for this radio.      | 이 무전기는 안 됩니다.
+WhyOther       | 13 | Not for this radio.      | 이 무전기로는 안 됩니다.
 WhyLocked      | 13 | Set to listen only.      | 수신 전용입니다.
 HamNeeds       | 13 | Talking here takes       | 여기서 송신하려면
 HamLicense     | 13 | a ham license.           | 아마추어 면허 필요.
 GmrsNeeds      | 13 | Repeaters take a         | 중계기를 쓰려면
 GmrsLicense    | 13 | GMRS license.            | GMRS 면허 필요.
-Help           | 12 | Loud alarm               | 큰 경보
+Help           | 12 | Loud alarm               | 큰 경보음
 Help1          | 13 | Talk on any channel,     | 모든 채널에서 송신,
 Help2          | 13 | only to save a life.     | 생명이 위급할 때만.
 Loud           | 12 | High power               | 고출력
@@ -79,6 +79,9 @@ Loud2          | 13 | allow here.              | 것보다 셉니다.
 TimesUp        | 12 | Time's up                | 시간 종료
 TimesUp1       | 13 | Stop for a moment,       | 잠깐 멈췄다가
 TimesUp2       | 13 | then go on.              | 계속하세요.
+SayCall        | 12 | Your call sign           | 호출부호
+SayCall1       | 13 | Ten minutes are over:    | 10분이 지났습니다.
+SayCall2       | 13 | say it once more.        | 다시 말해 주세요.
 Flat           | 12 | Battery too low          | 배터리 부족
 Flat1          | 13 | Charge it to talk.       | 충전 후 송신하세요.
 NoTable        | 12 | Can't talk               | 송신할 수 없음
@@ -90,9 +93,9 @@ NoLists        | 12 | No lists yet             | 아직 목록 없음
 NoLists1       | 13 | Load them from           | 컴퓨터에서
 NoLists2       | 13 | a computer.              | 넣어 주세요.
 TalkTitle      | 10 | Talk on Family           | 가족 채널 송신
-TalkLine1      | 13 | The FCC allows only      | FCC는 여기서 승인된
+TalkLine1      | 13 | The FCC allows only      | 여기서 FCC는 승인된
 TalkLine2      | 13 | approved radios here.    | 무전기만 허용합니다.
-TalkLine3      | 13 | This one isn't. GMRS     | 이것은 아닙니다.
+TalkLine3      | 13 | This one isn't. GMRS     | 이 무전기는 미승인입니다.
 TalkLine4      | 13 | also needs a license.    | GMRS는 면허도 필요.
 Licenses       |  7 | Licenses                 | 면허
 WhichHave      | 12 | Which do you have?       | 어떤 면허가 있나요?
@@ -126,9 +129,9 @@ OptPower       |  6 | Power                    | 출력
 OptTalking     |  6 | Talking                  | 송신
 OptLicense     |  6 | License                  | 면허
 OptSquelch     |  6 | Squelch                  | 스켈치
-OptMatch       |  8 | Match a radio            | 무전기 맞추기
+OptMatch       |  8 | Match a radio            | 상대에 맞추기
 OptExtras      |  8 | Extras                   | 추가 기능
-OptBoth        |  6 | Watch two                | 두 채널
+OptBoth        |  6 | Watch two                | 두 채널 대기
 OptDirect      |  8 | Hear directly            | 직접 듣기
 OptKeep        | 10 | Keep in Mine             | 내 채널에 저장
 OptEdit        |  8 | Change it                | 변경
@@ -141,7 +144,7 @@ Narrow         |  5 | narrow                   | 좁게
 Settings       |  7 | Settings                 | 설정
 SetLight       |  6 | Light                    | 조명
 SetBeep        |  6 | Key beep                 | 버튼음
-SetLimit       |  6 | Talk limit               | 송신 제한
+SetLimit       |  6 | Talk limit               | 송신시간 제한
 SetSaver       |  8 | Battery saver            | 절전
 SetVoice       |  7 | Hands-free               | 핸즈프리
 SetStorm       |  8 | Storm alert              | 폭풍 경보
@@ -149,10 +152,11 @@ Storm1         | 13 | Listen to what the       | 방송 내용을
 Storm2         | 13 | station says.            | 들어 보세요.
 SetLanguage    |  5 | Language                 | 언어
 Itself         |  6 | English                  | 한국어
+SetCall        | 10 | My call sign             | 내 호출부호
 SetQuestions   | 10 | Set up again             | 다시 설정하기
 SetAbout       |  8 | About                    | 정보
 Always         |  5 | always                   | 항상
-Scanning       |  7 | Scanning                 | 검색 중
+Scanning       |  7 | Scanning                 | 스캔 중
 Looking        |  9 | Looking around           | 주변 탐색 중
 KeyStay        |  4 | Stay                     | 머물기
 KeyStop        |  4 | Stop                     | 중지
@@ -223,7 +227,7 @@ HowTo1         | 13 | On any channel: green,   | 채널에서 녹색 키,
 HowTo2         | 13 | then "Keep in Mine"      | "내 채널에 저장"
 ItsName        |  8 | Name                     | 이름
 ItsTune        | 11 | Frequency and tone       | 주파수와 톤
-ScanIt         |  8 | Scan it                  | 검색에 포함
+ScanIt         |  8 | Scan it                  | 스캔에 포함
 MoveIt         |  8 | Move                     | 이동
 DeleteIt       |  8 | Delete                   | 삭제
 ForGood        | 13 | There's no way back.     | 되돌릴 수 없습니다.
@@ -247,7 +251,7 @@ Direct2        | 13 | Go to a channel where    | 무전기끼리 직접
 Direct3        | 13 | radios talk directly.    | 통하는 채널로 가세요.
 Fixed1         | 13 | Messages here, too?      | 여기서도 보낼까요?
 Fixed2         | 13 | On family channels the   | 규정상 가족 채널에는
-Fixed3         | 13 | rules want an antenna    | 고정 안테나가
+Fixed3         | 13 | rules want an antenna    | 분리 안 되는 안테나가
 Fixed4         | 13 | that can't come off.     | 필요합니다.
 Phrase1        | 13 | OK                       | OK
 Phrase2        | 13 | Yes                      | Yes
@@ -263,12 +267,46 @@ OfBeacons      |  7 | beacons                  | 비컨
 OfMorse        |  7 | Morse                    | 모스
 OfTime         |  7 | the time                 | 시보
 MorseHere      | 12 | Morse turns up here.     | 모스가 여기 나옵니다.
+Finder         | 10 | Find a transmitter       | 송신기 찾기
+Best           |  3 | best                     | 최고
+Turn1          | 13 | Hold it to your chest    | 가슴에 대고
+Turn2          | 13 | and turn around:         | 천천히 한 바퀴 도세요.
+Turn3          | 13 | weakest is behind you.   | 가장 약할 때 뒤쪽입니다.
+KeyVoice       |  4 | Hear it                  | 듣기
+KeyBeeps       |  4 | Beeps                    | 삐 소리
+Share          | 10 | Share this channel       | 채널 공유하기
+QuietOne       | 10 | A quiet channel          | 조용한 채널
+QuietSoFar     | 12 | best so far (# s)        | 지금까지 최고 (#초)
+QuietDone      | 12 | That's the quietest.     | 가장 조용한 채널입니다.
+Hide           | 10 | Hide a radio             | 무전기 숨기기
+HideHow1       | 13 | It sends, others look.   | 송신하면 남들이 찾습니다.
+HideHow2       | 13 | Stay in charge of it.    | 계속 지켜봐 주세요.
+EverySecs      | 13 | every # seconds          | #초마다
+EveryMins      | 13 | every # minutes          | #분마다
+OnAir          | 13 | On the air               | 송신 중
+NextIn         | 13 | again in # s             | #초 후 다시
+Waits          | 13 | The channel is busy      | 채널 사용 중
+EndsIn         | 13 | ends in # min            | #분 후 종료
+AnyKey         | 13 | Any key ends it.         | 아무 키나 누르면 끝.
+CallFirst1     | 13 | Your call sign first     | 호출부호 먼저
+CallFirst2     | 13 | Hold the green key:      | 녹색 키를 길게 누르면
+CallFirst3     | 13 | it's in the settings.    | 설정에 있습니다.
+Learn          | 10 | Learn Morse              | 모스 부호 배우기
+NewLetter      | 13 | A new letter             | 새 글자
+KeyAgain       |  4 | Again                    | 다시
+Exam           | 10 | License practice         | 면허 시험 연습
+KeyExam        |  4 | Exam                     | 시험
+KeyMore        |  4 | More                     | 더 보기
+Passed         | 13 | Passed!                  | 합격!
+NotPassed      | 13 | Not yet                  | 아직입니다
+Enough         | 13 | # right ones pass.       | #개를 맞혀야 합니다.
+AllKnown       | 13 | You know them all!       | 전부 맞히셨습니다!
 About          |  8 | About                    | 정보
 Lists          |  6 | Lists of                 | 목록
 Free           | 13 | Free software, GPL 3     | 자유 소프트웨어 GPL 3
-MatchTitle     | 12 | Match a radio            | 무전기 맞추기
-Match1         | 13 | Hold down talk on it,    | 가까이에서 그쪽의
-Match2         | 13 | close to this one.       | 송신 버튼을 누르세요.
+MatchTitle     | 12 | Match a radio            | 상대 무전기에 맞추기
+Match1         | 13 | Hold down talk on it,    | 가까이에서 상대 무전기의
+Match2         | 13 | close to this one.       | 송신 버튼을 길게 누르세요
 Match3         | 13 | Keep holding:            | 계속 누르세요:
 Match4         | 13 | looking for its code     | 코드를 찾는 중
 KeyBack        |  4 | Back                     | 뒤로

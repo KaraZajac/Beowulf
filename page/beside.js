@@ -34,6 +34,8 @@ const FEATURES=[
  [say("Storm alert"),yes(),no(),no(),yes(),yes(),yes(),yes()],
  [say("Touch tones, for repeaters"),yes(),yes(),yes(),yes(),yes(),yes(),yes()],
  [say("Hears others without the repeater"),yes(),no(),yes(),no(),yes(),yes(),yes()],
+ [say("Messages from radio to radio"),yes(),no(),no(),yes("APRS"),yes("APRS"),yes("APRS"),yes("D-STAR")],
+ [say("Listens to SSB and Morse"),yes(say("Morse as text")),no(),some(say("only SSB")),no(),no(),yes(),no()],
  [say("Reads the screen aloud"),no(),yes(),no(),no(),no(),yes(),yes()],
  [say("Turns itself off if forgotten"),no(),no(),yes(),yes(),yes(),yes(),yes()],
  [say("Free and open source"),yes(),no(),yes(),no(),no(),no(),no()],

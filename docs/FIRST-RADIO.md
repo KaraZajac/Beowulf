@@ -23,7 +23,10 @@
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from CHIRP and from a file.
-- What's new since 0.2.0: the picture of the band, which is fetched from the memory chip, and "Places" in the settings.
+- **Everything that's new since 0.2.0,** and that's a lot: whatever is fetched from the memory chip, the picture of the band, who was on the air, one's own channels changed on the radio, messages, SSB and Morse, finding a
+  transmitter and hiding one, the lessons in Morse and the questions for the license, the quietest channel and the QR code; the fifteen languages; the call sign; and "Places" in the settings.
+- Messages between two radios, which need the modem of the plain chip, and SSB. Nobody has tried either on this board.
+- "Find a transmitter" with a real one: where the chip's meter ends, and what its filter holds back beside a signal. One radio with "Hide a radio" and the other one looking for it shows both.
 - What it sends, measured with a receiver on a computer.
 - Radios whose first line ends with a B.
 

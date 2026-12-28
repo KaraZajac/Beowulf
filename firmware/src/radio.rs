@@ -6,11 +6,13 @@ use at32f421_pac as pac;
 use beowulf_core::codes::{self, Tone};
 use beowulf_core::copying::{Answer, Probe};
 use beowulf_core::rules::Permit;
+use beowulf_core::ui::finder::{BEEP, VOICE};
+use beowulf_core::ui::keying::{AIR, DOWN};
 use beowulf_core::ui::Tuning;
 use cortex_m::peripheral::SYST;
 
 use crate::board;
-use crate::drivers::fd6818b::{Fd6818, Sound, AFC_DISABLE_BIT, REG_AFC_DISABLE, REG_AF_OUT, REG_BANDWIDTH, REG_IF_SEL};
+use crate::drivers::fd6818b::{Fd6818, Sound, AFC_DISABLE_BIT, REG_AFC_DISABLE, REG_AF_OUT, REG_BANDWIDTH, REG_IF_SEL, REG_STATE, REG_TONE_FREQ, REG_TONE_GAIN, STATE_TX_TONE};
 use crate::drivers::rda5807::Rda5807;
 use crate::hal::adc::Adc;
 use crate::hal::debounce::Debouncer;
@@ -38,6 +40,12 @@ const NOISE: i16 = -112;
 const FRONTS: [u32; 2] = [145_000_000, 435_000_000];
 /// So many times in a row, an eighth of a second apart, a music station may be missing before it's switched off.
 const FADES: u8 = 8;
+/// Morse: from this number on `tone` isn't a touch tone, but the key's: up, and down. 700 Hz, as loud as one of the two in a touch tone.
+const KEYED: u8 = 98;
+const MORSE_TONE: u16 = 7_227;
+const MORSE_GAIN: u16 = 0xE000;
+/// No squelch is ever at this: it's busy finding a transmitter.
+const TRACING: u8 = 99;
 /// For SSB: the chip's narrowest filter, 3 kHz to each side (Kestrel), and its sound mixed down directly, without a carrier.
 const NARROWEST: u16 = 0x2058;
 const DIRECT: u16 = 0x6540;
@@ -162,7 +170,7 @@ impl<'a> Radio<'a> {
                 }
                 Answer::Tone(self.chip.hunted(syst))
             }
-            Probe::Sideband(hz) => Answer::Level(parts::sideband(self, syst, hz)),
+            Probe::Sideband(what) | Probe::Trace(what) | Probe::Morse(what) => Answer::Level(parts::own(self, syst, what)),
         }
     }
 
@@ -189,6 +197,60 @@ impl<'a> Radio<'a> {
             self.speaker(true);
         }
         self.dbm(syst)
+    }
+
+    /// Finding a transmitter (`core/src/ui/finder.rs`): how strong it is on this frequency, with what's heard there in the speaker or without, and perhaps a beep first. It's in the part of the
+    /// program for that, behind its sixth door. The narrow filter also holds back what's beside the frequency, and that's what it's for here.
+    #[link_section = ".extra2"]
+    pub fn trace(&mut self, syst: &mut SYST, what: u32) -> i16 {
+        let (hz, voice, beep) = ((what & (VOICE - 1)) * 10, what & VOICE != 0, what >> BEEP);
+        if beep > 0 {
+            self.chip.beep(syst, 400 + 50 * beep);
+            delay::ms(syst, 2);
+            self.speaker(true);
+            delay::ms(syst, 20);
+            self.speaker(false);
+            self.chip.beep_off(syst);
+        }
+        let here = self.tuning.squelch == TRACING && self.tuning.hears == hz;
+        if !here {
+            self.tuning = Tuning { hears: hz, wide: false, am: false, tone: Tone::None, squelch: TRACING };
+            self.chip.glance(syst, hz, false);
+        }
+        if !here || beep > 0 {
+            delay::ms(syst, SETTLE);
+        }
+        if voice != self.voice {
+            self.voice = voice;
+            self.chip.sound(syst, if voice { Sound::Voice } else { Sound::Mute }, false);
+            self.speaker(voice);
+        }
+        self.dbm(syst)
+    }
+
+    /// Morse, as `core/src/ui/keying.rs` wants it: a tone or none, on the air if this radio is there, or else in the speaker. In the part of the program for that, behind its sixth door. A radio that's hidden
+    /// neither sounds nor shines while it sends, and its microphone is off.
+    #[link_section = ".extra6"]
+    pub fn key(&mut self, syst: &mut SYST, what: u32) -> i16 {
+        let new = KEYED + (what & DOWN) as u8;
+        if what & AIR != 0 && !self.sending || new == self.tone {
+            return 0;
+        }
+        if self.sending {
+            if self.tone < KEYED {
+                board::set_tx_led(self.gpioa, false);
+                self.chip.write_reg(syst, REG_TONE_FREQ, MORSE_TONE);
+                self.chip.write_reg(syst, REG_STATE, STATE_TX_TONE);
+            }
+            self.chip.write_reg(syst, REG_TONE_GAIN, if what & DOWN != 0 { MORSE_GAIN } else { 0 });
+        } else {
+            if self.tone < KEYED {
+                self.chip.beep(syst, 700);
+            }
+            self.speaker(what & DOWN != 0);
+        }
+        self.tone = new;
+        0
     }
 
     /// The speaker off, and nothing heard any more.
@@ -229,6 +291,10 @@ impl<'a> Radio<'a> {
         self.asked = None;
         self.tuning = t;
         self.quiet(syst);
+        if core::mem::take(&mut self.tone) != 0 {
+            // A letter in Morse that nobody waited for.
+            self.chip.beep_off(syst);
+        }
         self.chip.listen(syst, &t);
         self.sending = false;
         board::set_tx_led(self.gpioa, false);
@@ -260,10 +326,16 @@ impl<'a> Radio<'a> {
 
     /// Ends a transmission politely and listens again.
     pub fn stop_sending(&mut self, syst: &mut SYST) {
-        self.dial(syst, 0);
-        self.chip.tail(syst, true);
-        delay::ms(syst, TAIL);
-        self.chip.tail(syst, false);
+        // After Morse the microphone stays off to the end: nobody has asked for it.
+        if self.tone < KEYED {
+            self.dial(syst, 0);
+        }
+        // A short text that somebody breaks off just ends: with a tone behind it, it could last longer than the second it may (47 CFR 95.587).
+        if !self.chip.modem {
+            self.chip.tail(syst, true);
+            delay::ms(syst, TAIL);
+            self.chip.tail(syst, false);
+        }
         self.listen(syst, self.tuning);
     }
 

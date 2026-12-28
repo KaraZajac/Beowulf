@@ -35,8 +35,16 @@ What everything goes through:
   a part through the table it begins with, its doors. Every function of a part says `link_section = ".extra1"`, or whatever its number is; closures and tables can't say that, so there are none. What a part
   remembers is in it, too (`room!`), and new whenever it's fetched. `./build.sh` looks at every jump in there, writes into the program where each part is, how long, and its checksum, and puts the parts into `build/words.pack`. The radio doesn't
   run any others.
-- **A new part** takes these steps: a name in `extra::Part` (`PARTS` counts to the last one), a file in `core/src/ui/` with the five functions, a line in `Doors::of` and in the four functions below it, one each in `src/parts.rs` and `extra.x`, and
-  the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing.
+- **A new part** takes these steps: a name in `extra::Part` and its number in `Part::number` (`PARTS` counts to the highest one), a file in `core/src/ui/` with the five functions, a line in `Doors::of` and in the four functions
+  below it, one each in `src/parts.rs` and `extra.x`, and the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing. Something
+  small better shares a part with another one, as "Find a transmitter" does with "Match a radio" (`two_open` and the four after it).
+- **The questions for the license** are in `exam/technician.txt`, as the examiners wrote them, with their source. `core/src/exam.rs` packs them behind the languages (the loader needn't know) and unpacks one at a time on
+  the radio. A new pool, in 2030, is a new text file: what somebody has practiced so far counts only for the questions it was made with.
+- **Morse out of the radio:** `core/src/ui/keying.rs` says in every round whether the key is down, and `Radio::key`, behind that part's sixth door, makes a tone of it, on the air or in the speaker. `Ui::hides` is a radio that's
+  hidden: the main loop leaves the transmitter's sound to the part then, and the display dark.
+- **The QR code:** `core/src/qr.rs` makes the one kind this radio needs, 33 dots wide, and its test reads it like a phone, without knowing how it was made.
+- **Finding a transmitter:** `core/src/ui/finder.rs` asks for the receiver in every round, and `Radio::trace`, behind that part's sixth door, does what it wants: a frequency, the speaker on or off, a beep. Everything that has to
+  be decided is in the core, where the tests walk to a transmitter with six different receivers.
 - **Short texts:** `core/src/ui/texts.rs` decides what goes out and when, and keeps what comes in. The chip's modem has a driver of its own, `src/modem.rs`, which lies in the same part, behind a sixth door that the main loop goes
   through in every round while the messages are open. A text sets `Ui::texting`, and that only asks for the transmitter: it comes with a permit or not at all. The questions around it are in the part with the small
   ones (`core/src/ui/asks.rs`), because this one is full to the last hundred bytes.

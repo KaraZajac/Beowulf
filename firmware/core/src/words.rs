@@ -275,6 +275,9 @@ words! {
     TimesUp      HEAD 150  "Time's up";
     TimesUp1     BODY 156  "Stop for a moment,";
     TimesUp2     BODY 156  "then go on.";
+    SayCall      HEAD 150  "Your call sign";
+    SayCall1     BODY 156  "Ten minutes are over:";
+    SayCall2     BODY 156  "say it once more.";
     Flat         HEAD 150  "Battery too low";
     Flat1        BODY 156  "Charge it to talk.";
     NoTable      HEAD 150  "Can't talk";
@@ -352,6 +355,7 @@ words! {
     SetLanguage  BODY  63  "Language";
     /// Its own name for itself.
     Itself       BODY  77  "English";
+    SetCall      BODY 130  "My call sign";
     SetQuestions BODY 130  "Set up again";
     SetAbout     BODY 100  "About";
     Always       BODY  60  "always";

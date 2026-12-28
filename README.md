@@ -33,7 +33,10 @@ whole United States are inside, so that takes no computer, no phone and no inter
 - **It listens along:** a storm alert, music until a call comes in, two channels in turn. There's hands-free talking, too, touch tones, and a battery saver.
 - **It knows the rules** of the United States. Talking is off at first, and the radio says which license a channel takes.
 - **In an emergency,** five taps and a yes sound an alarm and open every channel the radio can talk on, until it's turned off.
-- **English and Spanish.** The channels you entered stay, and no list ever overwrites them.
+- **It speaks sixteen languages,** English, Spanish, French and Japanese among them. The channels you entered stay, and no list ever overwrites them.
+- **And a list of extras:** a picture of the band, who was on the air, your channels changed on the radio itself, short messages from radio to radio, SSB and Morse to listen to, with the Morse written down as
+  text, a way to find a hidden transmitter and a way to be one, lessons in Morse, the official questions of the ham exam to practice with, the quietest channel, and
+  any channel as a QR code for a friend's phone.
 
 [All screens in one picture](docs/img/screens.png) · [All keys in one picture](design/keys.png) · [Beside radios for up to $750](docs/COMPARISON.md)
 
@@ -42,8 +45,7 @@ whole United States are inside, so that takes no computer, no phone and no inter
 **Beowulf 0.2.0 runs on two real radios since December 27, 2026.** Before that it only ran in an emulator, and part of what it does still has, the storm alert and the emergency mode among it. Until those
 have worked on a real radio, don't rely on them. [What has been tried, and what hasn't](docs/FIRST-RADIO.md)
 
-**What's in this repository is already the next version, 0.3.0,** and that one has only run in the emulator. New in it: sixteen languages, and a list of extras. A picture of the band, who was on the air, your channels
-changed on the radio itself, short messages from radio to radio with a receipt, and SSB and Morse to listen to, with the Morse written down as text. [All of them](docs/PLAN.md#the-screens)
+**What's in this repository, and what the page in the browser installs, is newer:** the sixteen languages, the call sign and all of the extras have only run in the emulator. [All of them](docs/PLAN.md#the-screens)
 
 ## Does it fit your radio?
 
@@ -138,4 +140,4 @@ come from [HearHam](https://hearham.com), [Indiana Ham Radio](https://indianaham
 Census Bureau.
 
 **License:** [GPL-3.0](LICENSE), because Kestrel is. [Our own list of repeaters](lists/repeaters-us.csv) is free for everyone and for any use ([CC0](lists/LICENSE)), and the fonts are under the
-[Open Font License](design/fonts). There's no warranty: what you put on your radio is at your own risk. Beowulf has nothing to do with Baofeng.
+[Open Font License](design/fonts). The questions of the ham exam are by its examiners, who put them into the public domain ([where they're from](firmware/exam/technician.txt)). There's no warranty: what you put on your radio is at your own risk. Beowulf has nothing to do with Baofeng.

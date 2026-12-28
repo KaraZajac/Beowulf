@@ -108,6 +108,31 @@ const PARTS = [
     check(`${on}: a beacon`, await says(p, /A beacon/, 14));
     await wait(p, 27_000);
     await shot(p, on + '-morse');
+    await example(p, 'Find a transmitter');
+    check(`${on}: somebody turns around`, await says(p, /hidden a transmitter/, 14));
+    await wait(p, 9_500);
+    await shot(p, on + '-hunt');
+    check(`${on}: and walks to it`, await says(p, /That way/, 6));
+    await wait(p, 14_000);
+    await shot(p, on + '-found');
+    await example(p, 'Learn Morse');
+    // The page's clock is the test's, but the one for sound goes on by itself. So it's noted when the page asks for a tone.
+    await p.evaluate(() => { window.asked = []; const was = AudioParam.prototype.setTargetAtTime;
+      AudioParam.prototype.setTargetAtTime = function (v, t, c) { asked.push([v > 0, performance.now()]); return was.call(this, v, t, c); }; });
+    await wait(p, 16_000);
+    // K, and then the next one, three times each: a dash, a dot, a dash.
+    const tones = await p.evaluate(() => asked), marks = tones.slice(1).flatMap(([, t], i) => tones[i][0] ? [Math.round(t - tones[i][1])] : []);
+    check(`${on}: one hears the first letters`, marks.length > 8 && marks.some(ms => ms > 150) && marks.every(ms => Math.abs(ms - 66) < 40 || Math.abs(ms - 198) < 40), JSON.stringify(marks));
+    await shot(p, on + '-learn');
+    await example(p, 'Practice for the license');
+    await wait(p, 14_000);
+    await shot(p, on + '-exam');
+    await example(p, 'Share a channel');
+    await wait(p, 11_000);
+    await shot(p, on + '-share');
+    // The code is there: light all around, and its three dark corners.
+    check(`${on}: a QR code`, await p.evaluate(() => { const c = document.querySelector('canvas'), k = c.width / 160, d = c.getContext('2d'), dark = (x, y) => d.getImageData((x + .5) * k | 0, (y + .5) * k | 0, 1, 1).data[1] < 90;
+      return dark(31, 15) && dark(127, 15) && dark(31, 111) && !dark(20, 5) && !dark(140, 120) && !dark(34, 18) && dark(39, 23); }));
     await example(p, 'Everyone at once');
     await wait(p, 5000);
     await shot(p, on + '-busy');

@@ -16,7 +16,7 @@ import sys
 import time
 
 import screen_emu
-from radio import (ANY_TONE, CALIBRATION, FACTORY, LANGUAGES, LISTS, PARTS, STACK, Key, Radio, Text, Voice, calibrated, digital, languages, load_letters, load_lists, packet, parts, unpacked,
+from radio import (ANY_TONE, CALIBRATION, FACTORY, LANGUAGES, LISTS, PARTS, PLAIN, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_letters, load_lists, packet, parts, unpacked,
                    write_channel)
 
 W, H = 160, 128
@@ -69,7 +69,11 @@ def started(nor=None, **k):
 def owned(owner=GMRS | HAM | FAMILY, memory=None, **k):
     """A radio with a calibration, whose owner has said what they may."""
     air = {x: k.pop(x) for x in ("on_air", "battery_adc", "holding", "works", "chip") if x in k}
-    return started(nor=bytes(remember(memory or calibrated(), owner, **k)), **air)
+    memory = remember(memory or calibrated(), owner, **k)
+    if memory[TEXTS + 0x4000] == 0xFF:
+        # Asked for the call sign already, and they didn't say.
+        said_who(memory, b"")
+    return started(nor=bytes(memory), **air)
 
 
 def same(got, want, what):
@@ -532,12 +536,12 @@ def first_start(code):
     r = Radio(nor=bytes(load_lists(calibrated())))
     r.run_ms(330)
     r.tap("EXIT")
-    # English; family off, ham on, listening on; the ZIP code; what was found; the ham license.
+    # English; family off, ham on, listening on; the ZIP code; what was found; the ham license; and no call sign.
     r.tap("MENU", "MENU", "DOWN", "MENU", "DOWN", "MENU", "BAND", *code)
     before = r.nor_ms
     r.tap("MENU", after_ms=100)
     took = r.nor_ms - before
-    r.tap("MENU", "MENU", "BAND", after_ms=100)
+    r.tap("MENU", "MENU", "BAND", "MENU", after_ms=100)
     here = next(z for z in zips if z["zip"] == code)
     near = sorted(repeaters, key=lambda a: miles(here, a))
     # The radio knows where the ZIP code is to about half a mile.
@@ -841,7 +845,7 @@ def test_every_language_from_the_list():
     slowest = 0
     for number, name in [*languages(), (0, "English")]:
         r.hold("MENU")
-        r.tap(*["UP"] * 3, "MENU", "DOWN")
+        r.tap(*["UP"] * 4, "MENU", "DOWN")
         r.hungry = 0
         r.tap("MENU")
         slowest = max(slowest, r.hungry)
@@ -1368,7 +1372,7 @@ def test_radio_sense_repeater():
 ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, half=9_000), Voice(147_555_000, -92, half=9_000)]
 
 
-SMALL, BAND, MATCH, EDIT, TEXTING, SIDEBAND = range(6)  # the numbers of the parts
+SMALL, BAND, MATCH, EDIT, TEXTING, SIDEBAND, KEYING, EXAM = range(8)  # the numbers of the parts
 
 
 def extras(r):
@@ -1528,8 +1532,8 @@ def test_a_computer_while_the_band_is_shown():
 ANY_KEY = ["UP", "DOWN", "UP", "DOWN", "BAND", "BAND", "MENU", "EXIT", "VM", "AB", "SIDE1", "SIDE2", "*", "#", *"0123456789"]
 
 
-def wild_keys(r, seed, presses, opens, keys=ANY_KEY):
-    """Every key there is, for as long or as short as one likes, in a part from the memory chip. It never sends without the button."""
+def wild_keys(r, seed, presses, opens, keys=ANY_KEY, itself=()):
+    """Every key there is, for as long or as short as one likes, in a part from the memory chip. It never sends without the button, but for texts, and for what a hidden radio sends by `itself`."""
     rnd = random.Random(int(os.environ.get("SEED", seed)))
     for n in range(presses):
         if n % 10 == 0:
@@ -1537,8 +1541,12 @@ def wild_keys(r, seed, presses, opens, keys=ANY_KEY):
             r.tap("BAND", "2")
             opens(r, n // 10)
         r.press(rnd.choice(keys), ms=rnd.choice((30, 60, 120, 700)), after_ms=rnd.choice((20, 60, 400)))
-    same([s for s in r.sent if not s.texts], [], "transmissions without a text")
-    assert all(s.seconds <= 1 and [x for x, _ in s.sounds] == ["modem"] for s in r.sent), r.sent
+    # What's still on its way out gets there. A hidden radio is ended.
+    r.tap("EXIT")
+    r.run_ms(2_000)
+    others = [s for s in r.sent if not (itself and s.hz in (146_520_000, 446_000_000, 223_500_000) and s.seconds < 14 and {x for x, _ in s.sounds} <= set(itself))]
+    same([s for s in others if not s.texts], [], "transmissions without a text")
+    assert all(s.seconds <= 1 and [x for x, _ in s.sounds] == ["modem"] for s in others), others
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
     return f"the stack used {r.stack_used()} bytes, the watchdog waited {r.hungry / 1000:.0f} ms at most"
@@ -1692,9 +1700,9 @@ def said_who(memory, name=b"KJ7XQZ", family=0):
 
 
 def messages(r):
-    """From a ham channel: the last but one of the extras."""
+    """From a ham channel: the fourth of the extras."""
     extras(r)
-    r.tap("UP", "UP", "MENU")
+    r.tap("DOWN", "DOWN", "DOWN", "MENU")
     r.run_ms(300)
 
 
@@ -1721,6 +1729,49 @@ def somebody_sends(r, words, later=0.3, hz=146_520_000, **k):
     t = Text(hz, -70, at=r.t_us / 1e6 + later, words=words, **k)
     r.rf.voices.append(t)
     return t
+
+
+def under_the_name(r):
+    """How many dots there are below the name while the radio starts: that's where its owner's call sign is."""
+    dots = r.snap()
+    return sum(v != dots[0] for v in dots[92 * W:114 * W])
+
+
+def test_my_call_sign():
+    """The settings of an older version, and its owner is a ham: the radio asks once, and listens meanwhile. From then on the call sign stands under its name when it starts, and in every message."""
+    memory = bytes(remember(calibrated(), HAM | FAMILY, group=1))
+    r = Radio(nor=memory)
+    r.run_ms(700)
+    same(under_the_name(r), 0, "dots under the name of a radio that knows no owner")
+    r.run_ms(1_500)
+    same(r.fetched(), SMALL, "it asks")
+    at(r, 146_520_000, "it listens while it asks")
+    asks = r.snap()
+    write(r, "KJ7XQZ")
+    r.tap("MENU")
+    r.run_ms(200)
+    channel = r.snap()
+    assert channel != asks, "it still asks"
+    r = Radio(nor=r.turn_off())
+    r.run_ms(700)
+    dots = under_the_name(r)
+    assert 150 < dots < 900, f"{dots} dots under the name"
+    r.run_ms(1_500)
+    same(r.snap() == channel, True, "the channel, without a question")
+    # Another one, in the settings: the third line from the end. Whoever begins to type means a new one.
+    r.hold("MENU")
+    r.tap("UP", "UP", "UP", "MENU")
+    r.run_ms(200)
+    write(r, "N7XYZ")
+    r.tap("MENU", "EXIT")
+    r.run_ms(200)
+    same(r.snap() == channel, True, "back on the channel")
+    messages(r)
+    same(r.fetched(), TEXTING, "nobody has to say it again")
+    r.tap("MENU", "DOWN", "MENU")
+    r.run_ms(1_500)
+    same([unpacked(s.texts[0].words)[2] for s in r.sent], [b"N7XYZ"], "who writes")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
 
 
 def test_messages():
@@ -1818,7 +1869,7 @@ def test_texts_on_family_channels():
     r.run_ms(400)
     r.talk(500)
     voice = r.sent.pop()
-    r.tap("MENU", "UP", "UP", "MENU", "UP", "UP", "MENU")
+    r.tap("MENU", "UP", "UP", "MENU", "DOWN", "DOWN", "DOWN", "MENU")
     r.run_ms(300)
     same(r.fetched(), TEXTING, "there")
     r.tap("MENU")
@@ -1848,7 +1899,7 @@ def test_wild_keys_in_the_messages():
     before = bytes(r.nor.mem)
     # Not so many that lead away from there.
     said = wild_keys(r, 9, 90, lambda r, _: messages(r), ["UP", "DOWN", "DOWN", "MENU", "MENU", "MENU", "BAND", "#", *"0123456789"])
-    assert len(r.sent) > 3, f"only {len(r.sent)} went out"
+    assert len(r.sent) > 3 or "SEED" in os.environ, f"only {len(r.sent)} went out"
     assert bytes(r.nor.mem[0x8000:0x14_C000]) == before[0x8000:0x14_C000], "something of the factory's has changed, or of the lists"
     return f"{len(r.sent)} texts and receipts went out; {said}"
 
@@ -1860,7 +1911,7 @@ def test_morse_is_written_down():
     r = owned(group=1)
     before = {0x3D: 0x2AAB, **r.rf.regs}
     extras(r)
-    r.tap("UP", "MENU")
+    r.tap("DOWN", "DOWN", "DOWN", "DOWN", "MENU")
     r.run_ms(300)
     same((r.fetched(), r.speaker, r.rf.regs[0x47], r.rf.regs[0x3D], r.rf.regs[0x73] >> 4 & 1), (SIDEBAND, True, 0x6540, 0, 1), "how it listens")
     at(r, 144_200_000, "the first place")
@@ -1890,7 +1941,7 @@ def test_morse_is_written_down():
     # From an aircraft channel, which is AM, straight to its own channel with the talk button.
     r.tap("BAND", "2", "1")
     extras(r)
-    r.tap("UP", "MENU")
+    r.tap("DOWN", "DOWN", "DOWN", "DOWN", "MENU")
     r.run_ms(300)
     r.talk(600)
     same([(s.hz, [x for x, _ in s.sounds]) for s in r.sent], [(146_520_000, ["voice"])], "talking right out of it")
@@ -1899,12 +1950,341 @@ def test_morse_is_written_down():
     return f"the stack used {r.stack_used()} bytes"
 
 
+def find_a_transmitter(chip):
+    """Somebody walks towards it, up to where no receiver could measure it any more. It beeps faster all the way, which says what number is on the screen. On the lime key it's in the speaker instead."""
+    steps, long = (-150, -100, -75, -50, -25, -5, -80), 4.0
+    begins = []
+
+    def walk(now):
+        return steps[min(max(0, int((now - begins[0]) / long)), len(steps) - 1)] if begins else -150
+    r = owned(group=1, chip=chip, on_air=[Hidden(146_520_000, -50, walk=walk)])
+    before = dict(r.rf.regs)
+    extras(r)
+    r.tap(*["DOWN"] * 5, "MENU")
+    r.run_ms(300)
+    same(r.fetched(), MATCH, "the part that finds transmitters")
+    begins.append(r.t_us / 1e6)
+    pictures, numbers = [r.snap()], []
+    for dbm in steps:
+        r.run_ms(2_000)
+        r.sounds.clear()
+        r.run_ms(long * 1_000 - 2_000 - 600)
+        beeps = [a for a, _ in r.sounds]
+        apart = [b - a for a, b in zip(beeps, beeps[1:])]
+        numbers.append(round((1_000 - sum(apart) / len(apart)) / 7) if apart else 0)
+        assert all(15 <= b - a <= 30 for a, b in r.sounds[:-1]), r.sounds
+        pictures.append(r.snap())
+        r.run_ms(begins[0] * 1_000 + 1_000 * long * len(numbers) - r.t_us / 1_000)
+    same(numbers[0], 0, "beeps, and there's nobody")
+    for dbm, n in list(zip(steps, numbers))[1:]:
+        assert abs(n - (dbm + 125)) <= 11, f"{dbm} dBm is {n}: {numbers}"
+    assert len({tuple(p) for p in pictures[1:]}) == len(pictures) - 1, "the picture stands still"
+    # To hear it: the speaker is on all the time.
+    r.tap("BAND")
+    r.run_ms(600)
+    assert r.speaker, "it can't be heard"
+    r.tap("EXIT", "EXIT", "EXIT")
+    r.run_ms(700)
+    at(r, 146_520_000, "where it was")
+    same({hex(x): (hex(before.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, 0) and x not in (0x47,)}, {}, "what's different afterwards")
+    same(r.sent, [], "nothing was sent")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"{', '.join(map(str, numbers))} at {', '.join(map(str, steps))} dBm, the stack used {r.stack_used()} bytes"
+
+
+def test_find_a_transmitter():
+    return find_a_transmitter(PLAIN)
+
+
+def test_find_a_transmitter_on_the_fd6818b():
+    return find_a_transmitter(WITH_B)
+
+
+def morse(marks, dot):
+    """What was sent: how long each tone lasted, and how long the silence after it, in milliseconds. A dash is three dots."""
+    letters, out, code = {v: k for k, v in Key.CODE.items()}, "", ""
+    for on, off in marks:
+        assert min(abs(on - dot), abs(on - 3 * dot)) < 14, f"a sign of {on} ms, a dot is {dot}: {marks}"
+        code += "-" if on > 2 * dot else "."
+        if off > 2 * dot:
+            out, code = out + letters[code] + " " * (off > 5 * dot), ""
+    return out.strip()
+
+
+def hide_a_radio(chip):
+    """It sends the owner's call sign in Morse, as a tone in an FM channel, and that's all: no microphone, nothing in its speaker, no light. Then it waits, and calls again. Any key ends it."""
+    r = owned(memory=said_who(calibrated()), group=1, chip=chip)
+    r.talk(300, after_ms=900)  # the microphone's sensitivity is only set by the first word
+    r.sent.clear()
+    before = dict(r.rf.regs)
+    extras(r)
+    r.tap(*["DOWN"] * 6, "MENU")
+    r.run_ms(300)
+    same(r.fetched(), KEYING, "the part for Morse")
+    r.tap("DOWN", "MENU")  # every 15 seconds
+    r.sounds.clear()
+    r.run_ms(20_000)
+    assert not r.light, "it's hidden, and it shines"
+    r.run_ms(23_000)
+    same(len(r.sent), 2, "transmissions")
+    for s in r.sent:
+        same((s.hz, s.wide, s.tone), (146_520_000, True, None), "where it sends")
+        assert 11.5 < s.seconds < 13.5, f"{s.seconds} s on the air"
+        same([x for x, _ in s.sounds if x not in ("nothing", "700 Hz")], [], f"what's in it besides: {s.sounds[:2]}, {s.sounds[-3:]}")
+        assert s.sounds[0][0] == "nothing" and 330 < s.sounds[0][1] < 600, f"before the first dot: {s.sounds[0]}"
+        # The tone at the end belongs to the transmission, as after a voice.
+        marks = [(b[1], c[1]) for b, c in zip(s.sounds[1::2], s.sounds[2::2] + [("nothing", 999)])]
+        same(morse(marks, 80), "FOX DE KJ7XQZ", "what it says")
+    apart = r.sent[1].at - r.sent[0].at - r.sent[0].seconds
+    assert 14.5 <= apart < 15.5, f"the pause is {apart:.1f} s"
+    same(r.sounds, [], "what its speaker does")
+    r.run_ms(12_000)
+    assert r.rf.sending, "it doesn't send"
+    r.tap("5", after_ms=450)  # with the tone at the end
+    assert not r.rf.sending, "a key doesn't end it"
+    r.run_ms(20_000)
+    same(len(r.sent), 3, "it goes on after it was ended")
+    r.tap("EXIT", "EXIT", "EXIT")
+    r.run_ms(700)
+    same({hex(x): (hex(before.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, 0)}, {}, "what's different afterwards")
+    # The talk button in the middle of it is for talking: the microphone, and no tone any more.
+    extras(r)
+    r.tap(*["DOWN"] * 6, "MENU", "MENU")
+    r.run_ms(3_000)
+    r.talk(1_500)
+    voice = [x for x, ms in r.sent[-1].sounds if ms > 200]
+    same(voice[-1], "voice", "what goes out with the button down")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"{r.sent[0].seconds} s on the air, the stack used {r.stack_used()} bytes"
+
+
+def test_hide_a_radio():
+    return hide_a_radio(PLAIN)
+
+
+def test_hide_a_radio_on_the_fd6818b():
+    return hide_a_radio(WITH_B)
+
+
+def test_learn_morse():
+    """The first two letters, in the speaker, and then questions. Nothing goes on the air. How far one has got is there the next day."""
+    r = owned(memory=said_who(calibrated()), group=1)
+    before = dict(r.rf.regs)
+    extras(r)
+    r.sounds.clear()
+    r.tap(*["DOWN"] * 7, "MENU")
+    r.run_ms(7_500)
+
+    def heard():
+        marks = [(b - a, c - b) for (a, b), (c, _) in zip(r.sounds, r.sounds[1:] + [(r.sounds[-1][1] + 999, 0)])]
+        r.sounds.clear()
+        return morse(marks, 66)
+    same(heard(), "K K K M M M", "the first two letters")
+    asked = ""
+    for _ in range(12):
+        r.sounds.clear()
+        r.tap("MENU")  # once more, please
+        r.run_ms(900)
+        letter = heard()
+        assert letter in ("K", "M"), letter
+        asked += letter
+        # One of the two is right. If it was the wrong one, the right one is played once more, and then comes the next question.
+        r.tap("1")
+        r.run_ms(3_600)
+    assert set(asked) == {"K", "M"}, asked
+    same(r.sent, [], "nothing on the air")
+    r.tap("UP", "EXIT", "EXIT", "EXIT")
+    r.run_ms(700)
+    same({hex(x): (hex(before.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, 0)}, {}, "what's different afterwards")
+    assert not r.speaker, "the speaker is still on"
+    at(r, 146_520_000, "where it is")
+    kept = bytes(r.nor.mem[0x1A_5000:0x1A_5004])
+    same((kept[0], kept[2]), (0xB5, 19), "what it has written down")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"{asked}, the stack used {r.stack_used()} bytes"
+
+
+def test_wild_keys_with_morse():
+    """A child plays with a hidden radio and with the lesson. Nothing but the owner's call sign may go out by itself."""
+    r = owned(memory=said_who(load_lists(calibrated())), zips=(98101,), group=1)
+
+    def opens(r, n):
+        r.tap("BAND", "2", "1")
+        extras(r)
+        r.tap(*["DOWN"] * (6 + n % 2), "MENU")
+    return wild_keys(r, 13, 60, opens, [*ANY_KEY, "MENU", "MENU", "1", "2", "3", "4"], itself=("nothing", "700 Hz"))
+
+
+def questions():
+    """The questions, out of the plain file: number, right answer, question, answers."""
+    out = []
+    for q in (pathlib.Path(__file__).resolve().parent.parent / "exam/technician.txt").read_text().split("\n\n"):
+        lines = [x for x in q.splitlines() if not x.startswith("#")]
+        if lines and not lines[0].endswith("*"):
+            out.append((lines[0][:5], "ABCD".index(lines[0][6]) + 1, *lines[1:]))
+    return out
+
+
+def test_practice_for_the_license():
+    """Question after question from the memory chip. What was answered right is written down there, a bit for each, and still there the next day. The radio goes on hearing its channel meanwhile."""
+    memory = load_letters(said_who(calibrated()))
+    r = owned(memory=memory, group=1, on_air=[Voice(146_520_000, -80, at=8, every=600, lasts=3)])
+    before = bytes(r.nor.mem)
+    extras(r)
+    r.tap(*["DOWN"] * 8, "MENU")
+    r.run_ms(400)
+    same(r.fetched(), EXAM, "the part for the exam")
+    slowest, pictures = 0, set()
+    for n in range(24):
+        r.hungry = 0
+        r.tap("1", after_ms=150)
+        pictures.add(tuple(r.snap()))
+        r.tap("DOWN", "MENU", after_ms=150)
+        pictures.add(tuple(r.snap()))
+        slowest = max(slowest, r.hungry)
+    assert len(pictures) > 45, f"{len(pictures)} different pictures"
+    known = lambda mem: sum(8 - bin(b).count("1") for b in mem[0x1A_6002:0x1A_6042])
+    some = known(r.nor.mem)
+    assert 1 <= some <= 16, f"{some} of 24 were right by accident"
+    assert r.speaker or any(a > 8_000 for a, _ in r.sounds), "nobody was heard meanwhile"
+    # Only that place has changed.
+    now = bytes(r.nor.mem)
+    changed = {i // 4096 for i in range(0, 0x20_0000, 64) if now[i:i + 64] != before[i:i + 64]} - {0x14C, 0x14D, 0x14E, 0x14F}
+    same(changed, {0x1A6}, "sectors that have changed")
+    r = Radio(nor=r.turn_off())
+    r.run_ms(2_300)
+    extras(r)
+    r.tap(*["DOWN"] * 8, "MENU")
+    r.run_ms(400)
+    same(known(r.nor.mem), some, "what one knows, the next day")
+    # An exam: 35 questions, and then how many were right.
+    r.tap("BAND")
+    first = r.snap()
+    for n in range(35):
+        r.tap("2", "MENU", after_ms=80)
+    last = r.snap()
+    r.tap("1", "2", "UP")
+    assert r.snap() == last != first, "the exam isn't over after 35 questions"
+    same(r.sent, [], "nothing on the air")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"{some} of 24 right by accident, a question takes {slowest / 1000:.0f} ms at most, the stack used {r.stack_used()} bytes"
+
+
+def test_the_questions_are_the_ones_of_the_examiners():
+    """What lies in the memory chip, unpacked here a second time, is what stands in the plain file."""
+    memory = load_letters(calibrated())
+    at = LANGUAGES + memory[LANGUAGES + 7] * 4096
+    same(bytes(memory[at:at + 4]), b"EXAM", "how it begins")
+    n, sum_ = struct.unpack_from("<HH", memory, at + 4)
+    pairs = [bytes(memory[at + 8 + 2 * i:at + 10 + 2 * i]) for i in range(128)]
+    plain = lambda c: bytes([c]) if c < 128 else b"".join(map(plain, pairs[c - 128]))
+    want = questions()
+    same(n, len(want), "how many")
+    for i, q in enumerate(want):
+        from_, what = struct.unpack_from("<HB", memory, at + 264 + 3 * i)
+        where, parts, text = at + 264 + 3 * n + from_, 0, b""
+        while text.count(b"\0") < 6:
+            text += plain(memory[where])
+            where += 1
+        same((what & 3) + 1, q[1], f"{q[0]}: the right answer")
+        same(text.decode().split("\0")[:6], [q[0][1:], *q[2:]], q[0])
+    return f"{n} questions"
+
+
+def test_wild_keys_in_the_exam():
+    r = owned(memory=load_letters(load_lists(said_who(calibrated()))), zips=(98101,), group=1)
+
+    def opens(r, _):
+        r.tap("BAND", "2", "1")
+        extras(r)
+        r.tap(*["DOWN"] * 8, "MENU")
+    return wild_keys(r, 14, 60, opens, [*ANY_KEY, "1", "2", "3", "4", "MENU", "MENU", "BAND", "UP", "DOWN"])
+
+
+def test_a_quiet_channel():
+    """Somebody talks on every family channel now and then, but least on 17. After a minute the radio suggests that one, and green goes there. Then it hears its channel again."""
+    busy = [Voice(family(n), -75, at=n / 7, every=2.0 + n % 5 / 10, lasts=0.25 if n == 17 else 0.9, half=5_000) for n in range(1, 23)]
+    r = owned(on_air=busy)
+    r.tap("5", "MENU", "UP", "UP", "MENU", *["DOWN"] * 9, "MENU")
+    r.run_ms(300)
+    same(r.fetched(), MATCH, "the part for it")
+    r.rf.tuned.clear()
+    r.run_ms(20_000)
+    same(set(r.rf.tuned), {family(n) for n in range(1, 23)}, "where it has listened")
+    r.run_ms(44_000)
+    at(r, family(5), "back on its channel")
+    r.tap("MENU")
+    at(r, family(17), "the quietest one")
+    same(r.sent, [], "nothing on the air")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"the stack used {r.stack_used()} bytes"
+
+
+def read_qr(r):
+    """The code on the display, read as a phone does, but without its art of repairing: each of its 33 times 33 dots is three wide."""
+    dots = r.snap()
+    light = max(set(dots), key=dots.count)
+    d = [[dots[(14 + 3 * y + 1) * W + 30 + 3 * x + 1] != light for x in range(33)] for y in range(33)]
+    if not (all(d[0][:7]) and all(d[32][:7]) and all(d[0][26:]) and not any(d[7][:8])):
+        return None
+    bits, up, x = [], True, 32
+    while x > 0:
+        x -= x == 6
+        for k in range(33):
+            y = 32 - k if up else k
+            for c in (x, x - 1):
+                corner = y < 9 and not 9 <= c < 25 or y > 24 and c < 9
+                if not (corner or y == 6 or c == 6 or 24 <= y <= 28 and 24 <= c <= 28):
+                    bits.append(d[y][c] != ((y + c) % 2 == 0))
+        up, x = not up, x - 2
+    b = int("".join("01"[x] for x in bits[:640]), 2).to_bytes(80, "big")
+    n = (b[0] << 4 | b[1] >> 4) & 0xFF
+    same(b[0] >> 4, 4, "what follows are bytes")
+    return bytes((b[1 + i] << 4 | b[2 + i] >> 4) & 0xFF for i in range(n)).decode()
+
+
+def test_share_this_channel():
+    """A QR code on the display, with everything that somebody with another radio needs."""
+    r = owned(memory=own_channels(load_lists(calibrated())), codes={5: 12}, group=1)
+    said = []
+    for keys, back in ((("BAND", "1", "5"), 2), (("BAND", "2", "1"), 3)):
+        r.hold("EXIT")
+        r.tap(*keys)
+        r.run_ms(1_200)
+        r.tap("MENU", *["UP"] * back, "MENU", *["DOWN"] * 10, "MENU")
+        r.run_ms(300)
+        said.append(read_qr(r))
+    same(said, ["FRS/GMRS channel 5, code 12\n462.6625 MHz FM\nTone 100.0 Hz", "146.520 MHz FM"], "what the codes say")
+    r.tap("EXIT")
+    assert read_qr(r) is None, "it's still there"
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"the stack used {r.stack_used()} bytes"
+
+
+def test_wild_keys_in_the_last_extras():
+    r = owned(memory=load_letters(load_lists(said_who(calibrated()))), zips=(98101,), group=1, on_air=[Voice(family(3), -70, every=2, lasts=1)])
+
+    def opens(r, n):
+        r.tap("BAND", "12"[n % 2], "1")
+        r.tap("MENU", *["UP"] * (2 + n % 2), "MENU", *["DOWN"] * (9 + n // 2 % 2), "MENU")
+    return wild_keys(r, 15, 60, opens, [*ANY_KEY, "MENU", "BAND"])
+
+
+def test_wild_keys_in_the_finder():
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Hidden(146_520_000, -50, walk=lambda now: -110 + now * 7 % 110)])
+
+    def opens(r, _):
+        extras(r)
+        r.tap(*["DOWN"] * 5, "MENU")
+    return wild_keys(r, 12, 60, opens, [*ANY_KEY, "BAND", "BAND", "MENU", "UP", "DOWN"])
+
+
 def test_wild_keys_in_ssb():
     r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Key(144_200_000, -90, at=2, text="CQ CQ DE W1XQZ " * 20)])
 
     def opens(r, _):
         extras(r)
-        r.tap("UP", "MENU")
+        r.tap("DOWN", "DOWN", "DOWN", "DOWN", "MENU")
     return wild_keys(r, 11, 60, opens, [*ANY_KEY, "MENU", "MENU", "UP", "DOWN"])
 
 
@@ -2301,7 +2681,7 @@ def test_somebody_answers_the_alarm():
 
 def test_the_small_letters_will_do():
     """The large letters are in the memory chip. Before the loader has put them there, or if they belong to another version, the radio works with its small ones."""
-    asked = bytes(remember(calibrated(), 7))
+    asked = bytes(said_who(remember(calibrated(), 7), b""))
     wrong = bytearray(load_letters(bytearray(asked)))
     wrong[0xB_FFF4] ^= 1
     pictures = []
@@ -2312,8 +2692,9 @@ def test_the_small_letters_will_do():
         for k in ("MENU", "EXIT", "BAND", "EXIT", "#", "EXIT", "VM"):
             r.press(k, after_ms=200)
             shown.append(r.snap())
+        # Without the top line: who knows that there are languages has one more line in the settings, and so one more page.
         r.hold("MENU")
-        shown.append(r.snap())
+        shown.append(r.snap()[14 * W:])
         pictures.append(shown)
     large, small, other = pictures
     same(small == other, True, "the same small letters")

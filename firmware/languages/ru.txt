@@ -17,7 +17,7 @@ CallingTwo     | 20 | Calling 2 m              | Вызов 2 м
 CallingSeventy | 20 | Calling 70 cm            | Вызов 70 см
 CallingOne     | 20 | Calling 1.25 m           | Вызов 1.25 м
 Weather        | 20 | Weather #                | Погода #
-AirEmergency   | 20 | Air emergency            | Авиация: бедствие
+AirEmergency   | 20 | Air emergency            | Аварийная частота
 AirToAir       | 20 | Plane to plane           | Между самолётами
 Helicopters    | 20 | Helicopters              | Вертолёты
 SmallAirfields | 20 | Small airfields          | Малые аэродромы
@@ -44,10 +44,10 @@ Hearing        |  7 | Hearing                  | Слышу
 Speak          |  7 | Speak                    | Говори
 Others         |  7 | Others                   | Другие
 NothingYet     | 21 | Nothing heard yet        | Пока ничего не слышно
-HeardNow       | 21 | Heard just now           | Слышно только что
-HeardMinutes   | 21 | Last heard # min ago     | Слышно # мин назад
-HeardHours     | 21 | Last heard # h ago       | Слышно # ч назад
-NotYet         | 12 | Not heard                | Не слышно
+HeardNow       | 21 | Heard just now           | Слышали только что
+HeardMinutes   | 21 | Last heard # min ago     | Слышали # мин назад
+HeardHours     | 21 | Last heard # h ago       | Слышали # ч назад
+NotYet         | 12 | Not heard                | Не слышали
 Now            | 12 | Heard now                | Только что
 Minutes        | 12 | Heard # min              | # мин назад
 Hours          | 12 | Heard # h                | # ч назад
@@ -68,10 +68,10 @@ WhyOther       | 22 | Not for this radio.      | Не для этой рации
 WhyLocked      | 22 | Set to listen only.      | Только для приёма.
 HamNeeds       | 22 | Talking here takes       | Для передачи нужна
 HamLicense     | 22 | a ham license.           | лицензия любителя.
-GmrsNeeds      | 22 | Repeaters take a         | Для ретранслятора:
+GmrsNeeds      | 22 | Repeaters take a         | Для репитера:
 GmrsLicense    | 22 | GMRS license.            | лицензия GMRS.
 Help           | 21 | Loud alarm               | Громкая тревога
-Help1          | 22 | Talk on any channel,     | Открыть все каналы,
+Help1          | 22 | Talk on any channel,     | Все каналы, но только
 Help2          | 22 | only to save a life.     | чтобы спасти жизнь.
 Loud           | 21 | High power               | Высокая мощность
 Loud1          | 22 | More than the rules      | Больше, чем здесь
@@ -79,6 +79,9 @@ Loud2          | 22 | allow here.              | разрешают правил
 TimesUp        | 21 | Time's up                | Время вышло
 TimesUp1       | 22 | Stop for a moment,       | Сделайте паузу,
 TimesUp2       | 22 | then go on.              | потом продолжайте.
+SayCall        | 21 | Your call sign           | Ваш позывной
+SayCall1       | 22 | Ten minutes are over:    | Прошло десять минут,
+SayCall2       | 22 | say it once more.        | назовите его ещё раз.
 Flat           | 21 | Battery too low          | Батарея разряжена
 Flat1          | 22 | Charge it to talk.       | Зарядите для передачи.
 NoTable        | 21 | Can't talk               | Нельзя передавать
@@ -93,7 +96,7 @@ TalkTitle      | 17 | Talk on Family           | Передача: Семья
 TalkLine1      | 22 | The FCC allows only      | FCC разрешает здесь
 TalkLine2      | 22 | approved radios here.    | лишь одобренные рации.
 TalkLine3      | 22 | This one isn't. GMRS     | Эта не одобрена. GMRS
-TalkLine4      | 22 | also needs a license.    | требует лицензии.
+TalkLine4      | 22 | also needs a license.    | требует и лицензии.
 Licenses       | 12 | Licenses                 | Лицензии
 WhichHave      | 21 | Which do you have?       | Какие у вас есть?
 Gmrs           | 14 | GMRS                     | GMRS
@@ -112,7 +115,7 @@ NoZip          | 22 | No such ZIP code         | Такого ZIP нет
 FoundZip       | 22 | Found it                 | Найдено
 NearZip        | 22 | The nearest one          | Ближайший
 NearBy         | 10 | Near                     | Возле
-Repeaters      | 15 | Repeaters                | Ретрансляторы
+Repeaters      | 15 | Repeaters                | Репитеры
 Airports       | 15 | Airports                 | Аэропорты
 Stations       | 17 | Weather radio            | Радио погоды
 Places         | 12 | Places                   | Места
@@ -126,10 +129,10 @@ OptPower       | 11 | Power                    | Мощность
 OptTalking     | 11 | Talking                  | Передача
 OptLicense     | 11 | License                  | Лицензия
 OptSquelch     | 11 | Squelch                  | Шумодав
-OptMatch       | 14 | Match a radio            | Как другая
+OptMatch       | 14 | Match a radio            | Как у друга
 OptExtras      | 14 | Extras                   | Дополнения
 OptBoth        | 11 | Watch two                | Два канала
-OptDirect      | 14 | Hear directly            | Слушать прямо
+OptDirect      | 14 | Hear directly            | Без репитера
 OptKeep        | 18 | Keep in Mine             | Сохранить в Мои
 OptEdit        | 14 | Change it                | Изменить
 OptShift       | 11 | Shift                    | Сдвиг
@@ -149,6 +152,7 @@ Storm1         | 22 | Listen to what the       | Слушайте, что гов
 Storm2         | 22 | station says.            | станция.
 SetLanguage    |  9 | Language                 | Язык
 Itself         | 11 | English                  | Русский
+SetCall        | 18 | My call sign             | Мой позывной
 SetQuestions   | 18 | Set up again             | Настроить заново
 SetAbout       | 14 | About                    | О рации
 Always         |  8 | always                   | всегда
@@ -160,11 +164,11 @@ TalkingNow     | 11 | Talking now              | Говорят
 Computer       | 12 | Computer                 | Компьютер
 Connected      | 21 | Connected                | Соединено
 LeaveOn        | 22 | Leave the radio on.      | Не выключайте рацию.
-Locked         | 21 | Keys are locked          | Клавиши закрыты
-Locked1        | 22 | Hold * to unlock.        | Держите *, чтобы
-Locked2        | 22 | Talking works.           | разблокировать.
+Locked         | 21 | Keys are locked          | Блокировка клавиш
+Locked1        | 22 | Hold * to unlock.        | Снять: держите *.
+Locked2        | 22 | Talking works.           | Передача работает.
 Kept_          | 21 | Kept as channel #        | Сохранено: канал #
-Kept1          | 22 | Now it's in Mine.        | Теперь он в Мои.
+Kept1          | 22 | Now it's in Mine.        | Теперь он в Моих.
 Elsewhere      | 21 | Somewhere new?           | Новое место?
 Elsewhere1     | 22 | The weather stations     | Станции погоды здесь
 Elsewhere2     | 22 | aren't the usual ones.   | не те, что обычно.
@@ -242,7 +246,7 @@ Delivered      | 11 | delivered                | доставлено
 NoAnswer       | 12 | no answer                | нет ответа
 CallOrName     | 21 | Call sign or name:       | Позывной или имя:
 EraseAll       | 22 | Erase them all?          | Стереть все?
-Direct1        | 22 | Not over a repeater      | Без ретранслятора
+Direct1        | 22 | Not over a repeater      | Без репитера
 Direct2        | 22 | Go to a channel where    | Выберите канал, где
 Direct3        | 22 | radios talk directly.    | связь прямая.
 Fixed1         | 22 | Messages here, too?      | Здесь тоже?
@@ -263,18 +267,52 @@ OfBeacons      | 12 | beacons                  | маяки
 OfMorse        | 12 | Morse                    | Морзе
 OfTime         | 12 | the time                 | время
 MorseHere      | 21 | Morse turns up here.     | Морзе появится здесь.
+Finder         | 18 | Find a transmitter       | Найти передатчик
+Best           |  6 | best                     | макс.
+Turn1          | 22 | Hold it to your chest    | Прижмите к груди
+Turn2          | 22 | and turn around:         | и повернитесь кругом:
+Turn3          | 22 | weakest is behind you.   | слабее = за спиной.
+KeyVoice       |  8 | Hear it                  | Слушать
+KeyBeeps       |  8 | Beeps                    | Сигнал
+Share          | 18 | Share this channel       | Поделиться каналом
+QuietOne       | 18 | A quiet channel          | Тихий канал
+QuietSoFar     | 21 | best so far (# s)        | лучший (# с)
+QuietDone      | 21 | That's the quietest.     | Этот самый тихий.
+Hide           | 18 | Hide a radio             | Спрятать рацию
+HideHow1       | 22 | It sends, others look.   | Она передаёт, её ищут.
+HideHow2       | 22 | Stay in charge of it.    | Следите за ней.
+EverySecs      | 22 | every # seconds          | каждые # с
+EveryMins      | 22 | every # minutes          | каждые # мин
+OnAir          | 22 | On the air               | В эфире
+NextIn         | 22 | again in # s             | снова через # с
+Waits          | 22 | The channel is busy      | Канал занят
+EndsIn         | 22 | ends in # min            | конец через # мин
+AnyKey         | 22 | Any key ends it.         | Любая кнопка: стоп.
+CallFirst1     | 22 | Your call sign first     | Сначала позывной
+CallFirst2     | 22 | Hold the green key:      | Держите зелёную:
+CallFirst3     | 22 | it's in the settings.    | он в настройках.
+Learn          | 18 | Learn Morse              | Учить морзянку
+NewLetter      | 22 | A new letter             | Новая буква
+KeyAgain       |  8 | Again                    | Ещё раз
+Exam           | 18 | License practice         | Вопросы к экзамену
+KeyExam        |  8 | Exam                     | Экзамен
+KeyMore        |  8 | More                     | Ещё
+Passed         | 22 | Passed!                  | Сдано!
+NotPassed      | 22 | Not yet                  | Ещё нет
+Enough         | 22 | # right ones pass.       | Нужно # верных.
+AllKnown       | 22 | You know them all!       | Вы знаете все!
 About          | 14 | About                    | О рации
 Lists          | 11 | Lists of                 | Списки от
 Free           | 22 | Free software, GPL 3     | Свободное ПО, GPL 3
-MatchTitle     | 21 | Match a radio            | Как другая рация
+MatchTitle     | 21 | Match a radio            | Как у друга
 Match1         | 22 | Hold down talk on it,    | Держите на ней кнопку
 Match2         | 22 | close to this one.       | передачи, рядом.
-Match3         | 22 | Keep holding:            | Держите дальше:
+Match3         | 22 | Keep holding:            | Не отпускайте:
 Match4         | 22 | looking for its code     | ищу её код
 KeyBack        |  7 | Back                     | Назад
 KeyUse         |  8 | Use it                   | Взять
 KeyPut         |  8 | Put here                 | Сюда
-KeySave        |  8 | Save                     | Запись
+KeySave        |  8 | Save                     | Готово
 KeyWipe        |  8 | Erase                    | Стереть
 KeyGo          |  8 | Go here                  | Сюда
 KeyZoom        |  7 | Zoom                     | Зум

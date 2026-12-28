@@ -18,7 +18,7 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 | **Messages that arrive while something else is on the screen** | no | firmware | to build, once the modem has been on a real radio: does it disturb what one hears? |
 | **Car mode:** big letters, a loud tone for a new message, one key to answer, no typing | yes | quick messages | to build |
 | **Robot voice:** reads messages aloud | yes | quick messages | not wanted (Kara, 2026-12-27); the factory firmware plays its voice through `PA11`, so the hardware could speak |
-| **Find my car:** one radio stays in the car, the other shows warmer or colder | yes | data link | Kestrel's Range check and Fox hunt come close |
+| **Find my car:** one radio stays in the car, the other shows warmer or colder | yes | firmware | built, "Hide a radio" and "Find a transmitter", for an hour at a time |
 | **Buddy alert:** two radios check on each other, and warn when one is out of range | yes | data link | Kestrel's Range check comes close |
 | **Sensors:** a small board on the radio's port sends temperature, a leak, an open door | yes | data link | to build |
 | **Serial cable without the cable:** what goes into one radio's port comes out of the other's | yes | data link | to build |
@@ -36,10 +36,10 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 | **Where am I?** from the FM stations that come in, instead of the weather stations | firmware | the radio has the driver and the list |
 | **What the FM stations play:** their own text, RDS | firmware | the FM chip should be able to read it |
 | **Emergency channels in the radio's own language:** on a Spanish radio they still say "Rescue teams" and "Coast Guard", because the list has only one name for each | the lists, firmware | to build |
-| **Share a channel:** a QR code with name, frequency, shift and tone, for any phone | firmware | to build |
+| **Share a channel:** a QR code with name, frequency, shift and tone, for any phone | firmware | built, "Share this channel" |
 | **They can't hear me:** checks battery, channel, shift and tone, and repairs what's wrong | firmware | to build |
 | **Missed calls:** who called meanwhile, by name. Ordinary Baofengs can send an ID number | firmware | Kestrel shows the digits |
-| **Quiet channel:** listens to all family channels for a minute, and suggests a free one | firmware | to build |
+| **Quiet channel:** listens to all family channels for a minute, and suggests a free one | firmware | built, "A quiet channel", for hams as well |
 | **Lend mode:** locked to one channel with a huge name, so that anybody can use the radio | firmware | to build |
 | **What's that?** a best guess at an unknown signal, from its frequency, width, rhythm and tones | firmware | to build |
 | **Train detector:** freight trains' rear units on 457.9375 MHz, 1,200 baud | firmware | the chip lists a mode that looks right, unproven; packets in [PyEOT](https://github.com/ereuter/PyEOT) |
@@ -48,7 +48,7 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 | **Meteor counter:** the moments when a meteor's trail reflects a far-away FM station | firmware, an empty FM frequency | known method |
 | **Ghost alarm:** somebody moves in the room, seen in the wobble of a steady station's strength | firmware | shown in research with FM stations, unproven here |
 | **Key check:** does a car key transmit, and how strong against last time | firmware | to build; 315 or 433.92 MHz |
-| **License trainer:** the 409 questions of the Technician exam (public domain, valid to 2030-06-30) | firmware | to build; 107 KB of text, 12 need a drawing |
+| **License trainer:** the 409 questions of the Technician exam (public domain, valid to 2030-06-30) | firmware | built, "License practice", without the twelve that need a drawing. The General exam would be the next one |
 | **Radio to text:** the computer writes down what's said | AIOC | to build |
 | **Plane picker:** click a plane, and the radio tunes to its controller | a computer at the cable | to build |
 

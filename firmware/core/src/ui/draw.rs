@@ -74,7 +74,7 @@ pub(super) const SOFT: Tint = Tint(4);
 pub(super) const INK: Tint = Tint(5);
 pub(super) const MARK: Tint = Tint(6);
 pub(super) const GREEN: Tint = Tint(7);
-const RED: Tint = Tint(8);
+pub(super) const RED: Tint = Tint(8);
 const ORANGE: Tint = Tint(9);
 /// Behind everything while the radio is sending, and a dark step of the meter on it.
 const GLOW: Tint = Tint(10);
@@ -781,9 +781,9 @@ impl Ui {
                 let (mut t, mut far) = (Line::new(), Line::new());
                 t.own(&name);
                 far.distance(&near, self.lang);
-                t.fit(&BODY, 116 - BODY.width(far.text()));
+                t.fit(&BODY, 122 - BODY.width(far.text()));
                 put(c, t.text(), at(33, y + 12).ink(DIM));
-                put(c, far.text(), at(156, y + 12).right().ink(SOFT));
+                put(c, far.text(), at(158, y + 12).right().ink(SOFT));
             }
             if i < 2 {
                 fill(c, 33, y + 17, 122, 1, LINE);
@@ -924,6 +924,7 @@ impl Ui {
                 Row::Storm => (Word::SetStorm, switch(kept.storm)),
                 Row::Voice => (Word::SetVoice, [Word::Off, Word::Low, Word::Mid, Word::High][kept.hands_free as usize & 3]),
                 Row::Language => (Word::SetLanguage, Word::Itself),
+                Row::Call => (Word::SetCall, Word::Blank),
                 Row::Questions => (Word::SetQuestions, Word::Blank),
                 Row::About => (Word::SetAbout, Word::Blank),
             };
@@ -1049,10 +1050,10 @@ impl Ui {
             _ => t.number(self.value as u32, 1),
         };
         if self.shown.new(NUMBER, sum(t.text())) {
-            let half = font(3).width(t.text());
-            fill(c, 4, 20, W / 2 - half - 4, 48, PAPER);
-            put(c, t.text(), at(W / 2, 60).big().mid().double());
-            fill(c, W / 2 + half, 20, W / 2 - half, 48, PAPER);
+            // The font for numbers has no letters, and an inverted digital code ends with one.
+            let f = if t.text().last() == Some(&b'i') { 2 } else { 3 };
+            fill(c, 4, 20, W - 4, 48, PAPER);
+            put(c, t.text(), at(W / 2, 60).font(f).mid().double());
         }
         // What the number means. While typing it still says what is heard now.
         if self.shown.new(DETAIL, self.value as u32) {

@@ -8,7 +8,7 @@ alphabet: latin
 [the radio]
 Family         | 10 | Family                   | Familie
 Ham            | 10 | Ham                      | Amateur
-Mine           | 10 | Mine                     | Mijn
+Mine           | 10 | Mine                     | Eigen
 Caught         | 10 | Heard                    | Gehoord
 Music          | 10 | FM radio                 | FM-radio
 Groups         | 12 | Groups                   | Groepen
@@ -40,7 +40,7 @@ Ground         | 12 | Ground                   | Grond
 Code           | 11 | Code #                   | Code #
 NoCode         | 11 | No code                  | Geen code
 Quiet          |  7 | Quiet                    | Stil
-Hearing        |  7 | Hearing                  | Hoort
+Hearing        |  7 | Hearing                  | Signaal
 Speak          |  7 | Speak                    | Spreek
 Others         |  7 | Others                   | Anderen
 NothingYet     | 21 | Nothing heard yet        | Nog niets gehoord
@@ -61,24 +61,27 @@ CanListen      | 22 | You can listen.          | Luisteren kan wel.
 WhyFamily      | 22 | Family channel.          | Familiekanaal.
 WhyAircraft    | 22 | Aircraft channel.        | Luchtvaartkanaal.
 WhyWeather     | 22 | Weather channel.         | Weerkanaal.
-WhyBoats       | 22 | Boat channel.            | Scheepvaartkanaal.
+WhyBoats       | 22 | Boat channel.            | Marifoonkanaal.
 WhyTrains      | 22 | Train channel.           | Spoorkanaal.
 WhyMusic       | 22 | FM station.              | FM-zender.
 WhyOther       | 22 | Not for this radio.      | Niet voor deze radio.
 WhyLocked      | 22 | Set to listen only.      | Alleen luisteren.
 HamNeeds       | 22 | Talking here takes       | Hier zenden vraagt
-HamLicense     | 22 | a ham license.           | een zendlicentie.
+HamLicense     | 22 | a ham license.           | een amateurlicentie.
 GmrsNeeds      | 22 | Repeaters take a         | Repeaters vragen een
 GmrsLicense    | 22 | GMRS license.            | GMRS-licentie.
 Help           | 21 | Loud alarm               | Luid alarm
-Help1          | 22 | Talk on any channel,     | Zend op elk kanaal,
-Help2          | 22 | only to save a life.     | om een leven te redden
+Help1          | 22 | Talk on any channel,     | Zenden op elk kanaal,
+Help2          | 22 | only to save a life.     | alleen in levensgevaar
 Loud           | 21 | High power               | Hoog vermogen
 Loud1          | 22 | More than the rules      | Meer dan de regels
 Loud2          | 22 | allow here.              | hier toestaan.
 TimesUp        | 21 | Time's up                | Tijd is om
 TimesUp1       | 22 | Stop for a moment,       | Stop even,
 TimesUp2       | 22 | then go on.              | ga dan verder.
+SayCall        | 21 | Your call sign           | Je roepletters
+SayCall1       | 22 | Ten minutes are over:    | Tien minuten voorbij:
+SayCall2       | 22 | say it once more.        | zeg ze nog een keer.
 Flat           | 21 | Battery too low          | Accu te leeg
 Flat1          | 22 | Charge it to talk.       | Laad op om te zenden.
 NoTable        | 21 | Can't talk               | Zenden kan niet
@@ -93,7 +96,7 @@ TalkTitle      | 17 | Talk on Family           | Zenden: Familie
 TalkLine1      | 22 | The FCC allows only      | De FCC eist hier een
 TalkLine2      | 22 | approved radios here.    | goedgekeurde radio.
 TalkLine3      | 22 | This one isn't. GMRS     | Dit is er geen. GMRS
-TalkLine4      | 22 | also needs a license.    | vraagt een licentie.
+TalkLine4      | 22 | also needs a license.    | eist ook een licentie.
 Licenses       | 12 | Licenses                 | Licenties
 WhichHave      | 21 | Which do you have?       | Welke heb je?
 Gmrs           | 14 | GMRS                     | GMRS
@@ -130,7 +133,7 @@ OptMatch       | 14 | Match a radio            | Radio kopiëren
 OptExtras      | 14 | Extras                   | Extra's
 OptBoth        | 11 | Watch two                | 2 kanalen
 OptDirect      | 14 | Hear directly            | Direct horen
-OptKeep        | 18 | Keep in Mine             | Bewaar in Mijn
+OptKeep        | 18 | Keep in Mine             | Bewaar in Eigen
 OptEdit        | 14 | Change it                | Wijzigen
 OptShift       | 11 | Shift                    | Shift
 OptTone        | 11 | Tone                     | Toon
@@ -149,10 +152,11 @@ Storm1         | 22 | Listen to what the       | Luister wat de
 Storm2         | 22 | station says.            | zender zegt.
 SetLanguage    |  9 | Language                 | Taal
 Itself         | 11 | English                  | Nederlands
+SetCall        | 18 | My call sign             | Mijn roepletters
 SetQuestions   | 18 | Set up again             | Opnieuw instellen
 SetAbout       | 14 | About                    | Over
 Always         |  8 | always                   | altijd
-Scanning       | 12 | Scanning                 | Zoeken
+Scanning       | 12 | Scanning                 | Scannen
 Looking        | 16 | Looking around           | Rondkijken
 KeyStay        |  8 | Stay                     | Blijven
 KeyStop        |  8 | Stop                     | Stop
@@ -161,10 +165,10 @@ Computer       | 12 | Computer                 | Computer
 Connected      | 21 | Connected                | Verbonden
 LeaveOn        | 22 | Leave the radio on.      | Laat de radio aan.
 Locked         | 21 | Keys are locked          | Toetsen op slot
-Locked1        | 22 | Hold * to unlock.        | Houd * ingedrukt om
-Locked2        | 22 | Talking works.           | te ontgrendelen.
+Locked1        | 22 | Hold * to unlock.        | Van slot: houd * in.
+Locked2        | 22 | Talking works.           | Zenden kan wel.
 Kept_          | 21 | Kept as channel #        | Bewaard: kanaal #
-Kept1          | 22 | Now it's in Mine.        | Nu staat het in Mijn.
+Kept1          | 22 | Now it's in Mine.        | Nu staat het in Eigen.
 Elsewhere      | 21 | Somewhere new?           | Ergens anders?
 Elsewhere1     | 22 | The weather stations     | De weerzenders zijn
 Elsewhere2     | 22 | aren't the usual ones.   | niet de gewone.
@@ -172,7 +176,7 @@ BackAgain      | 21 | Back again?              | Weer terug?
 Both1          | 22 | First go to the other    | Ga eerst naar het
 Both2          | 22 | channel and back.        | andere kanaal en terug
 Full           | 21 | No room left             | Geen plaats meer
-Full1          | 22 | Mine is full.            | Mijn is vol.
+Full1          | 22 | Mine is full.            | Eigen is vol.
 Open           |  7 | Open                     | Open
 Direct         |  7 | Direct                   | Direct
 Low            |  8 | low                      | laag
@@ -220,10 +224,10 @@ ForMinutes     | 10 | for # min                | # min
 MyChannels     | 18 | My channels              | Mijn kanalen
 NoneYet        | 22 | None yet                 | Nog geen
 HowTo1         | 22 | On any channel: green,   | Op een kanaal: groen,
-HowTo2         | 22 | then "Keep in Mine"      | "Bewaar in Mijn"
+HowTo2         | 22 | then "Keep in Mine"      | "Bewaar in Eigen"
 ItsName        | 14 | Name                     | Naam
 ItsTune        | 20 | Frequency and tone       | Frequentie en toon
-ScanIt         | 14 | Scan it                  | Meezoeken
+ScanIt         | 14 | Scan it                  | Meescannen
 MoveIt         | 14 | Move                     | Verplaatsen
 DeleteIt       | 14 | Delete                   | Wissen
 ForGood        | 22 | There's no way back.     | Dit is definitief.
@@ -237,7 +241,7 @@ NoTexts3       | 22 | this open, too.          | dit ook open hebben.
 You            |  6 | You                      | Jij
 Sending        | 12 | sending                  | verzenden
 NotSent        | 12 | not sent                 | onverzonden
-Sent           | 12 | sent                     | verzonden
+Sent           | 12 | sent                     | verstuurd
 Delivered      | 11 | delivered                | bezorgd
 NoAnswer       | 12 | no answer                | onbeantwoord
 CallOrName     | 21 | Call sign or name:       | Roepletters of naam:
@@ -263,6 +267,40 @@ OfBeacons      | 12 | beacons                  | bakens
 OfMorse        | 12 | Morse                    | morse
 OfTime         | 12 | the time                 | de tijd
 MorseHere      | 21 | Morse turns up here.     | Hier komt de morse.
+Finder         | 18 | Find a transmitter       | Zender opsporen
+Best           |  6 | best                     | max.
+Turn1          | 22 | Hold it to your chest    | Houd hem op je borst
+Turn2          | 22 | and turn around:         | en draai rond:
+Turn3          | 22 | weakest is behind you.   | zwakst = achter je.
+KeyVoice       |  8 | Hear it                  | Luister
+KeyBeeps       |  8 | Beeps                    | Piepen
+Share          | 18 | Share this channel       | Kanaal delen
+QuietOne       | 18 | A quiet channel          | Rustig kanaal
+QuietSoFar     | 21 | best so far (# s)        | het beste (# s)
+QuietDone      | 21 | That's the quietest.     | Dit is het rustigste.
+Hide           | 18 | Hide a radio             | Verstop een radio
+HideHow1       | 22 | It sends, others look.   | Hij zendt, men zoekt.
+HideHow2       | 22 | Stay in charge of it.    | Houd hem in de gaten.
+EverySecs      | 22 | every # seconds          | elke # seconden
+EveryMins      | 22 | every # minutes          | elke # minuten
+OnAir          | 22 | On the air               | In de lucht
+NextIn         | 22 | again in # s             | weer over # s
+Waits          | 22 | The channel is busy      | Kanaal bezet
+EndsIn         | 22 | ends in # min            | stopt over # min
+AnyKey         | 22 | Any key ends it.         | Elke toets stopt het.
+CallFirst1     | 22 | Your call sign first     | Eerst je roepletters
+CallFirst2     | 22 | Hold the green key:      | Houd groen ingedrukt:
+CallFirst3     | 22 | it's in the settings.    | bij de instellingen.
+Learn          | 18 | Learn Morse              | Morse leren
+NewLetter      | 22 | A new letter             | Een nieuwe letter
+KeyAgain       |  8 | Again                    | Opnieuw
+Exam           | 18 | License practice         | Examen oefenen
+KeyExam        |  8 | Exam                     | Examen
+KeyMore        |  8 | More                     | Meer
+Passed         | 22 | Passed!                  | Geslaagd!
+NotPassed      | 22 | Not yet                  | Nog niet
+Enough         | 22 | # right ones pass.       | Je hebt er # nodig.
+AllKnown       | 22 | You know them all!       | Je kent ze allemaal!
 About          | 14 | About                    | Over
 Lists          | 11 | Lists of                 | Lijsten van
 Free           | 22 | Free software, GPL 3     | Vrije software, GPL 3
@@ -276,7 +314,7 @@ KeyUse         |  8 | Use it                   | Gebruik
 KeyPut         |  8 | Put here                 | Hier
 KeySave        |  8 | Save                     | Opslaan
 KeyWipe        |  8 | Erase                    | Wissen
-KeyGo          |  8 | Go here                  | Hierheen
+KeyGo          |  8 | Go here                  | Kies
 KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Schrijf
 KeySend        |  8 | Send                     | Verstuur

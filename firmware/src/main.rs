@@ -218,13 +218,13 @@ fn main() -> ! {
         }
         // The keys and the time may have moved to another channel: follow, and forget what was heard on the old one.
         // Unless somebody has a question for the receiver first.
-        let asked = if radio.is_sending() { None } else { ui.probe(&mut nor) };
+        let asked = if radio.is_sending() && !ui.hides() { None } else { ui.probe(&mut nor) };
         if let Some(p) = asked {
             let a = radio.answer(syst, p);
             ui.answer(a, uptime::now32().wrapping_sub(told) / 10);
             told = uptime::now32();
             // Radio sense also looks for where it is, now and then, and that's nobody's business.
-            if ui.screen() != Screen::Channel {
+            if ui.screen() != Screen::Channel && !ui.hides() {
                 dark = light(&ui);
             }
             elsewhere = true;
@@ -261,7 +261,7 @@ fn main() -> ! {
             dark = light(&ui);
         }
 
-        if radio.is_sending() {
+        if radio.is_sending() && !ui.hides() {
             dark = light(&ui);
             let finger = if ui.dials() { keys::dialing() } else { keys::NONE };
             radio.dial(syst, ui.touch(finger));

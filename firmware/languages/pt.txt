@@ -9,7 +9,7 @@ alphabet: latin
 Family         | 10 | Family                   | Família
 Ham            | 10 | Ham                      | Amador
 Mine           | 10 | Mine                     | Meus
-Caught         | 10 | Heard                    | Ouvidos
+Caught         | 10 | Heard                    | Captados
 Music          | 10 | FM radio                 | Rádio FM
 Groups         | 12 | Groups                   | Grupos
 Nothing        |  8 | none                     | nenhum
@@ -79,6 +79,9 @@ Loud2          | 22 | allow here.              | permitem aqui.
 TimesUp        | 21 | Time's up                | Tempo esgotado
 TimesUp1       | 22 | Stop for a moment,       | Pare um momento,
 TimesUp2       | 22 | then go on.              | depois continue.
+SayCall        | 21 | Your call sign           | Seu indicativo
+SayCall1       | 22 | Ten minutes are over:    | Já são dez minutos:
+SayCall2       | 22 | say it once more.        | diga-o mais uma vez.
 Flat           | 21 | Battery too low          | Bateria muito fraca
 Flat1          | 22 | Charge it to talk.       | Carregue para falar.
 NoTable        | 21 | Can't talk               | Não dá para falar
@@ -95,7 +98,7 @@ TalkLine2      | 22 | approved radios here.    | rádios aprovados.
 TalkLine3      | 22 | This one isn't. GMRS     | Este não é. O GMRS
 TalkLine4      | 22 | also needs a license.    | também pede licença.
 Licenses       | 12 | Licenses                 | Licenças
-WhichHave      | 21 | Which do you have?       | Qual você tem?
+WhichHave      | 21 | Which do you have?       | Quais você tem?
 Gmrs           | 14 | GMRS                     | GMRS
 NoneEmpty      | 22 | None? Tick nothing.      | Nenhuma? Deixe vazio.
 Both           |  8 | both                     | ambas
@@ -118,7 +121,7 @@ Stations       | 17 | Weather radio            | Rádio do tempo
 Places         | 12 | Places                   | Lugares
 Home           | 12 | Home                     | Casa
 Work           | 12 | Work                     | Trabalho
-Weekend        | 12 | Weekend                  | Fim semana
+Weekend        | 12 | Weekend                  | Fim de sem.
 Vacation       | 12 | Vacation                 | Férias
 Trip           | 12 | On the way               | Viagem
 OptCode        | 11 | Code                     | Código
@@ -126,13 +129,13 @@ OptPower       | 11 | Power                    | Potência
 OptTalking     | 11 | Talking                  | Falar
 OptLicense     | 11 | License                  | Licença
 OptSquelch     | 11 | Squelch                  | Squelch
-OptMatch       | 14 | Match a radio            | Copiar rádio
+OptMatch       | 14 | Match a radio            | Parear rádio
 OptExtras      | 14 | Extras                   | Extras
 OptBoth        | 11 | Watch two                | Dois canais
-OptDirect      | 14 | Hear directly            | Ouvir direto
-OptKeep        | 18 | Keep in Mine             | Guardar em Meus
+OptDirect      | 14 | Hear directly            | Sem repetidora
+OptKeep        | 18 | Keep in Mine             | Salvar em Meus
 OptEdit        | 14 | Change it                | Mudar
-OptShift       | 11 | Shift                    | Desvio
+OptShift       | 11 | Shift                    | Offset
 OptTone        | 11 | Tone                     | Subtom
 OptWidth       | 11 | Width                    | Largura
 OptStep        | 11 | Step                     | Passo
@@ -149,6 +152,7 @@ Storm1         | 22 | Listen to what the       | Ouça o que diz
 Storm2         | 22 | station says.            | a estação.
 SetLanguage    |  9 | Language                 | Idioma
 Itself         | 11 | English                  | Português
+SetCall        | 18 | My call sign             | Meu indicativo
 SetQuestions   | 18 | Set up again             | Configurar de novo
 SetAbout       | 14 | About                    | Sobre
 Always         |  8 | always                   | sempre
@@ -161,12 +165,12 @@ Computer       | 12 | Computer                 | Computador
 Connected      | 21 | Connected                | Conectado
 LeaveOn        | 22 | Leave the radio on.      | Não desligue o rádio.
 Locked         | 21 | Keys are locked          | Teclas travadas
-Locked1        | 22 | Hold * to unlock.        | Segure * para
-Locked2        | 22 | Talking works.           | destravar.
-Kept_          | 21 | Kept as channel #        | Guardado: canal #
+Locked1        | 22 | Hold * to unlock.        | Segure *: destravar.
+Locked2        | 22 | Talking works.           | Falar funciona.
+Kept_          | 21 | Kept as channel #        | Salvo: canal #
 Kept1          | 22 | Now it's in Mine.        | Agora está em Meus.
 Elsewhere      | 21 | Somewhere new?           | Outro lugar?
-Elsewhere1     | 22 | The weather stations     | As estações do tempo
+Elsewhere1     | 22 | The weather stations     | As emissoras do tempo
 Elsewhere2     | 22 | aren't the usual ones.   | não são as de sempre.
 BackAgain      | 21 | Back again?              | De volta?
 Both1          | 22 | First go to the other    | Primeiro vá ao outro
@@ -193,7 +197,7 @@ KeyBack        |  7 | Back                     | Voltar
 KeyOpen        |  8 | Open                     | Abrir
 KeyChoose      |  8 | Choose                   | Escolher
 KeyChange      |  8 | Change                   | Mudar
-KeyKeep        |  8 | Keep                     | Guardar
+KeyKeep        |  8 | Keep                     | Salvar
 KeySwitchOn    | 10 | Switch on                | Ativar
 KeyLicense     |  9 | License                  | Licença
 KeyTick        |  8 | Tick                     | Marcar
@@ -227,7 +231,7 @@ ScanIt         | 14 | Scan it                  | Buscar nele
 MoveIt         | 14 | Move                     | Mover
 DeleteIt       | 14 | Delete                   | Apagar
 ForGood        | 22 | There's no way back.     | Não tem volta.
-Saving         | 22 | Saving...                | Guardando...
+Saving         | 22 | Saving...                | Salvando...
 Failed1        | 22 | It didn't work.          | Não funcionou.
 Failed2        | 22 | Nothing has changed.     | Nada mudou.
 Messages       | 18 | Messages                 | Mensagens
@@ -256,13 +260,47 @@ Phrase4        | 22 | On my way                | Estou a caminho
 Phrase5        | 22 | Where are you?           | Onde voce esta?
 Phrase6        | 22 | Call me, please          | Me chame, por favor
 Phrase7        | 22 | I need help              | Preciso de ajuda
-Phrase8        | 22 | Thank you                | Obrigado
+Phrase8        | 22 | Thank you                | Valeu
 Sideband       | 14 | SSB and Morse            | SSB e Morse
 OfVoices       | 12 | voices                   | vozes
-OfBeacons      | 12 | beacons                  | balizas
+OfBeacons      | 12 | beacons                  | beacons
 OfMorse        | 12 | Morse                    | Morse
 OfTime         | 12 | the time                 | a hora
 MorseHere      | 21 | Morse turns up here.     | O Morse aparece aqui.
+Finder         | 18 | Find a transmitter       | Achar transmissor
+Best           |  6 | best                     | máx.
+Turn1          | 22 | Hold it to your chest    | Encoste no peito
+Turn2          | 22 | and turn around:         | e gire devagar:
+Turn3          | 22 | weakest is behind you.   | fraco = atrás de você.
+KeyVoice       |  8 | Hear it                  | Ouvir
+KeyBeeps       |  8 | Beeps                    | Bipes
+Share          | 18 | Share this channel       | Compartilhar canal
+QuietOne       | 18 | A quiet channel          | Canal tranquilo
+QuietSoFar     | 21 | best so far (# s)        | o melhor (# s)
+QuietDone      | 21 | That's the quietest.     | É o mais tranquilo.
+Hide           | 18 | Hide a radio             | Esconder um rádio
+HideHow1       | 22 | It sends, others look.   | Emite, outros buscam.
+HideHow2       | 22 | Stay in charge of it.    | Mantenha o controle.
+EverySecs      | 22 | every # seconds          | a cada # segundos
+EveryMins      | 22 | every # minutes          | a cada # minutos
+OnAir          | 22 | On the air               | No ar
+NextIn         | 22 | again in # s             | de novo em # s
+Waits          | 22 | The channel is busy      | Canal ocupado
+EndsIn         | 22 | ends in # min            | termina em # min
+AnyKey         | 22 | Any key ends it.         | Qualquer tecla encerra
+CallFirst1     | 22 | Your call sign first     | Primeiro o indicativo
+CallFirst2     | 22 | Hold the green key:      | Segure a tecla verde:
+CallFirst3     | 22 | it's in the settings.    | está nos ajustes.
+Learn          | 18 | Learn Morse              | Aprender Morse
+NewLetter      | 22 | A new letter             | Uma letra nova
+KeyAgain       |  8 | Again                    | Repetir
+Exam           | 18 | License practice         | Simulado da prova
+KeyExam        |  8 | Exam                     | Prova
+KeyMore        |  8 | More                     | Mais
+Passed         | 22 | Passed!                  | Aprovado!
+NotPassed      | 22 | Not yet                  | Ainda não
+Enough         | 22 | # right ones pass.       | Precisa acertar #.
+AllKnown       | 22 | You know them all!       | Você sabe todas!
 About          | 14 | About                    | Sobre
 Lists          | 11 | Lists of                 | Listas de
 Free           | 22 | Free software, GPL 3     | Software livre, GPL 3
@@ -274,7 +312,7 @@ Match4         | 22 | looking for its code     | procurando o código
 KeyBack        |  7 | Back                     | Voltar
 KeyUse         |  8 | Use it                   | Usar
 KeyPut         |  8 | Put here                 | Pôr aqui
-KeySave        |  8 | Save                     | Guardar
+KeySave        |  8 | Save                     | Salvar
 KeyWipe        |  8 | Erase                    | Apagar
 KeyGo          |  8 | Go here                  | Ir aqui
 KeyZoom        |  7 | Zoom                     | Zoom

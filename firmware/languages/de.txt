@@ -12,7 +12,7 @@ Mine           | 10 | Mine                     | Meine
 Caught         | 10 | Heard                    | Gehört
 Music          | 10 | FM radio                 | UKW-Radio
 Groups         | 12 | Groups                   | Gruppen
-Nothing        |  8 | none                     | keins
+Nothing        |  8 | none                     | keiner
 CallingTwo     | 20 | Calling 2 m              | Anruf 2 m
 CallingSeventy | 20 | Calling 70 cm            | Anruf 70 cm
 CallingOne     | 20 | Calling 1.25 m           | Anruf 1.25 m
@@ -47,7 +47,7 @@ NothingYet     | 21 | Nothing heard yet        | Noch nichts gehört
 HeardNow       | 21 | Heard just now           | Gerade gehört
 HeardMinutes   | 21 | Last heard # min ago     | Zuletzt vor # min
 HeardHours     | 21 | Last heard # h ago       | Zuletzt vor # h
-NotYet         | 12 | Not heard                | Nie gehört
+NotYet         | 12 | Not heard                | Nicht gehört
 Now            | 12 | Heard now                | Gerade eben
 Minutes        | 12 | Heard # min              | vor # min
 Hours          | 12 | Heard # h                | vor # h
@@ -79,6 +79,9 @@ Loud2          | 22 | allow here.              | hier erlauben.
 TimesUp        | 21 | Time's up                | Zeit ist um
 TimesUp1       | 22 | Stop for a moment,       | Kurz Pause machen,
 TimesUp2       | 22 | then go on.              | dann weiter.
+SayCall        | 21 | Your call sign           | Dein Rufzeichen
+SayCall1       | 22 | Ten minutes are over:    | Zehn Minuten sind um:
+SayCall2       | 22 | say it once more.        | sag es noch einmal.
 Flat           | 21 | Battery too low          | Akku zu schwach
 Flat1          | 22 | Charge it to talk.       | Zum Senden laden.
 NoTable        | 21 | Can't talk               | Senden unmöglich
@@ -108,7 +111,7 @@ Frequency      | 12 | Frequency                | Frequenz
 UseListen      | 17 | Just listening           | Nur zuhören
 WhereAre       | 21 | Where are you?           | Wo bist du?
 TypeZip        | 22 | Type your ZIP code       | ZIP-Code eintippen
-NoZip          | 22 | No such ZIP code         | Den ZIP gibt es nicht
+NoZip          | 22 | No such ZIP code         | ZIP-Code unbekannt
 FoundZip       | 22 | Found it                 | Gefunden
 NearZip        | 22 | The nearest one          | Der nächstgelegene
 NearBy         | 10 | Near                     | Nahe
@@ -133,7 +136,7 @@ OptDirect      | 14 | Hear directly            | Direkt hören
 OptKeep        | 18 | Keep in Mine             | In Meine speichern
 OptEdit        | 14 | Change it                | Ändern
 OptShift       | 11 | Shift                    | Ablage
-OptTone        | 11 | Tone                     | Ton
+OptTone        | 11 | Tone                     | Subton
 OptWidth       | 11 | Width                    | Breite
 OptStep        | 11 | Step                     | Raster
 Wide           |  8 | wide                     | breit
@@ -149,6 +152,7 @@ Storm1         | 22 | Listen to what the       | Hör dir an, was der
 Storm2         | 22 | station says.            | Sender sagt.
 SetLanguage    |  9 | Language                 | Sprache
 Itself         | 11 | English                  | Deutsch
+SetCall        | 18 | My call sign             | Mein Rufzeichen
 SetQuestions   | 18 | Set up again             | Neu einrichten
 SetAbout       | 14 | About                    | Info
 Always         |  8 | always                   | immer
@@ -164,7 +168,7 @@ Locked         | 21 | Keys are locked          | Tasten gesperrt
 Locked1        | 22 | Hold * to unlock.        | * halten: entsperren
 Locked2        | 22 | Talking works.           | Senden geht.
 Kept_          | 21 | Kept as channel #        | Gespeichert: Kanal #
-Kept1          | 22 | Now it's in Mine.        | Jetzt in Meine.
+Kept1          | 22 | Now it's in Mine.        | Jetzt in "Meine".
 Elsewhere      | 21 | Somewhere new?           | Woanders?
 Elsewhere1     | 22 | The weather stations     | Die Wettersender sind
 Elsewhere2     | 22 | aren't the usual ones.   | nicht die üblichen.
@@ -172,7 +176,7 @@ BackAgain      | 21 | Back again?              | Wieder da?
 Both1          | 22 | First go to the other    | Geh erst zum anderen
 Both2          | 22 | channel and back.        | Kanal und zurück.
 Full           | 21 | No room left             | Kein Platz mehr
-Full1          | 22 | Mine is full.            | Meine ist voll.
+Full1          | 22 | Mine is full.            | "Meine" ist voll.
 Open           |  7 | Open                     | Offen
 Direct         |  7 | Direct                   | Direkt
 Low            |  8 | low                      | niedrig
@@ -184,8 +188,8 @@ HearsAll       | 22 | Hears everybody          | Hört alle
 SameNumber     | 22 | Same on most brands      | Bei den meisten gleich
 OtherNumber    | 22 | Differs by brand         | Je nach Marke anders
 SquelchOpen    | 22 | Always open: noise       | Immer offen: Rauschen
-SquelchLow     | 22 | Hears weak signals       | Hört auch Schwache
-SquelchMid     | 22 | Weak ones drop out       | Schwache fallen weg
+SquelchLow     | 22 | Hears weak signals       | Auch schwache Signale
+SquelchMid     | 22 | Weak ones drop out       | Ohne schwache Signale
 SquelchHigh    | 22 | Only strong signals      | Nur starke Signale
 KeyChannel     |  8 | Channel                  | Kanal
 KeyOptions     |  8 | Options                  | Optionen
@@ -202,13 +206,13 @@ KeyNext        |  8 | Next                     | Weiter
 KeySkip        |  8 | Skip                     | Später
 KeyDelete      |  8 | Delete                   | Löschen
 KeyStart       |  8 | Start                    | Start
-KeyNewZip      |  8 | New ZIP                  | Anderer
+KeyNewZip      |  8 | New ZIP                  | ZIP neu
 KeyGo          |  8 | Go here                  | Hierhin
 
 [the extras]
 Extras         | 14 | Extras                   | Extras
 SeeBand        | 20 | See the band             | Band ansehen
-WhoWas         | 18 | Who was on the air       | Wer hat gefunkt
+WhoWas         | 18 | Who was on the air       | Wer gefunkt hat
 Nobody         | 22 | Nobody so far            | Noch niemand
 SinceOn        | 22 | since it was turned on   | seit dem Einschalten
 Now            | 12 | now                      | jetzt
@@ -222,7 +226,7 @@ NoneYet        | 22 | None yet                 | Noch keine
 HowTo1         | 22 | On any channel: green,   | Kanal wählen, grün,
 HowTo2         | 22 | then "Keep in Mine"      | "In Meine speichern"
 ItsName        | 14 | Name                     | Name
-ItsTune        | 20 | Frequency and tone       | Frequenz und Ton
+ItsTune        | 20 | Frequency and tone       | Frequenz und Subton
 ScanIt         | 14 | Scan it                  | Im Suchlauf
 MoveIt         | 14 | Move                     | Verschieben
 DeleteIt       | 14 | Delete                   | Löschen
@@ -254,15 +258,49 @@ Phrase2        | 22 | Yes                      | Ja
 Phrase3        | 22 | No                       | Nein
 Phrase4        | 22 | On my way                | Bin unterwegs
 Phrase5        | 22 | Where are you?           | Wo bist du?
-Phrase6        | 22 | Call me, please          | Ruf mich bitte
+Phrase6        | 22 | Call me, please          | Melde dich bitte
 Phrase7        | 22 | I need help              | Brauche Hilfe
 Phrase8        | 22 | Thank you                | Danke
 Sideband       | 14 | SSB and Morse            | SSB und Morse
 OfVoices       | 12 | voices                   | Stimmen
 OfBeacons      | 12 | beacons                  | Baken
 OfMorse        | 12 | Morse                    | Morse
-OfTime         | 12 | the time                 | die Zeit
+OfTime         | 12 | the time                 | Zeitzeichen
 MorseHere      | 21 | Morse turns up here.     | Morse erscheint hier.
+Finder         | 18 | Find a transmitter       | Sender orten
+Best           |  6 | best                     | max.
+Turn1          | 22 | Hold it to your chest    | Halt es an die Brust
+Turn2          | 22 | and turn around:         | und dreh dich langsam:
+Turn3          | 22 | weakest is behind you.   | schwach = hinter dir.
+KeyVoice       |  8 | Hear it                  | Hören
+KeyBeeps       |  8 | Beeps                    | Piepen
+Share          | 18 | Share this channel       | Kanal teilen
+QuietOne       | 18 | A quiet channel          | Ruhiger Kanal
+QuietSoFar     | 21 | best so far (# s)        | der beste (# s)
+QuietDone      | 21 | That's the quietest.     | Der ist am ruhigsten.
+Hide           | 18 | Hide a radio             | Gerät verstecken
+HideHow1       | 22 | It sends, others look.   | Es sendet, man sucht.
+HideHow2       | 22 | Stay in charge of it.    | Behalt es im Auge.
+EverySecs      | 22 | every # seconds          | alle # Sekunden
+EveryMins      | 22 | every # minutes          | alle # Minuten
+OnAir          | 22 | On the air               | Es sendet
+NextIn         | 22 | again in # s             | wieder in # s
+Waits          | 22 | The channel is busy      | Der Kanal ist belegt
+EndsIn         | 22 | ends in # min            | endet in # min
+AnyKey         | 22 | Any key ends it.         | Jede Taste beendet es.
+CallFirst1     | 22 | Your call sign first     | Erst dein Rufzeichen
+CallFirst2     | 22 | Hold the green key:      | Grüne Taste halten:
+CallFirst3     | 22 | it's in the settings.    | in den Einstellungen.
+Learn          | 18 | Learn Morse              | Morsen lernen
+NewLetter      | 22 | A new letter             | Ein neuer Buchstabe
+KeyAgain       |  8 | Again                    | Nochmal
+Exam           | 18 | License practice         | Prüfung üben
+KeyExam        |  8 | Exam                     | Prüfung
+KeyMore        |  8 | More                     | Mehr
+Passed         | 22 | Passed!                  | Bestanden!
+NotPassed      | 22 | Not yet                  | Noch nicht
+Enough         | 22 | # right ones pass.       | # richtige reichen.
+AllKnown       | 22 | You know them all!       | Du kannst sie alle!
 About          | 14 | About                    | Info
 Lists          | 11 | Lists of                 | Listen vom
 Free           | 22 | Free software, GPL 3     | Freie Software, GPL 3

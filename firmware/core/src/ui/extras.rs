@@ -17,6 +17,10 @@ pub struct Rooms {
     #[cfg(not(target_arch = "arm"))]
     pub(super) copying: crate::copying::Copying,
     #[cfg(not(target_arch = "arm"))]
+    pub(super) finder: finder::Finder,
+    #[cfg(not(target_arch = "arm"))]
+    pub(super) quiet: quiet::Quiet,
+    #[cfg(not(target_arch = "arm"))]
     pub(super) calls: calls::Calls,
     #[cfg(not(target_arch = "arm"))]
     pub(super) editor: edit::Editor,
@@ -26,6 +30,12 @@ pub struct Rooms {
     pub(super) caller: asks::Caller,
     #[cfg(not(target_arch = "arm"))]
     pub(super) sideband: sideband::Sideband,
+    #[cfg(not(target_arch = "arm"))]
+    pub(super) share: share::Share,
+    #[cfg(not(target_arch = "arm"))]
+    pub(super) keying: keying::Keying,
+    #[cfg(not(target_arch = "arm"))]
+    pub(super) quiz: quiz::Quiz,
 }
 
 impl Rooms {
@@ -34,6 +44,10 @@ impl Rooms {
         band: band::Band::NEW,
         #[cfg(not(target_arch = "arm"))]
         copying: crate::copying::Copying::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        finder: finder::Finder::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        quiet: quiet::Quiet::NEW,
         #[cfg(not(target_arch = "arm"))]
         calls: calls::Calls::NEW,
         #[cfg(not(target_arch = "arm"))]
@@ -44,6 +58,12 @@ impl Rooms {
         caller: asks::Caller::NEW,
         #[cfg(not(target_arch = "arm"))]
         sideband: sideband::Sideband::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        share: share::Share::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        keying: keying::Keying::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        quiz: quiz::Quiz::NEW,
     };
 }
 
@@ -92,10 +112,12 @@ impl Doors {
         match part {
             0 => doors!(small_open small_key small_probe small_answer draw_small),
             1 => doors!(band_open band_key band_probe band_answer draw_band),
-            2 => doors!(match_open match_key match_probe match_answer draw_match),
+            2 => doors!(two_open two_key two_probe two_answer draw_two),
             3 => doors!(edit_open edit_key edit_probe edit_answer draw_edit),
             4 => doors!(texts_open texts_key texts_probe texts_answer draw_texts),
-            5 => doors!(sideband_open sideband_key sideband_probe sideband_answer draw_sideband),
+            5 => doors!(five_open five_key five_probe five_answer draw_five),
+            6 => doors!(keying_open keying_key keying_probe keying_answer draw_keying),
+            7 => doors!(quiz_open quiz_key quiz_probe quiz_answer draw_quiz),
             _ => panic!(),
         }
     }
@@ -139,50 +161,60 @@ impl Ui {
         match self.part.number() {
             0 => self.small_open(m),
             1 => self.band_open(m),
-            2 => self.match_open(m),
+            2 => self.two_open(m),
             3 => self.edit_open(m),
             4 => self.texts_open(m),
-            _ => self.sideband_open(m),
+            5 => self.five_open(m),
+            6 => self.keying_open(m),
+            _ => self.quiz_open(m),
         }
     }
     pub(super) fn extra_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         match self.part.number() {
             0 => self.small_key(go, m),
             1 => self.band_key(go, m),
-            2 => self.match_key(go, m),
+            2 => self.two_key(go, m),
             3 => self.edit_key(go, m),
             4 => self.texts_key(go, m),
-            _ => self.sideband_key(go, m),
+            5 => self.five_key(go, m),
+            6 => self.keying_key(go, m),
+            _ => self.quiz_key(go, m),
         }
     }
     pub(super) fn extra_probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
         match self.part.number() {
             0 => self.small_probe(m),
             1 => self.band_probe(m),
-            2 => self.match_probe(m),
+            2 => self.two_probe(m),
             3 => self.edit_probe(m),
             4 => self.texts_probe(m),
-            _ => self.sideband_probe(m),
+            5 => self.five_probe(m),
+            6 => self.keying_probe(m),
+            _ => self.quiz_probe(m),
         }
     }
     pub(super) fn extra_answer(&mut self, a: Answer, ms: u32) {
         match self.part.number() {
             0 => self.small_answer(a, ms),
             1 => self.band_answer(a, ms),
-            2 => self.match_answer(a, ms),
+            2 => self.two_answer(a, ms),
             3 => self.edit_answer(a, ms),
             4 => self.texts_answer(a, ms),
-            _ => self.sideband_answer(a, ms),
+            5 => self.five_answer(a, ms),
+            6 => self.keying_answer(a, ms),
+            _ => self.quiz_answer(a, ms),
         }
     }
     pub(super) fn draw_extra<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
         match self.part.number() {
             0 => self.draw_small(c, st, m, fresh),
             1 => self.draw_band(c, st, m, fresh),
-            2 => self.draw_match(c, st, m, fresh),
+            2 => self.draw_two(c, st, m, fresh),
             3 => self.draw_edit(c, st, m, fresh),
             4 => self.draw_texts(c, st, m, fresh),
-            _ => self.draw_sideband(c, st, m, fresh),
+            5 => self.draw_five(c, st, m, fresh),
+            6 => self.draw_keying(c, st, m, fresh),
+            _ => self.draw_quiz(c, st, m, fresh),
         }
     }
 }
@@ -201,22 +233,117 @@ impl Ui {
     }
 }
 
-// --- the small ones: the animation, the list of the extras, what there is to say about the radio, who was on the air (`calls.rs`), the languages, and what short texts ask (`asks.rs`) ---
-
-/// How many lines the list has.
-const OTHERS: u8 = 5;
+// --- the three that look for transmitters: what's it set to (`matching.rs`), where is it (`finder.rs`), and where is none (`quiet.rs`)? ---
 
 impl Ui {
-    /// What stands in a line of the list, and what it opens.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
+    fn two_open<M: Memory>(&mut self, _: &mut M) {}
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
+    fn two_key<M: Memory>(&mut self, go: Go, m: &mut M) {
+        match self.part {
+            Part::Finder => self.finder_key(go, m),
+            Part::Quiet => self.quiet_key(go, m),
+            _ => self.match_key(go, m),
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
+    fn two_probe<M: Memory>(&mut self, _: &mut M) -> Option<Probe> {
+        match self.part {
+            Part::Finder => self.finder_probe(),
+            Part::Quiet => self.quiet_probe(),
+            _ => self.rooms.copying().probe(),
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
+    fn two_answer(&mut self, a: Answer, ms: u32) {
+        match self.part {
+            Part::Finder => self.finder_answer(a, ms),
+            Part::Quiet => self.quiet_answer(a, ms),
+            _ => self.rooms.copying().found(a, ms),
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
+    fn draw_two<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
+        match self.part {
+            Part::Finder => self.draw_finder(c, m, fresh),
+            Part::Quiet => self.draw_quiet(c, m, fresh),
+            _ => self.draw_match(c, m, fresh),
+        }
+    }
+}
+
+// --- SSB and Morse (`sideband.rs`), and a channel as a QR code (`share.rs`) ---
+
+impl Ui {
+    #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
+    fn five_open<M: Memory>(&mut self, _: &mut M) {
+        if self.part == Part::Share {
+            self.share_open();
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
+    fn five_key<M: Memory>(&mut self, go: Go, m: &mut M) {
+        if self.part == Part::Share {
+            self.share_key(go, m);
+        } else {
+            self.sideband_key(go, m);
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
+    fn five_probe<M: Memory>(&mut self, _: &mut M) -> Option<Probe> {
+        if self.part == Part::Share {
+            None
+        } else {
+            Some(Probe::Sideband(self.rooms.sideband().hz()))
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
+    fn five_answer(&mut self, a: Answer, ms: u32) {
+        self.sideband_answer(a, ms);
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
+    fn draw_five<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
+        if self.part == Part::Share {
+            self.draw_share(c, fresh);
+        } else {
+            self.draw_sideband(c, m, fresh);
+        }
+    }
+}
+
+// --- the small ones: the animation, the list of the extras, what there is to say about the radio, who was on the air (`calls.rs`), the languages, and what short texts ask (`asks.rs`) ---
+
+/// The list: what stands in each line, and what it opens. New ones are added at the end, because there are examples and tests that count from the top.
+#[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+static LIST: [(Say, Part); OTHERS as usize] = [
+    (Say::SeeBand, Part::Band),
+    (Say::WhoWas, Part::Calls),
+    (Say::MyChannels, Part::Edit),
+    (Say::Messages, Part::Texts),
+    (Say::Sideband, Part::Sideband),
+    (Say::Finder, Part::Finder),
+    (Say::Hide, Part::Hide),
+    (Say::Learn, Part::Learn),
+    (Say::Exam, Part::Exam),
+    (Say::QuietOne, Part::Quiet),
+    (Say::Share, Part::Share),
+];
+const OTHERS: u8 = 11;
+/// So many fit on the screen.
+const PAGE: u8 = 5;
+
+impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
     pub(super) fn other(row: u8) -> (Say, Part) {
-        match row {
-            0 => (Say::SeeBand, Part::Band),
-            1 => (Say::WhoWas, Part::Calls),
-            2 => (Say::MyChannels, Part::Edit),
-            3 => (Say::Messages, Part::Texts),
-            _ => (Say::Sideband, Part::Sideband),
-        }
+        LIST[row as usize % LIST.len()]
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
@@ -224,11 +351,14 @@ impl Ui {
         if self.part == Part::Start {
             // A change of the owner's channels that a power cut broke off.
             Ui::finish_at_start(m);
+            if self.kept.set_up && self.kept.owner.ham && asks::owner(m)[0] == 0 {
+                self.wants = Some(Part::Asks);
+            }
         }
         // Back from one of them: the mark is still at its line.
         self.row = if self.part == Part::List { self.extra_row } else { 0 };
         if self.part == Part::Asks {
-            self.asks_open();
+            self.asks_open(m);
         }
         if self.part == Part::Tongues {
             // The mark is at the one that's spoken.
@@ -254,7 +384,7 @@ impl Ui {
                 self.value = asks::WHO;
                 let part = Ui::other(self.row).1;
                 // Nobody writes without a name.
-                self.wants = Some(if part == Part::Texts && asks::owner(m)[0] == 0 { Part::Asks } else { part });
+                self.wants = Some(if part == Part::Texts && !asks::known(m) { Part::Asks } else { part });
             }
             (Part::List, _) => {}
             _ => self.back(),
@@ -287,16 +417,24 @@ impl Ui {
         if self.part == Part::Start {
             let ms = self.now.wrapping_sub(self.since).min(start::RUN);
             if let Some(before) = self.shown.start(ms) {
+                if before.is_none() {
+                    // Whose radio it is.
+                    let b = asks::owner(m);
+                    let mut n = 0;
+                    while n < texts::NAME && b[2 + n] != 0 {
+                        n += 1;
+                    }
+                    put(c, &b[2..2 + n], at(W / 2, 108).head().mid().ink(SOFT));
+                }
                 start::draw(c, before, ms);
             }
             return;
         }
         if fresh {
-            let list = self.part == Part::List;
-            bar(c, Line::new().say(if list { Say::Extras } else { Say::About }, m).text(), b"");
-            if list {
+            if self.part == Part::List {
                 self.keys(c, Cap::Menu, Word::KeyOpen, Cap::Exit, Word::KeyBack);
             } else {
+                bar(c, Line::new().say(Say::About, m).text(), b"");
                 self.keys(c, Cap::Exit, Word::KeyBack, Cap::None, Word::Blank);
                 put(c, start::NAME, at(W / 2, 46).head().double().mid());
                 put(c, env!("CARGO_PKG_VERSION").as_bytes(), at(W / 2, 64).head().mid().ink(MARK));
@@ -311,10 +449,18 @@ impl Ui {
         if self.part != Part::List {
             return;
         }
-        for i in 0..OTHERS {
-            let chosen = self.row == i;
-            if self.shown.new(1 + i as usize, chosen as u32) {
-                line(c, 16 + i as i16 * 19, 18, chosen, 0, Line::new().say(Ui::other(i).0, m).text(), b"");
+        let page = self.row / PAGE;
+        if self.shown.new(TITLE, page as u32) {
+            bar(c, Line::new().say(Say::Extras, m).text(), pages(page as u32, OTHERS.div_ceil(PAGE) as u32).text());
+        }
+        for i in 0..PAGE {
+            let (n, chosen) = (page * PAGE + i, self.row % PAGE == i);
+            if self.shown.new(1 + i as usize, (n as u32) << 1 | chosen as u32) {
+                let mut t = Line::new();
+                if n < OTHERS {
+                    t.say(Ui::other(n).0, m);
+                }
+                line(c, 16 + i as i16 * 19, 18, chosen, 0, t.text(), b"");
             }
         }
     }

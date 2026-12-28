@@ -56,7 +56,7 @@ ChannelNo      | 11 | Channel #                | チャンネル#
 LetGo          | 13 | Let go to listen         | 離すと受信
 Pause          | 13 | Pause to listen          | 話をやめると受信
 SecondsLeft    | 12 | # s left                 | 残り#秒
-TalkOff        | 12 | Talking is off           | 送信できません
+TalkOff        | 12 | Talking is off           | 送信はオフです
 CanListen      | 13 | You can listen.          | 受信はできます。
 WhyFamily      | 13 | Family channel.          | 家族用チャンネル。
 WhyAircraft    | 13 | Aircraft channel.        | 航空機の周波数。
@@ -79,6 +79,9 @@ Loud2          | 13 | allow here.              | 超える出力です。
 TimesUp        | 12 | Time's up                | 時間切れ
 TimesUp1       | 13 | Stop for a moment,       | 少し待ってから
 TimesUp2       | 13 | then go on.              | 続けてください。
+SayCall        | 12 | Your call sign           | コールサイン
+SayCall1       | 13 | Ten minutes are over:    | 10分たちました。
+SayCall2       | 13 | say it once more.        | もう一度言いましょう。
 Flat           | 12 | Battery too low          | 電池残量不足
 Flat1          | 13 | Charge it to talk.       | 充電すると送信可。
 NoTable        | 12 | Can't talk               | 送信できません
@@ -92,7 +95,7 @@ NoLists2       | 13 | a computer.              | 入れてください。
 TalkTitle      | 10 | Talk on Family           | 家族チャンネル送信
 TalkLine1      | 13 | The FCC allows only      | FCCの認証を受けた
 TalkLine2      | 13 | approved radios here.    | 無線機だけが使えます。
-TalkLine3      | 13 | This one isn't. GMRS     | この機種は対象外です。
+TalkLine3      | 13 | This one isn't. GMRS     | この機種は未認証です。
 TalkLine4      | 13 | also needs a license.    | GMRSは免許も必要です。
 Licenses       |  7 | Licenses                 | 免許
 WhichHave      | 12 | Which do you have?       | お持ちの免許は？
@@ -114,7 +117,7 @@ NearZip        | 13 | The nearest one          | 最寄りの番号です
 NearBy         |  5 | Near                     | 付近
 Repeaters      |  9 | Repeaters                | レピーター
 Airports       |  9 | Airports                 | 空港
-Stations       | 10 | Weather radio            | 天気ラジオ
+Stations       | 10 | Weather radio            | 天気放送局
 Places         |  7 | Places                   | 場所
 Home           |  7 | Home                     | 自宅
 Work           |  7 | Work                     | 職場
@@ -141,7 +144,7 @@ Narrow         |  5 | narrow                   | ナロー
 Settings       |  7 | Settings                 | 設定
 SetLight       |  6 | Light                    | 照明
 SetBeep        |  6 | Key beep                 | 操作音
-SetLimit       |  6 | Talk limit               | 送信制限
+SetLimit       |  6 | Talk limit               | 送信時間制限
 SetSaver       |  8 | Battery saver            | 省電力
 SetVoice       |  7 | Hands-free               | ハンズフリー
 SetStorm       |  8 | Storm alert              | 気象警報
@@ -149,6 +152,7 @@ Storm1         | 13 | Listen to what the       | 天気放送の内容を
 Storm2         | 13 | station says.            | 聞いてください。
 SetLanguage    |  5 | Language                 | 言語
 Itself         |  6 | English                  | 日本語
+SetCall        | 10 | My call sign             | 自分のコールサイン
 SetQuestions   | 10 | Set up again             | 初期設定をやり直す
 SetAbout       |  8 | About                    | 情報
 Always         |  5 | always                   | 常時
@@ -159,7 +163,7 @@ KeyStop        |  4 | Stop                     | 停止
 TalkingNow     |  6 | Talking now              | 通話中
 Computer       |  7 | Computer                 | パソコン
 Connected      | 12 | Connected                | 接続中
-LeaveOn        | 13 | Leave the radio on.      | 電源を切らないで。
+LeaveOn        | 13 | Leave the radio on.      | 電源を切らないでください。
 Locked         | 12 | Keys are locked          | キーロック中
 Locked1        | 13 | Hold * to unlock.        | *の長押しで解除。
 Locked2        | 13 | Talking works.           | 送信はできます。
@@ -210,7 +214,7 @@ Extras         |  8 | Extras                   | 追加機能
 SeeBand        | 11 | See the band             | バンドを見る
 WhoWas         | 10 | Who was on the air       | 受信履歴
 Nobody         | 13 | Nobody so far            | まだ誰もいません
-SinceOn        | 13 | since it was turned on   | 電源を入れてから
+SinceOn        | 13 | since it was turned on   | 電源オン後の履歴です。
 Now            |  7 | now                      | 今
 JustNow        |  7 | just now                 | たった今
 MinutesAgo     |  7 | # min ago                | #分前
@@ -254,7 +258,7 @@ Phrase2        | 13 | Yes                      | Hai
 Phrase3        | 13 | No                       | Iie
 Phrase4        | 13 | On my way                | Ima ikimasu
 Phrase5        | 13 | Where are you?           | Doko desu ka?
-Phrase6        | 13 | Call me, please          | Yonde kudasai
+Phrase6        | 13 | Call me, please          | Renraku kudasai
 Phrase7        | 13 | I need help              | Tasukete
 Phrase8        | 13 | Thank you                | Arigatou
 Sideband       |  8 | SSB and Morse            | SSBとモールス
@@ -263,12 +267,46 @@ OfBeacons      |  7 | beacons                  | ビーコン
 OfMorse        |  7 | Morse                    | モールス
 OfTime         |  7 | the time                 | 時報
 MorseHere      | 12 | Morse turns up here.     | モールスはここに出ます。
+Finder         | 10 | Find a transmitter       | 電波の発信源を探す
+Best           |  3 | best                     | 最大
+Turn1          | 13 | Hold it to your chest    | 胸に当てて
+Turn2          | 13 | and turn around:         | ゆっくり一回転。
+Turn3          | 13 | weakest is behind you.   | 一番弱い時、真後ろです。
+KeyVoice       |  4 | Hear it                  | 聞く
+KeyBeeps       |  4 | Beeps                    | ビープ音
+Share          | 10 | Share this channel       | チャンネルを共有
+QuietOne       | 10 | A quiet channel          | 空きチャンネル
+QuietSoFar     | 12 | best so far (# s)        | 今のところ最良（#秒）
+QuietDone      | 12 | That's the quietest.     | ここが一番静かです。
+Hide           | 10 | Hide a radio             | 無線機を隠す
+HideHow1       | 13 | It sends, others look.   | 送信し、他の人が探します。
+HideHow2       | 13 | Stay in charge of it.    | 目を離さないでください。
+EverySecs      | 13 | every # seconds          | #秒ごと
+EveryMins      | 13 | every # minutes          | #分ごと
+OnAir          | 13 | On the air               | 送信中
+NextIn         | 13 | again in # s             | 次は#秒後
+Waits          | 13 | The channel is busy      | チャンネル使用中
+EndsIn         | 13 | ends in # min            | あと#分で終了
+AnyKey         | 13 | Any key ends it.         | どのキーでも止まります。
+CallFirst1     | 13 | Your call sign first     | 先にコールサインを
+CallFirst2     | 13 | Hold the green key:      | 緑キーを長押しして、
+CallFirst3     | 13 | it's in the settings.    | 設定で入力します。
+Learn          | 10 | Learn Morse              | モールスを覚える
+NewLetter      | 13 | A new letter             | 新しい文字
+KeyAgain       |  4 | Again                    | もう一度
+Exam           | 10 | License practice         | 免許試験の練習
+KeyExam        |  4 | Exam                     | 模試
+KeyMore        |  4 | More                     | 続き
+Passed         | 13 | Passed!                  | 合格！
+NotPassed      | 13 | Not yet                  | まだです
+Enough         | 13 | # right ones pass.       | #問の正解が必要です。
+AllKnown       | 13 | You know them all!       | 全問覚えました！
 About          |  8 | About                    | 情報
 Lists          |  6 | Lists of                 | リスト
-Free           | 13 | Free software, GPL 3     | フリーソフト、GPL 3
+Free           | 13 | Free software, GPL 3     | 自由ソフトウェア、GPL 3
 MatchTitle     | 12 | Match a radio            | 相手の設定に合わせる
-Match1         | 13 | Hold down talk on it,    | 相手の無線機を近づけ、
-Match2         | 13 | close to this one.       | 送信ボタンを押す。
+Match1         | 13 | Hold down talk on it,    | 近くで相手の無線機の
+Match2         | 13 | close to this one.       | 送信ボタンを長押し。
 Match3         | 13 | Keep holding:            | そのまま押し続けて：
 Match4         | 13 | looking for its code     | コードを探しています
 KeyBack        |  4 | Back                     | 戻る

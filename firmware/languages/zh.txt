@@ -56,7 +56,7 @@ ChannelNo      | 11 | Channel #                | 频道 #
 LetGo          | 13 | Let go to listen         | 松开即可收听
 Pause          | 13 | Pause to listen          | 停顿即可收听
 SecondsLeft    | 12 | # s left                 | 还剩#秒
-TalkOff        | 12 | Talking is off           | 不能发射
+TalkOff        | 12 | Talking is off           | 发射已关闭
 CanListen      | 13 | You can listen.          | 可以收听。
 WhyFamily      | 13 | Family channel.          | 家庭频道。
 WhyAircraft    | 13 | Aircraft channel.        | 航空频道。
@@ -70,7 +70,7 @@ HamNeeds       | 13 | Talking here takes       | 在这里发射需要
 HamLicense     | 13 | a ham license.           | 业余电台执照。
 GmrsNeeds      | 13 | Repeaters take a         | 使用中继台需要
 GmrsLicense    | 13 | GMRS license.            | GMRS执照。
-Help           | 12 | Loud alarm               | 大声警报
+Help           | 12 | Loud alarm               | 响亮警报
 Help1          | 13 | Talk on any channel,     | 可在任何频道发射，
 Help2          | 13 | only to save a life.     | 仅用于救命。
 Loud           | 12 | High power               | 高功率
@@ -79,11 +79,14 @@ Loud2          | 13 | allow here.              | 允许的功率。
 TimesUp        | 12 | Time's up                | 时间到
 TimesUp1       | 13 | Stop for a moment,       | 请停一下，
 TimesUp2       | 13 | then go on.              | 然后继续。
+SayCall        | 12 | Your call sign           | 报呼号
+SayCall1       | 13 | Ten minutes are over:    | 已经十分钟了，
+SayCall2       | 13 | say it once more.        | 请再报一次。
 Flat           | 12 | Battery too low          | 电量太低
 Flat1          | 13 | Charge it to talk.       | 充电后才能发射。
 NoTable        | 12 | Can't talk               | 无法发射
 NoTable1       | 13 | Power table missing.     | 缺少功率表。
-Empty          | 12 | Nothing here yet         | 这里还没有
+Empty          | 12 | Nothing here yet         | 这里还没有频道
 Empty1         | 13 | Load your channels       | 请用CHIRP
 Empty2         | 13 | with CHIRP.              | 写入频道。
 NoLists        | 12 | No lists yet             | 还没有列表
@@ -111,7 +114,7 @@ TypeZip        | 13 | Type your ZIP code       | 输入ZIP邮编
 NoZip          | 13 | No such ZIP code         | 没有这个邮编
 FoundZip       | 13 | Found it                 | 找到了
 NearZip        | 13 | The nearest one          | 最近的一个
-NearBy         |  5 | Near                     | 附近
+NearBy         |  5 | Near                     | 靠近
 Repeaters      |  9 | Repeaters                | 中继台
 Airports       |  9 | Airports                 | 机场
 Stations       | 10 | Weather radio            | 天气广播
@@ -126,7 +129,7 @@ OptPower       |  6 | Power                    | 功率
 OptTalking     |  6 | Talking                  | 发射
 OptLicense     |  6 | License                  | 执照
 OptSquelch     |  6 | Squelch                  | 静噪
-OptMatch       |  8 | Match a radio            | 匹配对讲机
+OptMatch       |  8 | Match a radio            | 自动对频
 OptExtras      |  8 | Extras                   | 附加功能
 OptBoth        |  6 | Watch two                | 双频守候
 OptDirect      |  8 | Hear directly            | 直接收听
@@ -149,6 +152,7 @@ Storm1         | 13 | Listen to what the       | 请收听
 Storm2         | 13 | station says.            | 天气台的内容。
 SetLanguage    |  5 | Language                 | 语言
 Itself         |  6 | English                  | 简体中文
+SetCall        | 10 | My call sign             | 我的呼号
 SetQuestions   | 10 | Set up again             | 重新设置
 SetAbout       |  8 | About                    | 关于
 Always         |  5 | always                   | 常亮
@@ -164,7 +168,7 @@ Locked         | 12 | Keys are locked          | 按键已锁
 Locked1        | 13 | Hold * to unlock.        | 长按*解锁。
 Locked2        | 13 | Talking works.           | 仍可发射。
 Kept_          | 12 | Kept as channel #        | 已存为频道 #
-Kept1          | 13 | Now it's in Mine.        | 现已存入我的。
+Kept1          | 13 | Now it's in Mine.        | 现已存入“我的”。
 Elsewhere      | 12 | Somewhere new?           | 到了新地方？
 Elsewhere1     | 13 | The weather stations     | 这里的天气台
 Elsewhere2     | 13 | aren't the usual ones.   | 和平常不同。
@@ -172,7 +176,7 @@ BackAgain      | 12 | Back again?              | 又回来了？
 Both1          | 13 | First go to the other    | 请先转到另一个
 Both2          | 13 | channel and back.        | 频道再回来。
 Full           | 12 | No room left             | 没有空位了
-Full1          | 13 | Mine is full.            | 我的已满。
+Full1          | 13 | Mine is full.            | “我的”已满。
 Open           |  4 | Open                     | 常开
 Direct         |  4 | Direct                   | 直接
 Low            |  5 | low                      | 低
@@ -263,6 +267,40 @@ OfBeacons      |  7 | beacons                  | 信标
 OfMorse        |  7 | Morse                    | 摩尔斯码
 OfTime         |  7 | the time                 | 报时
 MorseHere      | 12 | Morse turns up here.     | 摩尔斯码显示在这里。
+Finder         | 10 | Find a transmitter       | 寻找发射源
+Best           |  3 | best                     | 最强
+Turn1          | 13 | Hold it to your chest    | 贴在胸前，
+Turn2          | 13 | and turn around:         | 慢慢转一圈，
+Turn3          | 13 | weakest is behind you.   | 最弱时它在您身后。
+KeyVoice       |  4 | Hear it                  | 收听
+KeyBeeps       |  4 | Beeps                    | 提示音
+Share          | 10 | Share this channel       | 分享频道
+QuietOne       | 10 | A quiet channel          | 安静频道
+QuietSoFar     | 12 | best so far (# s)        | 目前最佳（#秒）
+QuietDone      | 12 | That's the quietest.     | 这是最安静的。
+Hide           | 10 | Hide a radio             | 藏起对讲机
+HideHow1       | 13 | It sends, others look.   | 它会发射，别人来找。
+HideHow2       | 13 | Stay in charge of it.    | 请一直看管好它。
+EverySecs      | 13 | every # seconds          | 每#秒
+EveryMins      | 13 | every # minutes          | 每#分钟
+OnAir          | 13 | On the air               | 正在发射
+NextIn         | 13 | again in # s             | #秒后再发
+Waits          | 13 | The channel is busy      | 频道正忙
+EndsIn         | 13 | ends in # min            | #分钟后结束
+AnyKey         | 13 | Any key ends it.         | 按任意键结束。
+CallFirst1     | 13 | Your call sign first     | 先填写呼号
+CallFirst2     | 13 | Hold the green key:      | 长按绿键，
+CallFirst3     | 13 | it's in the settings.    | 在设置里填写。
+Learn          | 10 | Learn Morse              | 学习摩尔斯码
+NewLetter      | 13 | A new letter             | 新字母
+KeyAgain       |  4 | Again                    | 重播
+Exam           | 10 | License practice         | 执照考试练习
+KeyExam        |  4 | Exam                     | 考试
+KeyMore        |  4 | More                     | 更多
+Passed         | 13 | Passed!                  | 通过了！
+NotPassed      | 13 | Not yet                  | 还没有
+Enough         | 13 | # right ones pass.       | 需要答对#题。
+AllKnown       | 13 | You know them all!       | 您全会了！
 About          |  8 | About                    | 关于
 Lists          |  6 | Lists of                 | 列表
 Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3
@@ -278,6 +316,6 @@ KeySave        |  4 | Save                     | 保存
 KeyWipe        |  4 | Erase                    | 删除
 KeyGo          |  4 | Go here                  | 去这里
 KeyZoom        |  4 | Zoom                     | 缩放
-KeyWrite       |  4 | Write                    | 编写
+KeyWrite       |  4 | Write                    | 写消息
 KeySend        |  4 | Send                     | 发送
 KeyPhrases     |  5 | Phrases                  | 常用语

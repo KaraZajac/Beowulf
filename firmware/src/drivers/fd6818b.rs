@@ -351,8 +351,8 @@ pub const AFC_DISABLE_BIT: u16 = 0x0010;
 /// REG 0x71: single-tone oscillator frequency (shared by the UI key-beep,
 /// the 1750Hz repeater tone, and the roger beep).
 /// REG 0x70: its gain/enable.
-const REG_TONE_FREQ: u8 = 0x71;
-const REG_TONE_GAIN: u8 = 0x70;
+pub const REG_TONE_FREQ: u8 = 0x71;
+pub const REG_TONE_GAIN: u8 = 0x70;
 const TONE_GAIN_MASK: u16 = 0x70FF;
 /// Fixed tone gain (60) plus the enable bit; only bits outside the mask
 /// above are forced, the rest of whatever REG 0x70 already held survives.

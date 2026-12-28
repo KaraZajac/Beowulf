@@ -13,25 +13,12 @@ room!(copying, Copying, ".extra2.room");
 
 impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
-    pub(super) fn match_open<M: Memory>(&mut self, _: &mut M) {}
-
-    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
     pub(super) fn match_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         match go {
             Go::Ok if self.rooms.copying().phase == Phase::Done => self.copied(m),
             Go::Back => self.home(m),
             _ => {}
         }
-    }
-
-    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
-    pub(super) fn match_probe<M: Memory>(&mut self, _: &mut M) -> Option<Probe> {
-        self.rooms.copying().probe()
-    }
-
-    #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
-    pub(super) fn match_answer(&mut self, a: Answer, ms: u32) {
-        self.rooms.copying().found(a, ms);
     }
 
     /// The other radio's channel and code become this one's.
@@ -59,7 +46,7 @@ impl Ui {
 
     /// Hold down talk on the other radio, and this one works out the rest.
     #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
-    pub(super) fn draw_match<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
+    pub(super) fn draw_match<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
         let copying = *self.rooms.copying();
         let done = copying.phase == Phase::Done;
         if fresh {

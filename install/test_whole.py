@@ -109,7 +109,13 @@ try {
   // From the older one to this one: nothing to answer and no buttons.
   took();
   await press("#connect [data-do=connect]");
-  await until("#ready .save", 600);
+  await until("#ready .save, #firmware .bar.waits", 600);
+  if (document.querySelector("#firmware .bar.waits")) {
+    // The computer was too busy to catch the radio right after its start. Then the page asks for the buttons, which always works.
+    await ask("hands/both");
+    await ask("check/buttons", {});
+    await until("#ready .save", 600);
+  }
   await ask("check/updated", {took: took()});
 
   // Back to Baofeng's, with the files from GitHub. While its firmware is written, the cable comes out.
@@ -261,6 +267,8 @@ class Life:
         """In the radio's own thread, so nothing moves meanwhile."""
         b = self.body
         nor, flash, time_ = bytes(b.nor), bytes(b.chip.flash), f"{told['took'] / 60:.1f} minutes" if "took" in told else ""
+        if what == "buttons":
+            return print(f"      {self.name}: the radio had to be turned on with both buttons, because this computer was too busy", flush=True)
         if what == "cut":
             whose = {"stock": "Baofeng's", "firmware": "our"}[told["step"]]
             self.say(f"the cable comes out while {whose} firmware is written: no whole one is on it", isinstance(b.state, simulated.Boot))

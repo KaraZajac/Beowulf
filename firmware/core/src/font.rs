@@ -56,9 +56,11 @@ pub struct Font {
 }
 
 impl Font {
-    /// The next letter of a text, as this font has it. One that it doesn't have is its first one, a space.
+    /// The next letter of a text, as this font has it. One that it doesn't have is its first one: a space, but in the font for numbers a zero, so the tests don't let it happen there.
     fn letter(&self, s: &[u8], at: &mut usize) -> Option<usize> {
         let c = s.get(*at).copied();
+        #[cfg(any(test, feature = "picture"))]
+        assert!(self.chars.is_empty() || c.is_none_or(|c| self.chars.contains(&c)), "the font for numbers has no {:?}", String::from_utf8_lossy(s));
         let i = next(s, at)?;
         Some(if self.chars.is_empty() { i } else { self.chars.iter().position(|&x| Some(x) == c).unwrap_or(0) })
     }

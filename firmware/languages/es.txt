@@ -9,7 +9,7 @@ alphabet: latin
 Family         | 10 | Family                   | Familia
 Ham            | 10 | Ham                      | Ham
 Mine           | 10 | Mine                     | Míos
-Caught         | 10 | Heard                    | Oídos
+Caught         | 10 | Heard                    | Captados
 Music          | 10 | FM radio                 | Radio FM
 Groups         | 12 | Groups                   | Grupos
 Nothing        |  8 | none                     | ninguno
@@ -44,13 +44,13 @@ Hearing        |  7 | Hearing                  | Oyendo
 Speak          |  7 | Speak                    | Habla
 Others         |  7 | Others                   | Otros
 NothingYet     | 21 | Nothing heard yet        | Nada oído todavía
-HeardNow       | 21 | Heard just now           | Oído ahora mismo
+HeardNow       | 21 | Heard just now           | Oído hace poco
 HeardMinutes   | 21 | Last heard # min ago     | Oído hace # min
 HeardHours     | 21 | Last heard # h ago       | Oído hace # h
-NotYet         | 12 | Not heard                | Sin oír
+NotYet         | 12 | Not heard                | No se oye
 Now            | 12 | Heard now                | Oído ahora
-Minutes        | 12 | Heard # min              | Oído # min
-Hours          | 12 | Heard # h                | Oído # h
+Minutes        | 12 | Heard # min              | Hace # min
+Hours          | 12 | Heard # h                | Hace # h
 YoureOn        | 12 | You're on                | Estás al aire
 ChannelNo      | 20 | Channel #                | Canal #
 LetGo          | 22 | Let go to listen         | Suelta para oír
@@ -79,6 +79,9 @@ Loud2          | 22 | allow here.              | reglas permiten aquí.
 TimesUp        | 21 | Time's up                | Se acabó el tiempo
 TimesUp1       | 22 | Stop for a moment,       | Para un momento
 TimesUp2       | 22 | then go on.              | y luego sigue.
+SayCall        | 21 | Your call sign           | Tu indicativo
+SayCall1       | 22 | Ten minutes are over:    | Pasaron diez minutos:
+SayCall2       | 22 | say it once more.        | dilo otra vez.
 Flat           | 21 | Battery too low          | Batería muy baja
 Flat1          | 22 | Charge it to talk.       | Cárgala para hablar.
 NoTable        | 21 | Can't talk               | No se puede hablar
@@ -97,7 +100,7 @@ TalkLine4      | 22 | also needs a license.    | pide además licencia.
 Licenses       | 12 | Licenses                 | Licencias
 WhichHave      | 21 | Which do you have?       | ¿Cuáles tienes?
 Gmrs           | 14 | GMRS                     | GMRS
-NoneEmpty      | 22 | None? Tick nothing.      | ¿Ninguna? No marques.
+NoneEmpty      | 22 | None? Tick nothing.      | ¿Ninguna? Déjalo así.
 Both           |  8 | both                     | ambas
 NoLicense      |  8 | none                     | ninguna
 SetUp          | 12 | Set up                   | Empezar
@@ -118,21 +121,21 @@ Stations       | 17 | Weather radio            | Radio del tiempo
 Places         | 12 | Places                   | Lugares
 Home           | 12 | Home                     | Casa
 Work           | 12 | Work                     | Trabajo
-Weekend        | 12 | Weekend                  | Descanso
+Weekend        | 12 | Weekend                  | Fin de sem.
 Vacation       | 12 | Vacation                 | Vacaciones
 Trip           | 12 | On the way               | De viaje
 OptCode        | 11 | Code                     | Código
 OptPower       | 11 | Power                    | Potencia
 OptTalking     | 11 | Talking                  | Hablar
 OptLicense     | 11 | License                  | Licencia
-OptSquelch     | 11 | Squelch                  | Silenciador
-OptMatch       | 14 | Match a radio            | Igualar radio
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Emparejar
 OptExtras      | 14 | Extras                   | Extras
 OptBoth        | 11 | Watch two                | Vigilar dos
-OptDirect      | 14 | Hear directly            | Oír directo
+OptDirect      | 14 | Hear directly            | Sin repetidor
 OptKeep        | 18 | Keep in Mine             | Guardar en Míos
 OptEdit        | 14 | Change it                | Cambiarlo
-OptShift       | 11 | Shift                    | Salto
+OptShift       | 11 | Shift                    | Offset
 OptTone        | 11 | Tone                     | Tono
 OptWidth       | 11 | Width                    | Ancho
 OptStep        | 11 | Step                     | Paso
@@ -149,6 +152,7 @@ Storm1         | 22 | Listen to what the       | Escucha lo que dice
 Storm2         | 22 | station says.            | la emisora.
 SetLanguage    |  9 | Language                 | Idioma
 Itself         | 11 | English                  | Español
+SetCall        | 18 | My call sign             | Mi indicativo
 SetQuestions   | 18 | Set up again             | Empezar otra vez
 SetAbout       | 14 | About                    | Acerca de
 Always         |  8 | always                   | siempre
@@ -161,8 +165,8 @@ Computer       | 12 | Computer                 | Computadora
 Connected      | 21 | Connected                | Conectado
 LeaveOn        | 22 | Leave the radio on.      | No apagues el radio.
 Locked         | 21 | Keys are locked          | Teclas bloqueadas
-Locked1        | 22 | Hold * to unlock.        | Mantén * pulsada
-Locked2        | 22 | Talking works.           | para desbloquear.
+Locked1        | 22 | Hold * to unlock.        | Mantén * para abrirlas
+Locked2        | 22 | Talking works.           | Hablar sí funciona.
 Kept_          | 21 | Kept as channel #        | Guardado: canal #
 Kept1          | 22 | Now it's in Mine.        | Ahora está en Míos.
 Elsewhere      | 21 | Somewhere new?           | ¿Otro lugar?
@@ -212,7 +216,7 @@ WhoWas         | 18 | Who was on the air       | Quién habló
 Nobody         | 22 | Nobody so far            | Nadie todavía
 SinceOn        | 22 | since it was turned on   | desde que se encendió
 Now            | 12 | now                      | ahora
-JustNow        | 12 | just now                 | ahora mismo
+JustNow        | 12 | just now                 | hace poco
 MinutesAgo     | 12 | # min ago                | hace # min
 HoursAgo       | 12 | # h ago                  | hace # h
 ForSeconds     | 10 | for # s                  | por # s
@@ -263,6 +267,40 @@ OfBeacons      | 12 | beacons                  | balizas
 OfMorse        | 12 | Morse                    | Morse
 OfTime         | 12 | the time                 | la hora
 MorseHere      | 21 | Morse turns up here.     | El Morse sale aquí.
+Finder         | 18 | Find a transmitter       | Ubicar transmisor
+Best           |  6 | best                     | máx.
+Turn1          | 22 | Hold it to your chest    | Ponla en tu pecho
+Turn2          | 22 | and turn around:         | y gira despacio:
+Turn3          | 22 | weakest is behind you.   | débil = detrás de ti.
+KeyVoice       |  8 | Hear it                  | Oír
+KeyBeeps       |  8 | Beeps                    | Pitidos
+Share          | 18 | Share this channel       | Compartir canal
+QuietOne       | 18 | A quiet channel          | Canal tranquilo
+QuietSoFar     | 21 | best so far (# s)        | el mejor (# s)
+QuietDone      | 21 | That's the quietest.     | Es el más tranquilo.
+Hide           | 18 | Hide a radio             | Esconder un radio
+HideHow1       | 22 | It sends, others look.   | Emite y otros buscan.
+HideHow2       | 22 | Stay in charge of it.    | Mantén el control.
+EverySecs      | 22 | every # seconds          | cada # segundos
+EveryMins      | 22 | every # minutes          | cada # minutos
+OnAir          | 22 | On the air               | Al aire
+NextIn         | 22 | again in # s             | otra vez en # s
+Waits          | 22 | The channel is busy      | Canal ocupado
+EndsIn         | 22 | ends in # min            | termina en # min
+AnyKey         | 22 | Any key ends it.         | Una tecla lo termina.
+CallFirst1     | 22 | Your call sign first     | Primero tu indicativo
+CallFirst2     | 22 | Hold the green key:      | Mantén la tecla verde:
+CallFirst3     | 22 | it's in the settings.    | está en los ajustes.
+Learn          | 18 | Learn Morse              | Aprender Morse
+NewLetter      | 22 | A new letter             | Una letra nueva
+KeyAgain       |  8 | Again                    | Repetir
+Exam           | 18 | License practice         | Practicar examen
+KeyExam        |  8 | Exam                     | Examen
+KeyMore        |  8 | More                     | Más
+Passed         | 22 | Passed!                  | ¡Aprobado!
+NotPassed      | 22 | Not yet                  | Todavía no
+Enough         | 22 | # right ones pass.       | Hacen falta #.
+AllKnown       | 22 | You know them all!       | ¡Las sabes todas!
 About          | 14 | About                    | Acerca de
 Lists          | 11 | Lists of                 | Listas de
 Free           | 22 | Free software, GPL 3     | Software libre, GPL 3

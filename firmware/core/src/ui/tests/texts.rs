@@ -171,7 +171,8 @@ fn frame(what: u8, id: u16, from: &str, text: &[u8]) -> Frame {
 /// For the one who presses anything at any time: every other one has a name already.
 pub fn introduced(b: &mut Bench, seed: u32) {
     let at = TEXTS as usize + 256 * 64;
-    if b.chip.bytes[at] == 0xFF {
+    // Nobody has been asked yet, or they didn't say.
+    if matches!(b.chip.bytes[at + 2], 0 | 0xFF) {
         let mut r = [0xB3, (seed % 4 == 0) as u8, b'K', b'J', b'7', b'X', b'Q', b'Z', 0, 0, 0, 0];
         let sum = memory::checksum(&r[..10]).to_le_bytes();
         r[10..].copy_from_slice(&sum);

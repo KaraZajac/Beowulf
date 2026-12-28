@@ -43,6 +43,7 @@ The best-known free firmware for a radio at this price, Apache 2.0. [README](htt
 - Battery saver, two channels in turn, copying frequency and tone from a radio close by. No list of repeaters.
 - [Keys](https://github.com/armel/uv-k5-firmware-custom/wiki/Button-functions): the talk button "held together with any of the front keypad buttons transmits DTMF codes", and a
   "reverse mode". `SetOff` in the menu: it "goes into deep sleep" after a while. No voice.
+- [Menu](https://github.com/armel/uv-k5-firmware-custom/wiki/Menu): "AM / USB can be used for listening only". No messages on either page.
 - $40 at Radioddity ([73QRZ](https://73qrz.com/prices)).
 
 ### BTECH UV-PRO, $198
@@ -51,6 +52,7 @@ The best-known free firmware for a radio at this price, Apache 2.0. [README](htt
 
 - "Rapid Scan" shows "the frequency and tones of a nearby transmitter". Dual watch, battery saving, VOX, NOAA alert, FM radio, GPS, APRS, Bluetooth, IP67.
 - [Manual of its app](https://baofengtech.com/wp-content/uploads/2025/11/BTECH-APP-Updated-Manual-2025-9-9.pdf): touch tones, "Auto Power-Off". Nothing about a repeater's other frequency or a voice.
+- "APRS messaging", "Exchange short data messages when voice is not the best tool". Only "analog voice", and AM for aircraft: no SSB.
 - Set up from a phone. No repeaters in the radio, and the app doesn't fetch them either ("I wish the app could pull the repeater info for your area", a review in the App Store).
 
 ### Yaesu FT5DR, $475
@@ -60,6 +62,7 @@ The best-known free firmware for a radio at this price, Apache 2.0. [README](htt
 
 - Two receivers, band scope with up to 79 channels, search for an unknown tone or code, `SAVE RX`, VOX with its own microphone, weather alert, FM radio, GPS, APRS, C4FM, Bluetooth, recorder, IPX7.
 - Touch tones, `APO` after half an hour to twelve hours, and 'The "reverse" state temporarily reverses the transmit and receive frequencies'. No voice in either manual.
+- [Its APRS manual](https://www.manualslib.com/manual/2315143/Yaesu-Ft5dr.html) has a list of messages and a screen to write them, and wants the call sign first. No SSB or CW in the operating manual.
 - No list of repeaters in either manual.
 
 ### Kenwood TH-D75A, $650
@@ -71,6 +74,7 @@ The best-known free firmware for a radio at this price, Apache 2.0. [README](htt
   files). Until 2026-12-26 this file said they were found by GPS. That was wrong.
 - The band picture needs a program on a computer. VOX needs a headset ("VOX is ON and headset is not connected" is among its troubles). Finds the tone of a known frequency.
 - Two receivers, battery saver, weather alert, FM radio, GPS, APRS, Bluetooth, recorder, IP54/55.
+- ["SSB/CW reception is also possible"](https://www.kenwood.com/sg/com/amateur/th-d75a/), from 0.1 to 524 MHz. Text messages are among its APRS functions.
 - Touch tones, "Reverse function", "Voice guidance", "Auto Power Off" after 15, 30 or 60 minutes.
 
 ### Icom ID-52A PLUS, $750
@@ -80,4 +84,5 @@ The best-known free firmware for a radio at this price, Apache 2.0. [README](htt
 
 - "A repeater list is preloaded", up to 2,500, digital and FM; how many come with it isn't said. By GPS it shows "up to 20 nearby DV and FM repeaters" within 100 miles (page 47).
 - Touch tones (page 193), "Auto Power OFF", a "Speech function" that "audibly announces the displayed frequency". "Hold down [SQL] to listen on the repeater input frequency" (page 177).
+- It "can send digital voice with data, text messages, GPS location information and pictures". Modes: "DV, FM, FM-N, WFM, AM, AM-N", so no SSB.
 - Waterfall, tone scan (page 166), two receivers, power save, weather alert, FM radio, recorder, GPS with D-PRS, D-STAR, Bluetooth, IPX7. VOX shows up "when you connect the HS-94, HS-95, or HS-97 headset".

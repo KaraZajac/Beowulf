@@ -12,9 +12,12 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   (`install/test_whole.py`, the last test before a new version goes online). **No real radio has been through it yet, nor through the way back** (`loader/beowulf.py stock`, and `#back` on the page). `TRIED` in
   `install/build.py` stays `False` until one has, and the page says so.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
-- 560 of the program's 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`): "See the
-  band", "Who was on the air", "My channels", "Messages", "SSB and Morse", "Match a radio", the animation. That's everything Kara wanted (2026-12-27). Besides English there are fifteen languages (Kara wanted twelve or more, 2026-12-27). No voice. Version 0.3.0 with all this hasn't
-  been on a real radio yet, and nobody has tried two things on the plain chip that they need: [its modem](docs/HARDWARE.md#the-modem) and [SSB](docs/HARDWARE.md#ssb-and-morse). **0.2.0 is the released version,** on the website, too.
+- **The program is full:** some 200 of its 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`):
+  the animation, "Match a radio" and all of the extras. Kara wanted five of them (2026-12-27), and then "the other apps, and more" and a setting for the call sign (the night to 2026-12-28). Besides English there are
+  fifteen languages. No voice.
+- **0.2.0 is the last version that has been on a real radio,** and the last release on GitHub. Everything newer has only run in the emulator, and nobody has tried two things on the plain chip that it needs:
+  [its modem](docs/HARDWARE.md#the-modem) and [SSB](docs/HARDWARE.md#ssb-and-morse). The installer on the website has the newest version that passed every test, `install/test_whole.py` included.
+
 - `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
 
 ## What only Kara decides

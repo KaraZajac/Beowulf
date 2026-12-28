@@ -11,9 +11,9 @@ BASE, LIMIT = 0x08001000, 60 * 1024
 # Not a place, only a mark for what goes into the memory chip (extra.x). All of it runs at RUNS_AT, one part at a time.
 STORE, RUNS_AT, ROOM = 0x90000000, 0x20000E00, 6 * 1024
 # They have so much room in the chip. Behind them are their words.
-ALL = 7 * 4096
+ALL = 12 * 4096
 # What belongs to the parts, as it stands in the names of their functions.
-MODULES = [b"2ui4band", b"2ui8matching", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse"]
+MODULES = [b"2ui4band", b"2ui8matching", b"2ui6finder", b"2ui5quiet", b"two_", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse", b"2ui6keying", b"2ui4quiz", b"4exam", b"2ui5share", b"2qr", b"five_"]
 
 
 def calls(b):
@@ -32,13 +32,15 @@ def calls(b):
         at += 4
 
 
-def check(parts, symbols):
+def check(parts, symbols, functions):
     """All parts run at the same place. So a jump out of one part mustn't lead to where another one has something, and the program may only come in through the doors."""
     sections = {n: i for i in range(shnum) for n in parts if secname(i) == f".extra{n}"}
     mine = {n: {v & ~1 for name, v, w in symbols if w == sections[n] and not name.startswith(b"$")} for n in parts}
     for n, b in parts.items():
         for at, call, to in calls(b):
-            if RUNS_AT <= to < RUNS_AT + ROOM and to not in mine[n]:
+            # A long jump inside a function is its own business, also if another part has something that begins at the same place.
+            inside_one = not call and any(v <= RUNS_AT + at < v + size and v <= to < v + size for v, size, w in functions if w == sections[n])
+            if RUNS_AT <= to < RUNS_AT + ROOM and to not in mine[n] and not inside_one:
                 others = [name.decode() for name, v, w in symbols if v & ~1 == to and w in sections.values() and w != sections[n]]
                 assert not others and not (call and to >= RUNS_AT + len(b)), f"part {n} jumps from {RUNS_AT + at:#x} into another part: {others[:2]}"
     inside = {name for name, _, w in symbols if w in sections.values()}
@@ -94,15 +96,17 @@ print(f"image {len(image)} bytes of {LIMIT} ({LIMIT - len(image)} free); SP={sp:
 assert len(image) <= LIMIT, "too big"
 assert 0x20000000 < sp <= 0x20004000 and BASE <= reset < BASE + LIMIT and reset & 1
 if parts:
-    symbols = []  # name, address, section
+    symbols, functions = [], []  # name, address, section; address, size, section
     for i in range(shnum):
         name, typ, flags, addr, off, size, link, _, _, entry = struct.unpack_from("<10I", d, shoff + i * shentsize)
         if typ == 2:
             strings = struct.unpack_from("<I", d, shoff + link * shentsize + 16)[0]
             for k in range(size // entry):
-                n, value, _, _, _, where = struct.unpack_from("<IIIBBH", d, off + k * entry)
+                n, value, long, kind, _, where = struct.unpack_from("<IIIBBH", d, off + k * entry)
+                if kind & 15 == 2:
+                    functions.append((value & ~1, long, where))
                 symbols.append((d[strings + n:d.index(b"\0", strings + n)], value, where))
-    check(parts, symbols)
+    check(parts, symbols, functions)
     # The program's table of them: where, how long, checksum. That's only known now.
     table = next(value for n, value, _ in symbols if n == b"EXTRA_TABLE") - BASE
     extra = b""

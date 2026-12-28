@@ -12,7 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from factory import CHANNELS, FILE, calibration
 from radio import PLAIN, Radio, Voice, write_channel
-from test_firmware import HAM, remember
+from test_firmware import HAM, remember, said_who
 
 ALWAYS, AIR = ("listening", "talking", "listening again", "hearing"), "aircraft"
 # Register, when (or on which channel), and why.
@@ -36,7 +36,7 @@ def registers(channel):
     name, hears, talks, tones, power, flags = channel
     m = calibration(channel)
     write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
-    r = Radio(nor=bytes(remember(m, HAM, group=8)), chip=PLAIN)
+    r = Radio(nor=bytes(said_who(remember(m, HAM, group=8), b"")), chip=PLAIN)
     r.run_ms(2_600)
     out = {"listening": dict(r.rf.regs)}
     if talks:

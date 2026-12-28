@@ -70,15 +70,18 @@ HamNeeds       | 22 | Talking here takes       | Burada konuşmak için
 HamLicense     | 22 | a ham license.           | amatör lisansı gerekir
 GmrsNeeds      | 22 | Repeaters take a         | Röleler için
 GmrsLicense    | 22 | GMRS license.            | GMRS lisansı gerekir.
-Help           | 21 | Loud alarm               | Yüksek alarm
-Help1          | 22 | Talk on any channel,     | Her kanalda konuş,
-Help2          | 22 | only to save a life.     | hayat kurtarmak için.
+Help           | 21 | Loud alarm               | Yüksek sesli alarm
+Help1          | 22 | Talk on any channel,     | Sadece hayat kurtarmak
+Help2          | 22 | only to save a life.     | için her kanalda konuş
 Loud           | 21 | High power               | Yüksek güç
 Loud1          | 22 | More than the rules      | Kuralların burada
 Loud2          | 22 | allow here.              | izin verdiğinden fazla
 TimesUp        | 21 | Time's up                | Süre doldu
 TimesUp1       | 22 | Stop for a moment,       | Biraz dur,
 TimesUp2       | 22 | then go on.              | sonra devam et.
+SayCall        | 21 | Your call sign           | Çağrı işaretin
+SayCall1       | 22 | Ten minutes are over:    | On dakika doldu:
+SayCall2       | 22 | say it once more.        | bir kez daha söyle.
 Flat           | 21 | Battery too low          | Pil çok zayıf
 Flat1          | 22 | Charge it to talk.       | Konuşmak için şarj et.
 NoTable        | 21 | Can't talk               | Konuşulamıyor
@@ -89,7 +92,7 @@ Empty2         | 22 | with CHIRP.              | CHIRP ile.
 NoLists        | 21 | No lists yet             | Henüz liste yok
 NoLists1       | 22 | Load them from           | Bir bilgisayardan
 NoLists2       | 22 | a computer.              | yükle.
-TalkTitle      | 17 | Talk on Family           | Ailede konuşma
+TalkTitle      | 17 | Talk on Family           | Ailede konuşmak
 TalkLine1      | 22 | The FCC allows only      | FCC burada yalnız
 TalkLine2      | 22 | approved radios here.    | onaylı telsize izin
 TalkLine3      | 22 | This one isn't. GMRS     | verir, bu onaysız.
@@ -105,7 +108,7 @@ WhatFor        | 21 | What's it for?           | Ne için?
 UseFamily      | 17 | Family & friends         | Aile, arkadaş
 UseHam         | 17 | Ham radio                | Amatör telsiz
 Frequency      | 12 | Frequency                | Frekans
-UseListen      | 17 | Just listening           | Yalnız dinleme
+UseListen      | 17 | Just listening           | Sadece dinlemek
 WhereAre       | 21 | Where are you?           | Neredesin?
 TypeZip        | 22 | Type your ZIP code       | ZIP kodunu yaz
 NoZip          | 22 | No such ZIP code         | Böyle bir ZIP yok
@@ -126,7 +129,7 @@ OptPower       | 11 | Power                    | Güç
 OptTalking     | 11 | Talking                  | Konuşma
 OptLicense     | 11 | License                  | Lisans
 OptSquelch     | 11 | Squelch                  | Squelch
-OptMatch       | 14 | Match a radio            | Kopyala
+OptMatch       | 14 | Match a radio            | Telsiz kopyala
 OptExtras      | 14 | Extras                   | Ekstralar
 OptBoth        | 11 | Watch two                | İki kanal
 OptDirect      | 14 | Hear directly            | Doğrudan dinle
@@ -144,15 +147,16 @@ SetBeep        | 11 | Key beep                 | Tuş sesi
 SetLimit       | 11 | Talk limit               | Süre sınırı
 SetSaver       | 14 | Battery saver            | Pil tasarrufu
 SetVoice       | 12 | Hands-free               | Ellersiz
-SetStorm       | 14 | Storm alert              | Fırtına
+SetStorm       | 14 | Storm alert              | Fırtına alarmı
 Storm1         | 22 | Listen to what the       | İstasyonun dediğini
 Storm2         | 22 | station says.            | dinle.
 SetLanguage    |  9 | Language                 | Dil
 Itself         | 11 | English                  | Türkçe
+SetCall        | 18 | My call sign             | Çağrı işaretim
 SetQuestions   | 18 | Set up again             | Yeniden kur
 SetAbout       | 14 | About                    | Hakkında
 Always         |  8 | always                   | hep
-Scanning       | 12 | Scanning                 | Aranıyor
+Scanning       | 12 | Scanning                 | Taranıyor
 Looking        | 16 | Looking around           | Çevreye bakıyor
 KeyStay        |  8 | Stay                     | Kal
 KeyStop        |  8 | Stop                     | Dur
@@ -209,7 +213,7 @@ KeyGo          |  8 | Go here                  | Buraya
 Extras         | 14 | Extras                   | Ekstralar
 SeeBand        | 20 | See the band             | Bandı gör
 WhoWas         | 18 | Who was on the air       | Kim konuştu
-Nobody         | 22 | Nobody so far            | Henüz kimse
+Nobody         | 22 | Nobody so far            | Henüz kimse yok
 SinceOn        | 22 | since it was turned on   | açıldığından beri
 Now            | 12 | now                      | şimdi
 JustNow        | 12 | just now                 | az önce
@@ -223,7 +227,7 @@ HowTo1         | 22 | On any channel: green,   | Kanalda: yeşil tuş,
 HowTo2         | 22 | then "Keep in Mine"      | "Benim'e kaydet"
 ItsName        | 14 | Name                     | Ad
 ItsTune        | 20 | Frequency and tone       | Frekans ve ton
-ScanIt         | 14 | Scan it                  | Aramada
+ScanIt         | 14 | Scan it                  | Tarama
 MoveIt         | 14 | Move                     | Taşı
 DeleteIt       | 14 | Delete                   | Sil
 ForGood        | 22 | There's no way back.     | Geri alınamaz.
@@ -240,7 +244,7 @@ NotSent        | 12 | not sent                 | gönderilmedi
 Sent           | 12 | sent                     | gönderildi
 Delivered      | 11 | delivered                | ulaştı
 NoAnswer       | 12 | no answer                | yanıt yok
-CallOrName     | 21 | Call sign or name:       | Çağrı adı veya ad:
+CallOrName     | 21 | Call sign or name:       | Çağrı işareti / ad:
 EraseAll       | 22 | Erase them all?          | Hepsi silinsin mi?
 Direct1        | 22 | Not over a repeater      | Röleden olmaz
 Direct2        | 22 | Go to a channel where    | Telsizlerin doğrudan
@@ -259,16 +263,50 @@ Phrase7        | 22 | I need help              | Yardim lazim
 Phrase8        | 22 | Thank you                | Tesekkurler
 Sideband       | 14 | SSB and Morse            | SSB ve Mors
 OfVoices       | 12 | voices                   | sesler
-OfBeacons      | 12 | beacons                  | fenerler
+OfBeacons      | 12 | beacons                  | beacon
 OfMorse        | 12 | Morse                    | Mors
 OfTime         | 12 | the time                 | saat
 MorseHere      | 21 | Morse turns up here.     | Mors burada görünür.
+Finder         | 18 | Find a transmitter       | Vericiyi bul
+Best           |  6 | best                     | maks.
+Turn1          | 22 | Hold it to your chest    | Göğsüne tut
+Turn2          | 22 | and turn around:         | ve yavaşça dön:
+Turn3          | 22 | weakest is behind you.   | en zayıf = arkanda.
+KeyVoice       |  8 | Hear it                  | Dinle
+KeyBeeps       |  8 | Beeps                    | Bip
+Share          | 18 | Share this channel       | Kanalı paylaş
+QuietOne       | 18 | A quiet channel          | Sessiz kanal
+QuietSoFar     | 21 | best so far (# s)        | en iyisi (# s)
+QuietDone      | 21 | That's the quietest.     | En sessizi bu.
+Hide           | 18 | Hide a radio             | Telsizi sakla
+HideHow1       | 22 | It sends, others look.   | Yayın yapar, ararlar.
+HideHow2       | 22 | Stay in charge of it.    | Kontrolü bırakma.
+EverySecs      | 22 | every # seconds          | # saniyede bir
+EveryMins      | 22 | every # minutes          | # dakikada bir
+OnAir          | 22 | On the air               | Yayında
+NextIn         | 22 | again in # s             | # s sonra yine
+Waits          | 22 | The channel is busy      | Kanal meşgul
+EndsIn         | 22 | ends in # min            | # dk sonra biter
+AnyKey         | 22 | Any key ends it.         | Her tuş durdurur.
+CallFirst1     | 22 | Your call sign first     | Önce çağrı işaretin
+CallFirst2     | 22 | Hold the green key:      | Yeşil tuşu basılı tut:
+CallFirst3     | 22 | it's in the settings.    | ayarlarda.
+Learn          | 18 | Learn Morse              | Mors öğren
+NewLetter      | 22 | A new letter             | Yeni harf
+KeyAgain       |  8 | Again                    | Tekrar
+Exam           | 18 | License practice         | Sınav alıştırması
+KeyExam        |  8 | Exam                     | Sınav
+KeyMore        |  8 | More                     | Devamı
+Passed         | 22 | Passed!                  | Geçtin!
+NotPassed      | 22 | Not yet                  | Henüz değil
+Enough         | 22 | # right ones pass.       | # doğru gerekir.
+AllKnown       | 22 | You know them all!       | Hepsini biliyorsun!
 About          | 14 | About                    | Hakkında
 Lists          | 11 | Lists of                 | Listeler
 Free           | 22 | Free software, GPL 3     | Özgür yazılım, GPL 3
 MatchTitle     | 21 | Match a radio            | Telsizi kopyala
-Match1         | 22 | Hold down talk on it,    | Onda konuşmaya bas,
-Match2         | 22 | close to this one.       | bunun yakınında.
+Match1         | 22 | Hold down talk on it,    | Ötekinin mandalını
+Match2         | 22 | close to this one.       | buna yakın basılı tut.
 Match3         | 22 | Keep holding:            | Basılı tut:
 Match4         | 22 | looking for its code     | kodu aranıyor
 KeyBack        |  7 | Back                     | Geri
@@ -277,7 +315,7 @@ KeyPut         |  8 | Put here                 | Buraya
 KeySave        |  8 | Save                     | Kaydet
 KeyWipe        |  8 | Erase                    | Sil
 KeyGo          |  8 | Go here                  | Buraya
-KeyZoom        |  7 | Zoom                     | Yakın
+KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Yaz
 KeySend        |  8 | Send                     | Gönder
 KeyPhrases     | 10 | Phrases                  | Kalıplar

@@ -20,7 +20,7 @@ Weather        | 20 | Weather #                | Cuaca #
 AirEmergency   | 20 | Air emergency            | Darurat udara
 AirToAir       | 20 | Plane to plane           | Antar pesawat
 Helicopters    | 20 | Helicopters              | Helikopter
-SmallAirfields | 20 | Small airfields          | Lapangan kecil
+SmallAirfields | 20 | Small airfields          | Bandara kecil
 Boats          | 20 | Boats #                  | Kapal #
 CoastGuard     | 20 | Coast Guard              | Penjaga pantai
 SpaceStation   | 20 | Space station            | Stasiun antariksa
@@ -79,6 +79,9 @@ Loud2          | 22 | allow here.              | diizinkan di sini.
 TimesUp        | 21 | Time's up                | Waktu habis
 TimesUp1       | 22 | Stop for a moment,       | Berhenti sebentar,
 TimesUp2       | 22 | then go on.              | lalu lanjutkan.
+SayCall        | 21 | Your call sign           | Tanda panggil Anda
+SayCall1       | 22 | Ten minutes are over:    | Sudah sepuluh menit:
+SayCall2       | 22 | say it once more.        | sebutkan sekali lagi.
 Flat           | 21 | Battery too low          | Baterai lemah
 Flat1          | 22 | Charge it to talk.       | Isi daya untuk bicara.
 NoTable        | 21 | Can't talk               | Tak bisa bicara
@@ -90,7 +93,7 @@ NoLists        | 21 | No lists yet             | Belum ada daftar
 NoLists1       | 22 | Load them from           | Muat dari
 NoLists2       | 22 | a computer.              | komputer.
 TalkTitle      | 17 | Talk on Family           | Bicara: Keluarga
-TalkLine1      | 22 | The FCC allows only      | FCC hanya mengizinkan
+TalkLine1      | 22 | The FCC allows only      | Di sini FCC mewajibkan
 TalkLine2      | 22 | approved radios here.    | radio yang disetujui.
 TalkLine3      | 22 | This one isn't. GMRS     | Ini bukan. GMRS juga
 TalkLine4      | 22 | also needs a license.    | memerlukan izin.
@@ -132,15 +135,15 @@ OptBoth        | 11 | Watch two                | Dua kanal
 OptDirect      | 14 | Hear directly            | Langsung
 OptKeep        | 18 | Keep in Mine             | Simpan di Milikku
 OptEdit        | 14 | Change it                | Ubah
-OptShift       | 11 | Shift                    | Geser
-OptTone        | 11 | Tone                     | Nada
+OptShift       | 11 | Shift                    | Offset
+OptTone        | 11 | Tone                     | Tone
 OptWidth       | 11 | Width                    | Lebar
 OptStep        | 11 | Step                     | Langkah
 Wide           |  8 | wide                     | lebar
 Narrow         |  8 | narrow                   | sempit
 Settings       | 12 | Settings                 | Setelan
 SetLight       | 11 | Light                    | Lampu
-SetBeep        | 11 | Key beep                 | Bunyi
+SetBeep        | 11 | Key beep                 | Nada tombol
 SetLimit       | 11 | Talk limit               | Batas
 SetSaver       | 14 | Battery saver            | Hemat baterai
 SetVoice       | 12 | Hands-free               | Handsfree
@@ -149,7 +152,8 @@ Storm1         | 22 | Listen to what the       | Dengarkan apa kata
 Storm2         | 22 | station says.            | stasiun itu.
 SetLanguage    |  9 | Language                 | Bahasa
 Itself         | 11 | English                  | Indonesia
-SetQuestions   | 18 | Set up again             | Atur ulang
+SetCall        | 18 | My call sign             | Tanda panggil saya
+SetQuestions   | 18 | Set up again             | Siapkan lagi
 SetAbout       | 14 | About                    | Tentang
 Always         |  8 | always                   | selalu
 Scanning       | 12 | Scanning                 | Memindai
@@ -181,7 +185,7 @@ High           |  8 | high                     | tinggi
 On             |  8 | on                       | ya
 Off            |  8 | off                      | tidak
 HearsAll       | 22 | Hears everybody          | Mendengar semua
-SameNumber     | 22 | Same on most brands      | Sama di kebanyakan
+SameNumber     | 22 | Same on most brands      | Sama di banyak merek
 OtherNumber    | 22 | Differs by brand         | Beda tiap merek
 SquelchOpen    | 22 | Always open: noise       | Selalu terbuka: desis
 SquelchLow     | 22 | Hears weak signals       | Dengar sinyal lemah
@@ -194,7 +198,7 @@ KeyOpen        |  8 | Open                     | Buka
 KeyChoose      |  8 | Choose                   | Pilih
 KeyChange      |  8 | Change                   | Ubah
 KeyKeep        |  8 | Keep                     | Simpan
-KeySwitchOn    | 10 | Switch on                | Izinkan
+KeySwitchOn    | 10 | Switch on                | Aktif
 KeyLicense     |  9 | License                  | Izin
 KeyTick        |  8 | Tick                     | Centang
 KeyDone        |  7 | Done                     | Selesai
@@ -207,7 +211,7 @@ KeyGo          |  8 | Go here                  | Ke sini
 
 [the extras]
 Extras         | 14 | Extras                   | Ekstra
-SeeBand        | 20 | See the band             | Lihat pita
+SeeBand        | 20 | See the band             | Lihat pita frekuensi
 WhoWas         | 18 | Who was on the air       | Siapa bicara
 Nobody         | 22 | Nobody so far            | Belum ada orang
 SinceOn        | 22 | since it was turned on   | sejak dinyalakan
@@ -222,11 +226,11 @@ NoneYet        | 22 | None yet                 | Belum ada
 HowTo1         | 22 | On any channel: green,   | Di kanal: hijau,
 HowTo2         | 22 | then "Keep in Mine"      | "Simpan di Milikku"
 ItsName        | 14 | Name                     | Nama
-ItsTune        | 20 | Frequency and tone       | Frekuensi dan nada
+ItsTune        | 20 | Frequency and tone       | Frekuensi dan tone
 ScanIt         | 14 | Scan it                  | Ikut dipindai
 MoveIt         | 14 | Move                     | Pindah
 DeleteIt       | 14 | Delete                   | Hapus
-ForGood        | 22 | There's no way back.     | Tak bisa kembali.
+ForGood        | 22 | There's no way back.     | Tak bisa dibatalkan.
 Saving         | 22 | Saving...                | Menyimpan...
 Failed1        | 22 | It didn't work.          | Tidak berhasil.
 Failed2        | 22 | Nothing has changed.     | Tak ada yang berubah.
@@ -259,16 +263,50 @@ Phrase7        | 22 | I need help              | Saya perlu bantuan
 Phrase8        | 22 | Thank you                | Terima kasih
 Sideband       | 14 | SSB and Morse            | SSB dan Morse
 OfVoices       | 12 | voices                   | suara
-OfBeacons      | 12 | beacons                  | suar
+OfBeacons      | 12 | beacons                  | beacon
 OfMorse        | 12 | Morse                    | Morse
 OfTime         | 12 | the time                 | jam
 MorseHere      | 21 | Morse turns up here.     | Morse muncul di sini.
+Finder         | 18 | Find a transmitter       | Cari pemancar
+Best           |  6 | best                     | maks.
+Turn1          | 22 | Hold it to your chest    | Tempelkan ke dada
+Turn2          | 22 | and turn around:         | lalu berputar:
+Turn3          | 22 | weakest is behind you.   | lemah = di belakang.
+KeyVoice       |  8 | Hear it                  | Dengar
+KeyBeeps       |  8 | Beeps                    | Bip
+Share          | 18 | Share this channel       | Bagikan kanal ini
+QuietOne       | 18 | A quiet channel          | Kanal sepi
+QuietSoFar     | 21 | best so far (# s)        | terbaik (# dtk)
+QuietDone      | 21 | That's the quietest.     | Ini yang paling sepi.
+Hide           | 18 | Hide a radio             | Sembunyikan radio
+HideHow1       | 22 | It sends, others look.   | Memancar dan dicari.
+HideHow2       | 22 | Stay in charge of it.    | Tetap awasi radionya.
+EverySecs      | 22 | every # seconds          | tiap # detik
+EveryMins      | 22 | every # minutes          | tiap # menit
+OnAir          | 22 | On the air               | Mengudara
+NextIn         | 22 | again in # s             | lagi dalam # detik
+Waits          | 22 | The channel is busy      | Kanal sedang sibuk
+EndsIn         | 22 | ends in # min            | selesai dalam # menit
+AnyKey         | 22 | Any key ends it.         | Tombol apa saja: stop.
+CallFirst1     | 22 | Your call sign first     | Isi tanda panggil dulu
+CallFirst2     | 22 | Hold the green key:      | Tahan tombol hijau:
+CallFirst3     | 22 | it's in the settings.    | ada di setelan.
+Learn          | 18 | Learn Morse              | Belajar Morse
+NewLetter      | 22 | A new letter             | Huruf baru
+KeyAgain       |  8 | Again                    | Ulangi
+Exam           | 18 | License practice         | Latihan ujian
+KeyExam        |  8 | Exam                     | Ujian
+KeyMore        |  8 | More                     | Lagi
+Passed         | 22 | Passed!                  | Lulus!
+NotPassed      | 22 | Not yet                  | Belum
+Enough         | 22 | # right ones pass.       | Perlu # yang benar.
+AllKnown       | 22 | You know them all!       | Anda tahu semua!
 About          | 14 | About                    | Tentang
 Lists          | 11 | Lists of                 | Daftar
-Free           | 22 | Free software, GPL 3     | Perangkat bebas, GPL 3
+Free           | 22 | Free software, GPL 3     | Software bebas, GPL 3
 MatchTitle     | 21 | Match a radio            | Samakan radio
-Match1         | 22 | Hold down talk on it,    | Tahan tombol bicara,
-Match2         | 22 | close to this one.       | dekat radio ini.
+Match1         | 22 | Hold down talk on it,    | Tahan tombol bicara di
+Match2         | 22 | close to this one.       | radio lain, dekat sini
 Match3         | 22 | Keep holding:            | Tetap tahan:
 Match4         | 22 | looking for its code     | mencari kodenya
 KeyBack        |  7 | Back                     | Kembali

@@ -6,6 +6,7 @@
 pub mod cable;
 pub mod channels;
 pub mod codes;
+pub mod exam;
 pub mod copying;
 pub mod extra;
 pub mod extra_words;
@@ -22,6 +23,7 @@ mod pairs;
 pub mod paint;
 #[cfg(any(test, feature = "picture"))]
 pub mod picture;
+pub mod qr;
 pub mod rules;
 pub mod sense;
 pub mod start;

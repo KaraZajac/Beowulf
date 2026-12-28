@@ -55,6 +55,12 @@ pub struct Sideband {
 impl Sideband {
     pub const NEW: Sideband = Sideband { hz: 144_200_000, step: 1, place: 1, typed: 0, digits: 0, dbm: -128, morse: Morse::NEW };
 
+    /// Where it listens: the receiver is this part's.
+    #[inline(always)]
+    pub(super) fn hz(&self) -> u32 {
+        self.hz
+    }
+
     #[cfg(test)]
     pub fn at(&self) -> (u32, u8, &str) {
         (self.hz, self.place, core::str::from_utf8(&self.morse.text[..self.morse.n as usize]).unwrap())
@@ -69,9 +75,6 @@ impl Sideband {
 room!(sideband, Sideband, ".extra5.room");
 
 impl Ui {
-    #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
-    pub(super) fn sideband_open<M: Memory>(&mut self, _: &mut M) {}
-
     #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
     pub(super) fn sideband_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         let s = self.rooms.sideband();
@@ -108,12 +111,6 @@ impl Ui {
         }
     }
 
-    /// The receiver is this part's.
-    #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
-    pub(super) fn sideband_probe<M: Memory>(&mut self, _: &mut M) -> Option<Probe> {
-        Some(Probe::Sideband(self.rooms.sideband().hz))
-    }
-
     #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
     pub(super) fn sideband_answer(&mut self, a: Answer, ms: u32) {
         let s = self.rooms.sideband();
@@ -124,7 +121,7 @@ impl Ui {
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
-    pub(super) fn draw_sideband<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
+    pub(super) fn draw_sideband<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
         // Everything that's painted can be heard as a click, and here the speaker is always on. So it's little, and seldom.
         let now = self.now;
         let s = self.rooms.sideband();

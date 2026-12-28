@@ -1,5 +1,5 @@
-//! What short texts (`texts.rs`) ask now and then: who the owner is, whether to erase them all, and whether they may go out on family channels. That's asked so rarely that it isn't in the part
-//! with the texts, which is full, but with the small ones, the list of the extras among them. While it asks nothing comes in.
+//! Who the owner is, which the settings and the first questions ask, too, and what short texts (`texts.rs`) ask now and then: whether to erase them all, and whether they may go out on family
+//! channels. That's asked so rarely that it isn't in the part with the texts, which is full, but with the small ones, the list of the extras among them. While it asks nothing comes in.
 
 use super::draw::{at, bar, fill, put, put_in, sum, BAR, MARK, SOFT};
 use super::extras::{room, Rooms};
@@ -21,8 +21,21 @@ pub(super) const ERASE: u16 = 1;
 pub(super) const FAMILY: u16 = 2;
 pub(super) const REPEATER: u16 = 3;
 pub(super) const WRITE: u16 = 4;
+/// Who the owner is once more, but for the settings or the first questions.
+pub(super) const CALL: u16 = 5;
 
-/// Who the owner is, and whether texts on family channels are all right with them: a sign, that, the name, and a checksum. The first byte is 0 if nobody has said.
+/// The name on the screen is the one the radio knew already, and nobody has touched it: that stands where the typist has the time of the last letter.
+const OLD: u32 = u32::MAX;
+
+/// Somebody has told the radio their call sign, or their name. The program asks this, so it only looks at what it needs.
+pub(super) fn known<M: Memory>(m: &mut M) -> bool {
+    let mut b = [0; 3];
+    m.read(OWNER, &mut b);
+    b[0] == SIGN && b[2] != 0
+}
+
+/// Who the owner is, and whether texts on family channels are all right with them: a sign, that, the name, and a checksum. The first byte is 0 if nobody has been asked, the first letter if they
+/// didn't say.
 #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
 pub(super) fn owner<M: Memory>(m: &mut M) -> [u8; OWN] {
     let mut b = [0; OWN];
@@ -33,38 +46,86 @@ pub(super) fn owner<M: Memory>(m: &mut M) -> [u8; OWN] {
     b
 }
 
+/// Puts what was typed into the record.
+#[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+fn name(typed: &[u8; NAME], n: u8, b: &mut [u8; OWN]) {
+    let mut i = 0;
+    while i < NAME {
+        b[2 + i] = if i < n as usize { typed[i] } else { 0 };
+        i += 1;
+    }
+}
+
+#[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+fn keep_owner<M: Memory>(mut b: [u8; OWN], m: &mut M) {
+    b[0] = SIGN;
+    let sum = checksum(&b[..OWN - 2]);
+    (b[OWN - 2], b[OWN - 1]) = (sum as u8, (sum >> 8) as u8);
+    m.erase(OWNER);
+    m.write(OWNER, &b);
+}
+
 impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    pub(super) fn asks_open(&mut self) {
+    pub(super) fn asks_open<M: Memory>(&mut self, m: &mut M) {
+        let b = owner(m);
+        let w = self.rooms.caller();
         // A call sign is in capitals.
-        self.rooms.caller().caps = true;
+        w.caps = true;
+        while (w.n as usize) < NAME && b[2 + w.n as usize] != 0 {
+            w.b[w.n as usize] = b[2 + w.n as usize];
+            w.n += 1;
+        }
+        w.at = OLD;
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
     pub(super) fn asks_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         let now = self.now;
         let mut b = owner(m);
-        let known = b[0] != 0;
+        let known = b[2] != 0;
         let w = self.rooms.caller();
+        if w.at == OLD {
+            // Whoever begins to type means another name. To change this one there's the lime key.
+            w.at = 0;
+            if matches!(go, Go::Digit(_)) {
+                w.n = 0;
+            }
+        }
         match (self.value, go) {
+            (CALL, Go::Side) if self.asking => return,
             (_, Go::Side) => return self.home(m),
-            (_, Go::Back) => {}
-            (WHO, Go::Digit(d)) => return w.digit(d, now),
-            (WHO, Go::Hash) => return w.hash(),
-            (WHO, Go::Lime) => return w.wipe(),
-            (WHO, Go::Ok) if w.n > 0 => {
-                let mut i = 0;
-                while i < NAME {
-                    b[2 + i] = if i < w.n as usize { w.b[i] } else { 0 };
-                    i += 1;
+            (WHO | CALL, Go::Digit(d)) => return w.digit(d, now),
+            (WHO | CALL, Go::Hash) => return w.hash(),
+            (WHO | CALL, Go::Lime) => return w.wipe(),
+            (CALL, Go::Back) if self.asking => {
+                // To the question before.
+                self.row = 1;
+                return self.go(Screen::Licenses);
+            }
+            // None is an answer, too: then nobody asks again.
+            (CALL, Go::Ok | Go::Back) => {
+                if go == Go::Ok {
+                    name(&w.b, w.n, &mut b);
                 }
-                return self.keep_owner(b, m);
+                if go == Go::Ok || b[0] == 0 {
+                    keep_owner(b, m);
+                }
+                return if self.asking { self.ask_after(Screen::Extra, m) } else { self.back() };
+            }
+            (_, Go::Back) => {}
+            (WHO, Go::Ok) if w.n > 0 => {
+                name(&w.b, w.n, &mut b);
+                keep_owner(b, m);
+                self.wants = Some(Part::Texts);
+                return;
             }
             (FAMILY, Go::Ok) => {
                 b[1] = 1;
-                self.keep_owner(b, m);
+                keep_owner(b, m);
                 // What they wanted to do in the first place.
                 self.value = WRITE;
+                self.wants = Some(Part::Texts);
                 return;
             }
             (ERASE, Go::Ok) => {
@@ -79,31 +140,24 @@ impl Ui {
         self.wants = Some(if known { Part::Texts } else { Part::List });
     }
 
-    /// Writes it down, and goes on to the texts.
-    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    fn keep_owner<M: Memory>(&mut self, mut b: [u8; OWN], m: &mut M) {
-        b[0] = SIGN;
-        let sum = checksum(&b[..OWN - 2]);
-        (b[OWN - 2], b[OWN - 1]) = (sum as u8, (sum >> 8) as u8);
-        m.erase(OWNER);
-        m.write(OWNER, &b);
-        self.wants = Some(Part::Texts);
-    }
-
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
     pub(super) fn draw_asks<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
         let now = self.now;
         let what = self.value;
         if fresh {
-            bar(c, Line::new().say(Say::Messages, m).text(), b"");
+            if what == CALL {
+                bar(c, self.lang.text(Word::SetCall), b"");
+            } else {
+                bar(c, Line::new().say(Say::Messages, m).text(), b"");
+            }
             // A heading, and up to three lines under it.
             let (green, head, lines, many) = match what {
-                WHO => (Word::Blank, Say::CallOrName, [Say::CallOrName; 3], 0),
+                WHO | CALL => (Word::Blank, Say::CallOrName, [Say::CallOrName; 3], 0),
                 ERASE => (Word::KeyDelete, Say::EraseAll, [Say::ForGood; 3], 1),
                 FAMILY => (Word::KeySwitchOn, Say::Fixed1, [Say::Fixed2, Say::Fixed3, Say::Fixed4], 3),
                 _ => (Word::Blank, Say::Direct1, [Say::Direct2, Say::Direct3, Say::Direct3], 2),
             };
-            if what == WHO {
+            if matches!(what, WHO | CALL) {
                 self.more_keys(c, m, Cap::Menu, Say::KeySave, Cap::Band, Say::KeyWipe);
                 put(c, Line::new().say(head, m).text(), at(6, 27).ink(SOFT));
                 fill(c, 0, 33, W, 25, BAR);
@@ -117,7 +171,7 @@ impl Ui {
                 }
             }
         }
-        if what != WHO {
+        if !matches!(what, WHO | CALL) {
             return;
         }
         let w = self.rooms.caller();

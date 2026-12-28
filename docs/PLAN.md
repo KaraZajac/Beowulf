@@ -58,6 +58,7 @@ on: [the page](../page/README.md).
 3. **Where are you?** Five digits. Red key deletes, green key accepts, or skips it.
 4. **Found near you:** how many of each and the nearest one, to see that it's the right place.
 5. **Which licenses do you have?** GMRS, ham, both or none.
+6. **Your call sign?** Only if ham radio is ticked, and since 0.4.0. A radio that had an older version asks once, right after it's turned on.
 
 Every step can be skipped, and holding the red key skips all of them: family channels and
 no talking. The radio listens all the while, and the talk button works.
@@ -171,13 +172,20 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | My channels | the third: all of the owner's channels. Each one can get another name, written with the number keys as on a telephone, another frequency and tone, another place in the list, be left out of scans, or be deleted. "Change it" on one's own channel leads there, too. If the power goes in the middle, it's all of the change or nothing of it |
 | Messages | the fourth: short texts, 36 letters at most, to everybody who has this open on the same channel, Kestrel's Messages included. The other radio confirms by itself, and then it says "delivered". Up and down go through eight phrases that are ready to send. [What the rules say](#short-texts) |
 | SSB and Morse | the fifth, for listening only: what hams with large antennas do beside the repeaters, and shortwave from 18 MHz on. Green goes through 14 places worth a visit, voices, beacons and the time station WWV; the arrows tune by 10 Hz to 10 kHz; digits type a frequency. **Morse is written down as text:** the sender switches the wave on and off, the radio reads 200 times a second how strong it is, and works out the speed by itself. With made-up senders, noise and a shaky hand included, one or two letters of a hundred are wrong up to 20 words a minute, three or four at 30 |
+| Find a transmitter | the sixth, since 0.4.0: how strong the signal on this channel is, as a large number and as a picture of the last 15 seconds. Hold the radio to your chest and turn around once: where it's weakest, the transmitter is behind you. It beeps faster and higher the closer you get, or lime puts what's heard into the speaker. Close by, where the receiver has more than it can measure, it listens 10 or 25 kHz beside the frequency and finds out by itself how much its filter holds back there. For fox hunts, and for a radio that lies somewhere with its talk button down |
+| Hide a radio | the seventh, and the other half of it: this radio sends "FOX DE" and its owner's call sign in Morse, as a tone in an ordinary FM channel, again and again, and others look for it. The arrows choose the pause, from 15 seconds to 5 minutes. Only on ham channels where radios talk directly, with the license and a call sign, never into somebody else's words. It stays dark and silent, its microphone is off, and it ends by itself after an hour, when the battery is low, or with any key. Whoever hides it stays in charge of it (97.7) |
+| Learn Morse | the eighth: the radio plays a letter, and one picks it from up to four with the keys 1 to 4. It begins with K and M and adds the next one after eight right answers; a wrong one costs half of them. The letters come at full speed from the first day, in the order that Ludwig Koch found in the 1930s. Up and down change the speed. The radio remembers how far one has got, and nothing goes on the air |
+| License practice | the ninth: 397 of the 409 official questions of the Technician exam, the first ham license, valid until June 30, 2030. The other twelve need a drawing. Keys 1 to 4 answer, the arrows go on to answers that are further down. What one knew doesn't come up again, and what one didn't comes back after four others. Lime begins an exam as it really is: one question of each of the 35 groups, and 26 right ones pass. In English only, because the exam is |
+| A quiet channel | the tenth: listens to the 22 family channels for a minute, a moment each, over and over, with a bar for how often somebody was on each of them, and suggests the one with the least going on. Among equals it's never 1, where every radio begins, nor 8 to 14, which allow only little power. For a ham on a ham channel it's the 22 usual frequencies in the 2-meter band where radios talk directly, never 146.520, where everybody calls. Green goes there, lime does it once more. It can't know who comes later |
+| Share this channel | the eleventh: a QR code for the camera of any phone, with the frequency and what else has to be set on another radio. Plain text, so it takes no app and no internet, and always in English |
 | Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
 | Scan | 90 ms a channel; stops when someone talks, goes on two seconds after |
 | Talking is off | says which kind of channel it is, and that you can listen |
 | High power | "Power" in the options goes up from what the rules allow on this channel. The last step, to high, is the owner's own choice where that's more, and this says so, once |
-| Settings | light, key beep, talk limit, battery saver, hands-free, storm alert, language, set up again, about |
+| Settings | light, key beep, talk limit, battery saver, hands-free, storm alert, language, my call sign, set up again, about |
+| My call sign | in the settings, or a name. It stands under BEOWULF when the radio is turned on, and every message carries it. Whoever has told it theirs is reminded to say it after ten minutes of talking on ham channels (97.119). The radio never says it by itself |
 
 ### Turning on
 
@@ -283,15 +291,15 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,884**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,324**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
 day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
 while a computer works on it.
 
 **What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs 5.5 KB of its stack while it runs, so 6 KB of
-the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", "My channels", "Messages", "SSB and Morse", and in one part together the animation, the list of
-the extras, "About", the languages and who was on the air. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
+the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio" together with "Find a transmitter" and "A quiet channel", "My channels", "Messages", "SSB and Morse" together with "Share this channel", and in one part together the animation, the list of
+the extras, "About", the languages, the call sign and who was on the air. "Hide a radio" and "Learn Morse" share one, and "License practice" has its own. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
 else, starts without the animation, and says that a computer can bring what's missing. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once,
-so there's less to go wrong. They take 25 of the 28 KB they have there, and the 20 KB behind their words are free for more.
+so there's less to go wrong. They take 40 of the 48 KB they have there.
 
 **The memory chip, 2,048 KB:**
 
@@ -299,17 +307,17 @@ so there's less to go wrong. They take 25 of the 28 KB they have there, and the 
 |---|---|---|
 | `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", "My channels", the loader or CHIRP |
 | `0x010000` | 640 KB | the lists, 593 KB of them; before, the factory's Chinese font and empty space |
-| `0x0B0000` | 28 KB | the parts of the program that are fetched, one behind the other |
-| `0x0B7000` | 4 KB | their English words |
-| `0x0B8000` | 20 KB | free |
+| `0x0B0000` | 48 KB | the parts of the program that are fetched, one behind the other |
+| `0x0BC000` | 4 KB | their English words |
 | `0x0BD000` | 12 KB | the large letters |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 16 KB | what the owner set: record after record, the newest counts, so a power cut costs the last change at most |
 | `0x150000` | 36 KB | "My channels": the channels' sectors as they'll be, until they're in their place, and a mark that says so. A radio that finds the mark when it's turned on finishes the work |
 | `0x159000` | 28 KB | free |
-| `0x160000` | 256 KB | the languages with their letters, 152 KB of them |
+| `0x160000` | 256 KB | the languages with their letters, 180 KB, and behind them the questions for the license, packed into 52 KB |
 | `0x1A0000` | 20 KB | messages: the last 192 to 256, and behind them the owner's name or call sign |
-| `0x1A5000` | 364 KB | free |
+| `0x1A5000` | 8 KB | how far one has got: in Morse, and with the questions for the license |
+| `0x1A7000` | 356 KB | free |
 
 The factory's font is gone after that, and its firmware needs it. The chip can only be copied with our firmware already running, so the loader makes a copy first and refuses to write the lists without it. For a
 radio that says `5RHNRF` the font is also in [the repository with Baofeng's V0.22](https://github.com/KaraZajac/baofeng-5rhnrf-stock): it's the same in every one of them we've seen.
@@ -354,7 +362,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 3 ✓ | **Set up by ZIP code.** Packed lists, near me, places, languages as packs | done 2026-12-26; test 4 passes |
 | 4 ✓ | **Every day.** Busy view, scan, options, match a radio, frequency mode, settings | done 2026-12-26; tests 2, 3 and 6 pass |
 | 5 ✓ | **Loader.** A program that installs the firmware, copies the memory chip, writes the lists, and takes a CHIRP file with RepeaterBook's repeaters ([loader/](../loader/README.md)) | done 2026-12-26; test 5 passes |
-| 5a ✓ | **The page that installs it.** The same from the browser, for people who don't use Python, with a pretend radio to try it on ([install/](../install/README.md)) | done 2026-12-26; passes the loader's tests; real radios are only copied until step 7 is done |
+| 5a ✓ | **The page that installs it.** The same from the browser, for people who don't use Python, with a pretend radio to try it on ([install/](../install/README.md)) | done 2026-12-26; passes the loader's tests. It writes to real radios since 2026-12-28, after a whole emulated radio had been through it in two browsers |
 | 6 ✓ | **Radio sense.** Finds what's on the air, and shift and tone; notices being somewhere else and asks | done 2026-12-26; it finds scripted stations that are in no list, and a drive to another city |
 | 6a ✓ | **What every radio has.** Battery saver, hands-free (VOX), watching two channels in turn (Kara, 2026-12-26) | done 2026-12-26; asleep it's set like Kestrel, register by register, and noise alone never transmits |
 | 6b ✓ | **FM radio and storm alert** (Kara, 2026-12-26) | done 2026-12-26; the stations of 1,000 random places fit a plain calculation, a call interrupts the music, and only a real alarm is one |
@@ -363,7 +371,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6f ✓ | **The other radio chip.** Kara's radio says `5RHNRF`, not `5RHNRFB`: another chip inside. Beowulf asks which one it is and fits both ([hardware](HARDWARE.md#the-other-radio-chip-fd6818)) | done 2026-12-27; on ten channels every register is as Baofeng's own firmware for that board sets it, and what's different is on purpose |
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 ✓ | **First radio.** Copies, the factory firmware out of both and back on one, then Beowulf, each step when Kara said go. [How it went, and what's open](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
-| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, messages from radio to radio ✓, SSB and Morse to listen to ✓ | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
+| 7a | **Extras from the memory chip** (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, messages from radio to radio ✓, SSB and Morse to listen to ✓. Since 0.4.0 (Kara, 2026-12-27: "and more") the call sign ✓, finding a transmitter ✓, hiding one ✓, learning Morse ✓, practicing for the license ✓, a quiet channel ✓ and a channel as a QR code ✓ | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. Not on a real radio yet |
 | 8 | **Computer companion and AIOC** | see below |
 
 ## Computer companion, later

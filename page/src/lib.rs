@@ -15,6 +15,7 @@ use beowulf_core::kept::{Kept, Uses};
 use beowulf_core::lists::{units, Air, List, Lists, Near, AT};
 use beowulf_core::memory::{Keeper, Memory, OURS};
 use beowulf_core::paint::{Canvas, Color, H, W};
+use beowulf_core::ui::{finder, keying};
 use beowulf_core::ui::texts::{self, Frame, EVERYBODY, RECEIPT, TEXT, TEXTS, WORDS};
 use beowulf_core::ui::{Key, Notice, Press, Screen, Status, Tuning, Ui};
 use beowulf_core::letters::LANGUAGES;
@@ -182,6 +183,11 @@ struct Page {
     mail: Vec<(u32, Frame)>,
     wrote: (u32, u32),
     beacon: (Vec<(u32, u32)>, u32),
+    /// Morse in the speaker: whether there's a tone, and since the browser asked last, every time it began or ended. How many, and then for each the millisecond, and whether it began.
+    tone: bool,
+    tones: [u32; 64],
+    /// Somebody looks for a hidden transmitter: on which frequency, and since when. 0: there's none.
+    fox: (u32, u32),
     /// What the page wants to know: see `info`.
     info: [i32; 16],
 }
@@ -189,6 +195,8 @@ struct Page {
 /// The friend has messages, too, and is always on the same channel. Not the name that the example types: a radio doesn't listen to itself. What they answer, one after the other.
 const KIM: &[u8; 8] = b"KIM\0\0\0\0\0";
 const ANSWERS: [&[u8]; 3] = [b"Got it! See you soon.", b"OK. Bring something to eat?", b"Almost there."];
+/// How long the search for a hidden transmitter takes.
+const FOX_LASTS: u32 = 34_000;
 /// How long a text is on the air, how long until the receipt comes, and until the answer.
 const TEXT_LASTS: u32 = 900;
 const CONFIRMS: u32 = 1_600;
@@ -266,6 +274,9 @@ impl Page {
             mail: vec![],
             wrote: (0, 0),
             beacon: beacon(),
+            tone: false,
+            tones: [0; 64],
+            fox: (0, 0),
             info: [0; 16],
         }
     }
@@ -370,11 +381,27 @@ impl Page {
         (if on { -89 } else { -122 }) + (self.round.wrapping_mul(2_654_435_761) >> 30) as i16
     }
 
+    /// A hidden transmitter. Somebody turns around once with the radio at the chest, and then they walk towards it until they stand in front of it. How strong it is here meanwhile.
+    fn fox(&self, hz: u32) -> i16 {
+        let t = self.now.wrapping_sub(self.fox.1);
+        if self.fox.0 == 0 || t > FOX_LASTS {
+            return -128;
+        }
+        // Behind them after two thirds of the turn: the body holds back 16 dB.
+        let behind = 16 - (t as i32 - 6_800).abs().min(2_600) * 16 / 2_600;
+        let near = (t as i32 - 10_500).clamp(0, 17_500) * 72 / 17_500;
+        let beside = (hz.abs_diff(self.fox.0) as i32 - 4_000).max(0) / 280;
+        (-84 - behind + near - beside + (self.round.wrapping_mul(2_654_435_761) >> 30) as i32) as i16
+    }
+
     /// The questions of the busy view and of the search for another radio's channel. The answers take as long as on the chip.
     fn answer(&self, p: Probe, since: u32) -> Option<Answer> {
         let friend = |high: bool| self.friend.filter(|f| (f.hz > 300_000_000) == high);
         Some(match p {
             Probe::Sideband(hz) => Answer::Level(self.sideband(hz, since)),
+            // The chip's filter is a narrow one then, and it can't measure anything stronger than this.
+            Probe::Trace(what) => Answer::Level(self.dbm((what & (finder::VOICE - 1)) * 10, false).max(self.fox((what & (finder::VOICE - 1)) * 10)).min(-42)),
+            Probe::Morse(_) => Answer::Level(0),
             Probe::Level(t) if t.wide || self.round % 2 == 0 => Answer::Level(self.dbm(t.hears, t.wide)),
             Probe::Level(_) => return None,
             Probe::Count { high } if since > 0 && since % 200 == 0 => Answer::Count(Some(friend(high).map_or(self.round.wrapping_mul(77_777) % 500_000_000, |f| f.hz + self.round % 300))),
@@ -462,7 +489,12 @@ impl Page {
             self.called |= self.ui.kept.owner.anywhere;
         }
         let mut elsewhere = was != self.sending;
-        let asked = if self.sending { None } else { self.ui.probe(&mut self.chip) };
+        let asked = if self.sending && !self.ui.hides() { None } else { self.ui.probe(&mut self.chip) };
+        let tone = matches!(asked, Some(Probe::Morse(what)) if what == keying::DOWN);
+        if std::mem::replace(&mut self.tone, tone) != tone && self.tones[0] < 63 {
+            self.tones[0] += 1;
+            self.tones[self.tones[0] as usize] = self.now << 1 | tone as u32;
+        }
         if let Some(p) = asked {
             let since = match self.asked {
                 Some((q, at)) if q == p => self.now - at,
@@ -475,7 +507,7 @@ impl Page {
                 self.ui.answer(a, ROUND);
             }
             (self.tuning, elsewhere) = (None, true);
-            if self.ui.screen() != Screen::Channel {
+            if self.ui.screen() != Screen::Channel && !self.ui.hides() {
                 self.dark = self.light();
             }
         } else {
@@ -504,7 +536,7 @@ impl Page {
             (self.plays, self.status.music) = ((music, self.now), false);
         }
 
-        if self.sending {
+        if self.sending && !self.ui.hides() {
             self.dark = self.light();
             // With the talk button down the keys are those of a telephone, and that's their whole work.
             let finger = if self.ui.dials() && self.key < 16 { self.key as u8 } else { 255 };
@@ -686,6 +718,30 @@ pub extern "C" fn speak(on: bool) {
     }
 }
 
+/// Every tone that began or ended in the speaker since the last time: how many, and then for each of them how long ago that was, in milliseconds, twice that, and one if it began.
+#[no_mangle]
+pub extern "C" fn tones() -> *const u32 {
+    static mut OUT: [u32; 64] = [0; 64];
+    // The browser calls from one place only, and reads this before it calls again.
+    let out = unsafe { &mut *std::ptr::addr_of_mut!(OUT) };
+    out[0] = 0;
+    if let Some(p) = page() {
+        *out = std::mem::replace(&mut p.tones, [0; 64]);
+        for t in &mut out[1..64] {
+            *t = p.now.wrapping_sub(*t >> 1) << 1 | *t & 1;
+        }
+    }
+    out.as_ptr()
+}
+
+/// Somebody has hidden a transmitter on the channel the radio is on, and the search for it begins. It takes half a minute.
+#[no_mangle]
+pub extern "C" fn hide() {
+    if let Some(p) = page() {
+        p.fox = (p.ui.tuning().hears, p.now);
+    }
+}
+
 /// The weather stations send their alarm: a tone of ten seconds, and then what's coming. For the example half a minute of it.
 #[no_mangle]
 pub extern "C" fn storm() {
@@ -756,7 +812,7 @@ pub extern "C" fn screen() -> *const u32 {
 /// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on, 32 the alarm, 64 everything is unlocked for an emergency); who is heard, which transmission of theirs, on how many hertz,
 /// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; 1 if talking on family radio is
 /// switched on, 2 if the storm alert is, 4 with a ham license, and 8 if the owner has said who they are, for short texts; the letter of the touch tone it sends, or 0; 1 if the friend has just written;
-/// 1 while the beacon with its Morse can be heard; how many times something was saved; whether a notice is on the screen that talking is off.
+/// 1 while the beacon with its Morse can be heard, 2 while somebody turns around with the radio to find a transmitter, 4 while they walk towards it; how many times something was saved; whether a notice is on the screen that talking is off.
 #[no_mangle]
 pub extern "C" fn info() -> *const i32 {
     let Some(p) = page() else { return std::ptr::null() };
@@ -775,9 +831,13 @@ pub extern "C" fn info() -> *const i32 {
     p.info[8] = p.ui.kept.zip().unwrap_or(0) as i32;
     // What an example types: the nearest repeater, right behind the one ham whom no list knows. Without lists it's that one.
     p.info[9] = p.air.iter().filter(|s| s.kind == Kind::Ham).take(2).last().map_or(0, |s| s.hz as i32);
-    let named = p.chip.0[TEXTS as usize + 0x4000] != 0xFF;
+    let named = !matches!(p.chip.0[TEXTS as usize + 0x4002], 0 | 0xFF);
     p.info[10] = p.ui.kept.owner.family_talk as i32 | (p.ui.kept.storm as i32) << 1 | (p.ui.kept.owner.ham as i32) << 2 | (named as i32) << 3;
     p.info[13] = p.asked.is_some_and(|(q, _)| matches!(q, Probe::Sideband(hz) if hz.abs_diff(BEACON.0) <= 3_000)) as i32;
+    // The search for a hidden transmitter: 2 while somebody turns around, 4 while they walk.
+    if p.asked.is_some_and(|(q, _)| matches!(q, Probe::Trace(_))) && p.fox.0 != 0 && p.now.wrapping_sub(p.fox.1) < FOX_LASTS {
+        p.info[13] |= if p.now.wrapping_sub(p.fox.1) < 10_500 { 2 } else { 4 };
+    }
     p.info[12] = (p.ui.texts() && p.wrote.0 > 0 && p.now - p.wrote.1 < 8_000) as i32;
     p.info[15] = matches!(p.ui.notice(), Some(Notice::NoTalking(_))) as i32;
     p.info.as_ptr()

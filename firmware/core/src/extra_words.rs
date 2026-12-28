@@ -91,6 +91,46 @@ extra_words! {
     OfMorse      BODY  84  "Morse";
     OfTime       BODY  84  "the time";
     MorseHere    BODY 150  "Morse turns up here.";
+    // finding a transmitter
+    Finder       BODY 128  "Find a transmitter";
+    Best         BODY  42  "best";
+    Turn1        BODY 156  "Hold it to your chest";
+    Turn2        BODY 156  "and turn around:";
+    Turn3        BODY 156  "weakest is behind you.";
+    KeyVoice     BODY  56  "Hear it";
+    KeyBeeps     BODY  56  "Beeps";
+    // a channel as a QR code
+    Share        BODY 128  "Share this channel";
+    // a quiet channel
+    QuietOne     BODY 128  "A quiet channel";
+    QuietSoFar   BODY 150  "best so far (# s)";
+    QuietDone    BODY 150  "That's the quietest.";
+    // hiding a radio, for others to find
+    Hide         BODY 128  "Hide a radio";
+    HideHow1     BODY 156  "It sends, others look.";
+    HideHow2     BODY 156  "Stay in charge of it.";
+    EverySecs    HEAD 156  "every # seconds";
+    EveryMins    HEAD 156  "every # minutes";
+    OnAir        HEAD 156  "On the air";
+    NextIn       HEAD 156  "again in # s";
+    Waits        HEAD 156  "The channel is busy";
+    EndsIn       BODY 156  "ends in # min";
+    AnyKey       BODY 156  "Any key ends it.";
+    CallFirst1   HEAD 156  "Your call sign first";
+    CallFirst2   BODY 156  "Hold the green key:";
+    CallFirst3   BODY 156  "it's in the settings.";
+    // learning Morse
+    Learn        BODY 128  "Learn Morse";
+    NewLetter    HEAD 156  "A new letter";
+    KeyAgain     BODY  56  "Again";
+    // practicing for the license
+    Exam         BODY 128  "License practice";
+    KeyExam      BODY  56  "Exam";
+    KeyMore      BODY  56  "More";
+    Passed       HEAD 156  "Passed!";
+    NotPassed    HEAD 156  "Not yet";
+    Enough       BODY 156  "# right ones pass.";
+    AllKnown     HEAD 156  "You know them all!";
     // about the radio
     About        BODY 100  "About";
     Lists        BODY  77  "Lists of";

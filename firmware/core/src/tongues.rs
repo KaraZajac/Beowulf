@@ -60,7 +60,7 @@ pub struct Tongue {
 
 pub static ALL: LazyLock<Vec<Tongue>> = LazyLock::new(|| FILES.iter().map(|(id, text)| Tongue::read(id, text)).collect());
 
-/// Everything from `LANGUAGES` on. Whole sectors, and the last two bytes are a checksum for the loader.
+/// Everything from `LANGUAGES` on, the questions for the exam included. Whole sectors, and the last two bytes are a checksum for the loader.
 pub static PACK: LazyLock<Vec<u8>> = LazyLock::new(|| {
     let mut b = b"BEOT".to_vec();
     b.extend(VERSION.to_le_bytes());
@@ -76,6 +76,10 @@ pub static PACK: LazyLock<Vec<u8>> = LazyLock::new(|| {
         b[8 + 4 * i..][..4].copy_from_slice(&[t.number, 0, at as u8, (at >> 8) as u8]);
         b.extend(t.file());
     }
+    // Behind them the questions for the exam, from the next sector on. The spare byte in front says which one that is.
+    b.resize(b.len().next_multiple_of(SECTOR as usize), 0xFF);
+    b[7] = u8::try_from(b.len() / SECTOR as usize).unwrap();
+    b.extend(&*crate::exam::pack::PACK);
     b.resize((b.len() + 2).next_multiple_of(SECTOR as usize), 0xFF);
     assert!(b.len() as u32 <= LANGUAGES_END - LANGUAGES, "the languages take {} bytes", b.len());
     let end = b.len() - 2;

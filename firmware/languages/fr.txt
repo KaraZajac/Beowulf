@@ -40,7 +40,7 @@ Ground         | 12 | Ground                   | Sol
 Code           | 11 | Code #                   | Code #
 NoCode         | 11 | No code                  | Sans code
 Quiet          |  7 | Quiet                    | Calme
-Hearing        |  7 | Hearing                  | Écoute
+Hearing        |  7 | Hearing                  | Reçoit
 Speak          |  7 | Speak                    | Parlez
 Others         |  7 | Others                   | Autres
 NothingYet     | 21 | Nothing heard yet        | Encore rien entendu
@@ -79,10 +79,13 @@ Loud2          | 22 | allow here.              | ne permettent ici.
 TimesUp        | 21 | Time's up                | Temps écoulé
 TimesUp1       | 22 | Stop for a moment,       | Arrêtez un instant,
 TimesUp2       | 22 | then go on.              | puis continuez.
+SayCall        | 21 | Your call sign           | Votre indicatif
+SayCall1       | 22 | Ten minutes are over:    | Dix minutes ont passé,
+SayCall2       | 22 | say it once more.        | redites-le.
 Flat           | 21 | Battery too low          | Batterie trop faible
 Flat1          | 22 | Charge it to talk.       | Chargez pour parler.
 NoTable        | 21 | Can't talk               | Émission impossible
-NoTable1       | 22 | Power table missing.     | Calibration absente.
+NoTable1       | 22 | Power table missing.     | Étalonnage absent.
 Empty          | 21 | Nothing here yet         | Encore rien ici
 Empty1         | 22 | Load your channels       | Chargez vos canaux
 Empty2         | 22 | with CHIRP.              | avec CHIRP.
@@ -91,7 +94,7 @@ NoLists1       | 22 | Load them from           | Chargez-les depuis
 NoLists2       | 22 | a computer.              | un ordinateur.
 TalkTitle      | 17 | Talk on Family           | Parler en Famille
 TalkLine1      | 22 | The FCC allows only      | La FCC n'admet ici que
-TalkLine2      | 22 | approved radios here.    | des radios approuvées.
+TalkLine2      | 22 | approved radios here.    | des radios homologuées
 TalkLine3      | 22 | This one isn't. GMRS     | Pas celle-ci. Le GMRS
 TalkLine4      | 22 | also needs a license.    | demande une licence.
 Licenses       | 12 | Licenses                 | Licences
@@ -100,7 +103,7 @@ Gmrs           | 14 | GMRS                     | GMRS
 NoneEmpty      | 22 | None? Tick nothing.      | Aucune ? Laissez vide.
 Both           |  8 | both                     | les deux
 NoLicense      |  8 | none                     | aucune
-SetUp          | 12 | Set up                   | Démarrage
+SetUp          | 12 | Set up                   | Configurer
 WhatFor        | 21 | What's it for?           | Pour quel usage ?
 UseFamily      | 17 | Family & friends         | Famille et amis
 UseHam         | 17 | Ham radio                | Radioamateur
@@ -149,10 +152,11 @@ Storm1         | 22 | Listen to what the       | Écoutez ce que dit
 Storm2         | 22 | station says.            | la station.
 SetLanguage    |  9 | Language                 | Langue
 Itself         | 11 | English                  | Français
-SetQuestions   | 18 | Set up again             | Nouveau démarrage
+SetCall        | 18 | My call sign             | Mon indicatif
+SetQuestions   | 18 | Set up again             | Reconfigurer
 SetAbout       | 14 | About                    | À propos
 Always         |  8 | always                   | toujours
-Scanning       | 12 | Scanning                 | Recherche
+Scanning       | 12 | Scanning                 | Balayage
 Looking        | 16 | Looking around           | Exploration
 KeyStay        |  8 | Stay                     | Rester
 KeyStop        |  8 | Stop                     | Arrêter
@@ -160,9 +164,9 @@ TalkingNow     | 11 | Talking now              | On parle
 Computer       | 12 | Computer                 | Ordinateur
 Connected      | 21 | Connected                | Connecté
 LeaveOn        | 22 | Leave the radio on.      | Ne l'éteignez pas.
-Locked         | 21 | Keys are locked          | Touches bloquées
-Locked1        | 22 | Hold * to unlock.        | Maintenez * appuyé
-Locked2        | 22 | Talking works.           | pour débloquer.
+Locked         | 21 | Keys are locked          | Clavier verrouillé
+Locked1        | 22 | Hold * to unlock.        | Tenez * pour débloquer
+Locked2        | 22 | Talking works.           | Parler reste possible.
 Kept_          | 21 | Kept as channel #        | Gardé : canal #
 Kept1          | 22 | Now it's in Mine.        | Il est dans Perso.
 Elsewhere      | 21 | Somewhere new?           | Un autre endroit ?
@@ -202,7 +206,7 @@ KeyNext        |  8 | Next                     | Suivant
 KeySkip        |  8 | Skip                     | Passer
 KeyDelete      |  8 | Delete                   | Effacer
 KeyStart       |  8 | Start                    | Démarrer
-KeyNewZip      |  8 | New ZIP                  | Autre
+KeyNewZip      |  8 | New ZIP                  | ZIP
 KeyGo          |  8 | Go here                  | Y aller
 
 [the extras]
@@ -223,7 +227,7 @@ HowTo1         | 22 | On any channel: green,   | Sur un canal : vert,
 HowTo2         | 22 | then "Keep in Mine"      | "Garder dans Perso"
 ItsName        | 14 | Name                     | Nom
 ItsTune        | 20 | Frequency and tone       | Fréquence, tonalité
-ScanIt         | 14 | Scan it                  | Rechercher
+ScanIt         | 14 | Scan it                  | Balayer
 MoveIt         | 14 | Move                     | Déplacer
 DeleteIt       | 14 | Delete                   | Effacer
 ForGood        | 22 | There's no way back.     | C'est définitif.
@@ -232,8 +236,8 @@ Failed1        | 22 | It didn't work.          | Ça n'a pas marché.
 Failed2        | 22 | Nothing has changed.     | Rien n'a changé.
 Messages       | 18 | Messages                 | Messages
 NoTexts1       | 22 | No messages yet          | Aucun message
-NoTexts2       | 22 | The other radio needs    | L'autre radio doit
-NoTexts3       | 22 | this open, too.          | aussi ouvrir ceci.
+NoTexts2       | 22 | The other radio needs    | À ouvrir aussi sur
+NoTexts3       | 22 | this open, too.          | l'autre radio.
 You            |  6 | You                      | Moi
 Sending        | 12 | sending                  | envoi
 NotSent        | 12 | not sent                 | non envoyé
@@ -253,7 +257,7 @@ Phrase1        | 22 | OK                       | OK
 Phrase2        | 22 | Yes                      | Oui
 Phrase3        | 22 | No                       | Non
 Phrase4        | 22 | On my way                | J'arrive
-Phrase5        | 22 | Where are you?           | Ou etes-vous ?
+Phrase5        | 22 | Where are you?           | Votre position ?
 Phrase6        | 22 | Call me, please          | Appelez-moi, svp
 Phrase7        | 22 | I need help              | Besoin d'aide
 Phrase8        | 22 | Thank you                | Merci
@@ -263,6 +267,40 @@ OfBeacons      | 12 | beacons                  | balises
 OfMorse        | 12 | Morse                    | morse
 OfTime         | 12 | the time                 | l'heure
 MorseHere      | 21 | Morse turns up here.     | Le morse s'écrit ici.
+Finder         | 18 | Find a transmitter       | Trouver l'émetteur
+Best           |  6 | best                     | max.
+Turn1          | 22 | Hold it to your chest    | Contre la poitrine,
+Turn2          | 22 | and turn around:         | tournez sur vous-même.
+Turn3          | 22 | weakest is behind you.   | Faible = derrière.
+KeyVoice       |  8 | Hear it                  | Écouter
+KeyBeeps       |  8 | Beeps                    | Bips
+Share          | 18 | Share this channel       | Partager ce canal
+QuietOne       | 18 | A quiet channel          | Canal calme
+QuietSoFar     | 21 | best so far (# s)        | le meilleur (# s)
+QuietDone      | 21 | That's the quietest.     | C'est le plus calme.
+Hide           | 18 | Hide a radio             | Cacher une radio
+HideHow1       | 22 | It sends, others look.   | Elle émet, on cherche.
+HideHow2       | 22 | Stay in charge of it.    | Gardez-en le contrôle.
+EverySecs      | 22 | every # seconds          | toutes les # s
+EveryMins      | 22 | every # minutes          | toutes les # min
+OnAir          | 22 | On the air               | En émission
+NextIn         | 22 | again in # s             | encore dans # s
+Waits          | 22 | The channel is busy      | Canal occupé
+EndsIn         | 22 | ends in # min            | fin dans # min
+AnyKey         | 22 | Any key ends it.         | Une touche l'arrête.
+CallFirst1     | 22 | Your call sign first     | D'abord l'indicatif
+CallFirst2     | 22 | Hold the green key:      | Tenez la touche verte,
+CallFirst3     | 22 | it's in the settings.    | dans les réglages.
+Learn          | 18 | Learn Morse              | Apprendre le morse
+NewLetter      | 22 | A new letter             | Une nouvelle lettre
+KeyAgain       |  8 | Again                    | Répéter
+Exam           | 18 | License practice         | Préparer l'examen
+KeyExam        |  8 | Exam                     | Examen
+KeyMore        |  8 | More                     | Suite
+Passed         | 22 | Passed!                  | Réussi !
+NotPassed      | 22 | Not yet                  | Pas encore
+Enough         | 22 | # right ones pass.       | Il en faut # justes.
+AllKnown       | 22 | You know them all!       | Vous savez tout !
 About          | 14 | About                    | À propos
 Lists          | 11 | Lists of                 | Listes du
 Free           | 22 | Free software, GPL 3     | Logiciel libre, GPL 3
@@ -274,7 +312,7 @@ Match4         | 22 | looking for its code     | recherche de son code
 KeyBack        |  7 | Back                     | Retour
 KeyUse         |  8 | Use it                   | Utiliser
 KeyPut         |  8 | Put here                 | Placer
-KeySave        |  8 | Save                     | Sauver
+KeySave        |  8 | Save                     | Garder
 KeyWipe        |  8 | Erase                    | Effacer
 KeyGo          |  8 | Go here                  | Y aller
 KeyZoom        |  7 | Zoom                     | Zoom

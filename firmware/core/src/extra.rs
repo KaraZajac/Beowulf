@@ -12,15 +12,15 @@
 
 use crate::memory::Memory;
 
-/// Where they lie in the memory chip. In the last of these eight sectors are their words (`extra_words.rs`).
+/// Where they lie in the memory chip. In the last of these sectors are their words (`extra_words.rs`), and right behind that are the large letters (`font.rs`).
 pub const AT: u32 = 0x0B_0000;
 pub const SECTOR: usize = 4_096;
-pub const SECTORS: usize = 8;
+pub const SECTORS: usize = 13;
 /// Where they run, and how much room they have there. The stack never gets down to its end, and what the program always remembers ends below it. `memory.x` has the same numbers.
 pub const RUNS_AT: usize = 0x2000_0E00;
 pub const ROOM: usize = 6 * 1024;
 
-/// What there is. The first six are so small that they're one part together, and every other one is a part of its own, in this order.
+/// What there is. The first six are so small that they're one part together, and some others share one, too: see `number`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
 pub enum Part {
@@ -40,20 +40,41 @@ pub enum Part {
     Band,
     /// Finding out what another radio is set to.
     Match,
+    /// Finding out where a transmitter is.
+    Finder,
+    /// Finding out which channel nobody uses.
+    Quiet,
     /// Changing the owner's channels.
     Edit,
     /// Short texts.
     Texts,
     /// Listening to SSB and Morse.
     Sideband,
+    /// The channel as a QR code.
+    Share,
+    /// Being the transmitter that others look for.
+    Hide,
+    /// Learning Morse.
+    Learn,
+    /// Practicing for the license.
+    Exam,
 }
 /// So many parts.
-pub const PARTS: usize = Part::Sideband.number() + 1;
+pub const PARTS: usize = Part::Exam.number() + 1;
 
 impl Part {
     /// Which part it's in.
     pub const fn number(self) -> usize {
-        (self as usize).saturating_sub(Part::Asks as usize)
+        match self {
+            Part::Band => 1,
+            Part::Match | Part::Finder | Part::Quiet => 2,
+            Part::Edit => 3,
+            Part::Texts => 4,
+            Part::Sideband | Part::Share => 5,
+            Part::Hide | Part::Learn => 6,
+            Part::Exam => 7,
+            _ => 0,
+        }
     }
 }
 

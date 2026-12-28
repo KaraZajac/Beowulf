@@ -20,22 +20,40 @@ macro_rules! part {
 
 part!(SMALL, 0, ".extra0.doors");
 part!(BAND, 1, ".extra1.doors");
-part!(MATCH, 2, ".extra2.doors");
 part!(EDIT, 3, ".extra3.doors");
+
+part!(EXAM, 7, ".extra7.doors");
 
 type Round = fn(&mut Radio, &mut SYST, &mut Ui, &Status, &mut NorFlash);
 type Hear = fn(&mut Radio, &mut SYST, u32) -> i16;
 
-/// Two of them have a sixth door, for what they do with the radio chip.
+/// Four of them have a sixth door, for what they do with the radio chip.
 #[repr(C)]
 struct AndOne<F>(Doors, F);
 
+#[used]
+#[link_section = ".extra2.doors"]
+static MATCH: AndOne<Hear> = AndOne(Doors::of::<St7735<'static>, NorFlash<'static>>(2), trace);
 #[used]
 #[link_section = ".extra4.doors"]
 static TEXTS: AndOne<Round> = AndOne(Doors::of::<St7735<'static>, NorFlash<'static>>(4), modem::round);
 #[used]
 #[link_section = ".extra5.doors"]
 static SIDEBAND: AndOne<Hear> = AndOne(Doors::of::<St7735<'static>, NorFlash<'static>>(5), hear);
+
+#[used]
+#[link_section = ".extra6.doors"]
+static KEYING: AndOne<Hear> = AndOne(Doors::of::<St7735<'static>, NorFlash<'static>>(6), morse);
+
+#[link_section = ".extra6"]
+fn morse(radio: &mut Radio, syst: &mut SYST, what: u32) -> i16 {
+    radio.key(syst, what)
+}
+
+#[link_section = ".extra2"]
+fn trace(radio: &mut Radio, syst: &mut SYST, what: u32) -> i16 {
+    radio.trace(syst, what)
+}
 
 #[link_section = ".extra5"]
 fn hear(radio: &mut Radio, syst: &mut SYST, hz: u32) -> i16 {
@@ -54,8 +72,8 @@ pub fn modem(radio: &mut Radio, syst: &mut SYST, ui: &mut Ui, st: &Status, m: &m
     round(radio, syst, ui, st, m)
 }
 
-/// Only when the part itself has asked for it.
-pub fn sideband(radio: &mut Radio, syst: &mut SYST, hz: u32) -> i16 {
+/// Only when the part itself has asked for it: how strong it is, after whatever this part does with the receiver.
+pub fn own(radio: &mut Radio, syst: &mut SYST, what: u32) -> i16 {
     let hear: Hear = unsafe { core::mem::transmute(sixth()) };
-    hear(radio, syst, hz)
+    hear(radio, syst, what)
 }

@@ -12,7 +12,12 @@ mod asks;
 mod band;
 mod calls;
 mod edit;
+pub mod finder;
+pub mod keying;
 mod matching;
+mod quiet;
+mod quiz;
+mod share;
 mod sideband;
 pub mod texts;
 mod typist;
@@ -202,6 +207,8 @@ pub enum Notice {
     Loud,
     /// Is this really an emergency?
     Emergency,
+    /// Ten minutes of talking are over.
+    CallSign,
 }
 
 /// The places of the keys among the touch tones, by their numbers: 0 to 9, `*`, `#`, and then green, red, up and down, which are A, D, B and C as on
@@ -237,10 +244,11 @@ enum Row {
     Both,
     Direct,
     Language,
+    Call,
     Questions,
     About,
 }
-const ROWS: usize = 11;
+const ROWS: usize = 12;
 
 /// From here on the screen counts down, in seconds.
 const LAST: u32 = 10;
@@ -300,6 +308,9 @@ const SOS: u32 = 0b0_0000_1010_1000_1110_1110_1110_0010_101;
 /// So many taps on the light's key are a call for help, if each comes so soon after the last one. One key that's held could be a pocket (Kara, 2026-12-27).
 const TAPS: u8 = 5;
 const QUICK: u32 = 700;
+/// So often a ham says their call sign, and the reminder comes a little earlier.
+const TEN: u32 = 600_000;
+const EARLY: u32 = 30_000;
 /// The most bars of the busy view, and in frequency mode how many of them are left of the middle.
 const BARS: usize = 50;
 const LEFT: u32 = 24;
@@ -400,6 +411,9 @@ pub struct Ui {
     busy: u32,
     /// Hands-free: when the last loud moment was.
     spoke: u32,
+    /// On ham channels: when the owner talked last, and when that conversation began, or the last reminder of the call sign was.
+    talked: u32,
+    began: u32,
     /// The scan, and watching two: since when it has been quiet or on this channel. The frequency the scan began on.
     hopped: u32,
     from: u32,
@@ -537,6 +551,8 @@ impl Ui {
             by_voice: false,
             loud: 0,
             spoke: 0,
+            talked: 0,
+            began: 0,
             levels: [-128; BARS],
             next: 0,
             follow: true,
@@ -901,6 +917,7 @@ impl Ui {
         if !pressed {
             if self.screen == Screen::Talking {
                 self.go(Screen::Channel);
+                self.remind(m);
             }
             return;
         }
@@ -933,6 +950,21 @@ impl Ui {
             }
         }
         self.meant();
+    }
+
+    /// Hams say their call sign at least every ten minutes while they talk to somebody (47 CFR 97.119). Whoever has told the radio theirs gets reminded, once they let go of the button.
+    fn remind<M: Memory>(&mut self, m: &mut M) {
+        if rules::used_for(self.here.talks) != Use::Ham || !asks::known(m) {
+            return;
+        }
+        let quiet = self.now.wrapping_sub(core::mem::replace(&mut self.talked, self.now));
+        if self.began == 0 || quiet >= TEN {
+            // Nobody has talked for so long that it's a new conversation.
+            self.began = self.now;
+        } else if self.now.wrapping_sub(self.began) >= TEN - EARLY {
+            self.began = self.now;
+            self.tell(Notice::CallSign);
+        }
     }
 
     /// Somebody holds the talk button down. The keys are those of a telephone then, unless they're locked.
@@ -1013,7 +1045,7 @@ impl Ui {
             Screen::Channel if !st.signal && self.reading == READ && self.now.wrapping_sub(self.check) < CHECK && self.kept.zip().is_some() => self.reading = 0,
             // It stays while the button is down.
             Screen::Notice if self.held => self.since = self.now,
-            Screen::Notice if here >= if self.notice.offers() { OFFER } else { EXPLAIN } => self.go(Screen::Channel),
+            Screen::Notice if here >= if self.notice.offers() || self.notice == Notice::CallSign { OFFER } else { EXPLAIN } => self.go(Screen::Channel),
             _ => {}
         }
         if let Some(n) = self.typing.wait(self.now) {
@@ -1190,7 +1222,8 @@ impl Ui {
         if self.screen == Screen::Channel {
             return self.channel_key(key, press, m);
         }
-        let Some(go) = in_a_menu(key, press) else { return };
+        // A hidden radio is ended by any key, however long somebody holds it.
+        let Some(go) = in_a_menu(key, press).or(self.hides().then_some(Go::Hash)) else { return };
         // In lists the arrows move the mark.
         let lines = self.lines();
         let by = match go {
@@ -1754,7 +1787,7 @@ impl Ui {
         const C: u8 = 64;
         const S: u8 = 128;
         const KINDS: [u8; 11] = [F, H, L, L, P, L, L, L, M, V, C];
-        const ALL: [(Row, u8); 25] = [
+        const ALL: [(Row, u8); 26] = [
             (Row::Code, F),
             (Row::Shift, V),
             (Row::Tone, V),
@@ -1778,6 +1811,7 @@ impl Ui {
             (Row::Voice, S),
             (Row::Storm, L | S),
             (Row::Language, S),
+            (Row::Call, S),
             (Row::Questions, S),
             (Row::About, S),
         ];
@@ -1925,6 +1959,7 @@ impl Ui {
                 }
             }
             Row::Language => self.open_extra(Part::Tongues, m),
+            Row::Call => self.ask_call(m),
             Row::Questions => {
                 self.asking = true;
                 self.row = 0;
@@ -1970,7 +2005,16 @@ impl Ui {
         self.go(if self.asking { Screen::Uses } else { Screen::Channel });
         if self.asking {
             self.ask_language(m);
+        } else if self.wants.is_some() {
+            // A ham who has never been asked for the call sign: this version is newer than the settings.
+            self.ask_call(m);
         }
+    }
+
+    /// Asks for the call sign. On the way to the first channel, or in the settings.
+    fn ask_call<M: Memory>(&mut self, m: &mut M) {
+        self.value = asks::CALL;
+        self.open_extra(Part::Asks, m);
     }
 
     /// The very first question: somebody has to be able to read the others. Only if there's more than English.
@@ -1989,9 +2033,12 @@ impl Ui {
         if done == Screen::Zip && self.kept.zip().is_some() {
             return self.go(Screen::Found);
         }
-        if done != Screen::Licenses && (u.family || u.ham) {
+        if !matches!(done, Screen::Licenses | Screen::Extra) && (u.family || u.ham) {
             self.row = !u.family as u8;
             return self.go(Screen::Licenses);
+        }
+        if done == Screen::Licenses && self.kept.owner.ham {
+            return self.ask_call(m);
         }
         self.asking = false;
         self.kept.set_up = true;
@@ -2166,6 +2213,7 @@ impl Notice {
             Notice::Storm => [Word::SetStorm, Word::Storm1, Word::Storm2],
             Notice::Loud => [Word::Loud, Word::Loud1, Word::Loud2],
             Notice::Emergency => [Word::Help, Word::Help1, Word::Help2],
+            Notice::CallSign => [Word::SayCall, Word::SayCall1, Word::SayCall2],
         }
     }
 }
