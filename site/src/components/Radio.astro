@@ -9,10 +9,10 @@ import pack from "../radio/us.pack?url";
 import languages from "../radio/languages.pack?url";
 ---
 
-<!-- The three large files, before the scripts ask for them. -->
-<link rel="preload" href={program} as="fetch" crossorigin />
-<link rel="preload" href={pack} as="fetch" crossorigin />
-<link rel="preload" href={languages} as="fetch" crossorigin />
+<!-- The three large files, before the scripts ask for them. Without crossorigin, or Safari loads each of them twice; src/scripts/radio.js asks in the way that fits. -->
+<link rel="preload" href={program} as="fetch" />
+<link rel="preload" href={pack} as="fetch" />
+<link rel="preload" href={languages} as="fetch" />
 <div class="stage" id="stage" style={`--first:url(${screen("first")})`}>
   <a class="skip past" href="#after-radio">Past the radio</a>
   <Fragment set:html={radio} />

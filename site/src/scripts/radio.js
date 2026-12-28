@@ -9,7 +9,8 @@ import { languages as numbers } from "../radio/made.json";
 import { say } from "./say.js";
 
 const get = async (address) => {
-  const answer = await fetch(address);
+  // All of it is the site's own, so this changes nothing but one thing: Safari takes what the page has preloaded (src/components/Radio.astro) instead of loading it once more.
+  const answer = await fetch(address, { mode: "no-cors" });
   if (!answer.ok) throw new Error(`${address}: ${answer.status}`);
   return new Uint8Array(await answer.arrayBuffer());
 };

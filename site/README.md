@@ -5,7 +5,14 @@ The website: a static Astro site, and the radio in it is the firmware's own core
 ```sh
 npm ci
 npm run build                                                    # makes dist/, a second
-PLAYWRIGHT=/folder/with/node_modules/ node scripts/test.mjs      # the whole site in a real browser, a minute
+PLAYWRIGHT=/folder/with/node_modules/ node scripts/test.mjs      # the whole site in a real browser, two minutes
+```
+
+Before a new version goes online, the same test runs in Firefox and in WebKit, the engine of Safari and of every iPhone. Where those don't run, Microsoft's image has them, in the version of `playwright-core`:
+
+```sh
+docker run --rm --ipc=host --security-opt label=disable --user $(id -u) -v $PWD:/site:ro -v /folder/with:/npm:ro -e HOME=/tmp -e PLAYWRIGHT=/npm/ -e BROWSER=webkit -w /site \
+  mcr.microsoft.com/playwright:v1.66.1-noble node scripts/test.mjs
 ```
 
 ## Where things come from

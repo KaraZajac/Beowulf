@@ -4,7 +4,10 @@ import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
-const { chromium } = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-core");
+// BROWSER=firefox or webkit (the engine of Safari and of every iPhone) for another one than Chromium.
+const engine = process.env.BROWSER ?? "chromium", kind = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-core")[engine];
+// Firefox can't pretend to be a phone, only to have a small window.
+const handheld = (is) => (engine === "firefox" ? { hasTouch: is } : { hasTouch: is, isMobile: is });
 const dist = path.join(import.meta.dirname, "../dist"), out = process.argv[2];
 const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", wasm: "application/wasm", png: "image/png", svg: "image/svg+xml", woff2: "font/woff2" };
 const serve = (more = {}) => new Promise((ok) => {
@@ -19,19 +22,21 @@ const serve = (more = {}) => new Promise((ok) => {
 });
 const site = await serve(), strict = await serve({ "Content-Security-Policy": "script-src 'self' 'unsafe-inline'" });
 const base = (s = site) => `http://127.0.0.1:${s.address().port}`;
-const browser = await chromium.launch();
+const browser = await kind.launch();
 let bad = 0, good = 0;
 const check = (what, ok, more = "") => { ok ? good++ : (bad++, console.log("FAIL  " + what, more)); return ok; };
 
 const open = async (name, address, options = {}, server = site) => {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 860 }, ...options })).newPage();
   page.on("pageerror", (e) => check(`${name}: no errors`, false, e.message));
-  page.on("console", (m) => m.type() === "error" && !/404/.test(m.text()) && check(`${name}: nothing in the console`, false, m.text()));
+  // The strict server forbids WebAssembly on purpose, and Firefox says so.
+  page.on("console", (m) => m.type() === "error" && !/404/.test(m.text()) && !(server === strict && /blocked WebAssembly/.test(m.text())) && check(`${name}: nothing in the console`, false, m.text()));
   page.on("request", (r) => { const u = new URL(r.url()); if (u.protocol.startsWith("http") && u.host !== new URL(base(server)).host) check(`${name}: asks nobody else`, false, r.url()); });
   await page.goto(base(server) + address);
   return page;
 };
-const until = async (f, seconds = 12) => { for (let t = 0; t < seconds * 20; t++) { if (await f()) return true; await new Promise((ok) => setTimeout(ok, 50)); } return false; };
+// WebKit without a graphics card paints slowly, and takes its time for everything else meanwhile.
+const until = async (f, seconds = 12) => { for (let t = 0; t < seconds * (engine === "webkit" ? 60 : 20); t++) { if (await f()) return true; await new Promise((ok) => setTimeout(ok, 50)); } return false; };
 const zip = (p) => p.evaluate(() => document.getElementById("stage").radio?.info()[8] ?? -1);
 const caption = (p) => p.evaluate(() => document.querySelector("#stage .caption").textContent);
 const on = (p) => until(() => p.evaluate(() => !!document.getElementById("stage").radio));
@@ -42,7 +47,7 @@ const SCREENS = { wide: { width: 1600, height: 1000 }, laptop: { width: 1366, he
 
 const looks = Object.entries(SCREENS).map(([screen, viewport], i) => async () => {
   for (const [j, address] of PAGES.entries()) {
-    const name = `${screen} ${address}`, p = await open(name, address, { viewport, colorScheme: (i + j) % 2 ? "dark" : "light", hasTouch: viewport.width < 900, isMobile: viewport.width < 900 });
+    const name = `${screen} ${address}`, p = await open(name, address, { viewport, colorScheme: (i + j) % 2 ? "dark" : "light", ...handheld(viewport.width < 900) });
     await p.waitForTimeout(500);
     const w = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     check(`${name}: nothing sticks out`, w[0] <= w[1], w);
@@ -145,9 +150,10 @@ const tests = [
       else await p.waitForTimeout(4500);
       await shot(p, "test-" + name);
       if (name === "match") {
-        await p.locator("#friend").dispatchEvent("pointerdown", { pointerId: 1 });
+        await p.locator("#friend").hover();
+        await p.mouse.down();
         check("the friend is heard afterwards", await until(async () => /Your friend/.test(await caption(p)), 6), await caption(p));
-        await p.locator("#friend").dispatchEvent("pointerup", { pointerId: 1 });
+        await p.mouse.up();
       }
     }
   },
@@ -199,7 +205,7 @@ const tests = [
     check("the keyboard works the radio", await until(async () => /Weather radio/.test(await caption(p)), 6), await caption(p));
   },
   async function phone() {
-    const p = await open("a phone", "/", { viewport: SCREENS.phone, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const p = await open("a phone", "/", { viewport: SCREENS.phone, ...handheld(true), deviceScaleFactor: 2 });
     await on(p);
     check("the menu is folded up", !(await p.locator("#menu a").first().isVisible()));
     await p.click("#menu-button");
@@ -214,7 +220,7 @@ const tests = [
     check("and shows the same", await p.evaluate(() => { const c = document.querySelector(".mini canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] > 100; return n > 200; }));
   },
   async function chart() {
-    const p = await open("the chart on a phone", "/compare/", { viewport: SCREENS.phone, hasTouch: true, isMobile: true });
+    const p = await open("the chart on a phone", "/compare/", { viewport: SCREENS.phone, ...handheld(true) });
     await p.waitForTimeout(400);
     check("a button of the chart is one button", (await p.locator(".pick label").count()) === 6 && !(await p.locator(".pick span *").count()));
     await p.locator(".pick label", { hasText: "UV-PRO" }).click();
@@ -320,7 +326,7 @@ const only = process.env.ONLY?.split(",");
 const all = [...looks.map((f, i) => [`looks-${Object.keys(SCREENS)[i]}`, f]), ...tests.map((f) => [f.name, f])].filter(([n]) => !only || only.includes(n));
 // A few at a time: the radio runs in real time, and a computer that's too busy would be slower than that.
 const work = all.slice();
-await Promise.all(Array.from({ length: 8 }, async () => { while (work.length) { const [name, f] = work.shift(); await f().catch((e) => check(name, false, e.message.split("\n")[0])); } }));
+await Promise.all(Array.from({ length: engine === "webkit" ? 3 : 8 }, async () => { while (work.length) { const [name, f] = work.shift(); await f().catch((e) => check(name, false, e.message.split("\n")[0])); } }));
 await browser.close();
 site.close();
 strict.close();
