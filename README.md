@@ -121,7 +121,8 @@ keys at random, cut the power at every moment of saving, and compare what the ra
 
 - **You have a radio with a B?** Beowulf hasn't been on a real one. [What to look at](docs/FIRST-RADIO.md#trying-it-on-another-radio)
 - **You know a repeater that's missing or wrong?** Tell us, and where the people who run it say so. [What may go into the list](lists/README.md)
-- **You grew up with Spanish?** All words on the radio stand in [one table](firmware/core/src/words.rs), and somebody who did should read them.
+- **You grew up with another language than English?** The next version speaks sixteen: [every word in a text file](firmware/languages), with the English beside it. Nobody who grew up with them has read
+  them yet, so please do, and correct what sounds wrong.
 
 [Open an issue](https://github.com/KaraZajac/Beowulf/issues), and say what the first line of your radio is and which version of Beowulf it has (hold the green key, "About").
 

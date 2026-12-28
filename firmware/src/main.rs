@@ -50,6 +50,14 @@ const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery
 /// The words of the language the owner chose.
 static mut WORDS: [u8; words::ROOM] = [0; words::ROOM];
 
+/// From now on the radio speaks the language with this number.
+#[inline(never)]
+fn speak(ui: &mut Ui, m: &mut NorFlash, number: u8) {
+    // Nobody holds words of the one before: texts are put together while they're painted, and the interface lets go of them here.
+    ui.speak(Lang::START);
+    ui.speak(Lang::read(m, number, unsafe { &mut *core::ptr::addr_of_mut!(WORDS) }));
+}
+
 fn delay_ms(ms: u32) {
     cortex_m::asm::delay(ms * (SCLK_HZ / 1_000));
 }
@@ -82,9 +90,9 @@ fn main() -> ! {
     let mut radio = Radio::new(chip, Rda5807 { gpioa: &dp.gpioa, gpioc: &dp.gpioc }, &dp.gpioa, &dp.gpiob, &dp.adc, ui.tuning());
     // The radio listens from here on, before the first picture.
     radio.listen(syst, ui.tuning());
-    // Read once, here, and never written again, so nobody holds words that change.
     font::look(&mut nor);
-    ui.speak(Lang::read(&mut nor, ui.kept.lang, unsafe { &mut *core::ptr::addr_of_mut!(WORDS) }));
+    let lang = ui.kept.lang;
+    speak(&mut ui, &mut nor, lang);
     ui.settle(&mut nor);
 
     let mut battery = battery::Battery::new(memory::battery(&mut nor), radio.battery());
@@ -134,10 +142,9 @@ fn main() -> ! {
                 radio.beep(syst, &[(1_200, 25)]);
             }
         }
-        if ui.wants_restart() && ui.screen() != Screen::Settings {
-            // Another language: it's loaded at the start.
-            keeper.save(&mut nor, &ui.kept.write());
-            cortex_m::peripheral::SCB::sys_reset();
+        if ui.wants_words() {
+            let lang = ui.kept.lang;
+            speak(&mut ui, &mut nor, lang);
         }
         // What a computer says. Looking at the radio and pressing its keys goes on beside everything else, the rest takes the radio over.
         let mut bytes = false;

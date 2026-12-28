@@ -8,7 +8,6 @@ use crate::family::WITH_REPEATERS;
 use crate::memory::ROOM;
 use crate::rules::{usual_shift, Owner, Power, Shift};
 use crate::sense::{Area, UNKNOWN};
-use crate::words::SLOTS;
 
 /// In this order, because what follows the same rule stands together: `FIELDS` needs one line for it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -46,7 +45,7 @@ pub struct Kept {
     pub storm: bool,
     /// The code of each family channel, 0 for none.
     pub codes: [u8; WITH_REPEATERS as usize],
-    /// 0 for English, or which of the languages in the memory chip.
+    /// 0 for English, or the number of a language in the memory chip, which it keeps for good.
     pub lang: u8,
     /// 0 hears everything, 9 only strong signals.
     pub squelch: u8,
@@ -139,7 +138,7 @@ const FIELDS: [Field; 22] = [
     // Switches, eleven of them: what the owner may, what they use the radio for, and the five after it.
     // Not the first one: an emergency ends when the radio is turned off.
     field(offset_of!(Kept, owner.gmrs), 1, 11, 0, 1),
-    field(offset_of!(Kept, lang), 1, 1, 0, SLOTS as u32),
+    field(offset_of!(Kept, lang), 1, 1, 0, 99),
     field(offset_of!(Kept, group), 1, 1, 0, Group::Vfo as u32),
     field(offset_of!(Kept, left), 1, 1, 0, Group::Vfo as u32),
     // One byte of it is enough.

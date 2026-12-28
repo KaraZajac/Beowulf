@@ -3,7 +3,7 @@
 use crate::font::{font, write, Side};
 use crate::paint::{fill, Canvas, INK, LINE, MARK, PAPER, W};
 
-pub const NAME: &str = "BEOWULF";
+pub const NAME: &[u8] = b"BEOWULF";
 /// How long it runs, in milliseconds, and how long the finished name stays.
 pub const RUN: u32 = 1_000;
 pub const STAY: u32 = 700;

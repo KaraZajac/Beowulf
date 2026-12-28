@@ -16,7 +16,7 @@ import sys
 import time
 
 import screen_emu
-from radio import ANY_TONE, CALIBRATION, FACTORY, LISTS, PARTS, STACK, Radio, Voice, calibrated, digital, load_language, load_letters, load_lists, parts, write_channel
+from radio import ANY_TONE, CALIBRATION, FACTORY, LANGUAGES, LISTS, PARTS, STACK, Radio, Voice, calibrated, digital, languages, load_letters, load_lists, parts, write_channel
 
 W, H = 160, 128
 OURS = 0x14_C000
@@ -531,8 +531,8 @@ def first_start(code):
     r = Radio(nor=bytes(load_lists(calibrated())))
     r.run_ms(330)
     r.tap("EXIT")
-    # Family off, ham on, listening on; the ZIP code; what was found; the ham license.
-    r.tap("MENU", "DOWN", "MENU", "DOWN", "MENU", "BAND", *code)
+    # English; family off, ham on, listening on; the ZIP code; what was found; the ham license.
+    r.tap("MENU", "MENU", "DOWN", "MENU", "DOWN", "MENU", "BAND", *code)
     before = r.nor_ms
     r.tap("MENU", after_ms=100)
     took = r.nor_ms - before
@@ -579,15 +579,24 @@ def test_first_start_in_los_angeles():
 
 
 def test_first_start_for_a_family():
-    """Three questions, one of them skipped, and the radio is ready."""
+    """The language and three questions, one of them skipped, and the radio is ready. Here it's in Japanese, down the list."""
     r = Radio(nor=bytes(load_lists(calibrated())))
     r.run_ms(330)
     r.tap("EXIT")
     asks = r.snap()
     at(r, family(1), "it listens while it asks")
+    r.tap(*["DOWN"] * (1 + [name for _, name in languages()].index("日本語")), "MENU")
+    r.run_ms(200)
+    assert r.snap() != asks
+    # A look back at the list, where the mark is at Japanese now, and on again.
+    asks = r.snap()
+    r.tap("EXIT")
+    assert r.snap() != asks, "red doesn't lead back to the languages"
+    r.tap("MENU")
+    r.run_ms(200)
+    same(r.snap() == asks, True, "the same question")
     r.tap("BAND", "MENU", "BAND", "5")
     at(r, family(5), "family channel 5")
-    assert r.snap() != asks
     memory = r.turn_off()
     again = Radio(nor=memory)
     again.run_ms(450)
@@ -605,16 +614,23 @@ def test_starting_far_down_the_list():
     return f"reading the memory chip takes {before:.0f} ms of the start"
 
 
-def test_spanish_from_a_pack():
-    file, picture = os.environ.get("SPANISH"), os.environ.get("PICTURE_ES")
-    if not file:
-        return "skipped: no language file (check.sh makes one)"
-    words = pathlib.Path(file).read_bytes()
-    for lang, good in ((1, True), (2, False)):
-        r = started(nor=bytes(remember(load_language(calibrated(), 1, words), lang=lang)))
+def picture_of(number):
+    """What the core's own tests looked at: channel 5 in the language with this number, dot for dot. check.sh makes them."""
+    return pathlib.Path(os.environ["PICTURES"]) / f"channel5-{number}.raw"
+
+
+def test_another_language_from_the_start():
+    """What was chosen is there when the radio is turned on. A language that isn't there, or was made for another version: English."""
+    if not os.environ.get("PICTURES"):
+        return "skipped: no pictures to compare with (check.sh makes them)"
+    whole = load_letters(calibrated())
+    old, none = bytearray(whole), bytearray(whole)
+    old[LANGUAGES + 4] ^= 1
+    none[LANGUAGES:LANGUAGES + 512] = b"\xff" * 512
+    for memory, lang, want in ((whole, 3, 3), (whole, 99, 0), (old, 3, 0), (none, 3, 0)):
+        r = started(nor=bytes(remember(bytearray(memory), lang=lang)))
         r.press("5", after_ms=300)
-        wrong = differences(r, picture)
-        assert bool(wrong) != good, f"language {lang}: {len(wrong)} dots differ from the Spanish screen"
+        same(len(differences(r, picture_of(want))), 0, f"language {lang}: dots that aren't those of language {want}")
 
 
 # --- every day ---
@@ -815,23 +831,28 @@ def test_keeping_a_channel():
     at(r, 146_520_000, "it's among the owner's own")
 
 
-def test_choosing_spanish():
-    file, picture = os.environ.get("SPANISH"), os.environ.get("PICTURE_ES")
-    if not file:
-        return "skipped: no language file (check.sh makes one)"
-    r = started(nor=bytes(remember(load_language(calibrated(), 3, pathlib.Path(file).read_bytes()))))
+def test_every_language_from_the_list():
+    """One after the other. The radio speaks it at once, and still does when it's turned on again."""
+    if not os.environ.get("PICTURES"):
+        return "skipped: no pictures to compare with (check.sh makes them)"
+    r = started(nor=bytes(remember(load_letters(calibrated()))))
     r.tap("5")
-    r.hold("MENU")
-    r.tap(*["UP"] * 3, "MENU")
-    try:
+    slowest = 0
+    for number, name in [*languages(), (0, "English")]:
+        r.hold("MENU")
+        r.tap(*["UP"] * 3, "MENU", "DOWN")
+        r.hungry = 0
+        r.tap("MENU")
+        slowest = max(slowest, r.hungry)
         r.tap("EXIT")
         r.run_ms(200)
-        raise AssertionError("it didn't start anew")
-    except screen_emu.PanicReset:
-        pass
-    r = started(nor=bytes(r.nor.mem))
-    r.run_ms(200)
-    same(len(differences(r, picture)), 0, "dots that aren't Spanish")
+        same(len(differences(r, picture_of(number))), 0, f"{name}: dots that aren't as they should be")
+        if number == languages()[-1][0]:
+            again = started(nor=r.turn_off())
+            again.run_ms(200)
+            same(len(differences(again, picture_of(number))), 0, f"{name}, turned on again: dots that aren't as they should be")
+            r = again
+    return f"{len(languages()) + 1} of them, the radio is busy for {slowest / 1000:.0f} ms at most"
 
 
 def test_locked_keys():
@@ -1500,7 +1521,7 @@ def test_a_computer_while_the_band_is_shown():
     r.cable.send(frame(b"R", 0, bytes(4)))
     r.run_ms(300)
     assert r.snap() != before, "the picture is still there"
-    same(bytes(r.uc.mem_read(0x2000_0D40, 0xC0)), b"\xA5" * 0xC0, "the end of that, where nothing is")
+    same(bytes(r.uc.mem_read(0x2000_0D80, 0x80)), b"\xA5" * 0x80, "the end of that, where nothing is")
 
 
 def wild_keys(r, seed, presses, opens):
@@ -2076,7 +2097,7 @@ def test_same_picture_as_on_the_computer():
     """What the display gets is, dot for dot, what the screens' own tests looked at."""
     r = started()
     r.press("5", after_ms=300)
-    raw = os.environ.get("PICTURE")
+    raw = os.environ.get("PICTURES") and picture_of(0)
     if not raw:
         return "skipped: no picture to compare with (check.sh makes one)"
     wrong = differences(r, raw)

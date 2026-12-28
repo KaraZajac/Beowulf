@@ -1,132 +1,121 @@
-//! The words of the parts in the memory chip (`extra.rs`), in every language. They're in the memory chip, too, behind the parts, and are read from there when they're painted. So
-//! unlike the words of `words.rs` they cost the program nothing, not even in English.
+//! The words of the parts in the memory chip (`extra.rs`). They're in the memory chip, too: English behind the parts, and those of any other language with that (`tongues.rs`). They're read from
+//! there when they're painted. So unlike the words of `words.rs` they cost the program nothing, not even in English.
 
+#[cfg(any(test, feature = "letters"))]
+use crate::letters;
+use crate::memory::Memory;
 use crate::words::Line;
 
-/// Every word has so many bytes there, filled up with zeros: then nobody has to look for it. First all English ones, then those of the languages, in the order of their places.
+/// Every word has so many bytes there, filled up with zeros: then nobody has to look for it.
 pub const WIDE: usize = 24;
-/// Where they lie: in the last of the parts' sectors.
+/// Where the English ones lie: in the last of the parts' sectors.
 pub const AT: u32 = crate::extra::AT + (crate::extra::SECTORS as u32 - 1) * crate::extra::SECTOR as u32;
 
 macro_rules! extra_words {
-    ($($(#[$doc:meta])* $id:ident $font:ident $room:literal $en:literal $es:literal;)*) => {
+    ($($(#[$doc:meta])* $id:ident $font:ident $room:literal $en:literal;)*) => {
         #[derive(Clone, Copy, PartialEq, Eq, Debug)]
         #[repr(u8)]
         pub enum Say { $($(#[$doc])* $id),* }
 
         pub const COUNT: usize = [$(Say::$id),*].len();
-        #[cfg(not(target_arch = "arm"))]
-        const LANGUAGES: [[&str; COUNT]; 2] = [[$($en),*], [$($es),*]];
-        #[cfg(test)]
-        const TABLE: [(&str, &str, i16); COUNT] = [$((stringify!($id), stringify!($font), $room)),*];
+        /// Only for the checksum: it isn't in the program.
+        pub const ENGLISH: &str = concat!($($en, "\0"),*);
+        /// Each word's name, font, room and English.
+        #[cfg(any(test, feature = "letters"))]
+        pub const TABLE: [(&str, &str, i16, &str); COUNT] = [$((stringify!($id), stringify!($font), $room, $en)),*];
     };
 }
 
 // The room is in dots, as in `words.rs`.
 extra_words! {
     // the list of them
-    Extras       BODY 100  "Extras"              "Extras";
-    SeeBand      BODY 140  "See the band"        "Ver la banda";
-    WhoWas       BODY 128  "Who was on the air"  "Quién habló";
+    Extras       BODY 100  "Extras";
+    SeeBand      BODY 140  "See the band";
+    WhoWas       BODY 128  "Who was on the air";
     // who was on the air
-    Nobody       HEAD 156  "Nobody so far"       "Nadie todavía";
-    SinceOn      BODY 156  "since it was turned on" "desde que se encendió";
-    Now          BODY  88  "now"                 "ahora";
-    JustNow      BODY  88  "just now"            "ahora mismo";
-    MinutesAgo   BODY  88  "# min ago"           "hace # min";
-    HoursAgo     BODY  88  "# h ago"             "hace # h";
-    ForSeconds   BODY  72  "for # s"             "por # s";
-    ForMinutes   BODY  72  "for # min"           "por # min";
-    MyChannels   BODY 128  "My channels"         "Mis canales";
+    Nobody       HEAD 156  "Nobody so far";
+    SinceOn      BODY 156  "since it was turned on";
+    Now          BODY  88  "now";
+    JustNow      BODY  88  "just now";
+    MinutesAgo   BODY  88  "# min ago";
+    HoursAgo     BODY  88  "# h ago";
+    ForSeconds   BODY  72  "for # s";
+    ForMinutes   BODY  72  "for # min";
+    MyChannels   BODY 128  "My channels";
     // the owner's channels
-    NoneYet      HEAD 156  "None yet"            "Todavía ninguno";
-    HowTo1       BODY 156  "On any channel: green,"  "En un canal: verde,";
-    HowTo2       BODY 156  "then \"Keep in Mine\"" "y \"Guardar en Míos\"";
-    ItsName      BODY 100  "Name"                "Nombre";
-    ItsTune      BODY 140  "Frequency and tone"  "Frecuencia y tono";
-    ScanIt       BODY 100  "Scan it"             "Buscar en él";
-    MoveIt       BODY 100  "Move"                "Mover";
-    DeleteIt     BODY 100  "Delete"              "Borrar";
-    ForGood      BODY 156  "It's gone for good." "Se borra para siempre.";
-    Saving       HEAD 156  "Saving..."           "Guardando...";
-    Failed1      HEAD 156  "It didn't work."     "No funcionó.";
-    Failed2      BODY 156  "Nothing has changed." "Nada ha cambiado.";
+    NoneYet      HEAD 156  "None yet";
+    HowTo1       BODY 156  "On any channel: green,";
+    HowTo2       BODY 156  "then \"Keep in Mine\"";
+    ItsName      BODY 100  "Name";
+    ItsTune      BODY 140  "Frequency and tone";
+    ScanIt       BODY 100  "Scan it";
+    MoveIt       BODY 100  "Move";
+    DeleteIt     BODY 100  "Delete";
+    ForGood      BODY 156  "It's gone for good.";
+    Saving       HEAD 156  "Saving...";
+    Failed1      HEAD 156  "It didn't work.";
+    Failed2      BODY 156  "Nothing has changed.";
     // about the radio
-    About        BODY 100  "About"               "Acerca de";
-    Lists        BODY  77  "Lists of"            "Listas de";
-    Free         BODY 156  "Free software, GPL 3" "Software libre, GPL 3";
+    About        BODY 100  "About";
+    Lists        BODY  77  "Lists of";
+    Free         BODY 156  "Free software, GPL 3";
     // matching another radio
-    MatchTitle   BODY 150  "Match a radio"       "Igualar un radio";
-    Match1       BODY 156  "Hold down talk on it," "Pulsa hablar en el";
-    Match2       BODY 156  "close to this one."  "otro, cerca de este.";
-    Match3       BODY 156  "Keep holding:"       "No lo sueltes:";
-    Match4       BODY 156  "looking for its code" "buscando su código";
+    MatchTitle   BODY 150  "Match a radio";
+    Match1       BODY 156  "Hold down talk on it,";
+    Match2       BODY 156  "close to this one.";
+    Match3       BODY 156  "Keep holding:";
+    Match4       BODY 156  "looking for its code";
     // what the keys do
-    KeyBack      BODY  49  "Back"                "Atrás";
-    KeyUse       BODY  56  "Use it"              "Usarlo";
-    KeyPut       BODY  56  "Put here"            "Poner";
-    KeySave      BODY  56  "Save"                "Guardar";
-    KeyWipe      BODY  56  "Erase"               "Borrar";
-    KeyGo        BODY  56  "Go here"             "Ir aquí";
-    KeyZoom      BODY  49  "Zoom"                "Zoom";
+    KeyBack      BODY  49  "Back";
+    KeyUse       BODY  56  "Use it";
+    KeyPut       BODY  56  "Put here";
+    KeySave      BODY  56  "Save";
+    KeyWipe      BODY  56  "Erase";
+    KeyGo        BODY  56  "Go here";
+    KeyZoom      BODY  49  "Zoom";
 }
 
 impl Line {
-    /// Adds a word of the extras. `lang` is `Kept::lang`.
-    #[cfg(target_arch = "arm")]
+    /// Adds a word of the extras, in the language that's spoken.
+    #[cfg(not(any(test, feature = "letters")))]
     #[inline(never)]
-    pub fn say<M: crate::memory::Memory>(&mut self, w: Say, lang: u8, m: &mut M) -> &mut Self {
+    pub fn say<M: Memory>(&mut self, w: Say, m: &mut M) -> &mut Self {
         let mut b = [0; WIDE];
-        m.read(AT + (lang as u32 * COUNT as u32 + w as u32) * WIDE as u32, &mut b);
+        m.read(crate::letters::now().said + w as u32 * WIDE as u32, &mut b);
         self.extra(&b)
     }
 
-    #[cfg(not(target_arch = "arm"))]
-    pub fn say<M: crate::memory::Memory>(&mut self, w: Say, lang: u8, _: &mut M) -> &mut Self {
-        self.add(LANGUAGES[(lang as usize).min(LANGUAGES.len() - 1)][w as usize])
+    #[cfg(any(test, feature = "letters"))]
+    pub fn say<M: Memory>(&mut self, w: Say, _: &mut M) -> &mut Self {
+        let l = letters::now();
+        match l.there.get((l.said.wrapping_sub(l.from) as usize).saturating_add(w as usize * WIDE)..) {
+            Some(b) if !l.there.is_empty() => self.extra(&b[..WIDE]),
+            _ => self.add(TABLE[w as usize].3.as_bytes()),
+        }
     }
 
     /// One with a number in it, in place of its `#`.
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    pub fn say_with<M: crate::memory::Memory>(&mut self, w: Say, n: u32, lang: u8, m: &mut M) -> &mut Self {
-        self.with(Line::new().say(w, lang, m).as_str(), n)
+    pub fn say_with<M: Memory>(&mut self, w: Say, n: u32, m: &mut M) -> &mut Self {
+        self.with(Line::new().say(w, m).text(), n)
     }
 }
 
-/// The words as they lie in the memory chip.
+/// One language's words as they lie in the memory chip.
 #[cfg(any(test, feature = "picture"))]
-pub fn pack() -> Vec<u8> {
-    let mut b = vec![];
-    for w in LANGUAGES.iter().flatten() {
-        assert!(w.len() <= WIDE, "{w} is too long");
-        b.extend(w.bytes().chain(std::iter::repeat(0)).take(WIDE));
-    }
-    assert!(b.len() <= crate::extra::SECTOR, "too many words");
+pub fn table<'a>(words: impl Iterator<Item = &'a [u8]>) -> Vec<u8> {
+    let b: Vec<u8> = words.flat_map(|w| {
+        assert!(w.len() <= WIDE, "{:?} is too long for {WIDE} bytes", String::from_utf8_lossy(w));
+        w.iter().copied().chain(std::iter::repeat(0)).take(WIDE)
+    }).collect();
+    assert_eq!(b.len(), COUNT * WIDE);
     b
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::font::Font;
-    use crate::fonts::{BODY, HEAD};
-
-    #[test]
-    fn every_word_fits_in_every_language() {
-        let mut bad = vec![];
-        for (i, (id, font, room)) in TABLE.iter().enumerate() {
-            for (lang, words) in LANGUAGES.iter().enumerate() {
-                let text = words[i].replace('#', "59");
-                let font: &Font = if *font == "HEAD" { &HEAD } else { &BODY };
-                if font.width(&text) > *room {
-                    bad.push(format!("{id} in language {lang}: {text:?} takes {} of {room}", font.width(&text)));
-                }
-                if let Some(c) = text.chars().find(|&c| !font.has(c)) {
-                    bad.push(format!("{id} in language {lang}: the font has no {c:?}"));
-                }
-            }
-        }
-        assert!(bad.is_empty(), "{bad:#?}");
-        assert_eq!(pack().len(), LANGUAGES.len() * COUNT * WIDE);
-    }
+/// The English ones.
+#[cfg(any(test, feature = "picture"))]
+pub fn pack() -> Vec<u8> {
+    let b = table(TABLE.iter().map(|w| w.3.as_bytes()));
+    assert!(b.len() <= crate::extra::SECTOR, "too many words");
+    b
 }

@@ -17,7 +17,7 @@ FONTS = HERE.parents[1] / "design" / "fonts"
 OUT = HERE.parent / "core" / "src" / "fonts.rs"
 LARGE = OUT.with_name("large.bin")
 ASCII = "".join(map(chr, range(32, 127)))
-EXTRA = "áéíóúüñ¿¡°"  # Spanish, and degrees. No capital Ñ: it would make every line two dots taller.
+EXTRA = "áéíóúüñ¿¡°"  # In this order in core/src/letters.rs, too. No capitals among them: those would make every line two dots taller. All others come with their language.
 SETS = [
     ("BODY", "DepartureMono.otf", 11, ASCII + EXTRA, "Text."),
     ("HEAD", "Jersey10.ttf", 1400 / 75, ASCII + EXTRA, "Headings and list entries."),
@@ -86,7 +86,7 @@ for name, file, size, chars, what in SETS:
     full = chars.startswith(ASCII)
     rows = lambda v, k: "".join("        " + ", ".join(map(str, v[i:i + k])) + ",\n" for i in range(0, len(v), k))
     out += [f"/// {what} {file.split('.')[0]}, {h} rows.", f"pub static {name}: Font = Font {{", f"    rows: {h},", f"    ascent: {-top},",
-            f"    chars: {repr(chars[len(ASCII):] if full else chars).replace(chr(39), chr(34))},", f"    ascii: {str(full).lower()},",
+            f"    no: {[n for n, *_ in SETS].index(name)},", f"    chars: b\"{'' if full else chars}\",",
             f"    least: {least},", "    widths: &[\n" + rows(widths, 32) + "    ]," if widths else "    widths: &[],", "    bits: &[\n" + rows(list(data), 24) + "    ]," if data else "    bits: &[],", f"    at: {at},", "};", ""]
     print(f"{name:5} {len(chars):3} letters, {h:2} rows, {len(data) + len(widths):5} bytes")
 mark = b"Aa" + checksum(large).to_bytes(2, "little")

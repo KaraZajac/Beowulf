@@ -1,0 +1,247 @@
+# 日本語. One line for each word on the radio: its name in the program, how much room it has, in letters of the small font, the English, and the word itself.
+# A # stands for a number. Something sounds wrong? Please change it, and run firmware/tools/languages.py. The tests say if it's too long.
+
+name: 日本語
+number: 3
+alphabet: ja
+
+[the radio]
+Family         |  5 | Family                   | 家族
+Ham            |  5 | Ham                      | アマ無線
+Mine           |  5 | Mine                     | マイCH
+Caught         |  5 | Heard                    | 受信済み
+Music          |  5 | FM radio                 | FMラジオ
+Groups         |  7 | Groups                   | グループ
+Nothing        |  5 | none                     | なし
+CallingTwo     | 12 | Calling 2 m              | 呼出 2 m
+CallingSeventy | 12 | Calling 70 cm            | 呼出 70 cm
+CallingOne     | 12 | Calling 1.25 m           | 呼出 1.25 m
+Weather        | 12 | Weather #                | 天気 #
+AirEmergency   | 12 | Air emergency            | 航空緊急
+AirToAir       | 12 | Plane to plane           | 航空機同士
+Helicopters    | 12 | Helicopters              | ヘリコプター
+SmallAirfields | 12 | Small airfields          | 小型飛行場
+Boats          | 12 | Boats #                  | 船舶 #
+CoastGuard     | 12 | Coast Guard              | 沿岸警備隊
+SpaceStation   | 12 | Space station            | 宇宙ステーション
+Emergency      |  7 | Emergency                | 緊急
+Train          | 12 | Trains #                 | 鉄道 #
+Aircraft       | 12 | Aircraft                 | 航空機
+SomeBoats      | 12 | Boats                    | 船舶
+Trains         | 12 | Trains                   | 鉄道
+Unknown        | 12 | Unknown                  | 不明
+Ways           | 13 | N NE E SE S SW W NW      | 北 北東 東 南東 南 南西 西 北西
+Forecast       |  7 | Weather                  | 天気
+Tower          |  7 | Tower                    | 管制塔
+Traffic        |  7 | Pilots                   | パイロット
+Approach       |  7 | Approach                 | 進入管制
+AirWeather     |  7 | Weather AM               | 航空気象
+Ground         |  7 | Ground                   | 地上管制
+Code           |  6 | Code #                   | コード #
+NoCode         |  6 | No code                  | コードなし
+Quiet          |  4 | Quiet                    | 待受中
+Hearing        |  4 | Hearing                  | 受信中
+Speak          |  4 | Speak                    | どうぞ
+Others         |  4 | Others                   | 他局
+NothingYet     | 12 | Nothing heard yet        | まだ受信なし
+HeardNow       | 12 | Heard just now           | たった今受信
+HeardMinutes   | 12 | Last heard # min ago     | #分前に受信
+HeardHours     | 12 | Last heard # h ago       | #時間前に受信
+NotYet         |  7 | Not heard                | 受信なし
+Now            |  7 | Heard now                | たった今
+Minutes        |  7 | Heard # min              | #分前
+Hours          |  7 | Heard # h                | #時間前
+YoureOn        |  7 | You're on                | 送信中
+ChannelNo      | 11 | Channel #                | チャンネル#
+LetGo          | 13 | Let go to listen         | 離すと受信
+Pause          | 13 | Pause to listen          | 話をやめると受信
+SecondsLeft    | 12 | # s left                 | 残り#秒
+TalkOff        | 12 | Talking is off           | 送信できません
+CanListen      | 13 | You can listen.          | 受信はできます。
+WhyFamily      | 13 | Family channel.          | 家族用チャンネル。
+WhyAircraft    | 13 | Aircraft channel.        | 航空機の周波数。
+WhyWeather     | 13 | Weather channel.         | 天気放送です。
+WhyBoats       | 13 | Boat channel.            | 船舶の周波数。
+WhyTrains      | 13 | Train channel.           | 鉄道の周波数。
+WhyMusic       | 13 | FM station.              | FM放送局です。
+WhyOther       | 13 | Not for this radio.      | この無線機では不可。
+WhyLocked      | 13 | Set to listen only.      | 受信専用の設定です。
+HamNeeds       | 13 | Talking here takes       | ここでの送信には
+HamLicense     | 13 | a ham license.           | アマ無線免許が必要。
+GmrsNeeds      | 13 | Repeaters take a         | レピーターの利用には
+GmrsLicense    | 13 | GMRS license.            | GMRS免許が必要。
+Help           | 12 | Loud alarm               | 大音量の警報
+Help1          | 13 | Talk on any channel,     | 命を救うためだけに
+Help2          | 13 | only to save a life.     | 全チャンネルで送信可。
+Loud           | 12 | High power               | 高出力
+Loud1          | 13 | More than the rules      | この周波数の規則を
+Loud2          | 13 | allow here.              | 超える出力です。
+TimesUp        | 12 | Time's up                | 時間切れ
+TimesUp1       | 13 | Stop for a moment,       | 少し待ってから
+TimesUp2       | 13 | then go on.              | 続けてください。
+Flat           | 12 | Battery too low          | 電池残量不足
+Flat1          | 13 | Charge it to talk.       | 充電すると送信可。
+NoTable        | 12 | Can't talk               | 送信できません
+NoTable1       | 13 | Power table missing.     | 出力の表がありません。
+Empty          | 12 | Nothing here yet         | まだありません
+Empty1         | 13 | Load your channels       | CHIRPでチャンネルを
+Empty2         | 13 | with CHIRP.              | 入れてください。
+NoLists        | 12 | No lists yet             | リストがありません
+NoLists1       | 13 | Load them from           | パソコンから
+NoLists2       | 13 | a computer.              | 入れてください。
+TalkTitle      | 10 | Talk on Family           | 家族チャンネル送信
+TalkLine1      | 13 | The FCC allows only      | FCCの認証を受けた
+TalkLine2      | 13 | approved radios here.    | 無線機だけが使えます。
+TalkLine3      | 13 | This one isn't. GMRS     | この機種は対象外です。
+TalkLine4      | 13 | also needs a license.    | GMRSは免許も必要です。
+Licenses       |  7 | Licenses                 | 免許
+WhichHave      | 12 | Which do you have?       | お持ちの免許は？
+Gmrs           |  8 | GMRS                     | GMRS
+NoneEmpty      | 13 | None? Tick nothing.      | なければ選択不要。
+Both           |  5 | both                     | 両方
+NoLicense      |  5 | none                     | なし
+SetUp          |  7 | Set up                   | 初期設定
+WhatFor        | 12 | What's it for?           | 何に使いますか？
+UseFamily      | 10 | Family & friends         | 家族や友人
+UseHam         | 10 | Ham radio                | アマチュア無線
+Frequency      |  7 | Frequency                | 周波数
+UseListen      | 10 | Just listening           | 受信だけ
+WhereAre       | 12 | Where are you?           | 今どこですか？
+TypeZip        | 13 | Type your ZIP code       | ZIPコードを入力
+NoZip          | 13 | No such ZIP code         | そのZIPはありません
+FoundZip       | 13 | Found it                 | 見つかりました
+NearZip        | 13 | The nearest one          | 最寄りの番号です
+NearBy         |  5 | Near                     | 付近
+Repeaters      |  9 | Repeaters                | レピーター
+Airports       |  9 | Airports                 | 空港
+Stations       | 10 | Weather radio            | 天気ラジオ
+Places         |  7 | Places                   | 場所
+Home           |  7 | Home                     | 自宅
+Work           |  7 | Work                     | 職場
+Weekend        |  7 | Weekend                  | 週末
+Vacation       |  7 | Vacation                 | 休暇
+Trip           |  7 | On the way               | 移動中
+OptCode        |  6 | Code                     | コード
+OptPower       |  6 | Power                    | 出力
+OptTalking     |  6 | Talking                  | 送信
+OptLicense     |  6 | License                  | 免許
+OptSquelch     |  6 | Squelch                  | スケルチ
+OptMatch       |  8 | Match a radio            | 相手に合わせる
+OptExtras      |  8 | Extras                   | 追加機能
+OptBoth        |  6 | Watch two                | 2波待受
+OptDirect      |  8 | Hear directly            | 直接受信
+OptKeep        | 10 | Keep in Mine             | マイCHに保存
+OptEdit        |  8 | Change it                | 変更
+OptShift       |  6 | Shift                    | シフト
+OptTone        |  6 | Tone                     | トーン
+OptWidth       |  6 | Width                    | 帯域幅
+OptStep        |  6 | Step                     | ステップ
+Wide           |  5 | wide                     | ワイド
+Narrow         |  5 | narrow                   | ナロー
+Settings       |  7 | Settings                 | 設定
+SetLight       |  6 | Light                    | 照明
+SetBeep        |  6 | Key beep                 | 操作音
+SetLimit       |  6 | Talk limit               | 送信制限
+SetSaver       |  8 | Battery saver            | 省電力
+SetVoice       |  7 | Hands-free               | ハンズフリー
+SetStorm       |  8 | Storm alert              | 気象警報
+Storm1         | 13 | Listen to what the       | 天気放送の内容を
+Storm2         | 13 | station says.            | 聞いてください。
+SetLanguage    |  5 | Language                 | 言語
+Itself         |  6 | English                  | 日本語
+SetQuestions   | 10 | Set up again             | 初期設定をやり直す
+SetAbout       |  8 | About                    | 情報
+Always         |  5 | always                   | 常時
+Scanning       |  7 | Scanning                 | スキャン
+Looking        |  9 | Looking around           | 周囲を探索中
+KeyStay        |  4 | Stay                     | とどまる
+KeyStop        |  4 | Stop                     | 停止
+TalkingNow     |  6 | Talking now              | 通話中
+Computer       |  7 | Computer                 | パソコン
+Connected      | 12 | Connected                | 接続中
+LeaveOn        | 13 | Leave the radio on.      | 電源を切らないで。
+Locked         | 12 | Keys are locked          | キーロック中
+Locked1        | 13 | Hold * to unlock.        | *の長押しで解除。
+Locked2        | 13 | Talking works.           | 送信はできます。
+Kept_          | 12 | Kept as channel #        | チャンネル#に保存
+Kept1          | 13 | Now it's in Mine.        | マイCHにあります。
+Elsewhere      | 12 | Somewhere new?           | 移動しましたか？
+Elsewhere1     | 13 | The weather stations     | 天気放送局がいつもと
+Elsewhere2     | 13 | aren't the usual ones.   | 違います。
+BackAgain      | 12 | Back again?              | 戻りましたか？
+Both1          | 13 | First go to the other    | 先に別のチャンネルへ
+Both2          | 13 | channel and back.        | 行って戻ってください。
+Full           | 12 | No room left             | 空きがありません
+Full1          | 13 | Mine is full.            | マイCHが一杯です。
+Open           |  4 | Open                     | 開放
+Direct         |  4 | Direct                   | 直接
+Low            |  5 | low                      | 低
+Mid            |  5 | medium                   | 中
+High           |  5 | high                     | 高
+On             |  5 | on                       | オン
+Off            |  5 | off                      | オフ
+HearsAll       | 13 | Hears everybody          | 全員の声が聞こえる
+SameNumber     | 13 | Same on most brands      | 多くの機種と同じ番号
+OtherNumber    | 13 | Differs by brand         | 番号は機種で異なる
+SquelchOpen    | 13 | Always open: noise       | 常に開放、雑音あり
+SquelchLow     | 13 | Hears weak signals       | 弱い信号も受信
+SquelchMid     | 13 | Weak ones drop out       | 弱い信号は除外
+SquelchHigh    | 13 | Only strong signals      | 強い信号だけ受信
+KeyChannel     |  4 | Channel                  | CH
+KeyOptions     |  4 | Options                  | メニュー
+KeyBack        |  4 | Back                     | 戻る
+KeyOpen        |  4 | Open                     | 開く
+KeyChoose      |  4 | Choose                   | 選択
+KeyChange      |  4 | Change                   | 変更
+KeyKeep        |  4 | Keep                     | 保存
+KeySwitchOn    |  5 | Switch on                | オンにする
+KeyLicense     |  5 | License                  | 免許
+KeyTick        |  4 | Tick                     | チェック
+KeyDone        |  4 | Done                     | 完了
+KeyNext        |  4 | Next                     | 次へ
+KeySkip        |  4 | Skip                     | とばす
+KeyDelete      |  4 | Delete                   | 削除
+KeyStart       |  4 | Start                    | 開始
+KeyNewZip      |  4 | New ZIP                  | 別のZIP
+KeyGo          |  4 | Go here                  | ここへ
+
+[the extras]
+Extras         |  8 | Extras                   | 追加機能
+SeeBand        | 11 | See the band             | バンドを見る
+WhoWas         | 10 | Who was on the air       | 受信履歴
+Nobody         | 13 | Nobody so far            | まだ誰もいません
+SinceOn        | 13 | since it was turned on   | 電源を入れてから
+Now            |  7 | now                      | 今
+JustNow        |  7 | just now                 | たった今
+MinutesAgo     |  7 | # min ago                | #分前
+HoursAgo       |  7 | # h ago                  | #時間前
+ForSeconds     |  6 | for # s                  | #秒間
+ForMinutes     |  6 | for # min                | #分間
+MyChannels     | 10 | My channels              | マイチャンネル
+NoneYet        | 13 | None yet                 | まだありません
+HowTo1         | 13 | On any channel: green,   | チャンネルで緑キー、
+HowTo2         | 13 | then "Keep in Mine"      | 「マイCHに保存」
+ItsName        |  8 | Name                     | 名前
+ItsTune        | 11 | Frequency and tone       | 周波数とトーン
+ScanIt         |  8 | Scan it                  | スキャンする
+MoveIt         |  8 | Move                     | 移動
+DeleteIt       |  8 | Delete                   | 削除
+ForGood        | 13 | It's gone for good.      | 元に戻せません。
+Saving         | 13 | Saving...                | 保存中...
+Failed1        | 13 | It didn't work.          | 失敗しました。
+Failed2        | 13 | Nothing has changed.     | 何も変わっていません。
+About          |  8 | About                    | 情報
+Lists          |  6 | Lists of                 | リスト
+Free           | 13 | Free software, GPL 3     | フリーソフト、GPL 3
+MatchTitle     | 12 | Match a radio            | 相手の設定に合わせる
+Match1         | 13 | Hold down talk on it,    | 相手の無線機を近づけ、
+Match2         | 13 | close to this one.       | 送信ボタンを押す。
+Match3         | 13 | Keep holding:            | そのまま押し続けて：
+Match4         | 13 | looking for its code     | コードを探しています
+KeyBack        |  4 | Back                     | 戻る
+KeyUse         |  4 | Use it                   | 使う
+KeyPut         |  4 | Put here                 | ここへ
+KeySave        |  4 | Save                     | 保存
+KeyWipe        |  4 | Erase                    | 消す
+KeyGo          |  4 | Go here                  | ここへ
+KeyZoom        |  4 | Zoom                     | ズーム

@@ -13,7 +13,7 @@ STORE, RUNS_AT, ROOM = 0x90000000, 0x20000E00, 6 * 1024
 # They have so much room in the chip. Behind them are their words.
 ALL = 7 * 4096
 # What belongs to the parts, as it stands in the names of their functions.
-MODULES = [b"2ui4band", b"2ui8matching", b"small_", b"2ui5calls", b"2ui4edit"]
+MODULES = [b"2ui4band", b"2ui8matching", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_"]
 
 
 def calls(b):

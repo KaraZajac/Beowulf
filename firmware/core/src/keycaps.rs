@@ -51,11 +51,13 @@ fn cap<C: Canvas>(c: &mut C, k: Cap, x: i16, y: i16) -> i16 {
 }
 
 /// The bottom line: up to three keys and what they do here.
-pub fn line<C: Canvas>(c: &mut C, keys: &[(Cap, &str)]) {
+pub fn line<C: Canvas>(c: &mut C, keys: &[(Cap, &[u8])]) {
     fill(c, 0, 113, 160, 15, BAR);
     let mut x = 5;
     for &(k, what) in keys.iter().filter(|k| k.0 != Cap::None) {
         x = cap(c, k, x, 115) + 5;
         x = write(c, &BODY, what, x, 124, Side::Left, 1, SOFT, BAR) + 8;
+        #[cfg(test)]
+        assert!(x <= 158 + 8, "the keys at the bottom reach the edge: {what:?} ends at {}", x - 8);
     }
 }

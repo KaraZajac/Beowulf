@@ -381,7 +381,7 @@ def load_lists(memory):
     return memory
 
 
-PARTS, LANGUAGES, LETTERS, END = 0xB_0000, 0xB_8000, 0xB_D000, 0xC_0000
+PARTS, LETTERS, END, LANGUAGES = 0xB_0000, 0xB_D000, 0xC_0000, 0x16_0000
 
 
 RUNS_AT, ROOM = 0xE00, 6 * 1024  # where the parts run in the working memory
@@ -405,17 +405,17 @@ def parts():
 
 
 def load_letters(memory):
-    """Puts the large letters where the loader will, and the parts of the program with their words."""
-    pack = IMAGE.with_name("words.pack").read_bytes()
-    memory[LETTERS:END] = pack[LETTERS - PARTS:]
-    memory[PARTS:LANGUAGES] = pack[:LANGUAGES - PARTS]
+    """Puts the large letters where the loader will, the parts of the program with their words, and all languages."""
+    memory[PARTS:END] = IMAGE.with_name("words.pack").read_bytes()
+    tongues = IMAGE.with_name("languages.pack").read_bytes()
+    memory[LANGUAGES:LANGUAGES + len(tongues)] = tongues
     return memory
 
 
-def load_language(memory, slot, file):
-    at = LANGUAGES + (slot - 1) * 4096
-    memory[at:at + len(file)] = file
-    return memory
+def languages():
+    """Every language in the pack but English, in the order of the radio's list: its number and its name."""
+    b = IMAGE.with_name("languages.pack").read_bytes()
+    return [(b[8 + 4 * i], name.decode()) for i, name in enumerate(b[8 + 4 * b[6]:].split(b"\0")[:b[6]])]
 
 
 def write_channel(memory, n, name, hears, talks=None, tones=(0, 0), power=0, flags=4):

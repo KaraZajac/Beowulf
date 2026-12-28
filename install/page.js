@@ -131,7 +131,7 @@ function progress(what, share) {
   const passed = (performance.now() - began) / 1000;
   $("[data-part=left]", box).textContent = share > 0.04 && passed > 1 ? minutes(passed * (1 - share) / share) : "";
   document.title = `${percent} % · Beowulf`;
-  if (["chip", "lists", "words", "letters"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
+  if (["chip", "lists", "words", "languages", "letters"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
 }
 
 /** Waits for the owner's answer. */
@@ -233,7 +233,7 @@ const owner = {
   progress(what, share) {
     if (what === "lists" && work === "chip") { go("lists", "lists"); }
     // The languages and the large letters are a few small blocks after the lists: no bar of their own.
-    if (what === "words") return;
+    if (what === "words" || what === "languages") return;
     // At the end of the way back it's only read, to compare.
     if (back() && what === "copy") return;
     if (what === "letters") result("letters", "Baofeng's letters are where they were.");
@@ -301,7 +301,7 @@ async function fetched() {
   return out;
 }
 
-const unpacked = async () => ({program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words")});
+const unpacked = async () => ({program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words"), languages: await unpack("languages")});
 
 function forget() {
   now = null;

@@ -12,7 +12,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   `False` until the page has been on a real one.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
 - 1 KB of the program's 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`): "See the
-  band", "Who was on the air", "My channels", "Match a radio", the animation. Kara wants two more extras, messages, and SSB and Morse, and along with them twelve languages or more (2026-12-27). No voice. Version 0.3.0 with them hasn't been on a real
+  band", "Who was on the air", "My channels", "Match a radio", the animation. Kara wants two more extras, messages, and SSB and Morse, and along with them twelve languages or more (2026-12-27): fifteen besides English are built. No voice. Version 0.3.0 with them hasn't been on a real
   radio yet. **0.2.0 is the released version,** on the website, too.
 - `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
 
@@ -31,7 +31,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - **Nothing private about anybody,** such as where they live, in files, tests, commits or requests to others. Seattle is the example. `channels/` and `letters/` stay out of the repository.
 - Limits are defaults that the owner can override, not walls. The exceptions: aircraft and FM frequencies, a missing power table, and a radio chip nobody knows.
 - The repeater list takes nothing from RepeaterBook, RadioReference, Feedline or a coordinator without their yes ([lists/README.md](lists/README.md)).
-- On the radio: American spelling, short plain words, every new word in English and Spanish (`firmware/core/src/words.rs`).
+- On the radio: American spelling, short plain words. Every new word goes into all languages (`firmware/languages`): `firmware/tools/languages.py` says which ones are missing.
 - What changes in `loader/beowulf.py` has to change in `install/radio.js`, and the main loop in `firmware/src/main.rs` in `page/src/lib.rs`.
 
 ## Tests

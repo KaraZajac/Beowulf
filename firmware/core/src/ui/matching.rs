@@ -60,10 +60,10 @@ impl Ui {
     /// Hold down talk on the other radio, and this one works out the rest.
     #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
     pub(super) fn draw_match<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
-        let (lang, copying) = (self.kept.lang, *self.rooms.copying());
+        let copying = *self.rooms.copying();
         let done = copying.phase == Phase::Done;
         if fresh {
-            bar(c, Line::new().say(Say::MatchTitle, lang, m).as_str(), "");
+            bar(c, Line::new().say(Say::MatchTitle, m).text(), b"");
         }
         if !self.shown.new(1, copying.phase as u32) {
             return;
@@ -78,26 +78,26 @@ impl Ui {
                 None => t.frequency(copying.hz),
             };
             if family::on(copying.hz).is_some_and(|n| copying.hz != family::hears(n)) {
-                t.add("R");
+                t.add(b"R");
             }
-            put(c, t.as_str(), at(W / 2, 48).name().mid());
+            put(c, t.text(), at(W / 2, 48).name().mid());
             let tone = copying.ear.tone;
             let mut t = Line::new();
             self.code_text(&mut t, codes::number(tone).unwrap_or(0));
-            put(c, t.as_str(), at(W / 2, 72).head().mid().ink(MARK));
+            put(c, t.text(), at(W / 2, 72).head().mid().ink(MARK));
             let mut t = Line::new();
             t.tone(tone);
-            put(c, t.as_str(), at(W / 2, 90).mid().ink(SOFT));
+            put(c, t.text(), at(W / 2, 90).mid().ink(SOFT));
         } else {
             // Its frequency as soon as that's known.
             let mut t = Line::new();
             if copying.phase == Phase::Tone {
                 t.frequency(copying.hz);
             }
-            put(c, t.as_str(), at(W / 2, 48).big().mid());
+            put(c, t.text(), at(W / 2, 48).big().mid());
             let y = if copying.phase == Phase::Hunt { 58 } else { 76 };
-            put(c, Line::new().say(one, lang, m).as_str(), at(W / 2, y).mid());
-            put(c, Line::new().say(two, lang, m).as_str(), at(W / 2, y + 16).mid());
+            put(c, Line::new().say(one, m).text(), at(W / 2, y).mid());
+            put(c, Line::new().say(two, m).text(), at(W / 2, y + 16).mid());
         }
         if done {
             self.more_keys(c, m, Cap::Menu, Say::KeyUse, Cap::Exit, Say::KeyBack);

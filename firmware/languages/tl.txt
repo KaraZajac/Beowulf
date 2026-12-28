@@ -1,0 +1,247 @@
+# Filipino. One line for each word on the radio: its name in the program, how much room it has, in letters of the small font, the English, and the word itself.
+# A # stands for a number. Something sounds wrong? Please change it, and run firmware/tools/languages.py. The tests say if it's too long.
+
+name: Filipino
+number: 12
+alphabet: latin
+
+[the radio]
+Family         | 10 | Family                   | Pamilya
+Ham            | 10 | Ham                      | Ham
+Mine           | 10 | Mine                     | Akin
+Caught         | 10 | Heard                    | Narinig
+Music          | 10 | FM radio                 | FM radio
+Groups         | 12 | Groups                   | Mga grupo
+Nothing        |  8 | none                     | wala
+CallingTwo     | 20 | Calling 2 m              | Tawagan 2 m
+CallingSeventy | 20 | Calling 70 cm            | Tawagan 70 cm
+CallingOne     | 20 | Calling 1.25 m           | Tawagan 1.25 m
+Weather        | 20 | Weather #                | Panahon #
+AirEmergency   | 20 | Air emergency            | Emergency sa ere
+AirToAir       | 20 | Plane to plane           | Eroplano-eroplano
+Helicopters    | 20 | Helicopters              | Mga helikopter
+SmallAirfields | 20 | Small airfields          | Maliit na paliparan
+Boats          | 20 | Boats #                  | Bangka #
+CoastGuard     | 20 | Coast Guard              | Coast Guard
+SpaceStation   | 20 | Space station            | Space station
+Emergency      | 12 | Emergency                | Emergency
+Train          | 20 | Trains #                 | Tren #
+Aircraft       | 20 | Aircraft                 | Eroplano
+SomeBoats      | 20 | Boats                    | Mga bangka
+Trains         | 20 | Trains                   | Mga tren
+Unknown        | 20 | Unknown                  | Di-kilala
+Ways           | 22 | N NE E SE S SW W NW      | N NE E SE S SW W NW
+Forecast       | 12 | Weather                  | Panahon
+Tower          | 12 | Tower                    | Tore
+Traffic        | 12 | Pilots                   | Mga piloto
+Approach       | 12 | Approach                 | Paglapit
+AirWeather     | 12 | Weather AM               | Panahon AM
+Ground         | 12 | Ground                   | Lupa
+Code           | 11 | Code #                   | Code #
+NoCode         | 11 | No code                  | No code
+Quiet          |  7 | Quiet                    | Tahimik
+Hearing        |  7 | Hearing                  | Dinig
+Speak          |  7 | Speak                    | Salita
+Others         |  7 | Others                   | Iba
+NothingYet     | 21 | Nothing heard yet        | Wala pang narinig
+HeardNow       | 21 | Heard just now           | Kakarinig lang
+HeardMinutes   | 21 | Last heard # min ago     | Huling rinig: # min
+HeardHours     | 21 | Last heard # h ago       | Huling rinig: # h
+NotYet         | 12 | Not heard                | Di narinig
+Now            | 12 | Heard now                | Ngayon lang
+Minutes        | 12 | Heard # min              | # min na
+Hours          | 12 | Heard # h                | # oras na
+YoureOn        | 12 | You're on                | Nasa ere ka
+ChannelNo      | 20 | Channel #                | Channel #
+LetGo          | 22 | Let go to listen         | Bitawan para makinig
+Pause          | 22 | Pause to listen          | Tumigil para makinig
+SecondsLeft    | 21 | # s left                 | # s na lang
+TalkOff        | 21 | Talking is off           | Di makapagsalita
+CanListen      | 22 | You can listen.          | Puwedeng makinig.
+WhyFamily      | 22 | Family channel.          | Channel ng pamilya.
+WhyAircraft    | 22 | Aircraft channel.        | Channel ng eroplano.
+WhyWeather     | 22 | Weather channel.         | Channel ng panahon.
+WhyBoats       | 22 | Boat channel.            | Channel ng bangka.
+WhyTrains      | 22 | Train channel.           | Channel ng tren.
+WhyMusic       | 22 | FM station.              | FM station.
+WhyOther       | 22 | Not for this radio.      | Hindi para dito.
+WhyLocked      | 22 | Set to listen only.      | Pakinig lamang.
+HamNeeds       | 22 | Talking here takes       | Kailangan dito ng
+HamLicense     | 22 | a ham license.           | ham license.
+GmrsNeeds      | 22 | Repeaters take a         | Kailangan sa repeater
+GmrsLicense    | 22 | GMRS license.            | ang GMRS license.
+Help           | 21 | Loud alarm               | Malakas na alarma
+Help1          | 22 | Talk on any channel,     | Magsalita kahit saan,
+Help2          | 22 | only to save a life.     | para sa buhay lamang.
+Loud           | 21 | High power               | Malakas na power
+Loud1          | 22 | More than the rules      | Higit sa pinapayagan
+Loud2          | 22 | allow here.              | ng patakaran dito.
+TimesUp        | 21 | Time's up                | Tapos na ang oras
+TimesUp1       | 22 | Stop for a moment,       | Tumigil sandali,
+TimesUp2       | 22 | then go on.              | saka magpatuloy.
+Flat           | 21 | Battery too low          | Mahina ang baterya
+Flat1          | 22 | Charge it to talk.       | I-charge muna.
+NoTable        | 21 | Can't talk               | Di makapagsalita
+NoTable1       | 22 | Power table missing.     | Kulang ang calibration
+Empty          | 21 | Nothing here yet         | Wala pa rito
+Empty1         | 22 | Load your channels       | I-load ang channels mo
+Empty2         | 22 | with CHIRP.              | gamit ang CHIRP.
+NoLists        | 21 | No lists yet             | Wala pang listahan
+NoLists1       | 22 | Load them from           | I-load mula sa
+NoLists2       | 22 | a computer.              | computer.
+TalkTitle      | 17 | Talk on Family           | Salita sa Pamilya
+TalkLine1      | 22 | The FCC allows only      | Aprobadong radyo lang
+TalkLine2      | 22 | approved radios here.    | ang payag ng FCC dito.
+TalkLine3      | 22 | This one isn't. GMRS     | Hindi ito. Sa GMRS,
+TalkLine4      | 22 | also needs a license.    | kailangan ng license.
+Licenses       | 12 | Licenses                 | Mga license
+WhichHave      | 21 | Which do you have?       | Alin ang mayroon ka?
+Gmrs           | 14 | GMRS                     | GMRS
+NoneEmpty      | 22 | None? Tick nothing.      | Wala? Huwag mag-check.
+Both           |  8 | both                     | pareho
+NoLicense      |  8 | none                     | wala
+SetUp          | 12 | Set up                   | I-set up
+WhatFor        | 21 | What's it for?           | Para saan ito?
+UseFamily      | 17 | Family & friends         | Pamilya, kaibigan
+UseHam         | 17 | Ham radio                | Ham radio
+Frequency      | 12 | Frequency                | Frequency
+UseListen      | 17 | Just listening           | Pakinig lang
+WhereAre       | 21 | Where are you?           | Nasaan ka?
+TypeZip        | 22 | Type your ZIP code       | I-type ang ZIP code
+NoZip          | 22 | No such ZIP code         | Walang ganyang ZIP
+FoundZip       | 22 | Found it                 | Nahanap
+NearZip        | 22 | The nearest one          | Ang pinakamalapit
+NearBy         | 10 | Near                     | Malapit
+Repeaters      | 15 | Repeaters                | Mga repeater
+Airports       | 15 | Airports                 | Mga paliparan
+Stations       | 17 | Weather radio            | Radyo ng panahon
+Places         | 12 | Places                   | Mga lugar
+Home           | 12 | Home                     | Bahay
+Work           | 12 | Work                     | Trabaho
+Weekend        | 12 | Weekend                  | Weekend
+Vacation       | 12 | Vacation                 | Bakasyon
+Trip           | 12 | On the way               | Nasa daan
+OptCode        | 11 | Code                     | Code
+OptPower       | 11 | Power                    | Power
+OptTalking     | 11 | Talking                  | Pagsalita
+OptLicense     | 11 | License                  | License
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Gayahin radyo
+OptExtras      | 14 | Extras                   | Dagdag
+OptBoth        | 11 | Watch two                | 2 channel
+OptDirect      | 14 | Hear directly            | Dinig direkta
+OptKeep        | 18 | Keep in Mine             | Itabi sa Akin
+OptEdit        | 14 | Change it                | Baguhin
+OptShift       | 11 | Shift                    | Shift
+OptTone        | 11 | Tone                     | Tone
+OptWidth       | 11 | Width                    | Lapad
+OptStep        | 11 | Step                     | Step
+Wide           |  8 | wide                     | malapad
+Narrow         |  8 | narrow                   | makitid
+Settings       | 12 | Settings                 | Mga setting
+SetLight       | 11 | Light                    | Ilaw
+SetBeep        | 11 | Key beep                 | Tunog key
+SetLimit       | 11 | Talk limit               | Limit
+SetSaver       | 14 | Battery saver            | Tipid baterya
+SetVoice       | 12 | Hands-free               | Hands-free
+SetStorm       | 14 | Storm alert              | Babala: bagyo
+Storm1         | 22 | Listen to what the       | Pakinggan ang sinasabi
+Storm2         | 22 | station says.            | ng istasyon.
+SetLanguage    |  9 | Language                 | Wika
+Itself         | 11 | English                  | Filipino
+SetQuestions   | 18 | Set up again             | I-set up muli
+SetAbout       | 14 | About                    | Tungkol
+Always         |  8 | always                   | palagi
+Scanning       | 12 | Scanning                 | Naghahanap
+Looking        | 16 | Looking around           | Tumitingin
+KeyStay        |  8 | Stay                     | Dito
+KeyStop        |  8 | Stop                     | Tigil
+TalkingNow     | 11 | Talking now              | Nagsasalita
+Computer       | 12 | Computer                 | Computer
+Connected      | 21 | Connected                | Nakakonekta
+LeaveOn        | 22 | Leave the radio on.      | Huwag patayin.
+Locked         | 21 | Keys are locked          | Naka-lock ang keys
+Locked1        | 22 | Hold * to unlock.        | Pindutin nang matagal
+Locked2        | 22 | Talking works.           | ang * para ma-unlock.
+Kept_          | 21 | Kept as channel #        | Naitabi: channel #
+Kept1          | 22 | Now it's in Mine.        | Nasa Akin na ito.
+Elsewhere      | 21 | Somewhere new?           | Bagong lugar?
+Elsewhere1     | 22 | The weather stations     | Iba ang mga istasyon
+Elsewhere2     | 22 | aren't the usual ones.   | ng panahon dito.
+BackAgain      | 21 | Back again?              | Bumalik ka?
+Both1          | 22 | First go to the other    | Pumunta muna sa isa
+Both2          | 22 | channel and back.        | at bumalik.
+Full           | 21 | No room left             | Wala nang lugar
+Full1          | 22 | Mine is full.            | Puno na ang Akin.
+Open           |  7 | Open                     | Bukas
+Direct         |  7 | Direct                   | Direkta
+Low            |  8 | low                      | mababa
+Mid            |  8 | medium                   | gitna
+High           |  8 | high                     | mataas
+On             |  8 | on                       | oo
+Off            |  8 | off                      | hindi
+HearsAll       | 22 | Hears everybody          | Dinig ang lahat
+SameNumber     | 22 | Same on most brands      | Pareho sa karamihan
+OtherNumber    | 22 | Differs by brand         | Iba-iba sa tatak
+SquelchOpen    | 22 | Always open: noise       | Laging bukas: ingay
+SquelchLow     | 22 | Hears weak signals       | Dinig ang mahihina
+SquelchMid     | 22 | Weak ones drop out       | Tanggal ang mahihina
+SquelchHigh    | 22 | Only strong signals      | Malalakas lamang
+KeyChannel     |  8 | Channel                  | Channel
+KeyOptions     |  8 | Options                  | Options
+KeyBack        |  7 | Back                     | Balik
+KeyOpen        |  8 | Open                     | Buksan
+KeyChoose      |  8 | Choose                   | Pumili
+KeyChange      |  8 | Change                   | Baguhin
+KeyKeep        |  8 | Keep                     | Itabi
+KeySwitchOn    | 10 | Switch on                | Buksan
+KeyLicense     |  9 | License                  | License
+KeyTick        |  8 | Tick                     | I-check
+KeyDone        |  7 | Done                     | Tapos
+KeyNext        |  8 | Next                     | Susunod
+KeySkip        |  8 | Skip                     | Laktaw
+KeyDelete      |  8 | Delete                   | Burahin
+KeyStart       |  8 | Start                    | Simula
+KeyNewZip      |  8 | New ZIP                  | Iba
+KeyGo          |  8 | Go here                  | Dito
+
+[the extras]
+Extras         | 14 | Extras                   | Dagdag
+SeeBand        | 20 | See the band             | Tingnan ang band
+WhoWas         | 18 | Who was on the air       | Sino ang nagsalita
+Nobody         | 22 | Nobody so far            | Wala pang tao
+SinceOn        | 22 | since it was turned on   | mula nang buksan
+Now            | 12 | now                      | ngayon
+JustNow        | 12 | just now                 | ngayon lang
+MinutesAgo     | 12 | # min ago                | # min na
+HoursAgo       | 12 | # h ago                  | # oras na
+ForSeconds     | 10 | for # s                  | nang # s
+ForMinutes     | 10 | for # min                | # min
+MyChannels     | 18 | My channels              | Channels ko
+NoneYet        | 22 | None yet                 | Wala pa
+HowTo1         | 22 | On any channel: green,   | Sa channel: berde,
+HowTo2         | 22 | then "Keep in Mine"      | "Itabi sa Akin"
+ItsName        | 14 | Name                     | Pangalan
+ItsTune        | 20 | Frequency and tone       | Frequency at tone
+ScanIt         | 14 | Scan it                  | Isama sa scan
+MoveIt         | 14 | Move                     | Ilipat
+DeleteIt       | 14 | Delete                   | Burahin
+ForGood        | 22 | It's gone for good.      | Hindi na maibabalik.
+Saving         | 22 | Saving...                | Itinatabi...
+Failed1        | 22 | It didn't work.          | Hindi gumana.
+Failed2        | 22 | Nothing has changed.     | Walang nagbago.
+About          | 14 | About                    | Tungkol
+Lists          | 11 | Lists of                 | Listahan
+Free           | 22 | Free software, GPL 3     | Free software, GPL 3
+MatchTitle     | 21 | Match a radio            | Gayahin ang radyo
+Match1         | 22 | Hold down talk on it,    | Idiin doon ang talk,
+Match2         | 22 | close to this one.       | malapit dito.
+Match3         | 22 | Keep holding:            | Huwag bitawan:
+Match4         | 22 | looking for its code     | hinahanap ang code
+KeyBack        |  7 | Back                     | Balik
+KeyUse         |  8 | Use it                   | Gamitin
+KeyPut         |  8 | Put here                 | Dito
+KeySave        |  8 | Save                     | I-save
+KeyWipe        |  8 | Erase                    | Burahin
+KeyGo          |  8 | Go here                  | Dito
+KeyZoom        |  7 | Zoom                     | Zoom

@@ -16,7 +16,8 @@ use beowulf_core::lists::{units, Air, List, Lists, Near, AT};
 use beowulf_core::memory::{Keeper, Memory, OURS};
 use beowulf_core::paint::{Canvas, Color, H, W};
 use beowulf_core::ui::{Key, Notice, Press, Screen, Status, Tuning, Ui};
-use beowulf_core::words::{self, Lang, LANGUAGES};
+use beowulf_core::letters::LANGUAGES;
+use beowulf_core::words::{self, Lang};
 
 /// One round of the main loop, in milliseconds, and so many rounds between two looks at the squelch, two pictures, and so on.
 const ROUND: u32 = 5;
@@ -358,14 +359,8 @@ impl Page {
         self.now = self.now.wrapping_add(ROUND);
         self.ui.tick(ROUND, &self.status, &mut self.chip);
         self.keypad();
-        if self.ui.wants_restart() && self.ui.screen() != Screen::Settings {
-            self.keeper.save(&mut self.chip, &self.ui.kept.write());
-            self.info[14] += 1;
-            let info = self.info;
-            let chip = Flash(std::mem::take(&mut self.chip.0));
-            *self = Page::turn_on(chip, self.friend);
-            self.info = info;
-            return;
+        if self.ui.wants_words() {
+            self.ui.speak(Lang::read(&mut self.chip, self.ui.kept.lang, Box::leak(Box::new([0; words::ROOM]))));
         }
         self.look_around();
 
@@ -604,6 +599,19 @@ pub extern "C" fn storm() {
     if let Some(p) = page() {
         p.alarm = p.now + 30_000;
     }
+}
+
+/// The radio speaks this language from now on, by its number in `firmware/languages` (0 is English), as if its owner had chosen it. For a page in that language. Before the radio is
+/// turned on for the first time it's the one that its list of languages begins with.
+#[no_mangle]
+pub extern "C" fn language(number: u32) {
+    let c = chip();
+    let (mut keeper, kept) = Keeper::open(c);
+    let new = Kept { lang: number as u8, ..kept.map_or(Kept::NEW, |b| Kept::read(&b)) };
+    keeper.save(c, &new.write());
+    let Some(p) = page() else { return };
+    (p.keeper, p.ui.kept.lang) = (keeper, number as u8);
+    p.ui.speak(Lang::read(&mut p.chip, number as u8, Box::leak(Box::new([0; words::ROOM]))));
 }
 
 /// Whoever uses the channel the radio is on says something, for some seconds from now on. For the examples.

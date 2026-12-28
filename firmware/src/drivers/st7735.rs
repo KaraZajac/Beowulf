@@ -5,13 +5,12 @@ use crate::hal::delay;
 use crate::keys;
 use at32f421_pac as pac;
 use cortex_m::peripheral::SYST;
-use beowulf_core::font::LARGE_AT;
 use beowulf_core::paint::{Canvas, Color, H, W};
 
 pub struct St7735<'a> {
     gpiob: &'a pac::Gpiob,
     spi2: &'a pac::Spi2,
-    /// Where the large letters are.
+    /// Where the large letters are, and those of other languages.
     nor: NorFlash<'a>,
 }
 
@@ -150,7 +149,7 @@ impl Canvas for St7735<'_> {
     }
 
     fn letters(&mut self, at: u32, to: &mut [u8]) {
-        self.nor.read_bytes(LARGE_AT + at, to);
+        self.nor.read_bytes(at, to);
     }
 
     fn wiped(&mut self) -> &mut Option<Color> {

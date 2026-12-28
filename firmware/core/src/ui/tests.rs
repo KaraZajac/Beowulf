@@ -8,6 +8,7 @@ use crate::memory::{self, Chip};
 use crate::paint::{H, W};
 use crate::picture::Picture;
 use crate::rules::Owner;
+use crate::tongues;
 use crate::typing::WAIT;
 
 const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false };
@@ -21,6 +22,16 @@ struct Bench {
     p: Picture,
     /// So much stronger is everything on the air, noise included.
     shift: i16,
+}
+
+/// The same in every language, all at the same time.
+fn in_every_language(f: impl Fn(Lang) + Sync) {
+    std::thread::scope(|s| {
+        for id in tongues::ids() {
+            let f = &f;
+            s.spawn(move || f(tongues::lang(id)));
+        }
+    });
 }
 
 /// A radio whose first questions were answered some time ago.
@@ -140,7 +151,7 @@ fn a_computer_at_the_cable() {
 
 #[test]
 fn every_family_channel_and_code() {
-    for lang in [Lang::ENGLISH, Lang::SPANISH] {
+    in_every_language(|lang| {
         let mut b = bench(Kept { owner: EVERYTHING, ..USED });
         b.ui.speak(lang);
         for n in 1..=30u8 {
@@ -156,12 +167,12 @@ fn every_family_channel_and_code() {
                 b.talk(false);
             }
         }
-    }
+    });
 }
 
 #[test]
 fn every_other_channel() {
-    for lang in [Lang::ENGLISH, Lang::SPANISH] {
+    in_every_language(|lang| {
         let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
         b.ui.speak(lang);
         for g in [Group::Ham, Group::Weather, Group::Aircraft, Group::Boats, Group::Trains, Group::Emergency, Group::Mine] {
@@ -178,12 +189,12 @@ fn every_other_channel() {
                 b.keys("xu");
             }
         }
-    }
+    });
 }
 
 #[test]
 fn every_number_of_a_setting() {
-    for lang in [Lang::ENGLISH, Lang::SPANISH] {
+    in_every_language(|lang| {
         // The squelch is the last line but one.
         for (keys, most) in [("mm", 121), ("muum", 9), ("omdm", 260)] {
             let mut b = bench(Kept { ..USED });
@@ -198,7 +209,7 @@ fn every_number_of_a_setting() {
             b.keys("x");
             b.check(&SPEECH);
         }
-    }
+    });
 }
 
 #[test]
@@ -207,14 +218,14 @@ fn every_notice() {
     let all = [Family, GmrsRepeater, Ham, Aircraft, Weather, Boats, Trains, Music, Other].map(|u| Notice::NoTalking(Why::OnlyListening(u)));
     let some = [Notice::NoTalking(Why::FamilyOff), Notice::NoTalking(Why::NeedsGmrs), Notice::NoTalking(Why::NeedsHam), Notice::TimesUp, Notice::Flat, Notice::NoPowerTable, Notice::Empty, Notice::NoLists, Notice::Locked, Notice::Kept(1_000), Notice::Full,
         Notice::Elsewhere, Notice::BackAgain(0), Notice::BackAgain(4), Notice::OnlyOne, Notice::Storm, Notice::Loud, Notice::Emergency];
-    for lang in [Lang::ENGLISH, Lang::SPANISH] {
+    in_every_language(|lang| {
         let mut b = bench(Kept { ..USED });
         b.ui.speak(lang);
         for n in all.into_iter().chain(some) {
             b.ui.refuse(n);
             b.check(&SILENCE);
         }
-    }
+    });
 }
 
 #[test]
@@ -1116,7 +1127,7 @@ fn a_channel_gets_another_name() {
     b.work();
     assert_eq!((b.ui.screen, b.ui.here.name), (Screen::Channel, Name::Number));
     // Twelve letters fit, however wide they are, and a thirteenth doesn't.
-    let widest = (b' '..=b'~').map(|c| font::font(1).width(&(c as char).to_string().repeat(12))).max().unwrap();
+    let widest = (b' '..=b'~').map(|c| font::font(1).width(&[c; 12])).max().unwrap();
     assert!(5 + widest + 2 <= W, "{widest} dots");
     b.keys("mumm");
     b.write("mwmwmwmwmwmwm");
@@ -1669,20 +1680,33 @@ fn settings() {
     assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::About));
     b.keys("xum");
     assert_eq!((b.ui.screen, b.ui.asking), (Screen::Uses, true));
-    // With Spanish in it: round and round, and the radio has to start anew.
-    let f = words::file("Español", words::SPANISH);
-    b.chip.bytes[words::LANGUAGES as usize..][..f.len()].copy_from_slice(&f);
+    // With other languages in it there's a list of them, each by its own name. The mark is at the one it speaks, and choosing one changes the words at once.
+    b.chip.bytes[letters::LANGUAGES as usize..][..tongues::PACK.len()].copy_from_slice(&tongues::PACK);
     b.hold(Key::Exit);
     b.ui.settle(&mut b.chip);
-    b.hold(Key::Menu);
-    b.keys("ddddddd");
-    b.check(&SILENCE);
-    assert!(!b.ui.wants_restart());
-    b.keys("m");
-    b.check(&SILENCE);
-    assert_eq!((b.ui.kept.lang, b.ui.wants_restart()), (1, true));
-    b.keys("m");
-    assert_eq!(b.ui.kept.lang, 0);
+    let many = tongues::ALL.len();
+    for (i, t) in tongues::ALL.iter().enumerate().map(|(i, t)| (i + 1, t.number)).chain([(0, 0)]) {
+        b.hold(Key::Menu);
+        let (rows, n) = b.ui.rows();
+        b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Language).unwrap()));
+        b.check(&SILENCE);
+        b.keys("m");
+        assert_eq!((b.ui.screen, b.ui.part, b.ui.row as usize), (Screen::Extra, Part::Tongues, if i == 0 { many } else { i - 1 }), "the one it speaks");
+        for _ in 0..=many {
+            b.check(&SILENCE);
+            b.keys("u");
+        }
+        // Red changes nothing.
+        b.keys("x");
+        assert!(b.ui.screen == Screen::Settings && !b.ui.wants_words());
+        b.keys("mdm");
+        assert_eq!((b.ui.screen, b.ui.kept.lang, b.ui.wants_words()), (Screen::Settings, t, true));
+        let l = Lang::read(&mut b.chip, t, Box::leak(Box::new([0; words::ROOM])));
+        b.ui.speak(l);
+        b.check(&SILENCE);
+        assert!(!b.ui.wants_words());
+        b.keys("x");
+    }
 }
 
 /// The first line of the settings, for whoever doesn't know that the lime key does it, too. Red leads back to wherever one came from.
@@ -2035,7 +2059,8 @@ fn anything(seed: u32) -> Vec<Screen> {
         (x >> 8) % n
     };
     let mut b = bench(Kept { zips: [98101, 0, 98040, 0, 0], set_up: seed % 2 == 0, owner: if seed > 2 { EVERYTHING } else { Owner::NEW }, ..USED });
-    b.ui.speak(if seed % 2 == 0 { Lang::ENGLISH } else { Lang::SPANISH });
+    let ids = tongues::ids();
+    b.ui.speak(tongues::lang(ids[seed as usize % ids.len()]));
     b.ui.kept.hands_free = seed as u8 % 4;
     b.ui.kept.both = seed % 3 == 0;
     b.ui.kept.storm = seed % 2 == 0;

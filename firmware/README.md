@@ -40,11 +40,14 @@ What everything goes through:
 - **The keys:** `look` in `src/keys.rs` reads them. Everything that takes longer than a few milliseconds calls it in between, or a quick finger is missed.
 - **The cable:** its receiving wire is the talk button's, too. `button` in `src/radio.rs` doesn't believe the button while bytes arrive; without
   that, data can switch the transmitter on, and the tests show it.
-- **Words:** all of them are in `core/src/words.rs`, English and Spanish side by side. English is built in, the others become files for the
-  memory chip. The built-in ones are packed while compiling: the pairs of letters that turn up most are one byte each. `python3 tools/pairs.py` chooses the
-  pairs again (`core/src/pairs.rs`), which is worth it after many new words.
+- **Words:** the English ones are in `core/src/words.rs` and `core/src/extra_words.rs`, all others in `languages/`, a text file for each language with the English beside every word. After a new or
+  changed word run `python3 tools/languages.py`: it brings the files up to date and says what's to translate, and the tests don't pass before everything is, and fits. English is packed while compiling:
+  the pairs of letters that turn up most are one byte each. `python3 tools/pairs.py` chooses the pairs again (`core/src/pairs.rs`), which is worth it after many new words.
+- **A new language** is a file in `languages/`, begun with its name, its number, which it keeps for good, and its alphabet, and a line in `core/src/tongues.rs`. In here text isn't UTF-8: a letter is one byte,
+  and what our fonts haven't got lies in the memory chip with the words, in every size (`core/src/letters.rs`). So the program doesn't grow. `tools/languages.py` draws those letters.
 - **Letters:** the small font is in the program, the three large ones are in the memory chip (`core/src/font.rs`); `tools/make_fonts.py` makes both. `./build.sh` puts
-  them behind the languages, into `build/words.pack`, which the loader writes. Without them, or with those of another version, every text is in small letters.
+  them behind the parts of the program, into `build/words.pack`, which the loader writes, and all languages into `build/languages.pack`. Without them, or with those of another version, the radio speaks
+  English in small letters.
 - **The transmitter without a finger:** `voice` in `core/src/ui/mod.rs` decides when a loud microphone counts as the talk button. It's off unless the owner
   switches it on, it goes through the same permit, and holding the red key ends it.
 
@@ -53,7 +56,7 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
 
 ## What the tests check
 
-- **In the core:** every frequency from 18 to 1300 MHz with every kind of owner; every screen in both languages, painted bit by bit and
+- **In the core:** every frequency from 18 to 1300 MHz with every kind of owner; every screen in all sixteen languages, painted bit by bit and
   compared with the same screen painted at once; six people who press anything at any time, 48,000 steps; a power cut at every moment of saving; every ZIP code, and what's near 1,000 of them,
   against a plain calculation.
 - **In the emulated radio:** it listens before it paints; twelve keys a second, and none is lost; every channel and all 121 codes; every transmission's frequency, width, power and
@@ -83,5 +86,6 @@ GPL-3.0, see [LICENSE](LICENSE). Built on [UV-5RM-Kestrel](https://github.com/po
 `tools/elf2bin.py` and `emu/screen_emu.py`. The radio chip's driver is cut down and rearranged, the rest is as it was or nearly so.
 Everything else was written for Beowulf.
 
-The fonts are Departure Mono by Helena Zhang, Jersey by the Soft Type Project Authors and Silkscreen by the Silkscreen Project Authors, all
-under the SIL Open Font License 1.1. The files and licenses are in [design/fonts](../design/fonts).
+The fonts are Departure Mono by Helena Zhang, Jersey by the Soft Type Project Authors and Silkscreen by the Silkscreen Project Authors. The Japanese, Chinese and Korean letters are from
+Fusion Pixel by TakWolf and GNU Unifont by Roman Czyborra, Paul Hardy and others, and the larger Cyrillic ones from Unifont, too. All are under the SIL Open Font License 1.1. The files and
+licenses are in [design/fonts](../design/fonts).

@@ -1,0 +1,247 @@
+# 简体中文. One line for each word on the radio: its name in the program, how much room it has, in letters of the small font, the English, and the word itself.
+# A # stands for a number. Something sounds wrong? Please change it, and run firmware/tools/languages.py. The tests say if it's too long.
+
+name: 简体中文
+number: 14
+alphabet: zh
+
+[the radio]
+Family         |  5 | Family                   | 家庭
+Ham            |  5 | Ham                      | 业余电台
+Mine           |  5 | Mine                     | 我的
+Caught         |  5 | Heard                    | 已听到
+Music          |  5 | FM radio                 | FM广播
+Groups         |  7 | Groups                   | 分组
+Nothing        |  5 | none                     | 无
+CallingTwo     | 12 | Calling 2 m              | 呼叫 2 m
+CallingSeventy | 12 | Calling 70 cm            | 呼叫 70 cm
+CallingOne     | 12 | Calling 1.25 m           | 呼叫 1.25 m
+Weather        | 12 | Weather #                | 天气 #
+AirEmergency   | 12 | Air emergency            | 航空紧急
+AirToAir       | 12 | Plane to plane           | 飞机之间
+Helicopters    | 12 | Helicopters              | 直升机
+SmallAirfields | 12 | Small airfields          | 小型机场
+Boats          | 12 | Boats #                  | 船只 #
+CoastGuard     | 12 | Coast Guard              | 海岸警卫队
+SpaceStation   | 12 | Space station            | 空间站
+Emergency      |  7 | Emergency                | 紧急
+Train          | 12 | Trains #                 | 铁路 #
+Aircraft       | 12 | Aircraft                 | 航空
+SomeBoats      | 12 | Boats                    | 船只
+Trains         | 12 | Trains                   | 铁路
+Unknown        | 12 | Unknown                  | 未知
+Ways           | 13 | N NE E SE S SW W NW      | 北 东北 东 东南 南 西南 西 西北
+Forecast       |  7 | Weather                  | 天气
+Tower          |  7 | Tower                    | 塔台
+Traffic        |  7 | Pilots                   | 飞行员
+Approach       |  7 | Approach                 | 进近
+AirWeather     |  7 | Weather AM               | 航空天气
+Ground         |  7 | Ground                   | 地面
+Code           |  6 | Code #                   | 编码 #
+NoCode         |  6 | No code                  | 无编码
+Quiet          |  4 | Quiet                    | 安静
+Hearing        |  4 | Hearing                  | 接收中
+Speak          |  4 | Speak                    | 请讲
+Others         |  4 | Others                   | 他人
+NothingYet     | 12 | Nothing heard yet        | 还没有听到
+HeardNow       | 12 | Heard just now           | 刚刚听到
+HeardMinutes   | 12 | Last heard # min ago     | #分钟前听到
+HeardHours     | 12 | Last heard # h ago       | #小时前听到
+NotYet         |  7 | Not heard                | 未听到
+Now            |  7 | Heard now                | 刚刚
+Minutes        |  7 | Heard # min              | #分钟前
+Hours          |  7 | Heard # h                | #小时前
+YoureOn        |  7 | You're on                | 正在发射
+ChannelNo      | 11 | Channel #                | 频道 #
+LetGo          | 13 | Let go to listen         | 松开即可收听
+Pause          | 13 | Pause to listen          | 停顿即可收听
+SecondsLeft    | 12 | # s left                 | 还剩#秒
+TalkOff        | 12 | Talking is off           | 不能发射
+CanListen      | 13 | You can listen.          | 可以收听。
+WhyFamily      | 13 | Family channel.          | 家庭频道。
+WhyAircraft    | 13 | Aircraft channel.        | 航空频道。
+WhyWeather     | 13 | Weather channel.         | 天气频道。
+WhyBoats       | 13 | Boat channel.            | 船舶频道。
+WhyTrains      | 13 | Train channel.           | 铁路频道。
+WhyMusic       | 13 | FM station.              | FM电台。
+WhyOther       | 13 | Not for this radio.      | 本机不能使用。
+WhyLocked      | 13 | Set to listen only.      | 已设为只收听。
+HamNeeds       | 13 | Talking here takes       | 在这里发射需要
+HamLicense     | 13 | a ham license.           | 业余电台执照。
+GmrsNeeds      | 13 | Repeaters take a         | 使用中继台需要
+GmrsLicense    | 13 | GMRS license.            | GMRS执照。
+Help           | 12 | Loud alarm               | 大声警报
+Help1          | 13 | Talk on any channel,     | 可在任何频道发射，
+Help2          | 13 | only to save a life.     | 仅用于救命。
+Loud           | 12 | High power               | 高功率
+Loud1          | 13 | More than the rules      | 超过了这里的规则
+Loud2          | 13 | allow here.              | 允许的功率。
+TimesUp        | 12 | Time's up                | 时间到
+TimesUp1       | 13 | Stop for a moment,       | 请停一下，
+TimesUp2       | 13 | then go on.              | 然后继续。
+Flat           | 12 | Battery too low          | 电量太低
+Flat1          | 13 | Charge it to talk.       | 充电后才能发射。
+NoTable        | 12 | Can't talk               | 无法发射
+NoTable1       | 13 | Power table missing.     | 缺少功率表。
+Empty          | 12 | Nothing here yet         | 这里还没有
+Empty1         | 13 | Load your channels       | 请用CHIRP
+Empty2         | 13 | with CHIRP.              | 写入频道。
+NoLists        | 12 | No lists yet             | 还没有列表
+NoLists1       | 13 | Load them from           | 请从电脑
+NoLists2       | 13 | a computer.              | 载入。
+TalkTitle      | 10 | Talk on Family           | 家庭频道发射
+TalkLine1      | 13 | The FCC allows only      | FCC在这里只允许
+TalkLine2      | 13 | approved radios here.    | 经批准的对讲机。
+TalkLine3      | 13 | This one isn't. GMRS     | 本机未获批准。
+TalkLine4      | 13 | also needs a license.    | GMRS还需要执照。
+Licenses       |  7 | Licenses                 | 执照
+WhichHave      | 12 | Which do you have?       | 您有哪种执照？
+Gmrs           |  8 | GMRS                     | GMRS
+NoneEmpty      | 13 | None? Tick nothing.      | 没有就不用勾选。
+Both           |  5 | both                     | 两种
+NoLicense      |  5 | none                     | 无
+SetUp          |  7 | Set up                   | 初始设置
+WhatFor        | 12 | What's it for?           | 用来做什么？
+UseFamily      | 10 | Family & friends         | 家人和朋友
+UseHam         | 10 | Ham radio                | 业余无线电
+Frequency      |  7 | Frequency                | 频率
+UseListen      | 10 | Just listening           | 只收听
+WhereAre       | 12 | Where are you?           | 您在哪里？
+TypeZip        | 13 | Type your ZIP code       | 输入ZIP邮编
+NoZip          | 13 | No such ZIP code         | 没有这个邮编
+FoundZip       | 13 | Found it                 | 找到了
+NearZip        | 13 | The nearest one          | 最近的一个
+NearBy         |  5 | Near                     | 附近
+Repeaters      |  9 | Repeaters                | 中继台
+Airports       |  9 | Airports                 | 机场
+Stations       | 10 | Weather radio            | 天气广播
+Places         |  7 | Places                   | 地点
+Home           |  7 | Home                     | 家
+Work           |  7 | Work                     | 公司
+Weekend        |  7 | Weekend                  | 周末
+Vacation       |  7 | Vacation                 | 度假
+Trip           |  7 | On the way               | 路上
+OptCode        |  6 | Code                     | 编码
+OptPower       |  6 | Power                    | 功率
+OptTalking     |  6 | Talking                  | 发射
+OptLicense     |  6 | License                  | 执照
+OptSquelch     |  6 | Squelch                  | 静噪
+OptMatch       |  8 | Match a radio            | 匹配对讲机
+OptExtras      |  8 | Extras                   | 附加功能
+OptBoth        |  6 | Watch two                | 双频守候
+OptDirect      |  8 | Hear directly            | 直接收听
+OptKeep        | 10 | Keep in Mine             | 存到我的
+OptEdit        |  8 | Change it                | 修改
+OptShift       |  6 | Shift                    | 频差
+OptTone        |  6 | Tone                     | 亚音
+OptWidth       |  6 | Width                    | 带宽
+OptStep        |  6 | Step                     | 步进
+Wide           |  5 | wide                     | 宽
+Narrow         |  5 | narrow                   | 窄
+Settings       |  7 | Settings                 | 设置
+SetLight       |  6 | Light                    | 背光
+SetBeep        |  6 | Key beep                 | 按键音
+SetLimit       |  6 | Talk limit               | 发射限时
+SetSaver       |  8 | Battery saver            | 省电
+SetVoice       |  7 | Hands-free               | 声控
+SetStorm       |  8 | Storm alert              | 风暴警报
+Storm1         | 13 | Listen to what the       | 请收听
+Storm2         | 13 | station says.            | 天气台的内容。
+SetLanguage    |  5 | Language                 | 语言
+Itself         |  6 | English                  | 简体中文
+SetQuestions   | 10 | Set up again             | 重新设置
+SetAbout       |  8 | About                    | 关于
+Always         |  5 | always                   | 常亮
+Scanning       |  7 | Scanning                 | 扫描中
+Looking        |  9 | Looking around           | 正在搜索
+KeyStay        |  4 | Stay                     | 留下
+KeyStop        |  4 | Stop                     | 停止
+TalkingNow     |  6 | Talking now              | 正在讲话
+Computer       |  7 | Computer                 | 电脑
+Connected      | 12 | Connected                | 已连接
+LeaveOn        | 13 | Leave the radio on.      | 请勿关机。
+Locked         | 12 | Keys are locked          | 按键已锁
+Locked1        | 13 | Hold * to unlock.        | 长按*解锁。
+Locked2        | 13 | Talking works.           | 仍可发射。
+Kept_          | 12 | Kept as channel #        | 已存为频道 #
+Kept1          | 13 | Now it's in Mine.        | 现已存入我的。
+Elsewhere      | 12 | Somewhere new?           | 到了新地方？
+Elsewhere1     | 13 | The weather stations     | 这里的天气台
+Elsewhere2     | 13 | aren't the usual ones.   | 和平常不同。
+BackAgain      | 12 | Back again?              | 又回来了？
+Both1          | 13 | First go to the other    | 请先转到另一个
+Both2          | 13 | channel and back.        | 频道再回来。
+Full           | 12 | No room left             | 没有空位了
+Full1          | 13 | Mine is full.            | 我的已满。
+Open           |  4 | Open                     | 常开
+Direct         |  4 | Direct                   | 直接
+Low            |  5 | low                      | 低
+Mid            |  5 | medium                   | 中
+High           |  5 | high                     | 高
+On             |  5 | on                       | 开
+Off            |  5 | off                      | 关
+HearsAll       | 13 | Hears everybody          | 听到所有人
+SameNumber     | 13 | Same on most brands      | 多数品牌相同
+OtherNumber    | 13 | Differs by brand         | 因品牌而异
+SquelchOpen    | 13 | Always open: noise       | 一直打开，有噪音
+SquelchLow     | 13 | Hears weak signals       | 能听到弱信号
+SquelchMid     | 13 | Weak ones drop out       | 滤掉弱信号
+SquelchHigh    | 13 | Only strong signals      | 只听强信号
+KeyChannel     |  4 | Channel                  | 频道
+KeyOptions     |  4 | Options                  | 选项
+KeyBack        |  4 | Back                     | 返回
+KeyOpen        |  4 | Open                     | 打开
+KeyChoose      |  4 | Choose                   | 选择
+KeyChange      |  4 | Change                   | 修改
+KeyKeep        |  4 | Keep                     | 保存
+KeySwitchOn    |  5 | Switch on                | 打开
+KeyLicense     |  5 | License                  | 执照
+KeyTick        |  4 | Tick                     | 勾选
+KeyDone        |  4 | Done                     | 完成
+KeyNext        |  4 | Next                     | 下一步
+KeySkip        |  4 | Skip                     | 跳过
+KeyDelete      |  4 | Delete                   | 删除
+KeyStart       |  4 | Start                    | 开始
+KeyNewZip      |  4 | New ZIP                  | 换邮编
+KeyGo          |  4 | Go here                  | 去这里
+
+[the extras]
+Extras         |  8 | Extras                   | 附加功能
+SeeBand        | 11 | See the band             | 查看波段
+WhoWas         | 10 | Who was on the air       | 谁讲过话
+Nobody         | 13 | Nobody so far            | 还没有人
+SinceOn        | 13 | since it was turned on   | 开机以来
+Now            |  7 | now                      | 现在
+JustNow        |  7 | just now                 | 刚刚
+MinutesAgo     |  7 | # min ago                | #分钟前
+HoursAgo       |  7 | # h ago                  | #小时前
+ForSeconds     |  6 | for # s                  | #秒
+ForMinutes     |  6 | for # min                | #分钟
+MyChannels     | 10 | My channels              | 我的频道
+NoneYet        | 13 | None yet                 | 还没有
+HowTo1         | 13 | On any channel: green,   | 在频道上按绿键，
+HowTo2         | 13 | then "Keep in Mine"      | 再选“存到我的”
+ItsName        |  8 | Name                     | 名称
+ItsTune        | 11 | Frequency and tone       | 频率和亚音
+ScanIt         |  8 | Scan it                  | 参与扫描
+MoveIt         |  8 | Move                     | 移动
+DeleteIt       |  8 | Delete                   | 删除
+ForGood        | 13 | It's gone for good.      | 删除后无法恢复。
+Saving         | 13 | Saving...                | 正在保存...
+Failed1        | 13 | It didn't work.          | 没有成功。
+Failed2        | 13 | Nothing has changed.     | 什么都没有改变。
+About          |  8 | About                    | 关于
+Lists          |  6 | Lists of                 | 列表
+Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3
+MatchTitle     | 12 | Match a radio            | 匹配对讲机
+Match1         | 13 | Hold down talk on it,    | 靠近本机，按住
+Match2         | 13 | close to this one.       | 那台的发射键。
+Match3         | 13 | Keep holding:            | 继续按住：
+Match4         | 13 | looking for its code     | 正在寻找编码
+KeyBack        |  4 | Back                     | 返回
+KeyUse         |  4 | Use it                   | 使用
+KeyPut         |  4 | Put here                 | 放这里
+KeySave        |  4 | Save                     | 保存
+KeyWipe        |  4 | Erase                    | 删除
+KeyGo          |  4 | Go here                  | 去这里
+KeyZoom        |  4 | Zoom                     | 缩放

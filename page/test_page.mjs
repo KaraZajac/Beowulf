@@ -156,10 +156,30 @@ const PARTS = [
     await wait(p, 15_000);
     await shot(p, on + '-drive');
     await example(p, 'Another language');
-    await wait(p, 9000);
+    // It saves what has changed when nothing has changed for three seconds.
+    await wait(p, 13_000);
     await shot(p, on + '-spanish');
     // The radio's own words can't be read from here, but the setting is there: its language is Spanish now.
     check(`${on}: Spanish`, await p.evaluate(() => { const s = atob(localStorage.getItem('beowulf.settings')); let last = 0; for (let i = 0; s.charCodeAt(i) === 0xB7; i += 128) last = s.charCodeAt(i + 18); return last }) === 1);
+    if (on !== 'desktop') return;
+    // A page in another language sets the radio's language itself, before it's turned on or later. Two more radios, one of them always in English.
+    const [first, french, back] = await p.evaluate(async () => {
+      const radio = async () => {
+        const r = (await WebAssembly.instantiate(toBytes(BEOWULF), {})).instance.exports;
+        for (const [at, b] of [[r.lists_at(), LISTS], [r.languages_at(), LANGUAGES]]) { const chip = r.chip_at(); new Uint8Array(r.memory.buffer, chip + at).set(toBytes(b)); }
+        return r;
+      };
+      const run = (r, ms) => { for (let t = 0; t < ms; t += 200) r.run(200); return new Uint32Array(r.memory.buffer, r.screen(), 160 * 128).join() };
+      const a = await radio(), b = await radio();
+      b.language(LANGUAGE_NUMBERS.fr);
+      a.turn_on(); b.turn_on();
+      const first = run(a, 3000) !== run(b, 3000);
+      a.answer_questions(60601); b.answer_questions(60601);
+      const french = run(a, 3000) !== run(b, 3000);
+      b.language(0);
+      return [first, french, run(a, 1000) === run(b, 1000)];
+    });
+    check(`${on}: a page chooses French`, first && french && back, JSON.stringify([first, french, back]));
   },
 ];
 // The line at the top leads down to the chart; beside Beowulf there's room for all the others, for the factory's and one more, or for one.

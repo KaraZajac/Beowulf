@@ -1,0 +1,247 @@
+# 한국어. One line for each word on the radio: its name in the program, how much room it has, in letters of the small font, the English, and the word itself.
+# A # stands for a number. Something sounds wrong? Please change it, and run firmware/tools/languages.py. The tests say if it's too long.
+
+name: 한국어
+number: 15
+alphabet: ko
+
+[the radio]
+Family         |  5 | Family                   | 가족
+Ham            |  5 | Ham                      | 아마추어
+Mine           |  5 | Mine                     | 내 채널
+Caught         |  5 | Heard                    | 수신됨
+Music          |  5 | FM radio                 | FM 라디오
+Groups         |  7 | Groups                   | 그룹
+Nothing        |  5 | none                     | 없음
+CallingTwo     | 12 | Calling 2 m              | 호출 2 m
+CallingSeventy | 12 | Calling 70 cm            | 호출 70 cm
+CallingOne     | 12 | Calling 1.25 m           | 호출 1.25 m
+Weather        | 12 | Weather #                | 날씨 #
+AirEmergency   | 12 | Air emergency            | 항공 비상
+AirToAir       | 12 | Plane to plane           | 항공기 간
+Helicopters    | 12 | Helicopters              | 헬리콥터
+SmallAirfields | 12 | Small airfields          | 소형 비행장
+Boats          | 12 | Boats #                  | 선박 #
+CoastGuard     | 12 | Coast Guard              | 해안경비대
+SpaceStation   | 12 | Space station            | 우주 정거장
+Emergency      |  7 | Emergency                | 긴급
+Train          | 12 | Trains #                 | 철도 #
+Aircraft       | 12 | Aircraft                 | 항공
+SomeBoats      | 12 | Boats                    | 선박
+Trains         | 12 | Trains                   | 철도
+Unknown        | 12 | Unknown                  | 알 수 없음
+Ways           | 13 | N NE E SE S SW W NW      | 북 북동 동 남동 남 남서 서 북서
+Forecast       |  7 | Weather                  | 날씨
+Tower          |  7 | Tower                    | 관제탑
+Traffic        |  7 | Pilots                   | 조종사
+Approach       |  7 | Approach                 | 접근 관제
+AirWeather     |  7 | Weather AM               | 항공 기상
+Ground         |  7 | Ground                   | 지상
+Code           |  6 | Code #                   | 코드 #
+NoCode         |  6 | No code                  | 코드 없음
+Quiet          |  4 | Quiet                    | 대기 중
+Hearing        |  4 | Hearing                  | 수신 중
+Speak          |  4 | Speak                    | 말하세요
+Others         |  4 | Others                   | 다른 이
+NothingYet     | 12 | Nothing heard yet        | 아직 수신 없음
+HeardNow       | 12 | Heard just now           | 방금 수신
+HeardMinutes   | 12 | Last heard # min ago     | #분 전 수신
+HeardHours     | 12 | Last heard # h ago       | #시간 전 수신
+NotYet         |  7 | Not heard                | 수신 없음
+Now            |  7 | Heard now                | 방금
+Minutes        |  7 | Heard # min              | #분 전
+Hours          |  7 | Heard # h                | #시간 전
+YoureOn        |  7 | You're on                | 송신 중
+ChannelNo      | 11 | Channel #                | 채널 #
+LetGo          | 13 | Let go to listen         | 놓으면 수신
+Pause          | 13 | Pause to listen          | 멈추면 수신
+SecondsLeft    | 12 | # s left                 | #초 남음
+TalkOff        | 12 | Talking is off           | 송신할 수 없음
+CanListen      | 13 | You can listen.          | 수신은 됩니다.
+WhyFamily      | 13 | Family channel.          | 가족 채널입니다.
+WhyAircraft    | 13 | Aircraft channel.        | 항공 채널입니다.
+WhyWeather     | 13 | Weather channel.         | 날씨 채널입니다.
+WhyBoats       | 13 | Boat channel.            | 선박 채널입니다.
+WhyTrains      | 13 | Train channel.           | 철도 채널입니다.
+WhyMusic       | 13 | FM station.              | FM 방송입니다.
+WhyOther       | 13 | Not for this radio.      | 이 무전기는 안 됩니다.
+WhyLocked      | 13 | Set to listen only.      | 수신 전용입니다.
+HamNeeds       | 13 | Talking here takes       | 여기서 송신하려면
+HamLicense     | 13 | a ham license.           | 아마추어 면허 필요.
+GmrsNeeds      | 13 | Repeaters take a         | 중계기를 쓰려면
+GmrsLicense    | 13 | GMRS license.            | GMRS 면허 필요.
+Help           | 12 | Loud alarm               | 큰 경보
+Help1          | 13 | Talk on any channel,     | 모든 채널에서 송신,
+Help2          | 13 | only to save a life.     | 생명이 위급할 때만.
+Loud           | 12 | High power               | 고출력
+Loud1          | 13 | More than the rules      | 이곳 규정이 허용하는
+Loud2          | 13 | allow here.              | 것보다 셉니다.
+TimesUp        | 12 | Time's up                | 시간 종료
+TimesUp1       | 13 | Stop for a moment,       | 잠깐 멈췄다가
+TimesUp2       | 13 | then go on.              | 계속하세요.
+Flat           | 12 | Battery too low          | 배터리 부족
+Flat1          | 13 | Charge it to talk.       | 충전 후 송신하세요.
+NoTable        | 12 | Can't talk               | 송신할 수 없음
+NoTable1       | 13 | Power table missing.     | 출력 표가 없습니다.
+Empty          | 12 | Nothing here yet         | 아직 없습니다
+Empty1         | 13 | Load your channels       | CHIRP로 채널을
+Empty2         | 13 | with CHIRP.              | 넣어 주세요.
+NoLists        | 12 | No lists yet             | 아직 목록 없음
+NoLists1       | 13 | Load them from           | 컴퓨터에서
+NoLists2       | 13 | a computer.              | 넣어 주세요.
+TalkTitle      | 10 | Talk on Family           | 가족 채널 송신
+TalkLine1      | 13 | The FCC allows only      | FCC는 여기서 승인된
+TalkLine2      | 13 | approved radios here.    | 무전기만 허용합니다.
+TalkLine3      | 13 | This one isn't. GMRS     | 이것은 아닙니다.
+TalkLine4      | 13 | also needs a license.    | GMRS는 면허도 필요.
+Licenses       |  7 | Licenses                 | 면허
+WhichHave      | 12 | Which do you have?       | 어떤 면허가 있나요?
+Gmrs           |  8 | GMRS                     | GMRS
+NoneEmpty      | 13 | None? Tick nothing.      | 없으면 비워 두세요.
+Both           |  5 | both                     | 둘 다
+NoLicense      |  5 | none                     | 없음
+SetUp          |  7 | Set up                   | 처음 설정
+WhatFor        | 12 | What's it for?           | 어디에 쓰나요?
+UseFamily      | 10 | Family & friends         | 가족과 친구
+UseHam         | 10 | Ham radio                | 아마추어 무선
+Frequency      |  7 | Frequency                | 주파수
+UseListen      | 10 | Just listening           | 듣기만
+WhereAre       | 12 | Where are you?           | 어디에 계세요?
+TypeZip        | 13 | Type your ZIP code       | ZIP 코드 입력
+NoZip          | 13 | No such ZIP code         | 없는 ZIP 코드입니다
+FoundZip       | 13 | Found it                 | 찾았습니다
+NearZip        | 13 | The nearest one          | 가장 가까운 곳
+NearBy         |  5 | Near                     | 근처
+Repeaters      |  9 | Repeaters                | 중계기
+Airports       |  9 | Airports                 | 공항
+Stations       | 10 | Weather radio            | 날씨 라디오
+Places         |  7 | Places                   | 장소
+Home           |  7 | Home                     | 집
+Work           |  7 | Work                     | 직장
+Weekend        |  7 | Weekend                  | 주말
+Vacation       |  7 | Vacation                 | 휴가
+Trip           |  7 | On the way               | 이동 중
+OptCode        |  6 | Code                     | 코드
+OptPower       |  6 | Power                    | 출력
+OptTalking     |  6 | Talking                  | 송신
+OptLicense     |  6 | License                  | 면허
+OptSquelch     |  6 | Squelch                  | 스켈치
+OptMatch       |  8 | Match a radio            | 무전기 맞추기
+OptExtras      |  8 | Extras                   | 추가 기능
+OptBoth        |  6 | Watch two                | 두 채널
+OptDirect      |  8 | Hear directly            | 직접 듣기
+OptKeep        | 10 | Keep in Mine             | 내 채널에 저장
+OptEdit        |  8 | Change it                | 변경
+OptShift       |  6 | Shift                    | 시프트
+OptTone        |  6 | Tone                     | 톤
+OptWidth       |  6 | Width                    | 대역폭
+OptStep        |  6 | Step                     | 스텝
+Wide           |  5 | wide                     | 넓게
+Narrow         |  5 | narrow                   | 좁게
+Settings       |  7 | Settings                 | 설정
+SetLight       |  6 | Light                    | 조명
+SetBeep        |  6 | Key beep                 | 버튼음
+SetLimit       |  6 | Talk limit               | 송신 제한
+SetSaver       |  8 | Battery saver            | 절전
+SetVoice       |  7 | Hands-free               | 핸즈프리
+SetStorm       |  8 | Storm alert              | 폭풍 경보
+Storm1         | 13 | Listen to what the       | 방송 내용을
+Storm2         | 13 | station says.            | 들어 보세요.
+SetLanguage    |  5 | Language                 | 언어
+Itself         |  6 | English                  | 한국어
+SetQuestions   | 10 | Set up again             | 다시 설정하기
+SetAbout       |  8 | About                    | 정보
+Always         |  5 | always                   | 항상
+Scanning       |  7 | Scanning                 | 검색 중
+Looking        |  9 | Looking around           | 주변 탐색 중
+KeyStay        |  4 | Stay                     | 머물기
+KeyStop        |  4 | Stop                     | 중지
+TalkingNow     |  6 | Talking now              | 통화 중
+Computer       |  7 | Computer                 | 컴퓨터
+Connected      | 12 | Connected                | 연결됨
+LeaveOn        | 13 | Leave the radio on.      | 전원을 끄지 마세요.
+Locked         | 12 | Keys are locked          | 버튼 잠김
+Locked1        | 13 | Hold * to unlock.        | *를 길게 눌러 해제.
+Locked2        | 13 | Talking works.           | 송신은 됩니다.
+Kept_          | 12 | Kept as channel #        | 채널 #에 저장
+Kept1          | 13 | Now it's in Mine.        | 내 채널에 있습니다.
+Elsewhere      | 12 | Somewhere new?           | 새로운 곳인가요?
+Elsewhere1     | 13 | The weather stations     | 날씨 방송이 평소와
+Elsewhere2     | 13 | aren't the usual ones.   | 다릅니다.
+BackAgain      | 12 | Back again?              | 돌아오셨나요?
+Both1          | 13 | First go to the other    | 먼저 다른 채널에
+Both2          | 13 | channel and back.        | 갔다가 오세요.
+Full           | 12 | No room left             | 자리가 없습니다
+Full1          | 13 | Mine is full.            | 내 채널이 찼습니다.
+Open           |  4 | Open                     | 열림
+Direct         |  4 | Direct                   | 직접
+Low            |  5 | low                      | 낮음
+Mid            |  5 | medium                   | 중간
+High           |  5 | high                     | 높음
+On             |  5 | on                       | 켬
+Off            |  5 | off                      | 끔
+HearsAll       | 13 | Hears everybody          | 모두 들립니다
+SameNumber     | 13 | Same on most brands      | 대부분 같은 번호
+OtherNumber    | 13 | Differs by brand         | 제조사마다 다름
+SquelchOpen    | 13 | Always open: noise       | 항상 열림: 잡음
+SquelchLow     | 13 | Hears weak signals       | 약한 신호도 수신
+SquelchMid     | 13 | Weak ones drop out       | 약한 신호는 제외
+SquelchHigh    | 13 | Only strong signals      | 강한 신호만
+KeyChannel     |  4 | Channel                  | 채널
+KeyOptions     |  4 | Options                  | 메뉴
+KeyBack        |  4 | Back                     | 뒤로
+KeyOpen        |  4 | Open                     | 열기
+KeyChoose      |  4 | Choose                   | 선택
+KeyChange      |  4 | Change                   | 변경
+KeyKeep        |  4 | Keep                     | 저장
+KeySwitchOn    |  5 | Switch on                | 켜기
+KeyLicense     |  5 | License                  | 면허
+KeyTick        |  4 | Tick                     | 체크
+KeyDone        |  4 | Done                     | 완료
+KeyNext        |  4 | Next                     | 다음
+KeySkip        |  4 | Skip                     | 넘기기
+KeyDelete      |  4 | Delete                   | 삭제
+KeyStart       |  4 | Start                    | 시작
+KeyNewZip      |  4 | New ZIP                  | 다른 곳
+KeyGo          |  4 | Go here                  | 여기로
+
+[the extras]
+Extras         |  8 | Extras                   | 추가 기능
+SeeBand        | 11 | See the band             | 밴드 보기
+WhoWas         | 10 | Who was on the air       | 수신 기록
+Nobody         | 13 | Nobody so far            | 아직 없습니다
+SinceOn        | 13 | since it was turned on   | 전원을 켠 뒤로
+Now            |  7 | now                      | 지금
+JustNow        |  7 | just now                 | 방금
+MinutesAgo     |  7 | # min ago                | #분 전
+HoursAgo       |  7 | # h ago                  | #시간 전
+ForSeconds     |  6 | for # s                  | #초 동안
+ForMinutes     |  6 | for # min                | #분 동안
+MyChannels     | 10 | My channels              | 내 채널
+NoneYet        | 13 | None yet                 | 아직 없습니다
+HowTo1         | 13 | On any channel: green,   | 채널에서 녹색 키,
+HowTo2         | 13 | then "Keep in Mine"      | "내 채널에 저장"
+ItsName        |  8 | Name                     | 이름
+ItsTune        | 11 | Frequency and tone       | 주파수와 톤
+ScanIt         |  8 | Scan it                  | 검색에 포함
+MoveIt         |  8 | Move                     | 이동
+DeleteIt       |  8 | Delete                   | 삭제
+ForGood        | 13 | It's gone for good.      | 되돌릴 수 없습니다.
+Saving         | 13 | Saving...                | 저장 중...
+Failed1        | 13 | It didn't work.          | 실패했습니다.
+Failed2        | 13 | Nothing has changed.     | 바뀐 것이 없습니다.
+About          |  8 | About                    | 정보
+Lists          |  6 | Lists of                 | 목록
+Free           | 13 | Free software, GPL 3     | 자유 소프트웨어 GPL 3
+MatchTitle     | 12 | Match a radio            | 무전기 맞추기
+Match1         | 13 | Hold down talk on it,    | 가까이에서 그쪽의
+Match2         | 13 | close to this one.       | 송신 버튼을 누르세요.
+Match3         | 13 | Keep holding:            | 계속 누르세요:
+Match4         | 13 | looking for its code     | 코드를 찾는 중
+KeyBack        |  4 | Back                     | 뒤로
+KeyUse         |  4 | Use it                   | 사용
+KeyPut         |  4 | Put here                 | 여기로
+KeySave        |  4 | Save                     | 저장
+KeyWipe        |  4 | Erase                    | 지우기
+KeyGo          |  4 | Go here                  | 여기로
+KeyZoom        |  4 | Zoom                     | 확대

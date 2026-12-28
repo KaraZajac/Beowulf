@@ -79,6 +79,7 @@ async function wayBack(name, options = {}) {
     real.program = await unpack("program");
     real.memory.set(await unpack("pack"), 0x1_0000);
     real.memory.set(await unpack("words"), 0xB_0000);
+    real.memory.set(await unpack("languages"), 0x16_0000);
     real.turnOn();
   });
   await page.click("#ways a[href='#back']");

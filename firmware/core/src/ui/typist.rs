@@ -116,7 +116,7 @@ macro_rules! typist {
                         9 => {}
                         10 => {}
                         11 => {
-                            t.add(if self.caps { "AA" } else { "Aa" });
+                            t.add(if self.caps { b"AA" } else { b"Aa" });
                         }
                         _ => {
                             let mut k = (i == 0) as u8;
@@ -129,8 +129,8 @@ macro_rules! typist {
                     if i != 9 {
                         let mut k = Line::new();
                         k.ascii(if i == 11 { b'#' } else { b'0' + key });
-                        put(c, k.as_str(), at(x, y).ink(MARK));
-                        put_in(c, t.as_str(), at(x + 11, y).ink(SOFT), x + 53);
+                        put(c, k.text(), at(x, y).ink(MARK));
+                        put_in(c, t.text(), at(x + 11, y).ink(SOFT), x + 53);
                     }
                     if i == 10 {
                         // A space, as it's drawn on telephones.

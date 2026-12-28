@@ -77,7 +77,7 @@ const EXAMPLES={
   [on=>on&&x.button(true),0,2600],[on=>on&&x.button(false),0,300],[()=>x.core.somebody_talks(),0,100]]],
  // First it has to know what home is like.
  drive:[say("A long drive"),x=>[['exit',HOLD,3200],[x.drives,0,300]]],
- language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(3,['up']),['menu'],['exit']]]};
+ language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(3,['up']),['menu'],['down'],['down'],['menu'],['exit']]]};
 
 // Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists` and `words` are the files for its memory chip. The page hears of what's on the
 // air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and

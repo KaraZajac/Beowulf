@@ -410,7 +410,7 @@ impl Ui {
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra3")]
     pub(super) fn draw_edit<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
-        let (lang, now, many) = (self.kept.lang, self.now, self.book.mine());
+        let (now, many) = (self.now, self.book.mine());
         let e = self.rooms.editor();
         let (view, n, to) = (e.view, e.n, e.to);
         let mut name = Line::new();
@@ -427,9 +427,9 @@ impl Ui {
                         self.more_keys(c, m, Cap::Menu, Say::KeyPut, Cap::Exit, Say::KeyBack);
                     } else if many == 0 {
                         self.keys(c, Cap::Exit, Word::KeyBack, Cap::None, Word::Blank);
-                        put(c, Line::new().say(Say::NoneYet, lang, m).as_str(), at(W / 2, 46).head().mid());
-                        put(c, Line::new().say(Say::HowTo1, lang, m).as_str(), at(W / 2, 70).mid().ink(SOFT));
-                        put(c, Line::new().say(Say::HowTo2, lang, m).as_str(), at(W / 2, 85).mid().ink(SOFT));
+                        put(c, Line::new().say(Say::NoneYet, m).text(), at(W / 2, 46).head().mid());
+                        put(c, Line::new().say(Say::HowTo1, m).text(), at(W / 2, 70).mid().ink(SOFT));
+                        put(c, Line::new().say(Say::HowTo2, m).text(), at(W / 2, 85).mid().ink(SOFT));
                     } else {
                         self.keys(c, Cap::Menu, Word::KeyChange, Cap::Exit, Word::KeyBack);
                     }
@@ -437,7 +437,7 @@ impl Ui {
                 let page = mark / 5;
                 if self.shown.new(TITLE, page as u32) {
                     let title = if view == View::Move { Say::MoveIt } else { Say::MyChannels };
-                    bar(c, Line::new().say(title, lang, m).as_str(), pages(page as u32, (many as u32 + 4) / 5).as_str());
+                    bar(c, Line::new().say(title, m).text(), pages(page as u32, (many as u32 + 4) / 5).text());
                 }
                 let mut i = 0;
                 while i < 5 && many > 0 {
@@ -449,9 +449,9 @@ impl Ui {
                         if let Some(h) = self.book.at(m, mine(n), &self.kept) {
                             self.name_of(&mut t, mine(n), &h);
                             hz.frequency(h.hears);
-                            t.fit(&BODY, 138 - BODY.width(hz.as_str()));
+                            t.fit(&BODY, 138 - BODY.width(hz.text()));
                         }
-                        line(c, y, 18, row == mark, 0, t.as_str(), hz.as_str());
+                        line(c, y, 18, row == mark, 0, t.text(), hz.text());
                     }
                     i += 1;
                 }
@@ -459,7 +459,7 @@ impl Ui {
             View::Menu => {
                 if fresh {
                     name.fit(&BODY, 148);
-                    bar(c, name.as_str(), "");
+                    bar(c, name.text(), b"");
                     self.keys(c, Cap::Menu, Word::KeyChange, Cap::Exit, Word::KeyBack);
                 }
                 let mut i = 0;
@@ -476,30 +476,30 @@ impl Ui {
                         let mut flags = [0];
                         m.read((n as u32 - 1) * RECORD + 15, &mut flags);
                         let value = if i != 2 { Word::Blank } else if flags[0] & 4 != 0 { Word::On } else { Word::Off };
-                        line(c, 16 + i as i16 * 19, 18, chosen, 0, Line::new().say(what, lang, m).as_str(), self.lang.text(value));
+                        line(c, 16 + i as i16 * 19, 18, chosen, 0, Line::new().say(what, m).text(), self.lang.text(value));
                     }
                     i += 1;
                 }
             }
             View::Name => {
                 if fresh {
-                    bar(c, Line::new().say(Say::ItsName, lang, m).as_str(), "");
+                    bar(c, Line::new().say(Say::ItsName, m).text(), b"");
                     self.more_keys(c, m, Cap::Menu, Say::KeySave, Cap::Band, Say::KeyWipe);
                     fill(c, 0, 18, W, 30, BAR);
                 }
                 let e = self.rooms.editor();
                 let (n, open, caps) = (e.name.n, e.name.open(now), e.name.caps);
                 let (t, less) = (e.name.text(n), e.name.text(n.saturating_sub(1)));
-                if self.shown.new(1, sum(t.as_str()) ^ open as u32) {
+                if self.shown.new(1, sum(t.text()) ^ open as u32) {
                     // Even twelve wide letters fit.
                     let f = font(1);
-                    let x = 5 + f.width(t.as_str());
-                    put_in(c, t.as_str(), at(5, 38).head().on(BAR), W);
+                    let x = 5 + f.width(t.text());
+                    put_in(c, t.text(), at(5, 38).head().on(BAR), W);
                     fill(c, 0, 42, W, 2, BAR);
                     fill(c, x, 38 - f.ascent as i16, 2, f.rows as i16, if open { BAR } else { MARK });
                     if open {
                         // This letter can still change.
-                        let begins = 5 + f.width(less.as_str());
+                        let begins = 5 + f.width(less.text());
                         fill(c, begins, 42, x - begins, 2, MARK);
                     }
                 }
@@ -509,21 +509,21 @@ impl Ui {
             }
             View::Delete => {
                 if fresh {
-                    bar(c, Line::new().say(Say::DeleteIt, lang, m).as_str(), "");
+                    bar(c, Line::new().say(Say::DeleteIt, m).text(), b"");
                     self.keys(c, Cap::Menu, Word::KeyDelete, Cap::Exit, Word::KeyBack);
                     name.fit(font(1), 148);
-                    put(c, name.as_str(), at(W / 2, 54).head().mid());
-                    put(c, Line::new().say(Say::ForGood, lang, m).as_str(), at(W / 2, 78).mid().ink(SOFT));
+                    put(c, name.text(), at(W / 2, 54).head().mid());
+                    put(c, Line::new().say(Say::ForGood, m).text(), at(W / 2, 78).mid().ink(SOFT));
                 }
             }
             View::Work | View::Failed => {
                 if fresh {
                     let one = if view == View::Work { Say::Saving } else { Say::Failed1 };
-                    bar(c, Line::new().say(Say::MyChannels, lang, m).as_str(), "");
+                    bar(c, Line::new().say(Say::MyChannels, m).text(), b"");
                     self.keys(c, Cap::None, Word::Blank, Cap::None, Word::Blank);
-                    put(c, Line::new().say(one, lang, m).as_str(), at(W / 2, 62).head().mid());
+                    put(c, Line::new().say(one, m).text(), at(W / 2, 62).head().mid());
                     if view == View::Failed {
-                        put(c, Line::new().say(Say::Failed2, lang, m).as_str(), at(W / 2, 82).mid().ink(DIM));
+                        put(c, Line::new().say(Say::Failed2, m).text(), at(W / 2, 82).mid().ink(DIM));
                     }
                     self.rooms.editor().said = true;
                 }

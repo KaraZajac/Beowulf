@@ -232,11 +232,11 @@ One firmware for everybody, tested once. What differs comes as a pack that the l
 
 - **Region:** the lists for the US fit as a whole, so there's one US pack. Other countries get their own, with their channel plans (PMR446
   instead of FRS and GMRS in Europe) and their rules about who may talk where.
-- **Language:** all words on the screen live in one table (`firmware/core/src/words.rs`), with the room each has. English is in the program;
-  every other language is a file of some 3 KB in the memory chip, read when the radio starts, so it costs the program nothing. ✓ Spanish is there and fits
-  on every screen; a native speaker should look at it. Languages with many characters, such as Chinese, need a large font and come later.
-- **The large letters** are in the memory chip, too, right behind the languages. The program has only the small ones. As long as the large ones aren't there, or belong to another
-  version, the radio does with the small ones.
+- **Languages:** English is in the program, fifteen others are in the memory chip, all in one file of 136 KB: Chinese, Dutch, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish,
+  Portuguese, Russian, Spanish, Turkish and Ukrainian. Each brings the letters along that the radio hasn't got, in every size, so it costs the program nothing. A new radio asks for the language first, in a
+  list where each one has the name it gives itself, and speaks it at once. The words are [text files](../firmware/languages) that anybody can correct. **Nobody who grew up with any of them has read them
+  yet.** Vietnamese needs letters with two accents, which the small font has no room for, and Arabic is written from right to left: both would be new work.
+- **The large letters** are in the memory chip, too. The program has only the small ones. As long as the large ones aren't there, or belong to another version, the radio does with the small ones.
 
 ## Who may talk where
 
@@ -266,15 +266,15 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,400**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
-day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 4 of them for the words of another language, and 13
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.3.0 **60,428**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
 while a computer works on it.
 
 **What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs 5.5 KB of its stack while it runs, so 6 KB of
 the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio", "My channels", and in one part together the animation, the list of
 the extras, "About" and who was on the air. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
 else, starts without the animation, and says that a computer can bring what's missing. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once,
-so there's less to go wrong. They take 14 of the 28 KB they have there, and **for more there are 668 KB,** from `0x159000` on.
+so there's less to go wrong. They take 14 of the 28 KB they have there, and there's room for more behind them.
 
 **The memory chip, 2,048 KB:**
 
@@ -283,13 +283,15 @@ so there's less to go wrong. They take 14 of the 28 KB they have there, and **fo
 | `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", "My channels", the loader or CHIRP |
 | `0x010000` | 640 KB | the lists, 593 KB of them; before, the factory's Chinese font and empty space |
 | `0x0B0000` | 28 KB | the parts of the program that are fetched, one behind the other |
-| `0x0B7000` | 4 KB | their words, in every language |
-| `0x0B8000` | 20 KB | languages, up to 5 |
+| `0x0B7000` | 4 KB | their English words |
+| `0x0B8000` | 20 KB | free |
 | `0x0BD000` | 12 KB | the large letters |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 16 KB | what the owner set: record after record, the newest counts, so a power cut costs the last change at most |
 | `0x150000` | 36 KB | "My channels": the channels' sectors as they'll be, until they're in their place, and a mark that says so. A radio that finds the mark when it's turned on finishes the work |
-| `0x159000` | 668 KB | free |
+| `0x159000` | 28 KB | free |
+| `0x160000` | 256 KB | the languages with their letters, 136 KB of them |
+| `0x1A0000` | 384 KB | free |
 
 The factory's font is gone after that, and its firmware needs it. The chip can only be copied with our firmware already running, so the loader makes a copy first and refuses to write the lists without it. For a
 radio that says `5RHNRF` the font is also in [the repository with Baofeng's V0.22](https://github.com/KaraZajac/baofeng-5rhnrf-stock): it's the same in every one of them we've seen.

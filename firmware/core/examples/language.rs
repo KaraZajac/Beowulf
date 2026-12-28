@@ -1,17 +1,13 @@
-//! Makes the file of a language: cargo run --features picture --example language -- es FILE
-//! With a second file, that one gets what belongs into the memory chip from `extra::AT` on: the parts of the program that are fetched from there, which are the third file, their words, the
-//! languages, and the large letters.
-use beowulf_core::words::{file, pack, SPANISH};
+//! Makes what lies in the memory chip besides the lists: cargo run --features picture --example language -- PARTS WORDS.PACK LANGUAGES.PACK
+//! PARTS are the parts of the program that are fetched from there, as tools/elf2bin.py has taken them out. WORDS.PACK gets them, their English words and the large letters, and LANGUAGES.PACK
+//! all languages with their letters.
+use beowulf_core::tongues::{ALL, PACK};
+use beowulf_core::words::pack;
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let (name, words) = match a.first().map(String::as_str) {
-        Some("es") => ("Español", SPANISH),
-        _ => panic!("which language? There is es"),
-    };
-    let language = file(name, words);
-    std::fs::write(&a[1], &language).unwrap();
-    if let Some(to) = a.get(2) {
-        std::fs::write(to, pack(&[language], &std::fs::read(&a[3]).unwrap())).unwrap();
-    }
+    let [parts, words, languages] = &a[..] else { panic!("PARTS WORDS.PACK LANGUAGES.PACK") };
+    std::fs::write(words, pack(&std::fs::read(parts).unwrap())).unwrap();
+    std::fs::write(languages, &*PACK).unwrap();
+    println!("languages {} bytes: English and {}", PACK.len(), ALL.iter().map(|t| t.name).collect::<Vec<_>>().join(", "));
 }

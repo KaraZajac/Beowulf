@@ -1,0 +1,247 @@
+# Türkçe. One line for each word on the radio: its name in the program, how much room it has, in letters of the small font, the English, and the word itself.
+# A # stands for a number. Something sounds wrong? Please change it, and run firmware/tools/languages.py. The tests say if it's too long.
+
+name: Türkçe
+number: 11
+alphabet: latin
+
+[the radio]
+Family         | 10 | Family                   | Aile
+Ham            | 10 | Ham                      | Amatör
+Mine           | 10 | Mine                     | Benim
+Caught         | 10 | Heard                    | Duyulan
+Music          | 10 | FM radio                 | FM radyo
+Groups         | 12 | Groups                   | Gruplar
+Nothing        |  8 | none                     | yok
+CallingTwo     | 20 | Calling 2 m              | Çağrı 2 m
+CallingSeventy | 20 | Calling 70 cm            | Çağrı 70 cm
+CallingOne     | 20 | Calling 1.25 m           | Çağrı 1.25 m
+Weather        | 20 | Weather #                | Hava #
+AirEmergency   | 20 | Air emergency            | Hava acil
+AirToAir       | 20 | Plane to plane           | Uçaklar arası
+Helicopters    | 20 | Helicopters              | Helikopterler
+SmallAirfields | 20 | Small airfields          | Küçük pistler
+Boats          | 20 | Boats #                  | Tekneler #
+CoastGuard     | 20 | Coast Guard              | Sahil güvenlik
+SpaceStation   | 20 | Space station            | Uzay istasyonu
+Emergency      | 12 | Emergency                | Acil durum
+Train          | 20 | Trains #                 | Trenler #
+Aircraft       | 20 | Aircraft                 | Uçaklar
+SomeBoats      | 20 | Boats                    | Tekneler
+Trains         | 20 | Trains                   | Trenler
+Unknown        | 20 | Unknown                  | Bilinmiyor
+Ways           | 22 | N NE E SE S SW W NW      | K KD D GD G GB B KB
+Forecast       | 12 | Weather                  | Hava
+Tower          | 12 | Tower                    | Kule
+Traffic        | 12 | Pilots                   | Pilotlar
+Approach       | 12 | Approach                 | Yaklaşma
+AirWeather     | 12 | Weather AM               | Hava AM
+Ground         | 12 | Ground                   | Yer
+Code           | 11 | Code #                   | Kod #
+NoCode         | 11 | No code                  | Kod yok
+Quiet          |  7 | Quiet                    | Sessiz
+Hearing        |  7 | Hearing                  | Alıyor
+Speak          |  7 | Speak                    | Konuş
+Others         |  7 | Others                   | Başkası
+NothingYet     | 21 | Nothing heard yet        | Henüz bir şey yok
+HeardNow       | 21 | Heard just now           | Az önce duyuldu
+HeardMinutes   | 21 | Last heard # min ago     | # dk önce duyuldu
+HeardHours     | 21 | Last heard # h ago       | # sa önce duyuldu
+NotYet         | 12 | Not heard                | Duyulmadı
+Now            | 12 | Heard now                | Az önce
+Minutes        | 12 | Heard # min              | # dk önce
+Hours          | 12 | Heard # h                | # sa önce
+YoureOn        | 12 | You're on                | Yayındasın
+ChannelNo      | 20 | Channel #                | Kanal #
+LetGo          | 22 | Let go to listen         | Dinlemek için bırak
+Pause          | 22 | Pause to listen          | Dinlemek için dur
+SecondsLeft    | 21 | # s left                 | # s kaldı
+TalkOff        | 21 | Talking is off           | Konuşma kapalı
+CanListen      | 22 | You can listen.          | Dinleyebilirsin.
+WhyFamily      | 22 | Family channel.          | Aile kanalı.
+WhyAircraft    | 22 | Aircraft channel.        | Uçak kanalı.
+WhyWeather     | 22 | Weather channel.         | Hava durumu kanalı.
+WhyBoats       | 22 | Boat channel.            | Deniz kanalı.
+WhyTrains      | 22 | Train channel.           | Tren kanalı.
+WhyMusic       | 22 | FM station.              | FM istasyonu.
+WhyOther       | 22 | Not for this radio.      | Bu telsiz için değil.
+WhyLocked      | 22 | Set to listen only.      | Yalnızca dinleme.
+HamNeeds       | 22 | Talking here takes       | Burada konuşmak için
+HamLicense     | 22 | a ham license.           | amatör lisansı gerekir
+GmrsNeeds      | 22 | Repeaters take a         | Röleler için
+GmrsLicense    | 22 | GMRS license.            | GMRS lisansı gerekir.
+Help           | 21 | Loud alarm               | Yüksek alarm
+Help1          | 22 | Talk on any channel,     | Her kanalda konuş,
+Help2          | 22 | only to save a life.     | hayat kurtarmak için.
+Loud           | 21 | High power               | Yüksek güç
+Loud1          | 22 | More than the rules      | Kuralların burada
+Loud2          | 22 | allow here.              | izin verdiğinden fazla
+TimesUp        | 21 | Time's up                | Süre doldu
+TimesUp1       | 22 | Stop for a moment,       | Biraz dur,
+TimesUp2       | 22 | then go on.              | sonra devam et.
+Flat           | 21 | Battery too low          | Pil çok zayıf
+Flat1          | 22 | Charge it to talk.       | Konuşmak için şarj et.
+NoTable        | 21 | Can't talk               | Konuşulamıyor
+NoTable1       | 22 | Power table missing.     | Kalibrasyon eksik.
+Empty          | 21 | Nothing here yet         | Burada henüz yok
+Empty1         | 22 | Load your channels       | Kanallarını yükle:
+Empty2         | 22 | with CHIRP.              | CHIRP ile.
+NoLists        | 21 | No lists yet             | Henüz liste yok
+NoLists1       | 22 | Load them from           | Bir bilgisayardan
+NoLists2       | 22 | a computer.              | yükle.
+TalkTitle      | 17 | Talk on Family           | Ailede konuşma
+TalkLine1      | 22 | The FCC allows only      | FCC burada yalnız
+TalkLine2      | 22 | approved radios here.    | onaylı telsize izin
+TalkLine3      | 22 | This one isn't. GMRS     | verir, bu onaysız.
+TalkLine4      | 22 | also needs a license.    | GMRS lisans da ister.
+Licenses       | 12 | Licenses                 | Lisanslar
+WhichHave      | 21 | Which do you have?       | Hangisi var?
+Gmrs           | 14 | GMRS                     | GMRS
+NoneEmpty      | 22 | None? Tick nothing.      | Yok mu? Boş bırak.
+Both           |  8 | both                     | ikisi
+NoLicense      |  8 | none                     | yok
+SetUp          | 12 | Set up                   | Kurulum
+WhatFor        | 21 | What's it for?           | Ne için?
+UseFamily      | 17 | Family & friends         | Aile, arkadaş
+UseHam         | 17 | Ham radio                | Amatör telsiz
+Frequency      | 12 | Frequency                | Frekans
+UseListen      | 17 | Just listening           | Yalnız dinleme
+WhereAre       | 21 | Where are you?           | Neredesin?
+TypeZip        | 22 | Type your ZIP code       | ZIP kodunu yaz
+NoZip          | 22 | No such ZIP code         | Böyle bir ZIP yok
+FoundZip       | 22 | Found it                 | Bulundu
+NearZip        | 22 | The nearest one          | En yakını
+NearBy         | 10 | Near                     | Yakın
+Repeaters      | 15 | Repeaters                | Röleler
+Airports       | 15 | Airports                 | Havaalanları
+Stations       | 17 | Weather radio            | Hava radyosu
+Places         | 12 | Places                   | Yerler
+Home           | 12 | Home                     | Ev
+Work           | 12 | Work                     | İş
+Weekend        | 12 | Weekend                  | Hafta sonu
+Vacation       | 12 | Vacation                 | Tatil
+Trip           | 12 | On the way               | Yolda
+OptCode        | 11 | Code                     | Kod
+OptPower       | 11 | Power                    | Güç
+OptTalking     | 11 | Talking                  | Konuşma
+OptLicense     | 11 | License                  | Lisans
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Kopyala
+OptExtras      | 14 | Extras                   | Ekstralar
+OptBoth        | 11 | Watch two                | İki kanal
+OptDirect      | 14 | Hear directly            | Doğrudan dinle
+OptKeep        | 18 | Keep in Mine             | Benim'e kaydet
+OptEdit        | 14 | Change it                | Değiştir
+OptShift       | 11 | Shift                    | Kaydırma
+OptTone        | 11 | Tone                     | Ton
+OptWidth       | 11 | Width                    | Genişlik
+OptStep        | 11 | Step                     | Adım
+Wide           |  8 | wide                     | geniş
+Narrow         |  8 | narrow                   | dar
+Settings       | 12 | Settings                 | Ayarlar
+SetLight       | 11 | Light                    | Işık
+SetBeep        | 11 | Key beep                 | Tuş sesi
+SetLimit       | 11 | Talk limit               | Süre sınırı
+SetSaver       | 14 | Battery saver            | Pil tasarrufu
+SetVoice       | 12 | Hands-free               | Ellersiz
+SetStorm       | 14 | Storm alert              | Fırtına
+Storm1         | 22 | Listen to what the       | İstasyonun dediğini
+Storm2         | 22 | station says.            | dinle.
+SetLanguage    |  9 | Language                 | Dil
+Itself         | 11 | English                  | Türkçe
+SetQuestions   | 18 | Set up again             | Yeniden kur
+SetAbout       | 14 | About                    | Hakkında
+Always         |  8 | always                   | hep
+Scanning       | 12 | Scanning                 | Aranıyor
+Looking        | 16 | Looking around           | Çevreye bakıyor
+KeyStay        |  8 | Stay                     | Kal
+KeyStop        |  8 | Stop                     | Dur
+TalkingNow     | 11 | Talking now              | Konuşuyor
+Computer       | 12 | Computer                 | Bilgisayar
+Connected      | 21 | Connected                | Bağlandı
+LeaveOn        | 22 | Leave the radio on.      | Telsizi kapatma.
+Locked         | 21 | Keys are locked          | Tuşlar kilitli
+Locked1        | 22 | Hold * to unlock.        | Açmak için * basılı
+Locked2        | 22 | Talking works.           | tut. Konuşma çalışır.
+Kept_          | 21 | Kept as channel #        | Kaydedildi: kanal #
+Kept1          | 22 | Now it's in Mine.        | Artık Benim'de.
+Elsewhere      | 21 | Somewhere new?           | Yeni bir yer mi?
+Elsewhere1     | 22 | The weather stations     | Hava istasyonları
+Elsewhere2     | 22 | aren't the usual ones.   | alışılmış değil.
+BackAgain      | 21 | Back again?              | Geri mi döndün?
+Both1          | 22 | First go to the other    | Önce öteki kanala
+Both2          | 22 | channel and back.        | git, sonra dön.
+Full           | 21 | No room left             | Yer kalmadı
+Full1          | 22 | Mine is full.            | Benim dolu.
+Open           |  7 | Open                     | Açık
+Direct         |  7 | Direct                   | Direkt
+Low            |  8 | low                      | düşük
+Mid            |  8 | medium                   | orta
+High           |  8 | high                     | yüksek
+On             |  8 | on                       | açık
+Off            |  8 | off                      | kapalı
+HearsAll       | 22 | Hears everybody          | Herkesi duyar
+SameNumber     | 22 | Same on most brands      | Çoğu markada aynı
+OtherNumber    | 22 | Differs by brand         | Markaya göre değişir
+SquelchOpen    | 22 | Always open: noise       | Hep açık: gürültü
+SquelchLow     | 22 | Hears weak signals       | Zayıfları duyar
+SquelchMid     | 22 | Weak ones drop out       | Zayıfları keser
+SquelchHigh    | 22 | Only strong signals      | Yalnız güçlüler
+KeyChannel     |  8 | Channel                  | Kanal
+KeyOptions     |  8 | Options                  | Menü
+KeyBack        |  7 | Back                     | Geri
+KeyOpen        |  8 | Open                     | Aç
+KeyChoose      |  8 | Choose                   | Seç
+KeyChange      |  8 | Change                   | Değiştir
+KeyKeep        |  8 | Keep                     | Kaydet
+KeySwitchOn    | 10 | Switch on                | Aç
+KeyLicense     |  9 | License                  | Lisans
+KeyTick        |  8 | Tick                     | İşaretle
+KeyDone        |  7 | Done                     | Tamam
+KeyNext        |  8 | Next                     | İleri
+KeySkip        |  8 | Skip                     | Atla
+KeyDelete      |  8 | Delete                   | Sil
+KeyStart       |  8 | Start                    | Başla
+KeyNewZip      |  8 | New ZIP                  | Başka
+KeyGo          |  8 | Go here                  | Buraya
+
+[the extras]
+Extras         | 14 | Extras                   | Ekstralar
+SeeBand        | 20 | See the band             | Bandı gör
+WhoWas         | 18 | Who was on the air       | Kim konuştu
+Nobody         | 22 | Nobody so far            | Henüz kimse
+SinceOn        | 22 | since it was turned on   | açıldığından beri
+Now            | 12 | now                      | şimdi
+JustNow        | 12 | just now                 | az önce
+MinutesAgo     | 12 | # min ago                | # dk önce
+HoursAgo       | 12 | # h ago                  | # sa önce
+ForSeconds     | 10 | for # s                  | # s
+ForMinutes     | 10 | for # min                | # dk
+MyChannels     | 18 | My channels              | Kanallarım
+NoneYet        | 22 | None yet                 | Henüz yok
+HowTo1         | 22 | On any channel: green,   | Kanalda: yeşil tuş,
+HowTo2         | 22 | then "Keep in Mine"      | "Benim'e kaydet"
+ItsName        | 14 | Name                     | Ad
+ItsTune        | 20 | Frequency and tone       | Frekans ve ton
+ScanIt         | 14 | Scan it                  | Aramada
+MoveIt         | 14 | Move                     | Taşı
+DeleteIt       | 14 | Delete                   | Sil
+ForGood        | 22 | It's gone for good.      | Geri alınamaz.
+Saving         | 22 | Saving...                | Kaydediliyor...
+Failed1        | 22 | It didn't work.          | Olmadı.
+Failed2        | 22 | Nothing has changed.     | Hiçbir şey değişmedi.
+About          | 14 | About                    | Hakkında
+Lists          | 11 | Lists of                 | Listeler
+Free           | 22 | Free software, GPL 3     | Özgür yazılım, GPL 3
+MatchTitle     | 21 | Match a radio            | Telsizi kopyala
+Match1         | 22 | Hold down talk on it,    | Onda konuşmaya bas,
+Match2         | 22 | close to this one.       | bunun yakınında.
+Match3         | 22 | Keep holding:            | Basılı tut:
+Match4         | 22 | looking for its code     | kodu aranıyor
+KeyBack        |  7 | Back                     | Geri
+KeyUse         |  8 | Use it                   | Kullan
+KeyPut         |  8 | Put here                 | Buraya
+KeySave        |  8 | Save                     | Kaydet
+KeyWipe        |  8 | Erase                    | Sil
+KeyGo          |  8 | Go here                  | Buraya
+KeyZoom        |  7 | Zoom                     | Yakın

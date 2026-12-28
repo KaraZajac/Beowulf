@@ -6,6 +6,7 @@
 //! A frame of ours, numbers with the high byte first: `A6`, what to do, a number (2 bytes), how many bytes of data (2), the data, and a checksum of
 //! everything after the `A6` (2). The answer looks the same.
 
+use crate::letters::{LANGUAGES, LANGUAGES_END};
 use crate::memory::{checksum, Memory, CHANNELS, SECTOR};
 use crate::within;
 
@@ -47,17 +48,18 @@ pub const NOT_ALLOWED: u8 = 2;
 /// The memory chip didn't take what was written.
 pub const NOT_TAKEN: u8 = 3;
 
-/// The parts of the memory chip a computer may write: the owner's channels, then the lists and the languages. Never the factory's calibration,
-/// its settings or voices, nor what Beowulf itself keeps.
+/// The parts of the memory chip a computer may write: the owner's channels, then the lists with the parts of the program and the large letters, and the languages. Never the
+/// factory's calibration, its settings or voices, nor what Beowulf itself keeps.
 pub const LISTS: core::ops::Range<u32> = 0x1_0000..0xC_0000;
+pub const TONGUES: core::ops::Range<u32> = LANGUAGES..LANGUAGES_END;
 
 pub fn may_write(at: u32, n: u32) -> bool {
-    at + n <= CHANNELS || at >= LISTS.start && at + n <= LISTS.end
+    at + n <= CHANNELS || at >= LISTS.start && at + n <= LISTS.end || at >= TONGUES.start && at + n <= TONGUES.end
 }
 
 /// The sectors of the chip those are in. What else is in the last sector of the channels is put back as it was.
 pub fn may_erase(at: u32) -> bool {
-    at < CHANNELS.next_multiple_of(SECTOR) || LISTS.contains(&at)
+    at < CHANNELS.next_multiple_of(SECTOR) || LISTS.contains(&at) || TONGUES.contains(&at)
 }
 
 /// The factory's greeting, as CHIRP sends it for this radio, and the ones after it with the number of bytes they're answered with.
@@ -387,17 +389,19 @@ mod tests {
         let all = factory_chip();
         let mut r = radio(all.clone());
         for at in (0..CHIP).step_by(64) {
-            let open = at + 64 <= 32_000 || (0x1_0000..0xC_0000).contains(&at);
+            let open = at + 64 <= 32_000 || (0x1_0000..0xC_0000).contains(&at) || (0x16_0000..0x1A_0000).contains(&at);
             let (what, data) = r.ask(WRITE, at, &[0x5A; 64]);
             assert_eq!((what, &data[..]), if open { (WRITE, &[][..]) } else { (NO, &[NOT_ALLOWED][..]) }, "at {at:#x}");
         }
         assert_eq!(r.ask(END, 0, &[]), (END, vec![]));
         for (i, (was, is)) in all.iter().zip(&r.chip.bytes).enumerate() {
-            let open = i < 32_000 || (0x1_0000..0xC_0000).contains(&i);
+            let open = i < 32_000 || (0x1_0000..0xC_0000).contains(&i) || (0x16_0000..0x1A_0000).contains(&i);
             assert_eq!(*is, if open { 0x5A } else { *was }, "at {i:#x}");
         }
         // Not across the end of a sector either, and nothing longer than a frame.
         assert_eq!(r.ask(WRITE, 0x1_0FC0, &[0; 65]), (NO, vec![NOT_ALLOWED]));
+        // Nor a byte beyond the last channel.
+        assert_eq!(r.ask(WRITE, 31_936, &[0; 65]), (NO, vec![NOT_ALLOWED]));
         for (what, at, n) in [(READ, 0, 0), (READ, 0, 1_025), (READ, 0x1F_FFC0, 65), (CHECK, 64, 1), (CHECK, 0, 257), (CHECK, 0x1F_F000, 2), (b'?', 0, 1)] {
             assert_eq!(r.ask(what, at, &(n as u16).to_be_bytes()), (NO, vec![NOT_ALLOWED]), "{what} {at:#x} {n}");
         }

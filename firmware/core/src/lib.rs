@@ -1,7 +1,7 @@
 //! Beowulf without the hardware: channels, codes, who may talk where, words and screens.
 //!
 //! The radio links this, and so do the tests on the computer. Nothing in here touches a pin.
-#![cfg_attr(not(any(test, feature = "picture")), no_std)]
+#![cfg_attr(not(any(test, feature = "letters")), no_std)]
 
 pub mod cable;
 pub mod channels;
@@ -14,6 +14,7 @@ pub mod font;
 pub mod fonts;
 pub mod kept;
 pub mod keycaps;
+pub mod letters;
 pub mod lists;
 pub mod memory;
 mod pairs;
@@ -23,6 +24,8 @@ pub mod picture;
 pub mod rules;
 pub mod sense;
 pub mod start;
+#[cfg(any(test, feature = "picture"))]
+pub mod tongues;
 pub mod typing;
 pub mod ui;
 pub mod words;

@@ -20,7 +20,7 @@ pub const SECTORS: usize = 8;
 pub const RUNS_AT: usize = 0x2000_0E00;
 pub const ROOM: usize = 6 * 1024;
 
-/// What there is. The first four are so small that they're one part together, and every other one is a part of its own, in this order.
+/// What there is. The first five are so small that they're one part together, and every other one is a part of its own, in this order.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
 pub enum Part {
@@ -32,6 +32,8 @@ pub enum Part {
     About,
     /// Who was on the air.
     Calls,
+    /// Which language it speaks.
+    Tongues,
     /// The picture of the band.
     Band,
     /// Finding out what another radio is set to.
@@ -45,7 +47,7 @@ pub const PARTS: usize = Part::Edit.number() + 1;
 impl Part {
     /// Which part it's in.
     pub const fn number(self) -> usize {
-        (self as usize).saturating_sub(3)
+        (self as usize).saturating_sub(4)
     }
 }
 

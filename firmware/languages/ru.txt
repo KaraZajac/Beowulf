@@ -1,0 +1,247 @@
+# Русский. One line for each word on the radio: its name in the program, how much room it has, in letters of the small font, the English, and the word itself.
+# A # stands for a number. Something sounds wrong? Please change it, and run firmware/tools/languages.py. The tests say if it's too long.
+
+name: Русский
+number: 10
+alphabet: cyrillic
+
+[the radio]
+Family         | 10 | Family                   | Семья
+Ham            | 10 | Ham                      | Любители
+Mine           | 10 | Mine                     | Мои
+Caught         | 10 | Heard                    | Найдено
+Music          | 10 | FM radio                 | FM-радио
+Groups         | 12 | Groups                   | Группы
+Nothing        |  8 | none                     | нет
+CallingTwo     | 20 | Calling 2 m              | Вызов 2 м
+CallingSeventy | 20 | Calling 70 cm            | Вызов 70 см
+CallingOne     | 20 | Calling 1.25 m           | Вызов 1.25 м
+Weather        | 20 | Weather #                | Погода #
+AirEmergency   | 20 | Air emergency            | Авиация: бедствие
+AirToAir       | 20 | Plane to plane           | Между самолётами
+Helicopters    | 20 | Helicopters              | Вертолёты
+SmallAirfields | 20 | Small airfields          | Малые аэродромы
+Boats          | 20 | Boats #                  | Суда #
+CoastGuard     | 20 | Coast Guard              | Береговая охрана
+SpaceStation   | 20 | Space station            | Станция МКС
+Emergency      | 12 | Emergency                | Экстренно
+Train          | 20 | Trains #                 | Поезда #
+Aircraft       | 20 | Aircraft                 | Самолёты
+SomeBoats      | 20 | Boats                    | Суда
+Trains         | 20 | Trains                   | Поезда
+Unknown        | 20 | Unknown                  | Неизвестно
+Ways           | 22 | N NE E SE S SW W NW      | С СВ В ЮВ Ю ЮЗ З СЗ
+Forecast       | 12 | Weather                  | Погода
+Tower          | 12 | Tower                    | Вышка
+Traffic        | 12 | Pilots                   | Пилоты
+Approach       | 12 | Approach                 | Подход
+AirWeather     | 12 | Weather AM               | Погода AM
+Ground         | 12 | Ground                   | Земля
+Code           | 11 | Code #                   | Код #
+NoCode         | 11 | No code                  | Без кода
+Quiet          |  7 | Quiet                    | Тихо
+Hearing        |  7 | Hearing                  | Слышу
+Speak          |  7 | Speak                    | Говори
+Others         |  7 | Others                   | Другие
+NothingYet     | 21 | Nothing heard yet        | Пока ничего не слышно
+HeardNow       | 21 | Heard just now           | Слышно только что
+HeardMinutes   | 21 | Last heard # min ago     | Слышно # мин назад
+HeardHours     | 21 | Last heard # h ago       | Слышно # ч назад
+NotYet         | 12 | Not heard                | Не слышно
+Now            | 12 | Heard now                | Только что
+Minutes        | 12 | Heard # min              | # мин назад
+Hours          | 12 | Heard # h                | # ч назад
+YoureOn        | 12 | You're on                | В эфире
+ChannelNo      | 20 | Channel #                | Канал #
+LetGo          | 22 | Let go to listen         | Отпустите для приёма
+Pause          | 22 | Pause to listen          | Пауза для приёма
+SecondsLeft    | 21 | # s left                 | Ещё # с
+TalkOff        | 21 | Talking is off           | Передача выключена
+CanListen      | 22 | You can listen.          | Слушать можно.
+WhyFamily      | 22 | Family channel.          | Семейный канал.
+WhyAircraft    | 22 | Aircraft channel.        | Канал авиации.
+WhyWeather     | 22 | Weather channel.         | Канал погоды.
+WhyBoats       | 22 | Boat channel.            | Морской канал.
+WhyTrains      | 22 | Train channel.           | Канал железной дороги.
+WhyMusic       | 22 | FM station.              | Станция FM.
+WhyOther       | 22 | Not for this radio.      | Не для этой рации.
+WhyLocked      | 22 | Set to listen only.      | Только для приёма.
+HamNeeds       | 22 | Talking here takes       | Для передачи нужна
+HamLicense     | 22 | a ham license.           | лицензия любителя.
+GmrsNeeds      | 22 | Repeaters take a         | Для ретранслятора:
+GmrsLicense    | 22 | GMRS license.            | лицензия GMRS.
+Help           | 21 | Loud alarm               | Громкая тревога
+Help1          | 22 | Talk on any channel,     | Открыть все каналы,
+Help2          | 22 | only to save a life.     | чтобы спасти жизнь.
+Loud           | 21 | High power               | Высокая мощность
+Loud1          | 22 | More than the rules      | Больше, чем здесь
+Loud2          | 22 | allow here.              | разрешают правила.
+TimesUp        | 21 | Time's up                | Время вышло
+TimesUp1       | 22 | Stop for a moment,       | Сделайте паузу,
+TimesUp2       | 22 | then go on.              | потом продолжайте.
+Flat           | 21 | Battery too low          | Батарея разряжена
+Flat1          | 22 | Charge it to talk.       | Зарядите для передачи.
+NoTable        | 21 | Can't talk               | Нельзя передавать
+NoTable1       | 22 | Power table missing.     | Нет калибровки.
+Empty          | 21 | Nothing here yet         | Пока пусто
+Empty1         | 22 | Load your channels       | Загрузите каналы
+Empty2         | 22 | with CHIRP.              | через CHIRP.
+NoLists        | 21 | No lists yet             | Списков пока нет
+NoLists1       | 22 | Load them from           | Загрузите их
+NoLists2       | 22 | a computer.              | с компьютера.
+TalkTitle      | 17 | Talk on Family           | Передача: Семья
+TalkLine1      | 22 | The FCC allows only      | FCC разрешает здесь
+TalkLine2      | 22 | approved radios here.    | лишь одобренные рации.
+TalkLine3      | 22 | This one isn't. GMRS     | Эта не одобрена. GMRS
+TalkLine4      | 22 | also needs a license.    | требует лицензии.
+Licenses       | 12 | Licenses                 | Лицензии
+WhichHave      | 21 | Which do you have?       | Какие у вас есть?
+Gmrs           | 14 | GMRS                     | GMRS
+NoneEmpty      | 22 | None? Tick nothing.      | Нет? Оставьте пустым.
+Both           |  8 | both                     | обе
+NoLicense      |  8 | none                     | нет
+SetUp          | 12 | Set up                   | Начало
+WhatFor        | 21 | What's it for?           | Для чего она?
+UseFamily      | 17 | Family & friends         | Семья и друзья
+UseHam         | 17 | Ham radio                | Радиолюбитель
+Frequency      | 12 | Frequency                | Частота
+UseListen      | 17 | Just listening           | Только слушать
+WhereAre       | 21 | Where are you?           | Где вы?
+TypeZip        | 22 | Type your ZIP code       | Введите ZIP-код
+NoZip          | 22 | No such ZIP code         | Такого ZIP нет
+FoundZip       | 22 | Found it                 | Найдено
+NearZip        | 22 | The nearest one          | Ближайший
+NearBy         | 10 | Near                     | Возле
+Repeaters      | 15 | Repeaters                | Ретрансляторы
+Airports       | 15 | Airports                 | Аэропорты
+Stations       | 17 | Weather radio            | Радио погоды
+Places         | 12 | Places                   | Места
+Home           | 12 | Home                     | Дом
+Work           | 12 | Work                     | Работа
+Weekend        | 12 | Weekend                  | Выходные
+Vacation       | 12 | Vacation                 | Отпуск
+Trip           | 12 | On the way               | В пути
+OptCode        | 11 | Code                     | Код
+OptPower       | 11 | Power                    | Мощность
+OptTalking     | 11 | Talking                  | Передача
+OptLicense     | 11 | License                  | Лицензия
+OptSquelch     | 11 | Squelch                  | Шумодав
+OptMatch       | 14 | Match a radio            | Как другая
+OptExtras      | 14 | Extras                   | Дополнения
+OptBoth        | 11 | Watch two                | Два канала
+OptDirect      | 14 | Hear directly            | Слушать прямо
+OptKeep        | 18 | Keep in Mine             | Сохранить в Мои
+OptEdit        | 14 | Change it                | Изменить
+OptShift       | 11 | Shift                    | Сдвиг
+OptTone        | 11 | Tone                     | Тон
+OptWidth       | 11 | Width                    | Ширина
+OptStep        | 11 | Step                     | Шаг
+Wide           |  8 | wide                     | широкая
+Narrow         |  8 | narrow                   | узкая
+Settings       | 12 | Settings                 | Настройки
+SetLight       | 11 | Light                    | Свет
+SetBeep        | 11 | Key beep                 | Звук клавиш
+SetLimit       | 11 | Talk limit               | Лимит
+SetSaver       | 14 | Battery saver            | Экономия бат.
+SetVoice       | 12 | Hands-free               | Без рук
+SetStorm       | 14 | Storm alert              | Сигнал бури
+Storm1         | 22 | Listen to what the       | Слушайте, что говорит
+Storm2         | 22 | station says.            | станция.
+SetLanguage    |  9 | Language                 | Язык
+Itself         | 11 | English                  | Русский
+SetQuestions   | 18 | Set up again             | Настроить заново
+SetAbout       | 14 | About                    | О рации
+Always         |  8 | always                   | всегда
+Scanning       | 12 | Scanning                 | Поиск
+Looking        | 16 | Looking around           | Обзор эфира
+KeyStay        |  8 | Stay                     | Здесь
+KeyStop        |  8 | Stop                     | Стоп
+TalkingNow     | 11 | Talking now              | Говорят
+Computer       | 12 | Computer                 | Компьютер
+Connected      | 21 | Connected                | Соединено
+LeaveOn        | 22 | Leave the radio on.      | Не выключайте рацию.
+Locked         | 21 | Keys are locked          | Клавиши закрыты
+Locked1        | 22 | Hold * to unlock.        | Держите *, чтобы
+Locked2        | 22 | Talking works.           | разблокировать.
+Kept_          | 21 | Kept as channel #        | Сохранено: канал #
+Kept1          | 22 | Now it's in Mine.        | Теперь он в Мои.
+Elsewhere      | 21 | Somewhere new?           | Новое место?
+Elsewhere1     | 22 | The weather stations     | Станции погоды здесь
+Elsewhere2     | 22 | aren't the usual ones.   | не те, что обычно.
+BackAgain      | 21 | Back again?              | Снова здесь?
+Both1          | 22 | First go to the other    | Сначала перейдите на
+Both2          | 22 | channel and back.        | другой канал и назад.
+Full           | 21 | No room left             | Нет места
+Full1          | 22 | Mine is full.            | Мои заполнены.
+Open           |  7 | Open                     | Открыт
+Direct         |  7 | Direct                   | Прямо
+Low            |  8 | low                      | низкая
+Mid            |  8 | medium                   | средняя
+High           |  8 | high                     | высокая
+On             |  8 | on                       | да
+Off            |  8 | off                      | нет
+HearsAll       | 22 | Hears everybody          | Слышит всех
+SameNumber     | 22 | Same on most brands      | Почти везде одинаковый
+OtherNumber    | 22 | Differs by brand         | Зависит от марки
+SquelchOpen    | 22 | Always open: noise       | Всегда открыт: шум
+SquelchLow     | 22 | Hears weak signals       | Слышит слабые сигналы
+SquelchMid     | 22 | Weak ones drop out       | Слабые отсекает
+SquelchHigh    | 22 | Only strong signals      | Только сильные сигналы
+KeyChannel     |  8 | Channel                  | Канал
+KeyOptions     |  8 | Options                  | Меню
+KeyBack        |  7 | Back                     | Назад
+KeyOpen        |  8 | Open                     | Открыть
+KeyChoose      |  8 | Choose                   | Выбрать
+KeyChange      |  8 | Change                   | Сменить
+KeyKeep        |  8 | Keep                     | Оставить
+KeySwitchOn    | 10 | Switch on                | Включить
+KeyLicense     |  9 | License                  | Лицензия
+KeyTick        |  8 | Tick                     | Отметить
+KeyDone        |  7 | Done                     | Готово
+KeyNext        |  8 | Next                     | Дальше
+KeySkip        |  8 | Skip                     | Пропуск
+KeyDelete      |  8 | Delete                   | Стереть
+KeyStart       |  8 | Start                    | Начать
+KeyNewZip      |  8 | New ZIP                  | Другой
+KeyGo          |  8 | Go here                  | Сюда
+
+[the extras]
+Extras         | 14 | Extras                   | Дополнения
+SeeBand        | 20 | See the band             | Обзор диапазона
+WhoWas         | 18 | Who was on the air       | Кто был в эфире
+Nobody         | 22 | Nobody so far            | Пока никого
+SinceOn        | 22 | since it was turned on   | с момента включения
+Now            | 12 | now                      | сейчас
+JustNow        | 12 | just now                 | только что
+MinutesAgo     | 12 | # min ago                | # мин назад
+HoursAgo       | 12 | # h ago                  | # ч назад
+ForSeconds     | 10 | for # s                  | # с
+ForMinutes     | 10 | for # min                | # мин
+MyChannels     | 18 | My channels              | Мои каналы
+NoneYet        | 22 | None yet                 | Пока нет
+HowTo1         | 22 | On any channel: green,   | На канале: зелёная,
+HowTo2         | 22 | then "Keep in Mine"      | "Сохранить в Мои"
+ItsName        | 14 | Name                     | Название
+ItsTune        | 20 | Frequency and tone       | Частота и тон
+ScanIt         | 14 | Scan it                  | Искать здесь
+MoveIt         | 14 | Move                     | Переместить
+DeleteIt       | 14 | Delete                   | Удалить
+ForGood        | 22 | It's gone for good.      | Вернуть нельзя.
+Saving         | 22 | Saving...                | Сохранение...
+Failed1        | 22 | It didn't work.          | Не получилось.
+Failed2        | 22 | Nothing has changed.     | Ничего не изменилось.
+About          | 14 | About                    | О рации
+Lists          | 11 | Lists of                 | Списки от
+Free           | 22 | Free software, GPL 3     | Свободное ПО, GPL 3
+MatchTitle     | 21 | Match a radio            | Как другая рация
+Match1         | 22 | Hold down talk on it,    | Держите на ней кнопку
+Match2         | 22 | close to this one.       | передачи, рядом.
+Match3         | 22 | Keep holding:            | Держите дальше:
+Match4         | 22 | looking for its code     | ищу её код
+KeyBack        |  7 | Back                     | Назад
+KeyUse         |  8 | Use it                   | Взять
+KeyPut         |  8 | Put here                 | Сюда
+KeySave        |  8 | Save                     | Запись
+KeyWipe        |  8 | Erase                    | Стереть
+KeyGo          |  8 | Go here                  | Сюда
+KeyZoom        |  7 | Zoom                     | Зум

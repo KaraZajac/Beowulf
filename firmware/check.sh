@@ -9,8 +9,8 @@ cd "$(dirname "$0")"
 ./build.sh
 export RUSTUP_HOME="$PWD/.toolchain/rustup" CARGO_HOME="$PWD/.toolchain/cargo" CARGO_TARGET_DIR="$PWD/.toolchain/target"
 CORE=(--quiet --locked -p beowulf-core --target x86_64-unknown-linux-gnu)
-export PICTURE="$PWD/build/channel5.raw" PICTURE_ES="$PWD/build/channel5-es.raw" SPANISH="$PWD/build/es.lang"
-cargo +1.100.1 run "${CORE[@]}" --features picture --example screens -- --raw "$PICTURE" "$PICTURE_ES"
+export PICTURES="$PWD/build"
+cargo +1.100.1 run "${CORE[@]}" --features picture --example screens -- --raw "$PICTURES"
 cargo +1.100.1 test "${CORE[@]}" --lib --tests >build/core-tests.txt 2>&1 &
 CORE_TESTS=$!
 BAD=0

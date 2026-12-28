@@ -1,5 +1,5 @@
-//! Saves the screens as PNG files: cargo run --features picture --example screens -- FOLDER
-use beowulf_core::{channels::write_mine, codes, copying::Answer, kept::Kept, memory::Chip, picture::Picture, ui::*, words::Lang};
+//! Saves the screens as PNG files: cargo run --features picture --example screens -- FOLDER [LANGUAGE ...]
+use beowulf_core::{channels::write_mine, codes, copying::Answer, kept::Kept, letters::LANGUAGES, memory::Chip, picture::Picture, tongues, ui::*};
 
 const QUIET: Status = Status { audio: false, signal: false, dbm: -118, battery: 4, flat: false, voice: 0, music: false };
 const VOICE: Status = Status { audio: true, signal: true, dbm: -79, battery: 3, flat: false, voice: 13, music: false };
@@ -20,10 +20,9 @@ impl Radio {
         write_mine(&mut chip.bytes, 7, "County Works", 155_700_000, None, (0, 0), 0, 4);
         write_mine(&mut chip.bytes, 12, "", 446_006_250, Some(446_006_250), (1, 1), 0, 4);
         chip.load_lists();
-        let spanish = beowulf_core::words::file("Español", beowulf_core::words::SPANISH);
-        chip.bytes[beowulf_core::words::LANGUAGES as usize..][..spanish.len()].copy_from_slice(&spanish);
+        chip.bytes[LANGUAGES as usize..][..tongues::PACK.len()].copy_from_slice(&tongues::PACK);
         let mut ui = Ui::start(kept, &mut chip);
-        ui.speak(if lang == "en" { Lang::ENGLISH } else { Lang::SPANISH });
+        ui.speak(tongues::lang(lang));
         ui.settle(&mut chip);
         Radio { ui, chip, p: Picture::new(), dir: dir.into(), lang }
     }
@@ -68,15 +67,24 @@ fn for_the_emulator(path: &str, lang: &'static str) {
 fn main() {
     let dir = std::env::args().nth(1).unwrap_or(".".into());
     if dir == "--raw" {
-        for_the_emulator(&std::env::args().nth(2).unwrap(), "en");
-        return for_the_emulator(&std::env::args().nth(3).unwrap(), "es");
+        // One for each language, by its number.
+        let folder = std::env::args().nth(2).unwrap();
+        for id in tongues::ids() {
+            for_the_emulator(&format!("{folder}/channel5-{}.raw", tongues::ALL.iter().find(|t| t.id == id).map_or(0, |t| t.number)), id);
+        }
+        return;
     }
     let d = |n| Key::Digit(n);
     use Key::*;
-    for lang in ["en", "es"] {
+    let some: Vec<String> = std::env::args().skip(2).collect();
+    for lang in tongues::ids().into_iter().filter(|id| some.is_empty() || some.iter().any(|s| s == id)) {
         // The first start.
         let mut r = Radio::new(&dir, lang, Kept::NEW);
-        r.press(&[Menu]).save("50-uses", &QUIET).press(&[Down, Menu, Down, Menu]).save("51-uses-all", &QUIET).press(&[Band]).save("52-zip", &QUIET);
+        for page in 0..tongues::ids().len().div_ceil(5) {
+            r.press(if page == 0 { &[Menu] } else { &[Down; 5] }).save(&format!("40-languages-{}", page + 1), &QUIET);
+        }
+        r.press(&[Menu]).ui.speak(tongues::lang(lang));
+        r.save("50-uses", &QUIET).press(&[Down, Menu, Down, Menu]).save("51-uses-all", &QUIET).press(&[Band]).save("52-zip", &QUIET);
         r.press(&[d(9), d(8), d(1)]).save("53-zip-typing", &QUIET).press(&[d(0), d(1)]).save("54-zip-found", &QUIET);
         r.press(&[d(9), d(8), d(0), d(0), d(0)]).save("55-zip-nearest", &QUIET).press(&[d(2), d(2), d(0), d(3), d(0)]).save("56-zip-unknown", &QUIET);
         r.press(&[d(9), d(8), d(1), d(0), d(1), Menu]).save("57-found", &QUIET).press(&[Menu]).save("58-licenses", &QUIET).press(&[Down, Menu, Band]).save("59-start", &QUIET);
@@ -107,7 +115,7 @@ fn main() {
         hold(&mut r, Up);
         r.save("90-scanning", &QUIET).wait(100, &QUIET).wait(10, &VOICE).save("91-stopped", &VOICE).press(&[Menu]);
         // Matching a radio on channel 5 with code 12.
-        r.press(&[d(5), Menu, Down, Down, Down, Down, Down, Menu]).save("92-match", &QUIET);
+        r.press(&[d(5), Menu, Up, Menu]).save("92-match", &QUIET);
         for _ in 0..3 {
             r.ui.answer(Answer::Count(Some(462_662_700)), 200);
         }
@@ -118,6 +126,9 @@ fn main() {
         r.save("94-matched", &QUIET).press(&[Menu]).save("95-using-it", &VOICE);
         hold(&mut r, Menu);
         r.save("96-settings", &QUIET).press(&[Up, Menu]).save("97-about", &QUIET).press(&[Exit, Exit]);
+        // The extras.
+        r.press(&[Menu, Up, Up, Menu]).save("b0-extras", &QUIET).press(&[Down, Menu]).save("b1-calls", &QUIET).press(&[Exit, Down, Menu]).save("b2-mine", &QUIET);
+        r.press(&[Menu]).save("b3-one-of-them", &QUIET).press(&[Menu]).save("b4-its-name", &QUIET).press(&[Exit, Up, Menu]).save("b5-delete", &QUIET).press(&[Exit, Exit, Exit, Exit, Exit]);
         hold(&mut r, Star);
         r.save("98-locked", &QUIET);
         hold(&mut r, Star);

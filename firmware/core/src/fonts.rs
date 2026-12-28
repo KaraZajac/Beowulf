@@ -6,8 +6,8 @@ use crate::font::Font;
 pub static BODY: Font = Font {
     rows: 11,
     ascent: 9,
-    chars: "áéíóúüñ¿¡°",
-    ascii: true,
+    no: 0,
+    chars: b"",
     least: 7,
     widths: &[],
     bits: &[
@@ -47,8 +47,8 @@ pub static BODY: Font = Font {
 pub static HEAD: Font = Font {
     rows: 15,
     ascent: 13,
-    chars: "áéíóúüñ¿¡°",
-    ascii: true,
+    no: 1,
+    chars: b"",
     least: 3,
     widths: &[
         1, 147, 149, 8, 34, 67, 64, 48, 20, 85, 68, 69, 85, 0, 70, 70, 89, 85, 69, 84, 5, 68, 115, 86, 85, 85, 84, 133, 101, 38, 35, 85,
@@ -62,8 +62,8 @@ pub static HEAD: Font = Font {
 pub static NAME: Font = Font {
     rows: 21,
     ascent: 17,
-    chars: "áéíóúüñ¿¡°",
-    ascii: true,
+    no: 2,
+    chars: b"",
     least: 4,
     widths: &[
         18, 213, 218, 29, 51, 150, 113, 97, 55, 136, 119, 120, 136, 17, 136, 120, 142, 136, 120, 134, 24, 119, 214, 137, 136, 152, 135, 216, 152, 72, 70, 137,
@@ -77,8 +77,8 @@ pub static NAME: Font = Font {
 pub static BIG: Font = Font {
     rows: 24,
     ascent: 20,
-    chars: "0123456789.-_",
-    ascii: false,
+    no: 3,
+    chars: b"0123456789.-_",
     least: 7,
     widths: &[
         56, 153, 152, 137, 153, 128, 9,

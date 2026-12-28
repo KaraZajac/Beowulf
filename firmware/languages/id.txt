@@ -1,0 +1,247 @@
+# Indonesia. One line for each word on the radio: its name in the program, how much room it has, in letters of the small font, the English, and the word itself.
+# A # stands for a number. Something sounds wrong? Please change it, and run firmware/tools/languages.py. The tests say if it's too long.
+
+name: Indonesia
+number: 13
+alphabet: latin
+
+[the radio]
+Family         | 10 | Family                   | Keluarga
+Ham            | 10 | Ham                      | Amatir
+Mine           | 10 | Mine                     | Milikku
+Caught         | 10 | Heard                    | Terdengar
+Music          | 10 | FM radio                 | Radio FM
+Groups         | 12 | Groups                   | Grup
+Nothing        |  8 | none                     | kosong
+CallingTwo     | 20 | Calling 2 m              | Panggilan 2 m
+CallingSeventy | 20 | Calling 70 cm            | Panggilan 70 cm
+CallingOne     | 20 | Calling 1.25 m           | Panggilan 1.25 m
+Weather        | 20 | Weather #                | Cuaca #
+AirEmergency   | 20 | Air emergency            | Darurat udara
+AirToAir       | 20 | Plane to plane           | Antar pesawat
+Helicopters    | 20 | Helicopters              | Helikopter
+SmallAirfields | 20 | Small airfields          | Lapangan kecil
+Boats          | 20 | Boats #                  | Kapal #
+CoastGuard     | 20 | Coast Guard              | Penjaga pantai
+SpaceStation   | 20 | Space station            | Stasiun antariksa
+Emergency      | 12 | Emergency                | Darurat
+Train          | 20 | Trains #                 | Kereta #
+Aircraft       | 20 | Aircraft                 | Pesawat
+SomeBoats      | 20 | Boats                    | Kapal
+Trains         | 20 | Trains                   | Kereta
+Unknown        | 20 | Unknown                  | Tak dikenal
+Ways           | 22 | N NE E SE S SW W NW      | U TL T TG S BD B BL
+Forecast       | 12 | Weather                  | Cuaca
+Tower          | 12 | Tower                    | Menara
+Traffic        | 12 | Pilots                   | Pilot
+Approach       | 12 | Approach                 | Pendekatan
+AirWeather     | 12 | Weather AM               | Cuaca AM
+Ground         | 12 | Ground                   | Darat
+Code           | 11 | Code #                   | Kode #
+NoCode         | 11 | No code                  | Tanpa kode
+Quiet          |  7 | Quiet                    | Sepi
+Hearing        |  7 | Hearing                  | Terima
+Speak          |  7 | Speak                    | Bicara
+Others         |  7 | Others                   | Lain
+NothingYet     | 21 | Nothing heard yet        | Belum ada suara
+HeardNow       | 21 | Heard just now           | Baru saja terdengar
+HeardMinutes   | 21 | Last heard # min ago     | Terdengar # mnt lalu
+HeardHours     | 21 | Last heard # h ago       | Terdengar # jam lalu
+NotYet         | 12 | Not heard                | Belum ada
+Now            | 12 | Heard now                | Baru saja
+Minutes        | 12 | Heard # min              | # mnt lalu
+Hours          | 12 | Heard # h                | # jam lalu
+YoureOn        | 12 | You're on                | Mengudara
+ChannelNo      | 20 | Channel #                | Kanal #
+LetGo          | 22 | Let go to listen         | Lepas untuk mendengar
+Pause          | 22 | Pause to listen          | Jeda untuk mendengar
+SecondsLeft    | 21 | # s left                 | Sisa # dtk
+TalkOff        | 21 | Talking is off           | Bicara dimatikan
+CanListen      | 22 | You can listen.          | Boleh mendengar.
+WhyFamily      | 22 | Family channel.          | Kanal keluarga.
+WhyAircraft    | 22 | Aircraft channel.        | Kanal pesawat.
+WhyWeather     | 22 | Weather channel.         | Kanal cuaca.
+WhyBoats       | 22 | Boat channel.            | Kanal kapal.
+WhyTrains      | 22 | Train channel.           | Kanal kereta.
+WhyMusic       | 22 | FM station.              | Stasiun FM.
+WhyOther       | 22 | Not for this radio.      | Bukan untuk radio ini.
+WhyLocked      | 22 | Set to listen only.      | Hanya mendengar.
+HamNeeds       | 22 | Talking here takes       | Bicara di sini perlu
+HamLicense     | 22 | a ham license.           | izin amatir.
+GmrsNeeds      | 22 | Repeaters take a         | Repeater memerlukan
+GmrsLicense    | 22 | GMRS license.            | izin GMRS.
+Help           | 21 | Loud alarm               | Alarm keras
+Help1          | 22 | Talk on any channel,     | Bicara di semua kanal,
+Help2          | 22 | only to save a life.     | hanya demi nyawa.
+Loud           | 21 | High power               | Daya tinggi
+Loud1          | 22 | More than the rules      | Lebih dari yang
+Loud2          | 22 | allow here.              | diizinkan di sini.
+TimesUp        | 21 | Time's up                | Waktu habis
+TimesUp1       | 22 | Stop for a moment,       | Berhenti sebentar,
+TimesUp2       | 22 | then go on.              | lalu lanjutkan.
+Flat           | 21 | Battery too low          | Baterai lemah
+Flat1          | 22 | Charge it to talk.       | Isi daya untuk bicara.
+NoTable        | 21 | Can't talk               | Tak bisa bicara
+NoTable1       | 22 | Power table missing.     | Kalibrasi tidak ada.
+Empty          | 21 | Nothing here yet         | Belum ada apa-apa
+Empty1         | 22 | Load your channels       | Muat kanal Anda
+Empty2         | 22 | with CHIRP.              | dengan CHIRP.
+NoLists        | 21 | No lists yet             | Belum ada daftar
+NoLists1       | 22 | Load them from           | Muat dari
+NoLists2       | 22 | a computer.              | komputer.
+TalkTitle      | 17 | Talk on Family           | Bicara: Keluarga
+TalkLine1      | 22 | The FCC allows only      | FCC hanya mengizinkan
+TalkLine2      | 22 | approved radios here.    | radio yang disetujui.
+TalkLine3      | 22 | This one isn't. GMRS     | Ini bukan. GMRS juga
+TalkLine4      | 22 | also needs a license.    | memerlukan izin.
+Licenses       | 12 | Licenses                 | Izin
+WhichHave      | 21 | Which do you have?       | Punya yang mana?
+Gmrs           | 14 | GMRS                     | GMRS
+NoneEmpty      | 22 | None? Tick nothing.      | Tak ada? Kosongkan.
+Both           |  8 | both                     | keduanya
+NoLicense      |  8 | none                     | tak ada
+SetUp          | 12 | Set up                   | Mulai
+WhatFor        | 21 | What's it for?           | Untuk apa?
+UseFamily      | 17 | Family & friends         | Keluarga, teman
+UseHam         | 17 | Ham radio                | Radio amatir
+Frequency      | 12 | Frequency                | Frekuensi
+UseListen      | 17 | Just listening           | Hanya mendengar
+WhereAre       | 21 | Where are you?           | Anda di mana?
+TypeZip        | 22 | Type your ZIP code       | Ketik kode ZIP
+NoZip          | 22 | No such ZIP code         | ZIP itu tidak ada
+FoundZip       | 22 | Found it                 | Ditemukan
+NearZip        | 22 | The nearest one          | Yang terdekat
+NearBy         | 10 | Near                     | Dekat
+Repeaters      | 15 | Repeaters                | Repeater
+Airports       | 15 | Airports                 | Bandara
+Stations       | 17 | Weather radio            | Radio cuaca
+Places         | 12 | Places                   | Tempat
+Home           | 12 | Home                     | Rumah
+Work           | 12 | Work                     | Kantor
+Weekend        | 12 | Weekend                  | Akhir pekan
+Vacation       | 12 | Vacation                 | Liburan
+Trip           | 12 | On the way               | Perjalanan
+OptCode        | 11 | Code                     | Kode
+OptPower       | 11 | Power                    | Daya
+OptTalking     | 11 | Talking                  | Bicara
+OptLicense     | 11 | License                  | Izin
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Samakan radio
+OptExtras      | 14 | Extras                   | Ekstra
+OptBoth        | 11 | Watch two                | Dua kanal
+OptDirect      | 14 | Hear directly            | Langsung
+OptKeep        | 18 | Keep in Mine             | Simpan di Milikku
+OptEdit        | 14 | Change it                | Ubah
+OptShift       | 11 | Shift                    | Geser
+OptTone        | 11 | Tone                     | Nada
+OptWidth       | 11 | Width                    | Lebar
+OptStep        | 11 | Step                     | Langkah
+Wide           |  8 | wide                     | lebar
+Narrow         |  8 | narrow                   | sempit
+Settings       | 12 | Settings                 | Setelan
+SetLight       | 11 | Light                    | Lampu
+SetBeep        | 11 | Key beep                 | Bunyi
+SetLimit       | 11 | Talk limit               | Batas
+SetSaver       | 14 | Battery saver            | Hemat baterai
+SetVoice       | 12 | Hands-free               | Handsfree
+SetStorm       | 14 | Storm alert              | Siaga badai
+Storm1         | 22 | Listen to what the       | Dengarkan apa kata
+Storm2         | 22 | station says.            | stasiun itu.
+SetLanguage    |  9 | Language                 | Bahasa
+Itself         | 11 | English                  | Indonesia
+SetQuestions   | 18 | Set up again             | Atur ulang
+SetAbout       | 14 | About                    | Tentang
+Always         |  8 | always                   | selalu
+Scanning       | 12 | Scanning                 | Memindai
+Looking        | 16 | Looking around           | Menjelajah
+KeyStay        |  8 | Stay                     | Di sini
+KeyStop        |  8 | Stop                     | Henti
+TalkingNow     | 11 | Talking now              | Berbicara
+Computer       | 12 | Computer                 | Komputer
+Connected      | 21 | Connected                | Terhubung
+LeaveOn        | 22 | Leave the radio on.      | Jangan matikan radio.
+Locked         | 21 | Keys are locked          | Tombol terkunci
+Locked1        | 22 | Hold * to unlock.        | Tahan * untuk membuka.
+Locked2        | 22 | Talking works.           | Bicara tetap bisa.
+Kept_          | 21 | Kept as channel #        | Disimpan: kanal #
+Kept1          | 22 | Now it's in Mine.        | Kini ada di Milikku.
+Elsewhere      | 21 | Somewhere new?           | Tempat baru?
+Elsewhere1     | 22 | The weather stations     | Stasiun cuacanya bukan
+Elsewhere2     | 22 | aren't the usual ones.   | yang biasa.
+BackAgain      | 21 | Back again?              | Kembali lagi?
+Both1          | 22 | First go to the other    | Pergi dulu ke kanal
+Both2          | 22 | channel and back.        | lain, lalu kembali.
+Full           | 21 | No room left             | Tidak ada ruang
+Full1          | 22 | Mine is full.            | Milikku penuh.
+Open           |  7 | Open                     | Terbuka
+Direct         |  7 | Direct                   | Direct
+Low            |  8 | low                      | rendah
+Mid            |  8 | medium                   | sedang
+High           |  8 | high                     | tinggi
+On             |  8 | on                       | ya
+Off            |  8 | off                      | tidak
+HearsAll       | 22 | Hears everybody          | Mendengar semua
+SameNumber     | 22 | Same on most brands      | Sama di kebanyakan
+OtherNumber    | 22 | Differs by brand         | Beda tiap merek
+SquelchOpen    | 22 | Always open: noise       | Selalu terbuka: desis
+SquelchLow     | 22 | Hears weak signals       | Dengar sinyal lemah
+SquelchMid     | 22 | Weak ones drop out       | Buang yang lemah
+SquelchHigh    | 22 | Only strong signals      | Hanya sinyal kuat
+KeyChannel     |  8 | Channel                  | Kanal
+KeyOptions     |  8 | Options                  | Opsi
+KeyBack        |  7 | Back                     | Kembali
+KeyOpen        |  8 | Open                     | Buka
+KeyChoose      |  8 | Choose                   | Pilih
+KeyChange      |  8 | Change                   | Ubah
+KeyKeep        |  8 | Keep                     | Simpan
+KeySwitchOn    | 10 | Switch on                | Izinkan
+KeyLicense     |  9 | License                  | Izin
+KeyTick        |  8 | Tick                     | Centang
+KeyDone        |  7 | Done                     | Selesai
+KeyNext        |  8 | Next                     | Lanjut
+KeySkip        |  8 | Skip                     | Lewati
+KeyDelete      |  8 | Delete                   | Hapus
+KeyStart       |  8 | Start                    | Mulai
+KeyNewZip      |  8 | New ZIP                  | Ganti
+KeyGo          |  8 | Go here                  | Ke sini
+
+[the extras]
+Extras         | 14 | Extras                   | Ekstra
+SeeBand        | 20 | See the band             | Lihat pita
+WhoWas         | 18 | Who was on the air       | Siapa bicara
+Nobody         | 22 | Nobody so far            | Belum ada orang
+SinceOn        | 22 | since it was turned on   | sejak dinyalakan
+Now            | 12 | now                      | sekarang
+JustNow        | 12 | just now                 | baru saja
+MinutesAgo     | 12 | # min ago                | # mnt lalu
+HoursAgo       | 12 | # h ago                  | # jam lalu
+ForSeconds     | 10 | for # s                  | # dtk
+ForMinutes     | 10 | for # min                | # mnt
+MyChannels     | 18 | My channels              | Kanal saya
+NoneYet        | 22 | None yet                 | Belum ada
+HowTo1         | 22 | On any channel: green,   | Di kanal: hijau,
+HowTo2         | 22 | then "Keep in Mine"      | "Simpan di Milikku"
+ItsName        | 14 | Name                     | Nama
+ItsTune        | 20 | Frequency and tone       | Frekuensi dan nada
+ScanIt         | 14 | Scan it                  | Ikut dipindai
+MoveIt         | 14 | Move                     | Pindah
+DeleteIt       | 14 | Delete                   | Hapus
+ForGood        | 22 | It's gone for good.      | Tak bisa kembali.
+Saving         | 22 | Saving...                | Menyimpan...
+Failed1        | 22 | It didn't work.          | Tidak berhasil.
+Failed2        | 22 | Nothing has changed.     | Tak ada yang berubah.
+About          | 14 | About                    | Tentang
+Lists          | 11 | Lists of                 | Daftar
+Free           | 22 | Free software, GPL 3     | Perangkat bebas, GPL 3
+MatchTitle     | 21 | Match a radio            | Samakan radio
+Match1         | 22 | Hold down talk on it,    | Tahan tombol bicara,
+Match2         | 22 | close to this one.       | dekat radio ini.
+Match3         | 22 | Keep holding:            | Tetap tahan:
+Match4         | 22 | looking for its code     | mencari kodenya
+KeyBack        |  7 | Back                     | Kembali
+KeyUse         |  8 | Use it                   | Pakai
+KeyPut         |  8 | Put here                 | Di sini
+KeySave        |  8 | Save                     | Simpan
+KeyWipe        |  8 | Erase                    | Hapus
+KeyGo          |  8 | Go here                  | Ke sini
+KeyZoom        |  7 | Zoom                     | Zoom

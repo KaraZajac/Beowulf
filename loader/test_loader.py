@@ -5,6 +5,7 @@
 
 Every test runs in a process of its own. CHIRP=/path/to/its/source also tries CHIRP itself on a radio with Beowulf.
 """
+import binascii
 import json
 import os
 import pathlib
@@ -32,6 +33,14 @@ class Few(beowulf.Files):
     def lists(self):
         b = SMALL.read_bytes()
         return b.ljust(-(-len(b) // 4096) * 4096, b"\xff")
+
+    def languages(self):
+        """Only the first one."""
+        b = super().languages()
+        begins, ends = (int.from_bytes(b[8 + 4 * i + 2:][:2], "little") * 64 for i in (0, 1))
+        few = b[:6] + b"\1" + b[7:12] + b[8 + 4 * b[6]:].split(b"\0")[0] + b"\0"
+        few = (few.ljust(begins, b"\xff") + b[begins:ends]).ljust(-(-(ends + 2) // 4096) * 4096 - 2, b"\xff")
+        return few + binascii.crc_hqx(few, 0xFFFF).to_bytes(2, "big")
 
 
 class Table:
@@ -81,7 +90,9 @@ def installed(t, lists=None):
     same(bytes(b.chip.info) == b.block, True, "the factory's data block, untouched")
     lists = lists or t.files.lists()
     same(nor[0x1_0000:0x1_0000 + len(lists)] == lists, True, "the lists")
-    same(nor[0xB_0000:0xC_0000] == t.files.words(), True, "the parts of the program, the languages and the letters")
+    same(nor[0xB_0000:0xC_0000] == t.files.words(), True, "the parts of the program and the letters")
+    tongues = t.files.languages()
+    same(nor[0x16_0000:0x16_0000 + len(tongues)] == tongues, True, "the languages")
     same(without_list(nor)[:0x1_0000] == without_list(t.before)[:0x1_0000], True, "channels, settings and calibration, untouched")
     list_goes_on(t)
     same(nor[0xC_0000:0x14_C000] == t.before[0xC_0000:0x14_C000], True, "the factory's voices, untouched")

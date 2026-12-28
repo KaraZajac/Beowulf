@@ -3,7 +3,7 @@
 //! The program calls a part by its doors, five functions in this order: `open`, `key`, `probe`, `answer` and `draw`. `probe` is called in every round, some 200 times a second, so
 //! it's also where a part sees time pass.
 
-use super::draw::{at, bar, line, put, MARK, SOFT};
+use super::draw::{at, bar, line, pages, put, INK, MARK, PAPER, SOFT, TITLE};
 use super::*;
 use crate::extra_words::Say;
 use crate::keycaps::Cap;
@@ -177,7 +177,7 @@ impl Ui {
     }
 }
 
-// --- the small ones: the animation, the list of the extras, what there is to say about the radio, and who was on the air (`calls.rs`) ---
+// --- the small ones: the animation, the list of the extras, what there is to say about the radio, who was on the air (`calls.rs`), and the languages ---
 
 /// How many lines the list has.
 const OTHERS: u8 = 3;
@@ -201,12 +201,21 @@ impl Ui {
         }
         // Back from one of them: the mark is still at its line.
         self.row = if self.part == Part::List { self.extra_row } else { 0 };
+        if self.part == Part::Tongues {
+            // The mark is at the one that's spoken.
+            for i in 0..self.languages {
+                if words::language(m, i).0 == self.kept.lang {
+                    self.row = i + 1;
+                }
+            }
+        }
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
     fn small_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         match (self.part, go) {
             (Part::Calls, _) => self.calls_key(go, m),
+            (Part::Tongues, _) => self.tongues_key(go, m),
             (_, Go::Back) => self.back(),
             (Part::List, Go::Up) => self.row = (self.row + OTHERS - 1) % OTHERS,
             (Part::List, Go::Down) => self.row = (self.row + 1) % OTHERS,
@@ -236,7 +245,9 @@ impl Ui {
         if self.part == Part::Calls {
             return self.draw_calls(c, st, m, fresh);
         }
-        let lang = self.kept.lang;
+        if self.part == Part::Tongues {
+            return self.draw_tongues(c, m, fresh);
+        }
         if self.part == Part::Start {
             let ms = self.now.wrapping_sub(self.since).min(start::RUN);
             if let Some(before) = self.shown.start(ms) {
@@ -246,19 +257,19 @@ impl Ui {
         }
         if fresh {
             let list = self.part == Part::List;
-            bar(c, Line::new().say(if list { Say::Extras } else { Say::About }, lang, m).as_str(), "");
+            bar(c, Line::new().say(if list { Say::Extras } else { Say::About }, m).text(), b"");
             if list {
                 self.keys(c, Cap::Menu, Word::KeyOpen, Cap::Exit, Word::KeyBack);
             } else {
                 self.keys(c, Cap::Exit, Word::KeyBack, Cap::None, Word::Blank);
                 put(c, start::NAME, at(W / 2, 46).head().double().mid());
-                put(c, env!("CARGO_PKG_VERSION"), at(W / 2, 64).head().mid().ink(MARK));
+                put(c, env!("CARGO_PKG_VERSION").as_bytes(), at(W / 2, 64).head().mid().ink(MARK));
                 let mut t = Line::new();
                 if let Some(date) = self.book.date() {
-                    t.say(Say::Lists, lang, m).add(" ").number(date / 10_000, 4).add("-").number(date / 100 % 100, 2).add("-").number(date % 100, 2);
+                    t.say(Say::Lists, m).add(b" ").number(date / 10_000, 4).add(b"-").number(date / 100 % 100, 2).add(b"-").number(date % 100, 2);
                 }
-                put(c, t.as_str(), at(W / 2, 86).mid().ink(SOFT));
-                put(c, Line::new().say(Say::Free, lang, m).as_str(), at(W / 2, 101).mid().ink(SOFT));
+                put(c, t.text(), at(W / 2, 86).mid().ink(SOFT));
+                put(c, Line::new().say(Say::Free, m).text(), at(W / 2, 101).mid().ink(SOFT));
             }
         }
         if self.part != Part::List {
@@ -267,8 +278,68 @@ impl Ui {
         for i in 0..OTHERS {
             let chosen = self.row == i;
             if self.shown.new(1 + i as usize, chosen as u32) {
-                line(c, 16 + i as i16 * 19, 18, chosen, 0, Line::new().say(Ui::other(i).0, lang, m).as_str(), "");
+                line(c, 16 + i as i16 * 19, 18, chosen, 0, Line::new().say(Ui::other(i).0, m).text(), b"");
             }
+        }
+    }
+
+    /// A language is chosen, and the radio speaks it at once.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    fn tongues_key<M: Memory>(&mut self, go: Go, m: &mut M) {
+        let last = self.languages;
+        match go {
+            Go::Up => self.row = if self.row == 0 { last } else { self.row - 1 },
+            Go::Down => self.row = if self.row >= last { 0 } else { self.row + 1 },
+            Go::Ok => {
+                let number = if self.row == 0 { 0 } else { words::language(m, self.row - 1).0 };
+                self.relearn = number != self.kept.lang;
+                self.kept.lang = number;
+                if self.asking {
+                    self.row = 0;
+                    self.go(Screen::Uses);
+                } else {
+                    self.back();
+                }
+            }
+            Go::Back if !self.asking => self.back(),
+            _ => {}
+        }
+    }
+
+    /// Every language by the name it has for itself, in its own letters. Those are pictures, because the radio only knows the letters of the one it speaks.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    fn draw_tongues<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
+        if fresh {
+            let (two, back) = if self.asking { (Cap::None, Word::Blank) } else { (Cap::Exit, Word::KeyBack) };
+            self.keys(c, Cap::Menu, Word::KeyChoose, two, back);
+        }
+        let (many, page) = (self.languages + 1, self.row / 5);
+        if self.shown.new(TITLE, page as u32) {
+            bar(c, self.lang.text(Word::SetLanguage), pages(page as u32, (many as u32 + 4) / 5).text());
+        }
+        for i in 0..5 {
+            let (n, y) = (page * 5 + i, 16 + i as i16 * 19);
+            let chosen = n == self.row;
+            if !self.shown.new(1 + i as usize, if n < many { (n as u32 + 1) << 1 | chosen as u32 } else { 0 }) {
+                continue;
+            }
+            line(c, y, 18, chosen, 0, if n == 0 { b"English" } else { b"" }, b"");
+            if n == 0 || n >= many {
+                continue;
+            }
+            let mut b = [0; words::PICTURE];
+            let at = words::language(m, n - 1).1;
+            m.read(at + words::HEAD as u32, &mut b);
+            let (ink, paper) = if chosen { (PAPER, MARK) } else { (INK, PAPER) };
+            let wide = b[0].min(96) as usize;
+            c.open(8, y + 5, wide as i16, 11);
+            for row in 0..11 {
+                for x in 0..wide {
+                    let dot = b[1 + row * 12 + x / 8] >> (7 - x % 8) & 1 != 0;
+                    c.dot(if dot { ink } else { paper }.color());
+                }
+            }
+            c.close();
         }
     }
 }

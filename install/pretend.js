@@ -24,12 +24,13 @@ function chip(which) {
 
 export class Pretend {
   /** `program`: a Beowulf that's on it already. `pace`: how much time it takes for its answers; 0 is none. `which`: every radio has another calibration. `lists`,
-      `words`: what Beowulf has in the memory chip. `inside`: what its radio chip says it is. */
-  constructor({program = null, lists = null, words = null, pace = 1, which = 0, inside = 0x4819} = {}) {
+      `words`, `languages`: what Beowulf has in the memory chip. `inside`: what its radio chip says it is. */
+  constructor({program = null, lists = null, words = null, languages = null, pace = 1, which = 0, inside = 0x4819} = {}) {
     Object.assign(this, {pace, program, inside, block: null, memory: chip(which), runs: "off", half: null, coming: [], greeted: false, talk: Promise.resolve(), wrote: new Set()});
     this.letters = this.memory.slice(0x1_0000, 0x2_2000);
     if (lists) this.memory.set(lists, 0x1_0000);
     if (words) this.memory.set(words, 0xB_0000);
+    if (languages) this.memory.set(languages, 0x16_0000);
     this.turnOn();
   }
 
@@ -168,7 +169,7 @@ export class Pretend {
       else if (what === "F") answer(sum(this.program.subarray(0, number * 1024)), 60);
       else if (what === "R") answer(m.slice(at, at + be(data, 0, 2)), 28);
       else if (what === "C") answer(join(...Array.from({length: be(data, 0, 2)}, (_, i) => sum(m.subarray(at + i * SECTOR, at + (i + 1) * SECTOR)))), 40);
-      else if (what === "W" && at >= 0x1_0000 && at + data.length <= 0xC_0000) { m.set(data, at); this.wrote.add(at >> 12); answer([], 16); }
+      else if (what === "W" && (at >= 0x1_0000 && at + data.length <= 0xC_0000 || at >= 0x16_0000 && at + data.length <= 0x1A_0000)) { m.set(data, at); this.wrote.add(at >> 12); answer([], 16); }
       else if (what === "P") { this.percent = number; this.changed?.(); answer([], 2); }
       else if (what === "E") { answer([], 5); this.talk = this.talk.then(() => void this.restart()); }
       else answer([2], 1, "!");

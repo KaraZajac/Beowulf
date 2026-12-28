@@ -405,8 +405,8 @@ impl Ui {
         let b = self.rooms.band();
         if self.shown.new(TITLE, b.from as u32 | (b.span as u32) << 16) {
             let mut t = Line::new();
-            t.number(b.from as u32, 1).add("-").number((b.from + (1 << b.span)) as u32, 1).add(" MHz");
-            bar(c, t.as_str(), "");
+            t.number(b.from as u32, 1).add(b"-").number((b.from + (1 << b.span)) as u32, 1).add(b" MHz");
+            bar(c, t.text(), b"");
         }
         if self.shown.new(2, b.mark as u32) {
             fill(c, 0, FLOOR + 1, W, 3, PAPER);
@@ -451,7 +451,7 @@ impl Ui {
                 Some((p, h)) => self.name_of(&mut t, p, &h),
                 None => core::mem::swap(&mut t, &mut f),
             }
-            self.draw_who(c, &mut t, f.as_str(), somebody);
+            self.draw_who(c, &mut t, f.text(), somebody);
         }
     }
 }

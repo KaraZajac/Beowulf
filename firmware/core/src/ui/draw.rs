@@ -14,7 +14,7 @@ use crate::memory::Memory;
 use crate::paint::{self, Canvas, Color, H, W};
 use crate::kept::STEPS;
 use crate::rules::{self, Power, Shift};
-use crate::words::{self, Line, Word};
+use crate::words::{Line, Word};
 
 const PARTS: usize = 60;
 /// From the left edge of a name to the right edge of the screen.
@@ -173,23 +173,23 @@ impl Put {
 
 /// Writes a text. Returns where the next letter would go.
 #[inline(never)]
-pub(super) fn put<C: Canvas>(c: &mut C, s: &str, p: Put) -> i16 {
+pub(super) fn put<C: Canvas>(c: &mut C, s: &[u8], p: Put) -> i16 {
     write(c, p.the_font(), s, (p.0 & 255) as i16, (p.0 >> 8 & 255) as i16, p.side(), 1 + (p.0 >> 20 & 1) as i16, p.tint(21), p.tint(25))
 }
 
 /// Writes a text between the place's x and `to`, and wipes the rest of that.
 #[inline(never)]
-pub(super) fn put_in<C: Canvas>(c: &mut C, s: &str, p: Put, to: i16) {
+pub(super) fn put_in<C: Canvas>(c: &mut C, s: &[u8], p: Put, to: i16) {
     label(c, p.the_font(), s, (p.0 & 255) as i16, to, (p.0 >> 8 & 255) as i16, p.side(), p.tint(21), p.tint(25));
 }
 
 /// A number that stands for a text.
-pub(super) fn sum(s: &str) -> u32 {
-    s.bytes().fold(0x811C_9DC5, |h: u32, b| (h ^ b as u32).wrapping_mul(0x0100_0193))
+pub(super) fn sum(s: &[u8]) -> u32 {
+    s.iter().fold(0x811C_9DC5, |h: u32, &b| (h ^ b as u32).wrapping_mul(0x0100_0193))
 }
 
 /// The larger one of the two fonts for names, if the text fits.
-fn fitting(s: &str, room: i16) -> u8 {
+fn fitting(s: &[u8], room: i16) -> u8 {
     if font(2).width(s) <= room {
         2
     } else {
@@ -233,7 +233,7 @@ impl Ui {
                 }
             }
             Screen::Places => self.draw_places(c, fresh),
-            Screen::Options | Screen::Settings => self.draw_options(c, m, fresh),
+            Screen::Options | Screen::Settings => self.draw_options(c, fresh),
             Screen::Code | Screen::Squelch | Screen::Tone => self.draw_number(c, st, fresh),
             Screen::Licenses => self.draw_licenses(c, fresh),
             Screen::FamilyTalk => {
@@ -252,7 +252,7 @@ impl Ui {
     }
 
     #[inline(never)]
-    fn text(&self, w: Word) -> &'static str {
+    fn text(&self, w: Word) -> &'static [u8] {
         self.lang.text(w)
     }
 
@@ -266,7 +266,7 @@ impl Ui {
     #[inline(never)]
     pub(super) fn more_keys<C: Canvas, M: Memory>(&self, c: &mut C, m: &mut M, one: Cap, does: Say, two: Cap, does_too: Say) {
         let (mut a, mut b) = (Line::new(), Line::new());
-        keycaps::line(c, &[(one, a.say(does, self.kept.lang, m).as_str()), (two, b.say(does_too, self.kept.lang, m).as_str())]);
+        keycaps::line(c, &[(one, a.say(does, m).text()), (two, b.say(does_too, m).text())]);
     }
 
     #[inline(never)]
@@ -285,10 +285,10 @@ impl Ui {
             Screen::Scan if !self.stopped => Word::Scanning,
             _ => self.on().group.word(),
         };
-        if self.shown.new(TITLE, title as u32 ^ sum(call.as_str())) {
-            bar(c, "", "");
+        if self.shown.new(TITLE, title as u32 ^ sum(call.text())) {
+            bar(c, b"", b"");
             self.say(c, title, at(5, 10).ink(if help { ORANGE } else { INK }).on(BAR));
-            put(c, call.as_str(), at(132, 10).right().ink(SOFT).on(BAR));
+            put(c, call.text(), at(132, 10).right().ink(SOFT).on(BAR));
             // Which has wiped it.
             self.shown.parts[BATTERY] = 0;
         }
@@ -316,7 +316,7 @@ impl Ui {
                 } else {
                     self.name_of(&mut t, self.kept.last, &self.there);
                 }
-                keycaps::line(c, &[(Cap::Ab, t.as_str())]);
+                keycaps::line(c, &[(Cap::Ab, t.text())]);
             } else {
                 self.keys(c, Cap::UpDown, Word::KeyChannel, Cap::Menu, Word::KeyOptions);
             }
@@ -350,9 +350,9 @@ impl Ui {
             if let Some(n) = near {
                 far.distance(&n, self.lang);
             }
-            let from = 156 - BODY.width(far.as_str());
-            put_in(c, t.as_str(), at(6, 106).ink(DIM), from);
-            put(c, far.as_str(), at(from, 106).ink(SOFT));
+            let from = 156 - BODY.width(far.text());
+            put_in(c, t.text(), at(6, 106).ink(DIM), from);
+            put(c, far.text(), at(from, 106).ink(SOFT));
         }
     }
 
@@ -363,17 +363,17 @@ impl Ui {
         let repeater = typed.is_none() && n > family::CHANNELS;
         let mut number = Line::new();
         match typed {
-            Some(d) => number.number(d as u32, 1).add("_"),
+            Some(d) => number.number(d as u32, 1).add(b"_"),
             None => number.number(if repeater { n - 8 } else { n } as u32, 1),
         };
-        let wide = font(3).width(number.as_str()) * 2;
-        let beside = if number.as_str().len() > 1 { 80 } else { 48 };
+        let wide = font(3).width(number.text()) * 2;
+        let beside = if number.text().len() > 1 { 80 } else { 48 };
         self.lay_out(c, beside as u32);
         if self.shown.new(NUMBER, n as u32 | (typed.map_or(0, |t| t as u32 + 1)) << 8) {
-            put(c, number.as_str(), at(8, 62).big().double());
+            put(c, number.text(), at(8, 62).big().double());
             fill(c, 8 + wide, 16, beside - 8 - wide, 55, PAPER);
             if repeater {
-                put(c, "R", at(8 + wide, 35).head().ink(SOFT));
+                put(c, b"R", at(8 + wide, 35).head().ink(SOFT));
             }
         }
         let code = self.kept.codes[(n as usize - 1) % self.kept.codes.len()];
@@ -382,15 +382,15 @@ impl Ui {
             self.code_text(&mut t, code);
             fill(c, beside, 16, W - beside, 27, PAPER);
             // Large if there's room, which two-digit channels and long words don't leave.
-            put(c, t.as_str(), at(beside, 38).font(fitting(t.as_str(), W - 2 - beside)).ink(if code == 0 { DIM } else { MARK }));
+            put(c, t.text(), at(beside, 38).font(fitting(t.text(), W - 2 - beside)).ink(if code == 0 { DIM } else { MARK }));
         }
         if self.shown.new(DETAIL, n as u32) {
             let mut t = Line::new();
             t.frequency(self.here.hears);
             if n > family::CHANNELS {
-                t.add(" ").shift(self.here.hears, self.here.talks);
+                t.add(b" ").shift(self.here.hears, self.here.talks);
             }
-            put_in(c, t.as_str(), at(beside, 54).ink(DIM), W);
+            put_in(c, t.text(), at(beside, 54).ink(DIM), W);
         }
     }
 
@@ -413,15 +413,15 @@ impl Ui {
                 let (d, k) = (self.digits as u32, self.code);
                 if d > 3 {
                     let after = 10u32.pow(d - 3);
-                    t.number(k / after, 3).add(".").number(k % after, d as usize - 3);
+                    t.number(k / after, 3).add(b".").number(k % after, d as usize - 3);
                 } else {
                     t.number(k, d as usize);
                 }
-                t.add("_");
+                t.add(b"_");
             } else {
                 t.frequency(hz);
             }
-            let end = put(c, t.as_str(), at(8, 42).big());
+            let end = put(c, t.text(), at(8, 42).big());
             fill(c, end, 22, W - end, 24, PAPER);
         }
         // The repeater the lists know there, or who uses it, and how to talk.
@@ -431,11 +431,11 @@ impl Ui {
         }
         let mut right = Line::new();
         self.detail(&mut right, &self.here);
-        if self.shown.new(DETAIL, sum(left.as_str()) ^ sum(right.as_str()).rotate_left(9)) {
-            left.fit(&BODY, 140 - BODY.width(right.as_str()));
+        if self.shown.new(DETAIL, sum(left.text()) ^ sum(right.text()).rotate_left(9)) {
+            left.fit(&BODY, 140 - BODY.width(right.text()));
             fill(c, 4, 46, W - 4, 24, PAPER);
-            put(c, left.as_str(), at(8, 62).ink(SOFT));
-            put(c, right.as_str(), at(154, 62).right().ink(DIM));
+            put(c, left.text(), at(8, 62).ink(SOFT));
+            put(c, right.text(), at(154, 62).right().ink(DIM));
         }
     }
 
@@ -449,22 +449,22 @@ impl Ui {
             let mut t = Line::new();
             match typed {
                 Some(n) => {
-                    t.word(Word::ChannelNo, self.lang, n as u32).add("_");
+                    t.word(Word::ChannelNo, self.lang, n as u32).add(b"_");
                 }
                 None => self.name(&mut t),
             }
             fill(c, 4, 16, W - 4, 27, PAPER);
-            put(c, t.as_str(), at(8, 37).font(fitting(t.as_str(), 146)));
+            put(c, t.text(), at(8, 37).font(fitting(t.text(), 146)));
         }
         if self.shown.new(DETAIL, here) {
             let h = &self.here;
             let mut t = Line::new();
             t.frequency(h.hears);
             fill(c, 4, 45, W - 4, 24, PAPER);
-            put(c, t.as_str(), at(8, 60).head().ink(SOFT));
+            put(c, t.text(), at(8, 60).head().ink(SOFT));
             let mut t = Line::new();
             self.detail(&mut t, h);
-            put(c, t.as_str(), at(154, 59).right().ink(DIM));
+            put(c, t.text(), at(154, 59).right().ink(DIM));
         }
     }
 
@@ -485,13 +485,13 @@ impl Ui {
             return;
         }
         if h.am {
-            t.add("AM");
+            t.add(b"AM");
         }
         t.shift(h.hears, h.talks);
         // The tone it takes to talk here, or else the one it takes to be heard.
         let tone = if h.talks != 0 && h.sends != Tone::None { h.sends } else { h.wants };
         if tone != Tone::None {
-            t.add(if t.as_str().is_empty() { "" } else { " " }).short_tone(tone);
+            t.add(if t.text().is_empty() { b"" } else { b" " }).short_tone(tone);
         }
     }
 
@@ -512,7 +512,7 @@ impl Ui {
                 let repeater = p.group == Group::Family && p.n > family::CHANNELS as u16;
                 t.word(Word::ChannelNo, self.lang, if repeater { p.n - 8 } else { p.n } as u32);
                 if repeater {
-                    t.add("R");
+                    t.add(b"R");
                 }
             }
         }
@@ -561,16 +561,16 @@ impl Ui {
             self.say(c, Word::YoureOn, at(9, 33).head().ink(RED).on(GLOW));
             let mut t = Line::new();
             self.name(&mut t);
-            put(c, t.as_str(), at(9, 58).font(fitting(t.as_str(), 146)).on(GLOW));
+            put(c, t.text(), at(9, 58).font(fitting(t.text(), 146)).on(GLOW));
             let mut t = Line::new();
             t.frequency(self.here.talks);
             if self.kept.group == Group::Family {
-                t.add("  ");
+                t.add(b"  ");
                 self.code_text(&mut t, self.privacy_code());
             } else {
-                t.add("  ").tone(self.here.sends);
+                t.add(b"  ").tone(self.here.sends);
             }
-            put(c, t.as_str(), at(9, 75).ink(SOFT).on(GLOW));
+            put(c, t.text(), at(9, 75).ink(SOFT).on(GLOW));
         }
         if self.shown.new(KEYS, self.by_voice as u32) {
             fill(c, 0, 113, W, 15, BAR);
@@ -580,8 +580,8 @@ impl Ui {
         let (s, left) = (ms / 1_000, (self.limit().saturating_sub(ms)).div_ceil(1_000));
         if self.shown.new(NUMBER, s) {
             let mut t = Line::new();
-            t.number(s / 60, 1).add(":").number(s % 60, 2);
-            put_in(c, t.as_str(), at(118, 33).head().right().on(GLOW), 154);
+            t.number(s / 60, 1).add(b":").number(s % 60, 2);
+            put_in(c, t.text(), at(118, 33).head().right().on(GLOW), 154);
         }
         // The end is near, or else the touch tones so far.
         let ends = left <= LAST;
@@ -593,7 +593,7 @@ impl Ui {
             for i in (0..if ends { 0 } else { self.digits }).rev() {
                 t.ascii(codes::TOUCH[(self.code >> (4 * i) & 15) as usize]);
             }
-            put_in(c, t.as_str(), at(9, 106).ink(if ends { ORANGE } else { INK }).on(GLOW), 156);
+            put_in(c, t.text(), at(9, 106).ink(if ends { ORANGE } else { INK }).on(GLOW), 156);
         }
         self.draw_meter(c, 83, st.voice.min(24), RED, UNLIT);
     }
@@ -607,7 +607,7 @@ impl Ui {
         let (groups, count) = self.groups();
         let page = self.row as usize / 5;
         if self.shown.new(TITLE, page as u32) {
-            bar(c, self.text(Word::Groups), pages(page as u32, count.div_ceil(5) as u32).as_str());
+            bar(c, self.text(Word::Groups), pages(page as u32, count.div_ceil(5) as u32).text());
         }
         for i in 0..5 {
             let (k, y) = (page * 5 + i, 16 + i as i16 * 19);
@@ -624,7 +624,7 @@ impl Ui {
                 0 => n.add(self.text(Word::Nothing)),
                 k => n.number(k as u32, 1),
             };
-            line(c, y, 18, chosen, 1, self.text(g.word()), n.as_str());
+            line(c, y, 18, chosen, 1, self.text(g.word()), n.text());
         }
     }
 
@@ -637,7 +637,7 @@ impl Ui {
         // Which page of how many, in place of the battery.
         let (page, of) = (self.rank / 4, self.book.count(group, gmrs).div_ceil(4));
         if self.shown.new(TITLE, (page as u32) << 16 | of as u32) {
-            bar(c, self.text(group.word()), pages(page as u32, of as u32).as_str());
+            bar(c, self.text(group.word()), pages(page as u32, of as u32).text());
         }
         for i in 0..4 {
             let y = 15 + i * 24;
@@ -679,13 +679,13 @@ impl Ui {
             let mut t = Line::new();
             self.name_of(&mut t, p, &h);
             // The name gives way to the distance.
-            t.fit(&BODY, 146 - BODY.width(right.as_str()));
-            put(c, t.as_str(), at(6, y + 10).ink(ink).on(paper));
-            put(c, right.as_str(), at(156, y + 10).right().ink(if chosen { PAPER } else { SOFT }).on(paper));
+            t.fit(&BODY, 146 - BODY.width(right.text()));
+            put(c, t.text(), at(6, y + 10).ink(ink).on(paper));
+            put(c, right.text(), at(156, y + 10).right().ink(if chosen { PAPER } else { SOFT }).on(paper));
             let mut t = Line::new();
-            t.frequency(h.hears).add(" ");
+            t.frequency(h.hears).add(b" ");
             self.detail(&mut t, &h);
-            put(c, t.as_str(), at(6, y + 21).ink(soft).on(paper));
+            put(c, t.text(), at(6, y + 21).ink(soft).on(paper));
         }
     }
 
@@ -693,7 +693,7 @@ impl Ui {
 
     fn draw_uses<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
         if fresh {
-            bar(c, self.text(Word::SetUp), "");
+            bar(c, self.text(Word::SetUp), b"");
             self.say(c, Word::WhatFor, at(W / 2, 31).head().mid());
             self.keys(c, Cap::Menu, Word::KeyTick, Cap::Band, Word::KeyNext);
         }
@@ -708,7 +708,7 @@ impl Ui {
 
     fn draw_zip<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
         if fresh {
-            bar(c, self.text(if self.asking { Word::SetUp } else { PLACES[self.slot as usize % 5] }), "");
+            bar(c, self.text(if self.asking { Word::SetUp } else { PLACES[self.slot as usize % 5] }), b"");
             self.say(c, Word::WhereAre, at(W / 2, 31).head().mid());
         }
         // The digits from the left, as they were typed.
@@ -727,7 +727,7 @@ impl Ui {
                 if d < 10 {
                     t.number(d, 1);
                 }
-                put(c, t.as_str(), at(x + 13, 66).big().mid().on(BAR));
+                put(c, t.text(), at(x + 13, 66).big().mid().on(BAR));
             }
         }
         // What the lists say: the code itself, or the nearest one they know, or nothing.
@@ -742,9 +742,9 @@ impl Ui {
             put_in(c, self.text(word), at(2, 88).mid().ink(ink), 158);
             let mut t = Line::new();
             if let Some(z) = self.zip {
-                t.number(z.code, 5).add(" ").own(&z.state);
+                t.number(z.code, 5).add(b" ").own(&z.state);
             }
-            put_in(c, t.as_str(), at(2, 105).head().mid(), 158);
+            put_in(c, t.text(), at(2, 105).head().mid(), 158);
         }
         // Green goes on, skips the question, or has nothing to do yet. Red deletes, then leads back.
         let green = match self.digits {
@@ -762,27 +762,27 @@ impl Ui {
 
     fn draw_found<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M) {
         let mut t = Line::new();
-        t.add(self.text(Word::NearBy)).add(" ").number(self.kept.zip().unwrap_or(0), 5);
+        t.add(self.text(Word::NearBy)).add(b" ").number(self.kept.zip().unwrap_or(0), 5);
         let state = self.kept.zip().and_then(|code| self.book.zip(m, code)).map_or([b' '; 2], |z| z.state);
         let mut right = Line::new();
         right.own(&state);
-        bar(c, t.as_str(), right.as_str());
+        bar(c, t.text(), right.text());
         for i in 0..3 {
             let (n, near, name) = self.book.found(m, i);
             let what = [Word::Repeaters, Word::Airports, Word::Stations][i];
             let y = 28 + i as i16 * 32;
             let mut t = Line::new();
             t.number(n as u32, 1);
-            put(c, t.as_str(), at(26, y).head().right().ink(if n > 0 { MARK } else { DIM }));
+            put(c, t.text(), at(26, y).head().right().ink(if n > 0 { MARK } else { DIM }));
             self.say(c, what, at(33, y - 1));
             // The nearest one: does that look like the right place?
             if n > 0 {
                 let (mut t, mut far) = (Line::new(), Line::new());
                 t.own(&name);
                 far.distance(&near, self.lang);
-                t.fit(&BODY, 116 - BODY.width(far.as_str()));
-                put(c, t.as_str(), at(33, y + 12).ink(DIM));
-                put(c, far.as_str(), at(156, y + 12).right().ink(SOFT));
+                t.fit(&BODY, 116 - BODY.width(far.text()));
+                put(c, t.text(), at(33, y + 12).ink(DIM));
+                put(c, far.text(), at(156, y + 12).right().ink(SOFT));
             }
             if i < 2 {
                 fill(c, 33, y + 17, 122, 1, LINE);
@@ -795,7 +795,7 @@ impl Ui {
 
     fn draw_places<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
         if fresh {
-            bar(c, self.text(Word::Places), "");
+            bar(c, self.text(Word::Places), b"");
             self.keys(c, Cap::Menu, Word::KeyGo, Cap::Exit, Word::KeyBack);
         }
         for (i, w) in PLACES.into_iter().enumerate() {
@@ -805,11 +805,11 @@ impl Ui {
             if self.shown.new(i, code << 2 | (here as u32) << 1 | chosen as u32) {
                 let mut t = Line::new();
                 match code {
-                    0 => t.add("-----"),
+                    0 => t.add(b"-----"),
                     n => t.number(n, 5),
                 };
                 let y = 16 + i as i16 * 19;
-                line(c, y, 18, chosen, 0, "", t.as_str());
+                line(c, y, 18, chosen, 0, b"", t.text());
                 let (paper, ink) = if chosen { (MARK, PAPER) } else { (PAPER, INK) };
                 self.say(c, w, at(24, y + 14).ink(ink).on(paper));
                 if here {
@@ -828,11 +828,11 @@ impl Ui {
         } else {
             self.name(&mut t);
         }
-        t.fit(&BODY, 145 - BODY.width(right.as_str()));
+        t.fit(&BODY, 145 - BODY.width(right.text()));
         (t, right)
     }
 
-    fn draw_options<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
+    fn draw_options<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
         if fresh {
             self.keys(c, Cap::Menu, Word::KeyChange, Cap::Exit, Word::KeyBack);
         }
@@ -840,7 +840,7 @@ impl Ui {
         let page = self.row / 5;
         if self.shown.new(TITLE, page as u32 | (n as u32) << 8) {
             let (t, right) = self.title_of_options(n);
-            bar(c, t.as_str(), right.as_str());
+            bar(c, t.text(), right.text());
         }
         for i in 0..5 {
             let y = 16 + i as i16 * 19;
@@ -890,9 +890,9 @@ impl Ui {
                     let step = STEPS[vfo.step as usize % STEPS.len()];
                     value.number(step / 1_000, 1);
                     if step % 1_000 > 0 {
-                        value.add(".").number(step / 10 % 100, 2).trim(b'0');
+                        value.add(b".").number(step / 10 % 100, 2).trim(b'0');
                     }
-                    value.add(" kHz");
+                    value.add(b" kHz");
                     (Word::OptStep, Word::Blank)
                 }
                 Row::Match => (Word::OptMatch, Word::Blank),
@@ -910,28 +910,25 @@ impl Ui {
                 Row::Light => {
                     let s = self.light();
                     if s > 0 {
-                        value.number(s as u32, 1).add(" s");
+                        value.number(s as u32, 1).add(b" s");
                     }
                     (Word::SetLight, if s == 0 { Word::Always } else { Word::Blank })
                 }
                 Row::Beep => (Word::SetBeep, switch(kept.beep)),
                 Row::Limit => {
-                    value.number(kept.limit as u32, 1).add(" min");
+                    value.number(kept.limit as u32, 1).add(b" min");
                     (Word::SetLimit, Word::Blank)
                 }
                 Row::Saver => (Word::SetSaver, switch(kept.saver)),
                 Row::Storm => (Word::SetStorm, switch(kept.storm)),
                 Row::Voice => (Word::SetVoice, [Word::Off, Word::Low, Word::Mid, Word::High][kept.hands_free as usize & 3]),
-                Row::Language => {
-                    words::name_of(m, kept.lang, &mut value);
-                    (Word::SetLanguage, Word::Blank)
-                }
+                Row::Language => (Word::SetLanguage, Word::Itself),
                 Row::Questions => (Word::SetQuestions, Word::Blank),
                 Row::About => (Word::SetAbout, Word::Blank),
             };
             value.add(self.text(word));
-            if self.shown.new(1 + i as usize, sum(value.as_str()) ^ (what as u32) << 8 ^ chosen as u32 ^ (k as u32) << 20) {
-                line(c, y, 18, chosen, 0, self.text(what), value.as_str());
+            if self.shown.new(1 + i as usize, sum(value.text()) ^ (what as u32) << 8 ^ chosen as u32 ^ (k as u32) << 20) {
+                line(c, y, 18, chosen, 0, self.text(what), value.text());
             }
         }
     }
@@ -943,7 +940,7 @@ impl Ui {
         const FLOOR: i16 = 76;
         const TALL: i16 = 57;
         if fresh {
-            bar(c, self.text(self.kept.group.word()), "");
+            bar(c, self.text(self.kept.group.word()), b"");
             fill(c, 4, FLOOR, 152, 1, LINE);
             self.keys(c, Cap::Menu, Word::KeyGo, Cap::Exit, Word::KeyBack);
         }
@@ -979,24 +976,24 @@ impl Ui {
                     Some(p) => self.name_of(&mut t, p, &h),
                     None => core::mem::swap(&mut t, &mut hz),
                 }
-                self.draw_who(c, &mut t, hz.as_str(), somebody);
+                self.draw_who(c, &mut t, hz.text(), somebody);
             }
         }
     }
 
     /// Under the bars: a name, or the frequency if there's none. Below it whether somebody is there, and the frequency if there's a name.
     #[inline(never)]
-    pub(super) fn draw_who<C: Canvas>(&self, c: &mut C, name: &mut Line, hz: &str, somebody: bool) {
+    pub(super) fn draw_who<C: Canvas>(&self, c: &mut C, name: &mut Line, hz: &[u8], somebody: bool) {
         name.fit(font(1), NAME_ROOM);
         fill(c, 0, 83, W, 30, PAPER);
-        put(c, name.as_str(), at(6, 96).head());
+        put(c, name.text(), at(6, 96).head());
         self.say(c, if somebody { Word::TalkingNow } else { Word::Quiet }, at(6, 109).ink(if somebody { GREEN } else { DIM }));
         put(c, hz, at(155, 109).right().ink(DIM));
     }
 
     fn draw_cable<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
         if fresh {
-            bar(c, self.text(Word::Computer), "");
+            bar(c, self.text(Word::Computer), b"");
             self.say(c, Word::Connected, at(W / 2, 50).head().mid());
             self.say(c, Word::LeaveOn, at(W / 2, 104).mid().ink(SOFT));
         }
@@ -1009,7 +1006,7 @@ impl Ui {
 
     fn draw_licenses<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
         if fresh {
-            bar(c, self.text(Word::Licenses), "");
+            bar(c, self.text(Word::Licenses), b"");
             self.say(c, Word::WhichHave, at(W / 2, 34).head().mid());
             self.say(c, Word::NoneEmpty, at(W / 2, 104).mid().ink(DIM));
             let (key, word) = if self.asking { (Cap::Band, Word::KeyStart) } else { (Cap::Exit, Word::KeyDone) };
@@ -1037,23 +1034,23 @@ impl Ui {
                 Screen::Code => Word::OptCode,
                 Screen::Squelch => Word::OptSquelch,
                 _ => Word::OptTone,
-            }), t.as_str());
+            }), t.text());
             self.keys(c, Cap::Menu, Word::KeyKeep, Cap::Exit, Word::KeyBack);
         }
         let mut t = Line::new();
         match (self.typing.so_far(), s) {
-            (Some(n), _) => t.number(n as u32, 1).add("_"),
+            (Some(n), _) => t.number(n as u32, 1).add(b"_"),
             // Tones as hams write them: 77.0, 023.
             (_, Screen::Tone) => match codes::sorted(self.value) {
-                Tone::None => t.add("--"),
+                Tone::None => t.add(b"--"),
                 tone => t.short_tone(tone).skip(1),
             },
             _ => t.number(self.value as u32, 1),
         };
-        if self.shown.new(NUMBER, sum(t.as_str())) {
-            let half = font(3).width(t.as_str());
+        if self.shown.new(NUMBER, sum(t.text())) {
+            let half = font(3).width(t.text());
             fill(c, 4, 20, W / 2 - half - 4, 48, PAPER);
-            put(c, t.as_str(), at(W / 2, 60).big().mid().double());
+            put(c, t.text(), at(W / 2, 60).big().mid().double());
             fill(c, W / 2 + half, 20, W / 2 - half, 48, PAPER);
         }
         // What the number means. While typing it still says what is heard now.
@@ -1085,8 +1082,8 @@ impl Ui {
                     }
                 }
             };
-            put_in(c, tone.as_str(), at(20, 81).head().mid().ink(MARK), 140);
-            put_in(c, says.as_str(), at(2, 93).mid().ink(SOFT), 158);
+            put_in(c, tone.text(), at(20, 81).head().mid().ink(MARK), 140);
+            put_in(c, says.text(), at(2, 93).mid().ink(SOFT), 158);
         }
         self.draw_signal(c, st, 106);
     }
@@ -1094,7 +1091,7 @@ impl Ui {
     // --- pages with something to read ---
 
     fn draw_family_talk<C: Canvas>(&self, c: &mut C) {
-        bar(c, self.text(Word::TalkTitle), "");
+        bar(c, self.text(Word::TalkTitle), b"");
         for (i, w) in [Word::TalkLine1, Word::TalkLine2, Word::TalkLine3, Word::TalkLine4].into_iter().enumerate() {
             self.say(c, w, at(6, 35 + i as i16 * 18));
         }
@@ -1124,7 +1121,7 @@ impl Ui {
         let [title, one, two] = n.says();
         let mut t = Line::new();
         t.word(title, self.lang, if let Notice::Kept(n) = n { n as u32 } else { 0 });
-        put(c, t.as_str(), at(W / 2, 67).head().mid());
+        put(c, t.text(), at(W / 2, 67).head().mid());
         self.say(c, one, at(W / 2, 86).mid().ink(SOFT));
         self.say(c, two, at(W / 2, 100).mid().ink(SOFT));
         match n.green() {
@@ -1135,7 +1132,7 @@ impl Ui {
 }
 
 /// The bar at the top.
-pub(super) fn bar<C: Canvas>(c: &mut C, title: &str, right: &str) {
+pub(super) fn bar<C: Canvas>(c: &mut C, title: &[u8], right: &[u8]) {
     fill(c, 0, 0, W, 14, BAR);
     put(c, title, at(5, 10).on(BAR));
     put(c, right, at(155, 10).right().ink(DIM).on(BAR));
@@ -1145,13 +1142,13 @@ pub(super) fn bar<C: Canvas>(c: &mut C, title: &str, right: &str) {
 pub(super) fn pages(page: u32, of: u32) -> Line {
     let mut t = Line::new();
     if of > 1 {
-        t.number(page + 1, 1).add("/").number(of, 1);
+        t.number(page + 1, 1).add(b"/").number(of, 1);
     }
     t
 }
 
 /// One line of a list; the chosen one is on the marking colour.
-pub(super) fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, what: &str, value: &str) {
+pub(super) fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, what: &[u8], value: &[u8]) {
     let (paper, ink, soft) = if chosen { (MARK, PAPER, SOFT_ON_MARK) } else { (PAPER, INK, SOFT) };
     fill(c, 0, y, W, h, paper);
     let base = y + h - 4;
@@ -1160,8 +1157,8 @@ pub(super) fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, wh
 }
 
 /// A line of a list with a box, ticked or empty.
-fn ticked<C: Canvas>(c: &mut C, y: i16, chosen: bool, on: bool, f: u8, what: &str) {
-    line(c, y, 21, chosen, f, "", "");
+fn ticked<C: Canvas>(c: &mut C, y: i16, chosen: bool, on: bool, f: u8, what: &[u8]) {
+    line(c, y, 21, chosen, f, b"", b"");
     let (paper, ink) = if chosen { (MARK, PAPER) } else { (PAPER, INK) };
     put(c, what, at(32, y + (21 + font(f as usize).ascent as i16 - 1) / 2 + 1).font(f).ink(ink).on(paper));
     fill(c, 12, y + 4, 13, 13, ink);
@@ -1205,7 +1202,6 @@ mod tests {
     use super::*;
     use crate::kept::Kept;
     use crate::memory::Chip;
-    use crate::words::Lang;
 
     /// Names are shortened by whole words, and a number is the last word: it must never come to that.
     #[test]
@@ -1214,19 +1210,19 @@ mod tests {
         let mut kept = Kept::NEW;
         kept.owner.gmrs = true;
         let mut ui = Ui::start(kept, &mut m);
-        for lang in [Lang::ENGLISH, Lang::SPANISH] {
-            ui.speak(lang);
+        for id in crate::tongues::ids() {
+            ui.speak(crate::tongues::lang(id));
             for g in Group::ALL {
                 for p in (1..=ui.book.last(g, true).min(100)).map(|n| Place { group: g, n }).filter(|&p| ui.book.exists(p, true)).collect::<Vec<_>>() {
                     let c = ui.book.at(&mut m, p, &kept).unwrap();
                     let mut t = Line::new();
                     ui.name_of(&mut t, p, &c);
-                    assert!(font(1).width(t.as_str()) <= NAME_ROOM, "{} is too wide", t.as_str());
+                    assert!(font(1).width(t.text()) <= NAME_ROOM, "{id}: {:?} is too wide", t.text());
                     // In the title of its options, too.
                     ui.tune(p, &mut m);
                     ui.screen = Screen::Options;
                     for rows in [5, ui.rows().1] {
-                        assert_eq!(ui.title_of_options(rows).0.as_str(), t.as_str());
+                        assert_eq!(ui.title_of_options(rows).0.text(), t.text());
                     }
                     ui.screen = Screen::Channel;
                 }

@@ -1,13 +1,14 @@
-//! Drawing letters. The small ones are in `fonts.rs`, the large ones in the memory chip. Without those the small ones have to do.
+//! Drawing letters. The small ones are in `fonts.rs`, the large ones in the memory chip. Without those the small ones have to do. What a language has beyond them comes with its
+//! words (`letters.rs`).
 
 use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use crate::fonts::{BIG, BODY, HEAD, LARGE, NAME};
+use crate::letters::{self, next, KNOWN};
 use crate::memory::Memory;
 use crate::paint::{fill, Canvas, Color, H, W};
-use crate::within;
 
-/// Where the large letters are in the memory chip: behind the languages, up to the factory's pictures.
+/// Where the large letters are in the memory chip: up to the factory's pictures.
 pub const LARGE_AT: u32 = 0x0B_D000;
 pub const LARGE_END: u32 = 0x0C_0000;
 /// They're there.
@@ -41,9 +42,10 @@ pub struct Font {
     /// Height of a letter's cell, and how much of it is above the line the letters stand on.
     pub rows: u8,
     pub ascent: u8,
-    /// With `ascii`: space to tilde come first, then these. Without: only these.
-    pub chars: &'static str,
-    pub ascii: bool,
+    /// Its number: text, headings, names, numbers.
+    pub no: u8,
+    /// What it has, or nothing: then it's all the letters that the radio knows.
+    pub chars: &'static [u8],
     /// The narrowest letter's width, and how much wider each one is, two in a byte. An empty list: they're all the same.
     pub least: u8,
     pub widths: &'static [u8],
@@ -53,33 +55,41 @@ pub struct Font {
     pub at: u16,
 }
 
-const ASCII: usize = 95;
-
 impl Font {
-    fn index(&self, ch: char) -> Option<usize> {
-        if self.ascii && within(ch, ' ', '~') {
-            return Some(ch as usize - ' ' as usize);
-        }
-        self.chars.chars().position(|c| c == ch).map(|i| if self.ascii { i + ASCII } else { i })
-    }
-
-    pub fn has(&self, ch: char) -> bool {
-        self.index(ch).is_some()
+    /// The next letter of a text, as this font has it. One that it doesn't have is its first one, a space.
+    fn letter(&self, s: &[u8], at: &mut usize) -> Option<usize> {
+        let c = s.get(*at).copied();
+        let i = next(s, at)?;
+        Some(if self.chars.is_empty() { i } else { self.chars.iter().position(|&x| Some(x) == c).unwrap_or(0) })
     }
 
     fn wide(&self, i: usize) -> usize {
-        (self.least + (self.widths.get(i / 2).map_or(0, |w| w >> (i % 2 * 4)) & 15)) as usize
+        let more = if i < KNOWN || !self.chars.is_empty() {
+            self.widths.get(i / 2).map_or(0, |w| w >> (i % 2 * 4))
+        } else {
+            let l = letters::now();
+            match l.wide[self.no as usize % 3] {
+                0 => l.widths.get(i - KNOWN).map_or(0, |w| w >> (self.no / 2 * 4)),
+                w => return w as usize,
+            }
+        };
+        (self.least + (more & 15)) as usize
     }
 
-    /// A letter the font doesn't have is as wide as a space.
-    pub fn width(&self, s: &str) -> i16 {
-        s.chars().map(|c| self.wide(self.index(c).unwrap_or(0)) as i16).sum()
+    pub fn width(&self, s: &[u8]) -> i16 {
+        let (mut at, mut w) = (0, 0);
+        while let Some(i) = self.letter(s, &mut at) {
+            w += self.wide(i) as i16;
+        }
+        w
     }
 
     /// The dots of a letter, three bytes for each row, the last column in the lowest bit.
     fn dots<C: Canvas>(&self, c: &mut C, i: usize, to: &mut [u8]) {
-        if self.bits.is_empty() {
-            return c.letters((self.at as usize + i * to.len()) as u32, to);
+        let own = i.checked_sub(KNOWN).filter(|_| self.chars.is_empty());
+        if own.is_some() || self.bits.is_empty() {
+            let (from, n) = own.map_or((LARGE_AT + self.at as u32, i), |n| (letters::now().at[self.no as usize % 3], n));
+            return c.letters(from + (n * to.len()) as u32, to);
         }
         let bit = |at: usize| self.bits.get(at / 8).is_some_and(|b| b & (0x80 >> (at % 8)) != 0);
         let mut at = 0;
@@ -115,7 +125,7 @@ pub enum Side {
 /// Writes `s` with its letters standing on `y`, `size` times as large. Each letter fills its whole cell, so new text covers the old
 /// without a flicker. Returns where the next letter would go.
 #[allow(clippy::too_many_arguments)]
-pub fn write<C: Canvas>(c: &mut C, f: &'static Font, s: &str, x: i16, y: i16, side: Side, size: i16, ink: Color, paper: Color) -> i16 {
+pub fn write<C: Canvas>(c: &mut C, f: &'static Font, s: &[u8], x: i16, y: i16, side: Side, size: i16, ink: Color, paper: Color) -> i16 {
     let w = f.width(s) * size;
     let mut x = match side {
         Side::Left => x,
@@ -124,16 +134,14 @@ pub fn write<C: Canvas>(c: &mut C, f: &'static Font, s: &str, x: i16, y: i16, si
     };
     let top = y - f.ascent as i16 * size;
     let rows = f.rows as i16 * size;
-    for ch in s.chars() {
-        let i = f.index(ch);
-        let wide = f.wide(i.unwrap_or(0)) as i16 * size;
+    let mut at = 0;
+    while let Some(i) = f.letter(s, &mut at) {
+        let wide = f.wide(i) as i16 * size;
         // Text that leaves the screen is a mistake the tests find; the radio leaves the letter out rather than write over an edge.
         if x >= 0 && x + wide <= W && top >= 0 && top + rows <= H {
             let mut dots = [0; CELL];
             let dots = &mut dots[..f.rows as usize * 3];
-            if let Some(i) = i {
-                f.dots(c, i, dots);
-            }
+            f.dots(c, i, dots);
             c.open(x, top, wide, rows);
             for r in dots.chunks_exact(3) {
                 let row = u32::from_be_bytes([0, r[0], r[1], r[2]]);
@@ -154,7 +162,7 @@ pub fn write<C: Canvas>(c: &mut C, f: &'static Font, s: &str, x: i16, y: i16, si
 
 /// Text inside the columns `from..to`; what it doesn't cover of them is wiped, so a shorter text leaves nothing of a longer one.
 #[allow(clippy::too_many_arguments)]
-pub fn label<C: Canvas>(c: &mut C, f: &'static Font, s: &str, from: i16, to: i16, y: i16, side: Side, ink: Color, paper: Color) {
+pub fn label<C: Canvas>(c: &mut C, f: &'static Font, s: &[u8], from: i16, to: i16, y: i16, side: Side, ink: Color, paper: Color) {
     let w = f.width(s);
     let x = match side {
         Side::Left => from,

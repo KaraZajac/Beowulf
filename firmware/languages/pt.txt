@@ -1,0 +1,247 @@
+# Português. One line for each word on the radio: its name in the program, how much room it has, in letters of the small font, the English, and the word itself.
+# A # stands for a number. Something sounds wrong? Please change it, and run firmware/tools/languages.py. The tests say if it's too long.
+
+name: Português
+number: 5
+alphabet: latin
+
+[the radio]
+Family         | 10 | Family                   | Família
+Ham            | 10 | Ham                      | Amador
+Mine           | 10 | Mine                     | Meus
+Caught         | 10 | Heard                    | Ouvidos
+Music          | 10 | FM radio                 | Rádio FM
+Groups         | 12 | Groups                   | Grupos
+Nothing        |  8 | none                     | nenhum
+CallingTwo     | 20 | Calling 2 m              | Chamada 2 m
+CallingSeventy | 20 | Calling 70 cm            | Chamada 70 cm
+CallingOne     | 20 | Calling 1.25 m           | Chamada 1.25 m
+Weather        | 20 | Weather #                | Tempo #
+AirEmergency   | 20 | Air emergency            | Emergência aérea
+AirToAir       | 20 | Plane to plane           | Entre aviões
+Helicopters    | 20 | Helicopters              | Helicópteros
+SmallAirfields | 20 | Small airfields          | Aeródromos
+Boats          | 20 | Boats #                  | Barcos #
+CoastGuard     | 20 | Coast Guard              | Guarda Costeira
+SpaceStation   | 20 | Space station            | Estação espacial
+Emergency      | 12 | Emergency                | Emergência
+Train          | 20 | Trains #                 | Trens #
+Aircraft       | 20 | Aircraft                 | Aviões
+SomeBoats      | 20 | Boats                    | Barcos
+Trains         | 20 | Trains                   | Trens
+Unknown        | 20 | Unknown                  | Desconhecido
+Ways           | 22 | N NE E SE S SW W NW      | N NE L SE S SO O NO
+Forecast       | 12 | Weather                  | Tempo
+Tower          | 12 | Tower                    | Torre
+Traffic        | 12 | Pilots                   | Pilotos
+Approach       | 12 | Approach                 | Aproximação
+AirWeather     | 12 | Weather AM               | Tempo AM
+Ground         | 12 | Ground                   | Solo
+Code           | 11 | Code #                   | Código #
+NoCode         | 11 | No code                  | Sem código
+Quiet          |  7 | Quiet                    | Livre
+Hearing        |  7 | Hearing                  | Ouvindo
+Speak          |  7 | Speak                    | Fale
+Others         |  7 | Others                   | Outros
+NothingYet     | 21 | Nothing heard yet        | Nada ouvido ainda
+HeardNow       | 21 | Heard just now           | Ouvido agora mesmo
+HeardMinutes   | 21 | Last heard # min ago     | Ouvido há # min
+HeardHours     | 21 | Last heard # h ago       | Ouvido há # h
+NotYet         | 12 | Not heard                | Nada ouvido
+Now            | 12 | Heard now                | Agora mesmo
+Minutes        | 12 | Heard # min              | Há # min
+Hours          | 12 | Heard # h                | Há # h
+YoureOn        | 12 | You're on                | No ar
+ChannelNo      | 20 | Channel #                | Canal #
+LetGo          | 22 | Let go to listen         | Solte para ouvir
+Pause          | 22 | Pause to listen          | Pausa para ouvir
+SecondsLeft    | 21 | # s left                 | Restam # s
+TalkOff        | 21 | Talking is off           | Fala desligada
+CanListen      | 22 | You can listen.          | Você pode ouvir.
+WhyFamily      | 22 | Family channel.          | Canal familiar.
+WhyAircraft    | 22 | Aircraft channel.        | Canal de aviação.
+WhyWeather     | 22 | Weather channel.         | Canal do tempo.
+WhyBoats       | 22 | Boat channel.            | Canal marítimo.
+WhyTrains      | 22 | Train channel.           | Canal de trens.
+WhyMusic       | 22 | FM station.              | Estação FM.
+WhyOther       | 22 | Not for this radio.      | Não para este rádio.
+WhyLocked      | 22 | Set to listen only.      | Só para ouvir.
+HamNeeds       | 22 | Talking here takes       | Falar aqui exige
+HamLicense     | 22 | a ham license.           | licença de radioamador
+GmrsNeeds      | 22 | Repeaters take a         | Repetidoras exigem
+GmrsLicense    | 22 | GMRS license.            | licença GMRS.
+Help           | 21 | Loud alarm               | Alarme alto
+Help1          | 22 | Talk on any channel,     | Fale em qualquer canal
+Help2          | 22 | only to save a life.     | só para salvar vidas.
+Loud           | 21 | High power               | Potência alta
+Loud1          | 22 | More than the rules      | Mais do que as regras
+Loud2          | 22 | allow here.              | permitem aqui.
+TimesUp        | 21 | Time's up                | Tempo esgotado
+TimesUp1       | 22 | Stop for a moment,       | Pare um momento,
+TimesUp2       | 22 | then go on.              | depois continue.
+Flat           | 21 | Battery too low          | Bateria muito fraca
+Flat1          | 22 | Charge it to talk.       | Carregue para falar.
+NoTable        | 21 | Can't talk               | Não dá para falar
+NoTable1       | 22 | Power table missing.     | Falta a calibração.
+Empty          | 21 | Nothing here yet         | Nada aqui ainda
+Empty1         | 22 | Load your channels       | Carregue seus canais
+Empty2         | 22 | with CHIRP.              | com o CHIRP.
+NoLists        | 21 | No lists yet             | Ainda sem listas
+NoLists1       | 22 | Load them from           | Carregue-as de
+NoLists2       | 22 | a computer.              | um computador.
+TalkTitle      | 17 | Talk on Family           | Falar em Família
+TalkLine1      | 22 | The FCC allows only      | A FCC só permite aqui
+TalkLine2      | 22 | approved radios here.    | rádios aprovados.
+TalkLine3      | 22 | This one isn't. GMRS     | Este não é. O GMRS
+TalkLine4      | 22 | also needs a license.    | também pede licença.
+Licenses       | 12 | Licenses                 | Licenças
+WhichHave      | 21 | Which do you have?       | Qual você tem?
+Gmrs           | 14 | GMRS                     | GMRS
+NoneEmpty      | 22 | None? Tick nothing.      | Nenhuma? Deixe vazio.
+Both           |  8 | both                     | ambas
+NoLicense      |  8 | none                     | nenhuma
+SetUp          | 12 | Set up                   | Configurar
+WhatFor        | 21 | What's it for?           | Para que é?
+UseFamily      | 17 | Family & friends         | Família e amigos
+UseHam         | 17 | Ham radio                | Radioamador
+Frequency      | 12 | Frequency                | Frequência
+UseListen      | 17 | Just listening           | Só ouvir
+WhereAre       | 21 | Where are you?           | Onde você está?
+TypeZip        | 22 | Type your ZIP code       | Digite seu ZIP
+NoZip          | 22 | No such ZIP code         | Esse ZIP não existe
+FoundZip       | 22 | Found it                 | Encontrado
+NearZip        | 22 | The nearest one          | O mais próximo
+NearBy         | 10 | Near                     | Perto de
+Repeaters      | 15 | Repeaters                | Repetidoras
+Airports       | 15 | Airports                 | Aeroportos
+Stations       | 17 | Weather radio            | Rádio do tempo
+Places         | 12 | Places                   | Lugares
+Home           | 12 | Home                     | Casa
+Work           | 12 | Work                     | Trabalho
+Weekend        | 12 | Weekend                  | Fim semana
+Vacation       | 12 | Vacation                 | Férias
+Trip           | 12 | On the way               | Viagem
+OptCode        | 11 | Code                     | Código
+OptPower       | 11 | Power                    | Potência
+OptTalking     | 11 | Talking                  | Falar
+OptLicense     | 11 | License                  | Licença
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Copiar rádio
+OptExtras      | 14 | Extras                   | Extras
+OptBoth        | 11 | Watch two                | Dois canais
+OptDirect      | 14 | Hear directly            | Ouvir direto
+OptKeep        | 18 | Keep in Mine             | Guardar em Meus
+OptEdit        | 14 | Change it                | Mudar
+OptShift       | 11 | Shift                    | Desvio
+OptTone        | 11 | Tone                     | Subtom
+OptWidth       | 11 | Width                    | Largura
+OptStep        | 11 | Step                     | Passo
+Wide           |  8 | wide                     | larga
+Narrow         |  8 | narrow                   | estreita
+Settings       | 12 | Settings                 | Ajustes
+SetLight       | 11 | Light                    | Luz
+SetBeep        | 11 | Key beep                 | Bipe teclas
+SetLimit       | 11 | Talk limit               | Limite
+SetSaver       | 14 | Battery saver            | Poupar bateria
+SetVoice       | 12 | Hands-free               | Mãos livres
+SetStorm       | 14 | Storm alert              | Tempestade
+Storm1         | 22 | Listen to what the       | Ouça o que diz
+Storm2         | 22 | station says.            | a estação.
+SetLanguage    |  9 | Language                 | Idioma
+Itself         | 11 | English                  | Português
+SetQuestions   | 18 | Set up again             | Configurar de novo
+SetAbout       | 14 | About                    | Sobre
+Always         |  8 | always                   | sempre
+Scanning       | 12 | Scanning                 | Buscando
+Looking        | 16 | Looking around           | Explorando
+KeyStay        |  8 | Stay                     | Ficar
+KeyStop        |  8 | Stop                     | Parar
+TalkingNow     | 11 | Talking now              | Falando
+Computer       | 12 | Computer                 | Computador
+Connected      | 21 | Connected                | Conectado
+LeaveOn        | 22 | Leave the radio on.      | Não desligue o rádio.
+Locked         | 21 | Keys are locked          | Teclas travadas
+Locked1        | 22 | Hold * to unlock.        | Segure * para
+Locked2        | 22 | Talking works.           | destravar.
+Kept_          | 21 | Kept as channel #        | Guardado: canal #
+Kept1          | 22 | Now it's in Mine.        | Agora está em Meus.
+Elsewhere      | 21 | Somewhere new?           | Outro lugar?
+Elsewhere1     | 22 | The weather stations     | As estações do tempo
+Elsewhere2     | 22 | aren't the usual ones.   | não são as de sempre.
+BackAgain      | 21 | Back again?              | De volta?
+Both1          | 22 | First go to the other    | Primeiro vá ao outro
+Both2          | 22 | channel and back.        | canal e volte.
+Full           | 21 | No room left             | Sem espaço
+Full1          | 22 | Mine is full.            | Meus está cheio.
+Open           |  7 | Open                     | Aberto
+Direct         |  7 | Direct                   | Direto
+Low            |  8 | low                      | baixa
+Mid            |  8 | medium                   | média
+High           |  8 | high                     | alta
+On             |  8 | on                       | sim
+Off            |  8 | off                      | não
+HearsAll       | 22 | Hears everybody          | Ouve todos
+SameNumber     | 22 | Same on most brands      | Igual em quase todos
+OtherNumber    | 22 | Differs by brand         | Varia com a marca
+SquelchOpen    | 22 | Always open: noise       | Sempre aberto: ruído
+SquelchLow     | 22 | Hears weak signals       | Ouve sinais fracos
+SquelchMid     | 22 | Weak ones drop out       | Corta os fracos
+SquelchHigh    | 22 | Only strong signals      | Só sinais fortes
+KeyChannel     |  8 | Channel                  | Canal
+KeyOptions     |  8 | Options                  | Opções
+KeyBack        |  7 | Back                     | Voltar
+KeyOpen        |  8 | Open                     | Abrir
+KeyChoose      |  8 | Choose                   | Escolher
+KeyChange      |  8 | Change                   | Mudar
+KeyKeep        |  8 | Keep                     | Guardar
+KeySwitchOn    | 10 | Switch on                | Ativar
+KeyLicense     |  9 | License                  | Licença
+KeyTick        |  8 | Tick                     | Marcar
+KeyDone        |  7 | Done                     | Pronto
+KeyNext        |  8 | Next                     | Avançar
+KeySkip        |  8 | Skip                     | Pular
+KeyDelete      |  8 | Delete                   | Apagar
+KeyStart       |  8 | Start                    | Começar
+KeyNewZip      |  8 | New ZIP                  | Outro
+KeyGo          |  8 | Go here                  | Ir aqui
+
+[the extras]
+Extras         | 14 | Extras                   | Extras
+SeeBand        | 20 | See the band             | Ver a faixa
+WhoWas         | 18 | Who was on the air       | Quem falou
+Nobody         | 22 | Nobody so far            | Ninguém ainda
+SinceOn        | 22 | since it was turned on   | desde que foi ligado
+Now            | 12 | now                      | agora
+JustNow        | 12 | just now                 | agora mesmo
+MinutesAgo     | 12 | # min ago                | há # min
+HoursAgo       | 12 | # h ago                  | há # h
+ForSeconds     | 10 | for # s                  | por # s
+ForMinutes     | 10 | for # min                | por # min
+MyChannels     | 18 | My channels              | Meus canais
+NoneYet        | 22 | None yet                 | Nenhum ainda
+HowTo1         | 22 | On any channel: green,   | Num canal: verde,
+HowTo2         | 22 | then "Keep in Mine"      | "Guardar em Meus"
+ItsName        | 14 | Name                     | Nome
+ItsTune        | 20 | Frequency and tone       | Frequência e subtom
+ScanIt         | 14 | Scan it                  | Buscar nele
+MoveIt         | 14 | Move                     | Mover
+DeleteIt       | 14 | Delete                   | Apagar
+ForGood        | 22 | It's gone for good.      | Não tem volta.
+Saving         | 22 | Saving...                | Guardando...
+Failed1        | 22 | It didn't work.          | Não funcionou.
+Failed2        | 22 | Nothing has changed.     | Nada mudou.
+About          | 14 | About                    | Sobre
+Lists          | 11 | Lists of                 | Listas de
+Free           | 22 | Free software, GPL 3     | Software livre, GPL 3
+MatchTitle     | 21 | Match a radio            | Copiar um rádio
+Match1         | 22 | Hold down talk on it,    | Segure o botão falar
+Match2         | 22 | close to this one.       | do outro, perto deste.
+Match3         | 22 | Keep holding:            | Continue segurando:
+Match4         | 22 | looking for its code     | procurando o código
+KeyBack        |  7 | Back                     | Voltar
+KeyUse         |  8 | Use it                   | Usar
+KeyPut         |  8 | Put here                 | Pôr aqui
+KeySave        |  8 | Save                     | Guardar
+KeyWipe        |  8 | Erase                    | Apagar
+KeyGo          |  8 | Go here                  | Ir aqui
+KeyZoom        |  7 | Zoom                     | Zoom

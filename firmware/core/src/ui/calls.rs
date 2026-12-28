@@ -98,18 +98,18 @@ impl Ui {
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
     pub(super) fn draw_calls<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
-        let (lang, many) = (self.kept.lang, self.calls());
+        let many = self.calls();
         if fresh {
             self.keys(c, Cap::Menu, Word::KeyGo, Cap::Exit, Word::KeyBack);
         }
         let (page, of) = (self.row as u32 / 4, (many as u32 + 3) / 4);
         if self.shown.new(TITLE, page << 16 | of) {
-            bar(c, Line::new().say(Say::WhoWas, lang, m).as_str(), pages(page, of).as_str());
+            bar(c, Line::new().say(Say::WhoWas, m).text(), pages(page, of).text());
         }
         if many == 0 {
             if fresh {
-                put(c, Line::new().say(Say::Nobody, lang, m).as_str(), at(W / 2, 58).head().mid());
-                put(c, Line::new().say(Say::SinceOn, lang, m).as_str(), at(W / 2, 76).mid().ink(SOFT));
+                put(c, Line::new().say(Say::Nobody, m).text(), at(W / 2, 58).head().mid());
+                put(c, Line::new().say(Say::SinceOn, m).text(), at(W / 2, 76).mid().ink(SOFT));
             }
             return;
         }
@@ -126,9 +126,9 @@ impl Ui {
                 let mut right = Line::new();
                 match ago {
                     _ if what == 0 => continue,
-                    0 => right.say(if talks { Say::Now } else { Say::JustNow }, lang, m),
-                    1..=59 => right.say_with(Say::MinutesAgo, ago, lang, m),
-                    _ => right.say_with(Say::HoursAgo, ago / 60, lang, m),
+                    0 => right.say(if talks { Say::Now } else { Say::JustNow }, m),
+                    1..=59 => right.say_with(Say::MinutesAgo, ago, m),
+                    _ => right.say_with(Say::HoursAgo, ago / 60, m),
                 };
                 if talks {
                     fill(c, 0, y, 3, 24, GREEN);
@@ -139,22 +139,22 @@ impl Ui {
                     t.frequency(what);
                 } else if let Some(h) = self.book.at(m, p, &self.kept) {
                     self.name_of(&mut t, p, &h);
-                    put(c, Line::new().frequency(h.hears).as_str(), at(6, y + 21).ink(soft).on(paper));
+                    put(c, Line::new().frequency(h.hears).text(), at(6, y + 21).ink(soft).on(paper));
                 }
-                t.fit(&BODY, 146 - BODY.width(right.as_str()));
-                put(c, t.as_str(), at(6, y + 10).ink(ink).on(paper));
-                put(c, right.as_str(), at(156, y + 10).right().ink(if chosen { PAPER } else { SOFT }).on(paper));
+                t.fit(&BODY, 146 - BODY.width(right.text()));
+                put(c, t.text(), at(6, y + 10).ink(ink).on(paper));
+                put(c, right.text(), at(156, y + 10).right().ink(if chosen { PAPER } else { SOFT }).on(paper));
             }
             // While somebody talks, only this little piece is painted every second.
             let part = LENGTH + i as usize;
             if what != 0 && (self.shown.new(part, long + 1) || anew) {
                 let mut t = Line::new();
                 if long < 60 {
-                    t.say_with(Say::ForSeconds, long, lang, m);
+                    t.say_with(Say::ForSeconds, long.max(1), m);
                 } else {
-                    t.say_with(Say::ForMinutes, long / 60, lang, m);
+                    t.say_with(Say::ForMinutes, long / 60, m);
                 }
-                put_in(c, t.as_str(), at(84, y + 21).right().ink(soft).on(paper), 156);
+                put_in(c, t.text(), at(84, y + 21).right().ink(soft).on(paper), 156);
             }
         }
     }

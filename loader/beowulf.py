@@ -39,9 +39,9 @@ CHANNELS = 32_000
 CALIBRATION = 0xF000
 MARKS = 0xE000  # from here to 0x1_0000: what tells one radio from another
 LISTS, LISTS_ROOM = 0x1_0000, 640 * 1024
-# Behind the lists: parts of the program that the radio fetches from there, then the languages, a sector each, and the large letters.
+# Behind the lists: parts of the program that the radio fetches from there, and the large letters. The languages have a place of their own.
 WORDS, WORDS_ROOM = 0xB_0000, 64 * 1024
-LANGUAGES, SLOTS = 0xB_8000, 5
+LANGUAGES, LANGUAGES_ROOM = 0x16_0000, 256 * 1024
 LISTS_END = 0xC_0000
 PROGRAM_ROOM = 61_440
 FD6818 = 0x4819  # what the radio chip says on boards without a B
@@ -686,10 +686,17 @@ class Files:
         return b.ljust(-(-len(b) // SECTOR) * SECTOR, b"\xff")
 
     def words(self):
-        """The parts of the program that the radio fetches from there, the languages and the large letters, and at the end a checksum."""
+        """The parts of the program that the radio fetches from there and the large letters, and at the end a checksum."""
         b = self.find("words.pack", "firmware/build/words.pack")
-        if len(b) != WORDS_ROOM or b[LANGUAGES - WORDS:][:4] != b"BEOW" or binascii.crc_hqx(b, 0xFFFF):
+        if len(b) != WORDS_ROOM or binascii.crc_hqx(b, 0xFFFF):
             raise Trouble("words.pack is damaged. Nothing was changed.")
+        return b
+
+    def languages(self):
+        """All languages with their letters, whole sectors, and at the end a checksum."""
+        b = self.find("languages.pack", "firmware/build/languages.pack")
+        if b[:4] != b"BEOT" or len(b) % SECTOR or len(b) > LANGUAGES_ROOM or binascii.crc_hqx(b, 0xFFFF):
+            raise Trouble("languages.pack is damaged. Nothing was changed.")
         return b
 
     def stock(self, keep, say):
@@ -974,7 +981,7 @@ class Loader:
 
     def install(self):
         say = self.person.say
-        program, lists, words = self.files.program(), self.files.lists(), self.files.words()
+        program, lists, words, languages = self.files.program(), self.files.lists(), self.files.words(), self.files.languages()
         who = self.who()
         if who == "nobody":
             raise Trouble(self.NOBODY)
@@ -1013,7 +1020,8 @@ class Loader:
         self.have_copy()
         self.radio.percent(0)
         news = self.fill("Writing the lists", LISTS, lists, first_last=True)
-        news |= self.fill("Writing languages and letters", WORDS, words)
+        news |= self.fill("Writing the letters", WORDS, words)
+        news |= self.fill("Writing the languages", LANGUAGES, languages)
         if not news:
             say("Its lists and languages are up to date, too.")
         self.radio.restart()
@@ -1087,7 +1095,8 @@ class Loader:
         inside = self.radio.inside()
         head = self.radio.read(LISTS, 64)
         date = int.from_bytes(head[24:28], "little")
-        names = [b[8:24].decode("utf-8", "replace").strip() for b in (self.radio.read(LANGUAGES + i * SECTOR, 64) for i in range(SLOTS)) if b[:4] == b"BEOW"]
+        tongues = self.radio.read(LANGUAGES, 512)
+        names = [n.decode("utf-8", "replace") for n in tongues[8 + 4 * tongues[6]:].split(b"\0")[:tongues[6]]] if tongues[:4] == b"BEOT" else []
         channels = sum(to_row(0, b) is not None for b in self.channels())
         self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {date // 10000}-{date // 100 % 100:02}-{date % 100:02}"
                         if head[:5] == b"BEOL\x03" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  Mine       {channels} channels"
@@ -1214,7 +1223,7 @@ def main():
     p.add_argument("file", nargs="?")
     p.add_argument("--port", help="the cable, if there's more than one")
     p.add_argument("--backups", default=str(pathlib.Path.home() / "beowulf-backup"), metavar="FOLDER", help="where copies go (%(default)s)")
-    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, us.pack and words.pack are")
+    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, us.pack, words.pack and languages.pack are")
     a = p.parse_args()
     if (a.what in ("channels", "save", "restore", "screen")) != bool(a.file):
         p.error(f"{a.what} needs a file" if not a.file else f"{a.what} takes no file")

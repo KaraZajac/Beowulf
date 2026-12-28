@@ -21,6 +21,7 @@ use crate::codes::{self, Tone, CODES, SORTED};
 use crate::copying::{Answer, Probe};
 use crate::extra::{self, Part};
 use crate::family;
+use crate::letters;
 use crate::kept::{Kept, Vfo, HIGHEST, LIGHT, LIMITS, LOWEST, SQUELCH, STEPS};
 use crate::lists::Zip;
 use crate::memory::Memory;
@@ -455,9 +456,9 @@ pub struct Ui {
     locked: bool,
     /// The squelch is held open.
     open: bool,
-    /// Which languages are in the memory chip, a bit for each, and whether the radio has to start anew to speak another.
+    /// How many languages are in the memory chip, and whether the owner has just chosen another one.
     languages: u8,
-    restart: bool,
+    relearn: bool,
     /// The talk button is down.
     held: bool,
 }
@@ -534,7 +535,7 @@ impl Ui {
             locked: false,
             open: false,
             languages: 0,
-            restart: false,
+            relearn: false,
             now: 0,
             since: 0,
             arrived: 0,
@@ -601,6 +602,8 @@ impl Ui {
     /// Speaks another language from now on.
     pub fn speak(&mut self, lang: Lang) {
         self.lang = lang;
+        letters::speak(lang.letters);
+        self.relearn = false;
         self.shown = draw::Shown::NOTHING;
     }
 
@@ -816,9 +819,9 @@ impl Ui {
         }
     }
 
-    /// Another language was chosen: the radio has to start anew, after saving.
-    pub fn wants_restart(&self) -> bool {
-        self.restart
+    /// Another language was chosen: `speak` it, as soon as its words are there.
+    pub fn wants_words(&self) -> bool {
+        self.relearn
     }
 
     /// A computer has taken over, and this much of its work is done, in percent.
@@ -988,7 +991,7 @@ impl Ui {
         let here = self.now.wrapping_sub(self.since);
         match self.screen {
             // Without the part that draws it there's no animation.
-            Screen::Start if here >= start::RUN + start::STAY || st.somebody() || self.part != Part::Start => self.begin(),
+            Screen::Start if here >= start::RUN + start::STAY || st.somebody() || self.part != Part::Start => self.begin(m),
             Screen::Talking if here >= self.limit() => self.tell(Notice::TimesUp),
             // Music plays on where it finds some, and so does the weather.
             Screen::Scan if self.here.never_quiet() && self.heard_here(st).audio => self.take(m),
@@ -1144,7 +1147,7 @@ impl Ui {
         }
         if self.screen == Screen::Start {
             // Any key ends the animation, and does its job unless there's something to ask first.
-            self.begin();
+            self.begin(m);
             if self.asking {
                 return;
             }
@@ -1249,7 +1252,7 @@ impl Ui {
                 self.row = 0;
                 self.go(if found { Screen::Found } else { Screen::Uses });
             }
-            (Screen::Uses, Go::Back) => {}
+            (Screen::Uses, Go::Back) => self.ask_language(m),
 
             (Screen::Zip, Go::Digit(d)) => {
                 // A sixth digit begins a new code.
@@ -1910,12 +1913,7 @@ impl Ui {
                     return;
                 }
             }
-            Row::Language => {
-                // English, then whatever is in the memory chip.
-                let after = k.lang;
-                k.lang = (after + 1..=words::SLOTS).find(|&n| self.languages >> (n - 1) & 1 != 0).unwrap_or(0);
-                self.restart = true;
-            }
+            Row::Language => self.open_extra(Part::Tongues, m),
             Row::Questions => {
                 self.asking = true;
                 self.row = 0;
@@ -1955,10 +1953,20 @@ impl Ui {
     // --- the first questions, and places ---
 
     /// After the animation.
-    fn begin(&mut self) {
+    fn begin<M: Memory>(&mut self, m: &mut M) {
         self.asking = !self.kept.set_up;
         self.row = 0;
         self.go(if self.asking { Screen::Uses } else { Screen::Channel });
+        if self.asking {
+            self.ask_language(m);
+        }
+    }
+
+    /// The very first question: somebody has to be able to read the others. Only if there's more than English.
+    fn ask_language<M: Memory>(&mut self, m: &mut M) {
+        if self.languages > 0 {
+            self.open_extra(Part::Tongues, m);
+        }
     }
 
     /// What it's for, where you are, what's there, which licenses. Only what matters for what it's for.
