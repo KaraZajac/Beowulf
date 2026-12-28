@@ -120,6 +120,8 @@ fn main() -> ! {
             delay_ms(50);
             if board::read_power_key(&dp.gpiob) {
                 radio.off(syst);
+                // This ends a scan: frequency mode is as it was before.
+                ui.cable(0);
                 keeper.save(&mut nor, &ui.kept.write());
                 board::set_power_latch(&dp.gpiof, false);
                 loop {
@@ -178,6 +180,7 @@ fn main() -> ! {
                 }
                 _ => {
                     radio.off(syst);
+                    ui.cable(0);
                     keeper.save(&mut nor, &ui.kept.write());
                     board::set_lcd_backlight(&dp.gpioa, true, 0);
                     cable::serve(&mut port, &frame, got, &mut nor, &mut ui, &mut lcd, &status, &dp)

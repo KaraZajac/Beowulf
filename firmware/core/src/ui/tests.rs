@@ -3407,7 +3407,7 @@ fn weak_signals_in_the_picture() {
         for (i, dbm) in (-106..-70).step_by(3).enumerate() {
             let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], owner: EVERYTHING, ..USED });
             b.keys("o");
-            b.ui.dial(hz + 200_000, false, &mut b.chip);
+            b.ui.dial(hz + 200_000, b.ui.kept.vfo, &mut b.chip);
             see_the_band(&mut b);
             // The same on a band where everything reads much less, and on one where noise is as strong as a voice elsewhere.
             b.shift = [0, -24, 40][i % 3];
@@ -3429,7 +3429,7 @@ fn the_ends_of_the_picture() {
         b.hold(Key::Exit);
         b.keys("b1");
         b.keys("o");
-        b.ui.dial(hz, false, &mut b.chip);
+        b.ui.dial(hz, b.ui.kept.vfo, &mut b.chip);
         see_the_band(&mut b);
         for _ in 0..12 {
             receive(&mut b, &[(hz, -20)], 200);
@@ -3563,6 +3563,20 @@ fn where_the_storm_alert_looks() {
         assert_eq!((b.ui.notice(), b.at()), (Some(Notice::Storm), (Group::Weather, 2)), "{part:?}");
         b.keys("xb1");
     }
+    // Some extras have the receiver for themselves. Then it isn't at the station at all, so nobody can say that nobody is there.
+    for part in [Part::Band, Part::Sideband, Part::Finder] {
+        b.keys("x**b1");
+        assert!(!b.ui.astray);
+        b.open(part);
+        let mut looked = 0;
+        for _ in 0..1_000 {
+            b.wait(10, &SILENCE);
+            looked += (b.ui.outlook != 0) as u32;
+            assert!(!b.ui.astray, "{part:?}");
+        }
+        assert!(looked > 0, "{part:?}");
+        b.hold(Key::Exit);
+    }
     // More of them once than there are now: then the last one.
     let mut b = bench(Kept { storm: true, saver: false, zips: [98101, 0, 0, 0, 0], ..USED });
     b.keys("b1");
@@ -3575,6 +3589,45 @@ fn where_the_storm_alert_looks() {
     b.sign("KJ7XQZ");
     b.open(Part::Texts);
     assert!(looks(&mut b).is_empty());
+}
+
+/// The station is on the air all day, and that's nobody's call: the battery saver sleeps between the looks. And the reading of the weather channels that says where the radio is waits until a look is over.
+#[test]
+fn a_weather_station_in_range() {
+    let mut b = bench(Kept { storm: true, saver: true, zips: [98101, 0, 0, 0, 0], ..USED });
+    b.keys("b3");
+    b.keys("**b1");
+    b.ui.check = b.ui.now.wrapping_add(10_000_000);
+    let station = |b: &Bench| if b.ui.outlook != 0 { Status { signal: true, ..SILENCE } } else { SILENCE };
+    let (mut asleep, mut looks) = (0, 0);
+    for _ in 0..6_000 {
+        let st = station(&b);
+        let was = b.ui.outlook;
+        b.wait(10, &st);
+        asleep += b.ui.naps() as u32;
+        looks += (was == 0 && b.ui.outlook != 0) as u32;
+    }
+    assert!(asleep > 2_500 && looks >= 12, "asleep for {asleep} of 6000, {looks} looks");
+    // Due in the middle of a look, at any moment of it.
+    let mut begun = 0;
+    for when in (0..LOOK / 10).step_by(3) {
+        while b.ui.outlook == 0 {
+            b.ui.check = b.ui.now.wrapping_add(10_000_000);
+            b.wait(10, &SILENCE);
+        }
+        for i in 0..200 {
+            if i == when {
+                b.ui.check = b.ui.now;
+            }
+            let (st, was) = (station(&b), b.ui.outlook);
+            b.wait(10, &st);
+            assert!(was == 0 || b.ui.reading == READ, "it reads while it looks");
+            begun += (b.ui.reading != READ) as u32;
+            b.ui.reading = READ;
+        }
+        assert!(!b.ui.astray, "the station was there all the time");
+    }
+    assert!(begun > 0);
 }
 
 /// A station that talks all the time is heard even if it's weak, whatever the squelch is set to. And it's known as such by its frequency, wherever the channel comes from.
@@ -3624,12 +3677,12 @@ fn each_frequency_with_its_own() {
     }
     assert!(shifts.contains(&Shift::Down) && shifts.contains(&Shift::Up) && tones.iter().any(|&t| t > 0), "{shifts:?} {tones:?}");
     // More power than the rules leave was for that one frequency.
-    b.ui.dial(462_562_500, false, &mut b.chip);
+    b.ui.dial(462_562_500, b.ui.kept.vfo, &mut b.chip);
     b.ui.kept.vfo.power = Power::Full;
     b.keys("u");
     assert_eq!(b.ui.kept.vfo.power, Power::High);
     // A scan that's called off.
-    b.ui.dial(146_520_000, false, &mut b.chip);
+    b.ui.dial(146_520_000, b.ui.kept.vfo, &mut b.chip);
     (b.ui.kept.vfo.tone, b.ui.kept.vfo.shift) = (codes::place(Tone::Ctcss(1_000)), Shift::Up);
     b.ui.look_again(&mut b.chip);
     let was = b.ui.kept.vfo;
@@ -3657,9 +3710,14 @@ fn what_was_set_by_hand_goes_along() {
         b.keys("x");
         b
     };
+    // Where a repeater sends, or listens.
     let theirs = |b: &mut Bench, hz: u32| {
-        let r = b.ui.book.known(&mut b.chip, hz, Tone::None)?;
-        Some((shift_of(hz, r.talks), codes::place(r.tone), true))
+        let v = b.ui.book.usual(&mut b.chip, hz, Tone::None);
+        (v.step == 0).then_some((v.shift, v.tone, v.wide))
+    };
+    let goes = |b: &mut Bench, hz: u32| {
+        let u = b.ui.usual(&mut b.chip);
+        b.ui.dial(hz, u, &mut b.chip);
     };
     let mut b = begin();
     b.keys("ud");
@@ -3718,6 +3776,60 @@ fn what_was_set_by_hand_goes_along() {
         }
     }
     assert!(back > 10 && taken > 2, "{back} {taken}");
+    // Each for itself: with another tone for a repeater, the shift is still the usual one of wherever it goes. And no repeater is talked over where it listens.
+    let only_a_tone = |hz: &str| {
+        let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+        b.keys("o");
+        b.keys(hz);
+        b.wait(2_100, &SILENCE);
+        b.ui.kept.vfo.tone = mine.1;
+        b.ui.look_again(&mut b.chip);
+        b
+    };
+    for (from, to, shift, tone) in [("146960", 146_965_000, Shift::Down, mine.1), ("146960", 146_520_000, Shift::None, mine.1), ("146960", 147_200_000, Shift::Up, mine.1), ("147200", 146_360_000, Shift::None, 0),
+        ("146520", 146_800_000, Shift::Down, mine.1)] {
+        let mut b = only_a_tone(from);
+        goes(&mut b, to);
+        assert_eq!((b.ui.kept.vfo.hz, set(&b)), (to, (shift, tone, true)), "from {from}");
+        assert_eq!(b.ui.here.talks, b.ui.kept.vfo.talks());
+    }
+    // Another place knows other repeaters: the shift and the tone of the one here mean nothing there. What was set by hand stays.
+    let known = |zip: u32| {
+        let mut b = bench(Kept { owner: EVERYTHING, zips: [zip, 0, 0, 0, 0], ..USED });
+        let all: Vec<u32> = (1..=b.ui.book.last(Group::Ham, true)).filter_map(|n| b.ui.book.at(&mut b.chip, Place { group: Group::Ham, n }, &b.ui.kept)).map(|c| c.hears).collect();
+        all.into_iter().filter(|&hz| theirs(&mut b, hz).is_some_and(|t| t.1 != 0)).collect::<Vec<_>>()
+    };
+    let (here, there) = (known(98101), known(98399));
+    let only_here: Vec<u32> = here.iter().copied().filter(|hz| !there.contains(hz)).collect();
+    assert!(only_here.len() > 2, "{here:?} {there:?}");
+    for hz in only_here {
+        for by_hand in [false, true] {
+            let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 98399, 0, 0, 0], ..USED });
+            b.keys("o");
+            b.ui.dial(hz, b.ui.kept.vfo, &mut b.chip);
+            assert_eq!(Some(set(&b)), theirs(&mut b, hz));
+            if by_hand {
+                b.ui.kept.vfo.tone = mine.1;
+            }
+            b.ui.travel(1, &mut b.chip);
+            let usual = b.ui.usual(&mut b.chip);
+            assert_eq!((b.ui.kept.vfo.hz, set(&b)), (hz, (usual.shift, if by_hand { mine.1 } else { 0 }, usual.wide)), "by hand: {by_hand}");
+        }
+    }
+    // The bar in the middle of the busy view is where it is already: nothing changes, also where the lists know a repeater.
+    for mut b in [only_a_tone("146960"), begin()] {
+        let was = b.ui.kept.vfo;
+        b.keys("sm");
+        assert_eq!((b.ui.screen, b.ui.kept.vfo, b.ui.here.sends), (Screen::Channel, was, codes::sorted(mine.1)));
+    }
+    let mut b = begin();
+    let was = b.ui.kept.vfo;
+    // Turned off in the middle of a scan, or a computer takes over: what's written down is how it was before.
+    b.hold(Key::Up);
+    b.wait(3 * HOP, &SILENCE);
+    assert_ne!(b.ui.kept.vfo, was);
+    b.ui.cable(0);
+    assert_eq!(b.ui.kept.vfo, was);
     // The talk button takes it, too.
     let mut b = begin();
     b.hold(Key::Up);

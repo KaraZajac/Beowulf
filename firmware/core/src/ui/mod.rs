@@ -784,14 +784,16 @@ impl Ui {
         // have fewer of them.
         let n = if self.astray { 1 } else { self.kept.at[Group::Weather as usize].min(self.book.weather()) };
         let station = Place { group: Group::Weather, n };
-        if self.outlook != 0 {
+        let away = self.outlook != 0;
+        if away {
             if st.audio && t >= ALARM {
                 self.meant();
                 self.tune(station, m);
                 self.tell(Notice::Storm);
             } else if !st.audio && t >= if st.signal { LOOK } else { NOBODY } {
                 self.outlook = 0;
-                self.astray ^= !st.signal;
+                // Some extras have the receiver for themselves. Then it wasn't there at all.
+                self.astray ^= !st.signal && self.screen != Screen::Extra;
             }
         } else if self.kept.storm && t >= LOOKS && self.calm() >= GRACE && !st.signal && self.idle() {
             // Somebody may still answer, so it isn't right after a voice, or after a key. Noise is nobody.
@@ -799,7 +801,8 @@ impl Ui {
             // Not when it's playing already.
             self.outlook = self.book.at(m, station, &self.kept).map_or(0, |c| if c.hears == self.here.hears { 0 } else { c.hears });
         }
-        self.outlook != 0
+        // Also when it has just finished: what was heard until now came from there.
+        away || self.outlook != 0
     }
 
     /// The receiver should sleep right now.
@@ -1076,7 +1079,7 @@ impl Ui {
             Screen::Channel if self.alarm => {}
             Screen::Channel if self.news.is_some() && (self.light() == 0 || self.now.wrapping_sub(self.touched) < self.light() as u32 * 1_000) => self.break_news(),
             // Nothing else is going on: a look at where it is.
-            Screen::Channel if !st.signal && self.reading == READ && self.now.wrapping_sub(self.check) < 1 << 31 && self.kept.zip().is_some() => self.reading = 0,
+            Screen::Channel if !st.signal && !away && self.reading == READ && self.now.wrapping_sub(self.check) < 1 << 31 && self.kept.zip().is_some() => self.reading = 0,
             // It stays while the button is down.
             Screen::Notice if self.held => self.since = self.now,
             Screen::Notice if here >= if self.notice.offers() || self.notice == Notice::CallSign { OFFER } else { EXPLAIN } => self.go(Screen::Channel),
@@ -1412,7 +1415,7 @@ impl Ui {
                     self.pick = self.behind(self.rank).unwrap_or(Place::FIRST);
                     if self.kept.group == Group::Vfo {
                         self.go(Screen::Channel);
-                        self.dial(c.hears, false, m);
+                        self.dial(c.hears, self.usual(m), m);
                     } else {
                         self.take(m);
                     }
@@ -1484,7 +1487,7 @@ impl Ui {
         match (key, press) {
             (Key::Up | Key::Down, Press::Tap) if dial => {
                 let hz = self.turn(key == Key::Up);
-                self.dial(hz, true, m);
+                self.dial(hz, self.usual(m), m);
             }
             (Key::Up | Key::Down, Press::Tap) => self.tune(self.book.step(here, key == Key::Up, gmrs), m),
             (Key::Up | Key::Down | Key::Hash, Press::Hold) => self.scan(key != Key::Down, m),
@@ -1586,7 +1589,7 @@ impl Ui {
         self.digits = 0;
         self.code = 0;
         if within(hz, LOWEST, HIGHEST) {
-            self.dial(hz, false, m);
+            self.dial(hz, self.kept.vfo, m);
         }
     }
 
@@ -1596,20 +1599,29 @@ impl Ui {
             self.kept.left = self.kept.group;
         }
         self.tune(Place { group: Group::Vfo, n: 1 }, m);
-        self.dial(hz, false, m);
+        self.dial(hz, self.kept.vfo, m);
         self.meant();
     }
 
-    /// Goes to a frequency and fills in what usually goes with it: the repeater's own shift and tone if the lists know it. `drifts`: by an arrow or in a scan. Then shift, tone and width that somebody
-    /// has set by hand go along, and only give way to a repeater that the lists know.
-    fn dial<M: Memory>(&mut self, hz: u32, drifts: bool, m: &mut M) {
+    /// What usually goes with the frequency that frequency mode is on.
+    fn usual<M: Memory>(&self, m: &mut M) -> Vfo {
+        self.book.usual(m, self.kept.vfo.hz, Tone::None)
+    }
+
+    /// Goes to a frequency and fills in what usually goes with it: the repeater's own shift and tone if the lists know it. `usual` is what went with the one before. Whatever was different there, somebody
+    /// has set by hand: shift, tone and width, each for itself. That goes along, and only gives way to a repeater that the lists know, unless it was set for that very frequency.
+    fn dial<M: Memory>(&mut self, hz: u32, usual: Vfo, m: &mut M) {
         let was = self.kept.vfo;
         let mut v = self.book.usual(m, hz, Tone::None);
-        if drifts && v.step != 0 {
-            // What isn't usual where it was, that's by hand.
-            let u = self.book.usual(m, was.hz, Tone::None);
-            if (u.shift, u.tone, u.wide) != (was.shift, was.tone, was.wide) {
-                v = Vfo { hz, ..was };
+        if v.step != 0 || hz == was.hz {
+            if was.shift != usual.shift {
+                v.shift = was.shift;
+            }
+            if was.tone != usual.tone {
+                v.tone = was.tone;
+            }
+            if was.wide != usual.wide {
+                v.wide = was.wide;
             }
         }
         (v.power, v.step) = (was.power.min(Power::High), was.step);
@@ -1680,7 +1692,7 @@ impl Ui {
             }
             // What has been set by hand comes back behind a repeater that was on the way.
             self.kept.vfo = self.from;
-            self.dial(hz, true, m);
+            self.dial(hz, self.usual(m), m);
         } else {
             for _ in 0..self.book.count(self.pick.group, self.kept.owner.gmrs) {
                 self.pick = self.book.step(self.pick, self.up, self.kept.owner.gmrs);
@@ -2122,6 +2134,7 @@ impl Ui {
 
     /// The radio is at another place now: the numbers of its ham and listening channels mean other stations.
     fn travel<M: Memory>(&mut self, slot: u8, m: &mut M) {
+        let usual = self.usual(m);
         self.unplace(false, m);
         self.kept.place = slot;
         self.slot = slot;
@@ -2136,7 +2149,8 @@ impl Ui {
                 self.kept.last = Place::FIRST;
             }
         }
-        self.look_again(m);
+        // The shift and the tone of a repeater there mean nothing here.
+        self.dial(self.kept.vfo.hz, usual, m);
         self.go(Screen::Found);
     }
 

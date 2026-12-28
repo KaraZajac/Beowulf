@@ -134,7 +134,7 @@ tenth of a second long, whoever dials hears it, and the last eight stand on the 
 without it. Holding orange again, the red key or another channel ends it, and so does the talk button: the answer comes through the repeater. It's in the options as well.
 
 **In frequency mode** every frequency comes with what usually goes with it: a repeater from the lists with its name, its shift and its tone, and elsewhere the usual shift of the band. Where a repeater listens there's none,
-so nobody talks over it by accident. Shift, tone and width that the owner has set by hand go along with the arrows and with a scan, and only give way to a repeater from the lists. Typing a frequency begins anew. A scan that's
+so nobody talks over it by accident. Shift, tone and width, each for itself, go along with the arrows and with a scan if the owner has set them by hand, and only give way to a repeater from the lists. Typing a frequency begins anew. A scan that's
 called off puts everything back as it was.
 
 **Watch two:** the radio listens to both channels in turn, a tenth of a second each. The bottom line names the other one beside the blue key. Whoever talks gets the
@@ -298,7 +298,7 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,272**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,304**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
 day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
 while a computer works on it.
 

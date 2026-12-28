@@ -412,8 +412,8 @@ impl Book {
         &self.caught[..self.finds as usize % (FINDS + 1)]
     }
 
-    /// What usually goes with a frequency: the repeater's own shift and tone if the lists know it, or else the band's usual shift. `heard`: a tone that was just heard there. That's right in any case,
-    /// whatever the lists say. With a `step` of 0 it's a repeater the lists know: whoever calls this has a step of their own.
+    /// What usually goes with a frequency: the repeater's own shift and tone if the lists know it, or else the band's usual shift. `heard`: a tone that was just heard there. It says which one of several
+    /// repeaters it is, and what to send where the lists know none. With a `step` of 0 the lists know a repeater that sends or listens there: whoever calls this has a step of their own.
     pub fn usual<M: Memory>(&self, m: &mut M, hz: u32, heard: Tone) -> Vfo {
         let wide = match used_for(hz) {
             Use::Family => family::on(hz).is_some_and(family::wide),
@@ -422,17 +422,15 @@ impl Book {
         };
         let mut v = Vfo { hz, shift: repeater_shift(hz), wide, ..Vfo::NEW };
         if let Some(r) = self.known(m, hz, heard) {
+            // Where it listens itself there's none. With the usual one it would be talked over. If its shift is an odd one that the list doesn't know, none is better than a wrong one.
+            v.shift = if r.hears == hz { shift_of(hz, r.talks) } else { Shift::None };
             if r.hears == hz {
-                if r.talks != 0 {
-                    v.shift = shift_of(hz, r.talks);
-                }
-                (v.tone, v.step) = (codes::place(r.tone), 0);
-            } else {
-                // That's where it listens. With the usual step one would talk over it. Without its tone it stays silent: 446.000 is also where everybody calls.
-                v.shift = Shift::None;
+                v.tone = codes::place(r.tone);
             }
+            v.step = 0;
         }
-        if heard != Tone::None {
+        if v.tone == 0 {
+            // Only now: many a repeater sends another tone than the one it wants, and then the list's is right.
             v.tone = codes::place(heard);
         }
         v
@@ -1034,7 +1032,7 @@ mod tests {
         assert!(b.at(&mut m, p, &vfo(120_100_000)).unwrap().am && b.exists(p, false) && b.last(Group::Vfo, false) == 1);
     }
 
-    /// Where a repeater listens there's no step to talk with, nor a tone that would wake it up, unless one was heard there. And where two of them send, the tone says which one it is.
+    /// Where a repeater listens there's no shift, nor a tone that would wake it up, unless one was heard there. And where two of them send, the tone says which one it is.
     #[test]
     fn both_ends_of_every_repeater() {
         let mut m = Chip::blank();
@@ -1047,25 +1045,21 @@ mod tests {
             let all: Vec<crate::lists::Repeater> = (0..b.hams as usize).map(|i| b.lists.unwrap().repeater(&mut m, b.ham[i].at)).collect();
             for r in &all {
                 let v = b.usual(&mut m, r.hears, r.tone);
-                assert_eq!((v.hz, codes::sorted(v.tone), v.wide), (r.hears, r.tone, true));
-                if r.talks == 0 {
-                    // The list doesn't know where it listens. What's usual is as good a guess as any.
-                    assert_eq!(v.shift, repeater_shift(r.hears));
-                    unknown += 1;
-                    continue;
-                }
                 let same: Vec<_> = all.iter().filter(|o| o.hears == r.hears && (r.tone == Tone::None || o.tone == r.tone)).collect();
-                assert!(same.iter().any(|o| o.talks == v.talks()), "{r:?}: {v:?}");
+                // An odd distance that the list doesn't know is none, and never a wrong one.
+                assert!(same.iter().any(|o| (v.talks(), codes::sorted(v.tone), v.wide, v.step) == (if o.talks == 0 { o.hears } else { o.talks }, o.tone, true, 0)), "{r:?}: {v:?}");
+                unknown += (r.talks == 0) as u32;
                 // On the screen it has that one's name.
                 let at = |m: &mut Chip, v: Vfo| b.at(m, Place { group: Group::Vfo, n: 1 }, &Kept { vfo: v, ..Kept::NEW }).unwrap();
                 let c = at(&mut m, v);
                 assert!(same.iter().any(|o| c.name == Name::Own(town_or_call(o))), "{r:?}: {c:?}");
                 shared += all.iter().any(|o| o.hears == r.hears && o.tone != r.tone) as u32;
-                // Another tone than those in the lists: what was heard is right.
-                assert_eq!(codes::sorted(b.usual(&mut m, r.hears, Tone::Dcs(0o754)).tone), Tone::Dcs(0o754));
-                if r.talks != r.hears && !all.iter().any(|o| o.hears == r.talks) {
+                // It was heard with a tone that isn't in the lists: many a repeater sends another one than it wants. The list's is the one to talk with, if it knows one.
+                let (odd, nearest) = (Tone::Dcs(0o754), all.iter().find(|o| o.hears == r.hears).unwrap());
+                assert_eq!(codes::sorted(b.usual(&mut m, r.hears, odd).tone), if nearest.tone == Tone::None { odd } else { nearest.tone });
+                if r.talks != 0 && r.talks != r.hears && !all.iter().any(|o| o.hears == r.talks) {
                     let v = b.usual(&mut m, r.talks, Tone::None);
-                    assert_eq!((v.talks(), v.wide, v.tone), (r.talks, true, 0), "{r:?}: {v:?}");
+                    assert_eq!((v.talks(), v.wide, v.tone, v.step), (r.talks, true, 0, 0), "{r:?}: {v:?}");
                     let v = b.usual(&mut m, r.talks, r.tone);
                     assert_eq!((v.talks(), codes::sorted(v.tone)), (r.talks, r.tone), "{r:?}: {v:?}");
                     assert!(matches!(at(&mut m, v).name, Name::Word(..)), "nobody is heard there who has a name");
@@ -1074,6 +1068,15 @@ mod tests {
             }
         }
         assert!(inputs > 60 && shared > 0, "{inputs} inputs, {shared} shared, {unknown} unknown");
+        // One whose shift is an odd one that the list doesn't know, on a frequency with a usual one: it has its name and its tone, and no guess.
+        let z = b.zip(&mut m, 98101).unwrap();
+        b.go_to(&mut m, z.spot);
+        let hz = 146_960_000;
+        let at = b.ham[..b.hams as usize].iter().find(|n| b.lists.unwrap().repeater(&mut m, n.at).hears == hz).unwrap().at;
+        m.bytes[(crate::lists::AT + at) as usize + 3] |= 0xC0;
+        assert_eq!((b.known(&mut m, hz, Tone::None).unwrap().talks, repeater_shift(hz)), (0, Shift::Down));
+        let v = b.usual(&mut m, hz, Tone::None);
+        assert_eq!((v.shift, codes::sorted(v.tone), v.step), (Shift::None, Tone::Ctcss(1035), 0));
     }
 
     #[test]

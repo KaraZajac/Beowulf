@@ -105,7 +105,7 @@ const fn number(s: &str) -> u8 {
     n
 }
 
-/// The computer does what it came for. The radio is off meanwhile, and starts anew when it's done. `first`: what has come in already.
+/// The computer does what it came for, and the screen says so already. The radio is off meanwhile, and starts anew when it's done. `first`: what has come in already.
 #[inline(never)]
 pub fn serve(port: &mut Port, first: &[u8], got: Got, m: &mut NorFlash, ui: &mut Ui, lcd: &mut St7735, st: &Status, dp: &pac::Peripherals) -> ! {
     let mut desk = Desk::EMPTY;
@@ -117,7 +117,6 @@ pub fn serve(port: &mut Port, first: &[u8], got: Got, m: &mut NorFlash, ui: &mut
     // How many bytes of a request in the factory's language are there.
     let mut n = 0;
     let mut heard = uptime::now32();
-    ui.cable(0);
     loop {
         watchdog::feed(&dp.wdt);
         match got {

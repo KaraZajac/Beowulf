@@ -617,6 +617,8 @@ def from_row(row):
     talks = {"": hears, "+": hears + offset, "-": hears - offset, "split": offset, "off": 0}.get(duplex.lower())
     if talks is None:
         raise ValueError(f"I don't know the duplex {duplex!r}")
+    if talks and not 18_000_000 <= talks <= 620_000_000:
+        raise ValueError(f"it would talk on {talks / 1e6:.4f} MHz. The offset {get('Offset')} has to be in megahertz")
     polarity = get("DtcsPolarity", "NN").upper().ljust(2, "N")
     none = "", None, False
     kind = get("Tone")

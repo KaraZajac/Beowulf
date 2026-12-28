@@ -667,6 +667,8 @@ pub extern "C" fn turn_on() {
 #[no_mangle]
 pub extern "C" fn turn_off() {
     let Some(p) = page() else { return };
+    // This ends a scan: frequency mode is as it was before.
+    p.ui.cable(0);
     let kept = p.ui.kept.write();
     p.keeper.save(&mut p.chip, &kept);
     p.lcd.dots.fill(0xFF00_0000);

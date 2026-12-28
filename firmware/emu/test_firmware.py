@@ -843,6 +843,23 @@ def test_frequency_mode():
     at(r, family(1), "back to family radio")
 
 
+def test_turned_off_in_the_middle_of_a_scan():
+    """Frequency mode comes back as it was before the scan, by the power switch and also when a computer takes over."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), group=1)
+    r.tap("VM", *"146500")
+    r.run_ms(3_000)
+    for _ in range(2):
+        at(r, 146_500_000, "before the scan")
+        r.hold("UP")
+        r.run_ms(1_500)
+        assert r.mhz > 146.52, f"it doesn't scan: {r.mhz}"
+        r = Radio(nor=r.turn_off())
+        r.run_ms(700)
+        r.tap("EXIT")
+        r.run_ms(500)
+    at(r, 146_500_000, "after it was turned on again")
+
+
 def test_keeping_a_channel():
     """What the radio keeps is byte for byte what CHIRP would write, and nothing else in the factory's part changes."""
     m = load_letters(calibrated())
