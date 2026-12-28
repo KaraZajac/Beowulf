@@ -33,6 +33,7 @@ whole United States are inside, so that takes no computer, no phone and no inter
 - **It listens along:** a storm alert, music until a call comes in, two channels in turn. There's hands-free talking, too, touch tones, and a battery saver.
 - **It knows the rules** of the United States. Talking is off at first, and the radio says which license a channel takes.
 - **In an emergency,** five taps and a yes sound an alarm and open every channel the radio can talk on, until it's turned off.
+- **It works with [CHIRP](https://chirpmyradio.com):** choose Baofeng 5RM, and edit your own channels on the computer, up to a thousand. [More about it](loader/README.md#chirp)
 - **It speaks sixteen languages,** English, Spanish, French and Japanese among them. The channels you entered stay, and no list ever overwrites them.
 - **And a list of extras:** a picture of the band, who was on the air, your channels changed on the radio itself, short messages from radio to radio, SSB and Morse to listen to, with the Morse written down as
   text, a way to find a hidden transmitter and a way to be one, lessons in Morse, the official questions of the ham exam to practice with, the quietest channel, and

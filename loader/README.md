@@ -72,7 +72,7 @@ A cable that makes the radio transmit as soon as it's plugged in is made for ano
 
 ## CHIRP
 
-A radio with Beowulf speaks the factory's language, too. In [CHIRP](https://chirpmyradio.com) it's a **Baofeng 5RM**: download, edit, upload. The channels are
+**Beowulf works with [CHIRP](https://chirpmyradio.com),** in both directions, tried on a real radio on 2026-12-28. It speaks the factory's language, and in CHIRP it's a **Baofeng 5RM**: download, edit, upload. The channels are
 the ones in "Mine". Choose "5RM", not "UV-5RM Plus": that one speaks differently, and Beowulf doesn't answer it.
 
 **CHIRP's Settings page stays empty or shows an error, and that does no harm.** It's made for the factory firmware. That one keeps its settings as a running list in the memory chip and hands out the newest entry; Beowulf hands out the list as it lies there, and CHIRP
