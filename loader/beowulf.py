@@ -257,13 +257,14 @@ class Beowulf:
     def read(self, at, n):
         return self.ask(b"R", at // 64, struct.pack(">H", n))
 
-    def sums(self, at, sectors):
-        """CRC-32 of each sector from `at` on."""
+    def sums(self, at, sectors, moves=lambda done: None):
+        """CRC-32 of each sector from `at` on. `moves` hears how much of it is done."""
         out = []
         while len(out) < sectors:
             n = min(64, sectors - len(out))
             got = self.ask(b"C", (at + len(out) * SECTOR) // 64, struct.pack(">H", n), seconds=2)
             out += struct.unpack(f">{n}I", got)
+            moves(len(out) / sectors)
         return out
 
     def write(self, at, data):
@@ -841,7 +842,8 @@ class Loader:
         """The whole memory chip. The radio's own sum of each sector says which are as in `known`, or blank, and whether the others have arrived well."""
         self.radio.percent(0)
         b = bytearray(known or b"\xff" * CHIP)
-        sums = self.radio.sums(0, CHIP // SECTOR)
+        # The radio takes some ten seconds to add it all up. That's a tenth of the whole.
+        sums = self.radio.sums(0, CHIP // SECTOR, lambda done: self.person.progress("Copying the memory chip", done / 10))
         full = [i for i, s in enumerate(sums) if s != crc(b[i * SECTOR:(i + 1) * SECTOR])]
         for n, i in enumerate(full):
             for _ in range(3):
@@ -851,7 +853,7 @@ class Loader:
             else:
                 raise Trouble("The copy of the memory chip doesn't match the radio. Nothing was changed. Is the plug all the way in?")
             b[i * SECTOR:(i + 1) * SECTOR] = s
-            self.person.progress("Copying the memory chip", (n + 1) / len(full))
+            self.person.progress("Copying the memory chip", 0.1 + 0.9 * ((n + 1) / len(full)))
             if n % 4 == 0:
                 self.radio.percent((n + 1) * 100 // len(full))
         return bytes(b)

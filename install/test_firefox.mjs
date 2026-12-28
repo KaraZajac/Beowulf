@@ -14,7 +14,7 @@ const html = fs.readFileSync(file, "utf8"), [, code] = /<script type="module">([
 const cable = `<script>{ ${code.split("// ----- page.js -----")[0]}
   window.real = new M["pretend.js"].Pretend({pace: 0});
   window.sum = M["radio.js"].crc32;
-  Object.defineProperty(navigator, "serial", {configurable: true, value: {requestPort: async () => real, getPorts: async () => real.lost ? [] : [real], addEventListener() {}}});
+  Object.defineProperty(navigator, "serial", {configurable: true, value: {requestPort: async o => { window.chosen = o; return real; }, getPorts: async () => real.lost ? [] : [real], addEventListener() {}}});
 }</script>`;
 const somebody = `<script type="module">
   const told = [], say = (what, ok) => told.push([what, !!ok]);
@@ -37,6 +37,7 @@ const somebody = `<script type="module">
     await press("[data-do=connect]");
     await through();
     await until("#ready .save");
+    say("every port is offered: a browser that's shut off from the computer doesn't know which one is a cable", chosen.filters.length === 0);
     say("all the way through", real.program && String.fromCharCode(...real.memory.subarray(0x10000, 0x10004)) === "BEOL" && sum(real.memory.subarray(0, 0x10000)) === before);
     await press("[data-do=fresh]");
     real.program = null;

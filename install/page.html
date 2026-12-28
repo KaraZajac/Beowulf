@@ -146,6 +146,7 @@ header,.steps,.more{grid-column:1}
 @media(min-width:760px){.home svg{display:none}}
 @media(max-width:480px){.steps{margin-inline:-14px}.tag{font-size:13px;padding:7px 9px}.steps>li{padding-inline:14px;grid-template-columns:34px minmax(0,1fr);gap:0 12px}.steps>li>b{width:34px;height:34px;font-size:26px}.go{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media(max-width:939px){.front{margin-inline:calc(-1*clamp(16px,3.4vw,40px));padding-inline:clamp(16px,3.4vw,40px)}}
 </style>
 </head>
 <body>
@@ -230,7 +231,8 @@ header,.steps,.more{grid-column:1}
 <details><summary>My cable isn't in the browser's list</summary><div>
 <p><b>Windows:</b> it may need the driver for the chip inside the cable. That's a CH340, PL2303, CP210x or FTDI, and the maker of the chip has it for free.</p>
 <p><b>Linux:</b> your account has to be in the group <code>dialout</code>, or <code>uucp</code> on Arch. <code>sudo usermod -aG dialout $USER</code> does that. Then log in again.</p>
-<p><b>Mac:</b> most cables work at once.</p></div></details>
+<p><b>Mac:</b> most cables work at once.</p>
+<p><b>A browser from Flatpak or Snap</b> is shut off from the rest of the computer, and may not see the cable at all. Then take one from your system's own packages.</p></div></details>
 <details><summary>The radio doesn't answer</summary><div>
 <p>It has to be on, with its normal screen, and the plug all the way in, without a gap. That takes some force.</p>
 <p>If the radio starts transmitting, with a red light, as soon as the cable is in: unplug it. That cable is made for another radio.</p></div></details>
@@ -250,11 +252,12 @@ header,.steps,.more{grid-column:1}
 <template id="t-connect">
 <p>Turn the radio on, and push the cable's plug all the way into its side. That takes some force, and there must be no gap.</p>
 <p class="soft">It has to be the programming cable with the two-pin plug. The USB-C socket only charges.</p>
+<p class="soft" data-if="firefox">The first time, Firefox wants to install an add-on. That's its way of asking whether this page may use your cable: choose <b>Continue to Installation</b>, then <b>Add</b>, then your cable in the list, and <b>Allow</b>.</p>
 <div class="note calm" data-if="unable"><b>This browser can't talk to a cable.</b>Open this page on a computer, in Chrome, Edge or an up-to-date Firefox. Here you can try it with a simulated radio.</div>
 <div class="row"><button class="go" data-do="connect" data-if="able"><span data-if="finished">Connect the radio</span><span data-if="early">Copy a real radio</span></button><button class="plain" data-do="pretend">Try it with a simulated radio</button></div>
 </template>
 <template id="t-nothing">
-<div class="note calm"><b>You didn't choose a cable.</b>Was the list empty? Then this computer doesn't see one yet: look under "My cable isn't in the browser's list" below.</div>
+<div class="note calm"><b>You didn't choose a cable.</b>Was the list empty? Then let the browser show every port. If your cable isn't among those either, look under "My cable isn't in the browser's list" below.</div>
 <div class="row"><button class="go" data-do="connect">Choose again</button><button class="plain" data-do="every">Show every port</button></div>
 </template>
 <template id="t-asking"><p>Asking the radio who it is.</p><div class="bar waits"><i></i></div></template>
@@ -293,6 +296,7 @@ header,.steps,.more{grid-column:1}
 <template id="t-flash"><p>Leave the radio and the cable alone now. If it's interrupted all the same, nothing is lost: just start again.</p></template>
 <template id="t-chip"><p>First a copy of the whole memory chip. That takes about two minutes.</p></template>
 <template id="t-lists"><p><span data-is="repeaters"></span> ham repeaters, <span data-is="airports"></span> airports, <span data-is="weather"></span> weather and <span data-is="music"></span> FM stations, all across the United States.</p></template>
+<template id="t-rest"><p>And now its large letters and the languages. That's half a minute: please leave the cable in until the last step.</p></template>
 <template id="t-bar"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="count"><span data-part="percent">0 %</span><span class="soft" data-part="left"></span></p></template>
 <template id="t-ready">
 <p>The radio is starting. The first time it asks for your language, what it's for, where you are, and which licenses you have. After that it knows what's near you.</p>
@@ -306,6 +310,7 @@ header,.steps,.more{grid-column:1}
 </template>
 <template id="t-plug-in">
 <p>Turn the radio on, and push the cable's plug all the way into its side. That takes some force, and there must be no gap.</p>
+<p class="soft" data-if="firefox">The first time, Firefox wants to install an add-on. That's its way of asking whether this page may use your cable: choose <b>Continue to Installation</b>, then <b>Add</b>, then your cable in the list, and <b>Allow</b>.</p>
 <div class="note calm" data-if="unable"><b>This browser can't talk to a cable.</b>Open this page on a computer, in Chrome, Edge or an up-to-date Firefox. Here you can try it with a simulated radio.</div>
 <div class="row"><button class="go" data-do="connect" data-if="able">Connect the radio</button><button class="plain" data-do="pretend">Try it with a simulated radio</button></div>
 </template>

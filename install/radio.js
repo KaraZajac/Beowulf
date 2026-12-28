@@ -155,11 +155,12 @@ export class Radio {
   read(at, n) { return this.ask("R", at / 64, Uint8Array.from(be16(n))); }
 
   /** CRC-32 of each sector from `at` on. */
-  async sums(at, n) {
+  async sums(at, n, moves = () => {}) {
     const out = [];
     while (out.length < n) {
       const some = Math.min(64, n - out.length), got = await this.ask("C", (at + out.length * SECTOR) / 64, Uint8Array.from(be16(some)), 2);
       for (let i = 0; i < some; i++) out.push(get(got, i * 4, 4));
+      await moves(out.length / n);
     }
     return out;
   }
@@ -433,7 +434,9 @@ export class Loader {
   /** The whole memory chip. The radio's own sum of each sector says which are blank, and whether the others have arrived well. */
   async copyChip() {
     await this.radio.percent(0);
-    const b = new Uint8Array(CHIP).fill(255), blank = crc32(new Uint8Array(SECTOR).fill(255)), sums = await this.radio.sums(0, CHIP / SECTOR);
+    const b = new Uint8Array(CHIP).fill(255), blank = crc32(new Uint8Array(SECTOR).fill(255));
+    // The radio takes some ten seconds to add it all up. That's a tenth of the whole.
+    const sums = await this.radio.sums(0, CHIP / SECTOR, done => this.person.progress("chip", done / 10));
     const full = sums.flatMap((s, i) => s === blank ? [] : [i]);
     for (const [n, i] of full.entries()) {
       for (let tries = 3; ; tries--) {
@@ -441,7 +444,7 @@ export class Loader {
         if (crc32(b.subarray(i * SECTOR, (i + 1) * SECTOR)) === sums[i]) break;
         if (tries === 1) throw new Trouble("plug", "The copy of the memory chip doesn't match the radio. Nothing was changed. Is the plug all the way in?");
       }
-      await this.person.progress("chip", (n + 1) / full.length);
+      await this.person.progress("chip", 0.1 + 0.9 * ((n + 1) / full.length));
       if (n % 4 === 0) await this.radio.percent((n + 1) * 100 / full.length);
     }
     return b;

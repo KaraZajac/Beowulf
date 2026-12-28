@@ -58,7 +58,7 @@ let way = "there", STEPS = WAYS.there;
 const back = () => way === "back";
 const TITLE = () => back() ? "Back to the factory firmware" : "Put Beowulf on your radio";
 const TICK = '<svg fill="none" stroke="currentColor" stroke-width="4" aria-label="Done"><path d="M3 12l5 5L19 5"/></svg>';
-const can = {able: "serial" in navigator, unable: !("serial" in navigator), finished: about.ready, early: !about.ready};
+const can = {able: "serial" in navigator, unable: !("serial" in navigator), finished: about.ready, early: !about.ready, firefox: "serial" in navigator && /Firefox\//.test(navigator.userAgent)};
 // `radio` is the pretend one, `port` the cable to a real one. `state`: before, flashing (it has no whole firmware now), lists (Beowulf runs), done.
 let now = null, radio = null, port = null, copies = null, said = null, files = null, stock = null, began = 0, work = "", state = "before", onlyCopy = false;
 
@@ -131,7 +131,7 @@ function progress(what, share) {
   const passed = (performance.now() - began) / 1000;
   $("[data-part=left]", box).textContent = share > 0.04 && passed > 1 ? minutes(passed * (1 - share) / share) : "";
   document.title = `${percent} % · Beowulf`;
-  if (["chip", "lists", "words", "languages", "letters"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
+  if (["chip", "lists", "rest", "letters"].includes(what)) screen(`percent ${Math.round(share * 20) * 5}`);
 }
 
 /** Waits for the owner's answer. */
@@ -232,8 +232,13 @@ const owner = {
   },
   progress(what, share) {
     if (what === "lists" && work === "chip") { go("lists", "lists"); }
-    // The languages and the large letters are a few small blocks after the lists: no bar of their own.
-    if (what === "words" || what === "languages") return;
+    // The large letters and the languages come last. That's half a minute with a bar of its own, or it would look as if everything were over while the radio still needs its cable.
+    if (what === "words" || what === "languages") {
+      const {words, languages} = files, before = what === "words" ? 0 : words.length;
+      if (work !== "rest") go("lists", "rest");
+      if ($("#lists").dataset.result === undefined) result("lists", "Its letters and languages are new.");
+      return progress("rest", (before + share * (before ? languages : words).length) / (words.length + languages.length));
+    }
     // At the end of the way back it's only read, to compare.
     if (back() && what === "copy") return;
     if (what === "letters") result("letters", "Baofeng's letters are where they were.");
@@ -372,7 +377,7 @@ async function start() {
 
 async function choose(filters) {
   $("#tag").hidden = true;
-  copies = await saved;
+  // First of all, and nothing before it takes time: the browser only asks within seconds after a click.
   try {
     port = await navigator.serial.requestPort({filters});
   } catch (e) {
@@ -383,12 +388,14 @@ async function choose(filters) {
     }
     return;
   }
+  copies = await saved;
   radio = null;
   start();
 }
 
-// The chips in programming cables: WCH, Prolific, FTDI, Silicon Labs.
-const CHIPS = [0x1A86, 0x067B, 0x0403, 0x10C4].map(usbVendorId => ({usbVendorId}));
+// The chips in programming cables: WCH, Prolific, FTDI, Silicon Labs. Not in Firefox and its relatives: if they're shut off from the rest of the computer, as in a Flatpak, they see the cable but not whose
+// chip is in it, and then the list would be empty.
+const CHIPS = can.firefox ? [] : [0x1A86, 0x067B, 0x0403, 0x10C4].map(usbVendorId => ({usbVendorId}));
 const saved = Copies.open();
 
 const DO = {

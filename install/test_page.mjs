@@ -30,19 +30,22 @@ let bad = 0;
 const check = (what, ok, more = "") => { console.log((ok ? "ok    " : "FAIL  ") + what + (ok || !more ? "" : "  " + more)); bad += !ok; };
 
 /** The page with a real radio, as far as it knows: `radio` says what the pretend one at its cable is like. The radio is `real` in there. */
-async function open(name, file, {radio = "{pace: 0}", serial = true, ...options} = {}) {
+async function open(name, file, {radio = "{pace: 0}", serial = true, slow = 0, ...options} = {}) {
   const context = await browser.newContext({viewport: {width: 1280, height: 860}, ...options}), page = await context.newPage(), asked = [];
   page.setDefaultTimeout(20_000);
   page.on("pageerror", e => check(`${name}: no errors`, false, e.message));
   page.on("console", m => { if (m.type() === "error") check(`${name}: no complaints`, false, m.text()); });
   page.on("request", r => { if (!/^(data|blob):/.test(r.url())) asked.push(r.url()); });
   page.asked = asked;
+  if (slow) await page.addInitScript(`{ const open = indexedDB.open.bind(indexedDB); indexedDB.open = (...a) => { const ask = {}; setTimeout(() => { const real = open(...a); for (const k of ["onupgradeneeded", "onsuccess", "onerror"]) real[k] = e => { ask.result = real.result; ask[k]?.(e); }; }, ${slow}); return ask; }; }`);
   await page.addInitScript(serial ? `{
     ${parts}
     const files = () => [...document.querySelectorAll("script[type='text/plain']")];
     window.T = M;
     window.real = new M["pretend.js"].Pretend(${radio});
-    const serial = {requestPort: async o => { window.chosen = o; if (window.refuse) throw new DOMException("No port selected by the user.", "NotFoundError"); return real; },
+    const serial = {requestPort: async o => { window.chosen = o;
+      if (!navigator.userActivation.isActive) throw new DOMException("Must be handling a user gesture to show a permission request.", "SecurityError");
+      if (window.refuse) throw new DOMException("No port selected by the user.", "NotFoundError"); return real; },
       getPorts: async () => real.lost ? [] : [real], addEventListener() {}};
     Object.defineProperty(navigator, "serial", {value: serial, configurable: true});
   }` : "delete Navigator.prototype.serial");
@@ -222,6 +225,15 @@ const tests = {
     await page.click("[data-do=every]");
     check(`${name}: then every port is offered`, (await page.evaluate(() => chosen.filters.length)) === 0);
     await page.waitForSelector("#check input");
+  },
+  async "a slow computer"(name) {
+    // The place for the copies takes its time. The browser has to be asked before the click is forgotten, five seconds after it.
+    const page = await open(name, READY, {slow: 7_000});
+    await page.click("[data-do=connect]");
+    check(`${name}: the cable is asked for right away`, await page.waitForFunction(() => window.chosen, null, {timeout: 1_000}).then(() => true, () => false));
+    check(`${name}: only for cables`, (await page.evaluate(() => chosen.filters.length)) === 4);
+    await page.waitForSelector("#check input");
+    check(`${name}: and then it goes on`, true);
   },
   async "another browser"(name) {
     const page = await open(name, READY, {serial: false});

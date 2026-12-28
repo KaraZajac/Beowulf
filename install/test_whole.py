@@ -4,8 +4,8 @@ and for the way back Baofeng's V0.22, which the page gets from GitHub by itself.
 
   python3 test_whole.py [--page FILE_OR_ADDRESS] [--old FOLDER] [--memory FILE] [--pictures FOLDER] [firefox] [chromium]
 
-One radio's life: it has an older Beowulf and gets this one, goes back to V0.22, and gets Beowulf again; in the middle of that the cable comes out. That takes ten minutes, in both
-browsers at the same time. Without --page it's the page of this folder, built for the test. --old is a released version, unpacked; --memory the copy of a real radio's memory chip.
+One radio's life: it has an older Beowulf and gets this one, goes back to V0.22, and gets Beowulf again; and in the middle of both ways the cable comes out. That takes ten minutes, in
+both browsers at the same time. Without --page it's the page of this folder, built for the test. --old is a released version, unpacked; --memory the copy of a real radio's memory chip.
 
 The page is the one that everybody gets, to the last letter. Only its rules on what it may load let in this test, too, which puts two scripts into it: a serial port with the
 radio behind it, and somebody who presses what has to be pressed. It needs what the loader's tests need, the internet for V0.22, and nothing here talks to a real radio.
@@ -83,10 +83,26 @@ const until = async (what, seconds = 30) => {
   throw new Error("never came: " + what);
 };
 const press = async (what, seconds) => { const e = await until(what, seconds); if (e.disabled) throw new Error("can't be pressed: " + what); e.click(); };
+// In the middle of this step the cable comes out. The page says what helps, and somebody does it.
+const pull = async (step, seconds) => {
+  while (!(parseInt((await until(`#${step} [data-part=percent]`, seconds)).textContent) >= 40)) await new Promise(r => setTimeout(r, 20));
+  await ask("hands/unplug");
+  await ask("check/cut", {step, says: (await until(`#${step} [role=alert]`)).innerText});
+  await ask("hands/plug");
+  await ask("hands/both");
+};
 const errors = [];
 addEventListener("error", e => errors.push(e.message));
 addEventListener("unhandledrejection", e => errors.push(String(e.reason)));
 document.addEventListener("securitypolicyviolation", e => errors.push(`forbidden: ${e.violatedDirective} ${e.blockedURI}`));
+// Whoever looks at the page has to see that something is going on. The longest time that nothing moved, and where: not while the page waits for somebody, or shows a bar that moves by itself.
+let still = {ms: 0, where: ""}, seen = "", since = performance.now();
+setInterval(() => {
+  const now = document.querySelector("li.now"), looks = now.innerText + (now.querySelector("[role=progressbar] i")?.style.width ?? "");
+  if (looks !== seen || now.querySelector("button, input, .bar.waits")) { seen = looks; since = performance.now(); }
+  const ms = performance.now() - since;
+  if (ms > still.ms) still = {ms, where: now.innerText.replace(/\s+/g, " ")};
+}, 100);
 let began = performance.now();
 const took = () => { const s = (performance.now() - began) / 1000; began = performance.now(); return s; };
 try {
@@ -96,12 +112,15 @@ try {
   await until("#ready .save", 600);
   await ask("check/updated", {took: took()});
 
-  // Back to Baofeng's, with the files from GitHub.
+  // Back to Baofeng's, with the files from GitHub. While its firmware is written, the cable comes out.
   await press("#ways a[href='#back']");
-  took();
   await press("#files [data-do=get]");
   await press("#plug-in [data-do=connect]", 120);
   await press("#letters [data-do=replace]");
+  await pull("stock", 600);
+  took();
+  await press("#stock [data-do=again]");
+  await press("#stock [data-do=replace]");
   await until("#home .save", 600);
   await ask("check/back", {took: took()});
 
@@ -115,12 +134,7 @@ try {
   await press("#firmware [data-do=replace]");
   await until("#firmware .bar.waits");
   await ask("hands/both");
-  while (!(parseInt((await until("#firmware [data-part=percent]", 60)).textContent) >= 40)) await new Promise(r => setTimeout(r, 20));
-  await ask("hands/unplug");
-  const note = await until("#firmware [role=alert]");
-  await ask("check/cut", {says: note.innerText});
-  await ask("hands/plug");
-  await ask("hands/both");
+  await pull("firmware", 60);
   took();
   await press("#firmware [data-do=again]");
   await until("#ready .save", 600);
@@ -128,7 +142,7 @@ try {
   await press("#ready .save");
   await new Promise(r => setTimeout(r, 1500));
 } catch (e) { errors.push(e.message); }
-await ask("over", {errors, browser: navigator.userAgent});
+await ask("over", {errors, still, browser: navigator.userAgent});
 """
 
 
@@ -248,9 +262,11 @@ class Life:
         b = self.body
         nor, flash, time_ = bytes(b.nor), bytes(b.chip.flash), f"{told['took'] / 60:.1f} minutes" if "took" in told else ""
         if what == "cut":
-            return self.say("the cable comes out while the firmware is written: the page says what helps", "both small buttons" in told["says"].lower(), told["says"].split("\n")[0])
+            whose = {"stock": "Baofeng's", "firmware": "our"}[told["step"]]
+            self.say(f"the cable comes out while {whose} firmware is written: no whole one is on it", isinstance(b.state, simulated.Boot))
+            return self.say("the page says what helps", "both small buttons" in told["says"].lower(), told["says"].split("\n")[0])
         if what == "back":
-            self.say("the way back: Baofeng's V0.22 is on it, to the last byte", isinstance(b.state, simulated.Factory) and flash[0x1000:].startswith(b.factory), time_)
+            self.say("and then the way back goes on: Baofeng's V0.22 is on it, to the last byte", isinstance(b.state, simulated.Factory) and flash[0x1000:].startswith(b.factory), time_)
             at = at32emu.EXT - at32emu.INFO
             self.say("and its block of data", bytes(b.chip.info)[at:at + 0x1000] == self.data.ljust(0x1000, b"\xff"))
             self.say("channels, settings, calibration, letters and voices are as they came from the shop", without_list(nor)[:OURS] == without_list(self.shop)[:OURS])
@@ -279,6 +295,7 @@ class Life:
 
     def ends(self, told):
         self.say("no complaints from the browser", not told["errors"], "; ".join(told["errors"]))
+        self.say("something always moves on the page", told["still"]["ms"] < 5_000, f"at most {told['still']['ms'] / 1000:.1f} s without: {told['still']['where'][:140]}")
         # The copies it saved: whole, and what's in them was on the radio.
         saved = sorted((self.temp / "saved").glob("beowulf-copy-*.zip"), key=lambda p: p.stat().st_mtime)
         inside = [n for p in saved for n in zipfile.ZipFile(p).namelist() if not zipfile.ZipFile(p).testzip()]
@@ -352,7 +369,7 @@ def server(life):
                     life.table.do(lambda: life.hands(which))
                 elif what == "check":
                     # The radio has just been told to start: give it time for that.
-                    time.sleep(3)
+                    time.sleep(5)
                     life.table.do(lambda: life.check(which, json.loads(data)))
                 elif what == "over":
                     life.ends(json.loads(data))
@@ -360,7 +377,10 @@ def server(life):
                 return self.answer(status=410)
             self.answer()
 
-    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    class Server(http.server.ThreadingHTTPServer):
+        def handle_error(self, *_):
+            """A browser that's closed at the end lets go of everything at once."""
+    s = Server(("127.0.0.1", 0), Handler)
     s.daemon_threads = True
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return f"http://127.0.0.1:{s.server_address[1]}/"
