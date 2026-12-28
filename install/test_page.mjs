@@ -58,7 +58,8 @@ const picture = async (page, name) => { if (pictures) { await page.waitForTimeou
 const now = page => page.locator(".now").getAttribute("id");
 const text = (page, q) => page.locator(q).innerText();
 /** What's on the radio now: sums of its parts, to compare. `voices` is what the factory has behind the lists, what Beowulf keeps there, and everything behind the languages. */
-const onIt = page => page.evaluate(() => { const {crc32} = T["radio.js"], m = real.memory; return {program: real.program && crc32(real.program), all: crc32(m), channels: crc32(m.subarray(0, 0x1_0000)),
+/** What's on the radio, and what runs there. The page is done as soon as the radio restarts, and that takes it a moment. */
+const onIt = async page => await page.waitForFunction(() => real.runs !== "starting") && page.evaluate(() => { const {crc32} = T["radio.js"], m = real.memory; return {program: real.program && crc32(real.program), all: crc32(m), channels: crc32(m.subarray(0, 0x1_0000)),
   lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), voices: [crc32(m.subarray(0xC_0000, 0x16_0000)), crc32(m.subarray(0x1A_0000))].join(), wrote: real.wrote.size, runs: real.runs}; });
 
 async function answer(page, line = "5rhnrf b") {
