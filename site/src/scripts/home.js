@@ -110,6 +110,7 @@ const play = async (button) => {
   button.classList.add("on");
   if (name === "learn") radio.wake(); // it's the only one with a sound, and that has to begin with the click
   await placing;
+  if (name === "exam") await radio.questions;
   // Another one was chosen while this one waited, or its end is no longer this one's business.
   if (mine === turn) await radio.play(name, zip);
   if (mine === turn) button.classList.remove("on");

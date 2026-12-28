@@ -4,6 +4,7 @@ import { mountRadio, sleep } from "../radio/player.js";
 import program from "../radio/radio.wasm?url";
 import plain from "../radio/plain.js?url";
 import languages from "../radio/languages.pack?url";
+import exams from "../radio/exams.pack?url";
 import pack from "../radio/us.pack?url";
 import { languages as numbers } from "../radio/made.json";
 import { say } from "./say.js";
@@ -101,6 +102,11 @@ export async function start({ heard = () => {} } = {}) {
   // Set up by its ZIP code on an earlier page: then the questions behind it aren't asked again.
   if (note() && radio.info()[8] && radio.core.answer_questions(0)) radio.skip(2100);
   document.querySelectorAll("canvas[data-screen]").forEach((c) => radio.showOn(c));
+  // The questions of the license exams come afterwards: the radio doesn't wait for what only a few open. The practice looks for them each time.
+  radio.questions = get(exams).then((all) => {
+    const { memory, chip_at, exams_at } = radio.core, at = chip_at() + exams_at();
+    new Uint8Array(memory.buffer, at, all.length).set(all);
+  }).catch(() => {});
   stage.radio = radio; // for scripts/test.mjs, and for whoever is curious
   return radio;
 }

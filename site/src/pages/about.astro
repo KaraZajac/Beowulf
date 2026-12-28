@@ -31,10 +31,11 @@ const SHOWN = [
   "When all channels are shown at once, noise isn't mistaken for a voice.",
   "Talking works.",
 ];
-SHOWN.push("The installer in the browser has brought both of them up to date.", "What's new since version 0.2.0 works: the languages, the call sign and all of the extras.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
+SHOWN.push("The installer in the browser has updated both of them.", "What versions 0.3.0 and 0.4.0 brought works: the languages, the call sign and all of the extras.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
+if (!UNTRIED.has("exams")) SHOWN.push("The license practice works with all three exams.");
 if (!UNTRIED.has("stock")) SHOWN.push("It has put the factory firmware back on one of them, and then Beowulf again.");
 const OPEN = [
-  ...(newer ? [`Version ${made.version} as a whole, with its languages and all of its extras.`] : []),
+  ...(UNTRIED.has("exams") ? ["The license practice with all three exams to choose from. With Technician alone it works."] : []),
   "The new functions in depth: how far a message carries, how well a voice in SSB can be understood, whether Morse code is written down right.",
   "The storm alert and the alarm for emergencies. Until they have worked on a real radio, nobody should rely on them.",
   "What the radio sends: its frequency, its width and its sound haven't been measured.",
@@ -46,6 +47,7 @@ const OPEN = [
   ...(UNTRIED.has("first") ? ["A first installation through the browser, and the way back. These two already had Beowulf."] : []),
 ];
 const VERSIONS = [
+  ["0.5.0", "2026-12-28", "License practice for all three U.S. ham exams: Technician, General and Extra."],
   ...(CALLSIGN ? [["0.4.0", "2026-12-28", "More extras, and your call sign in the settings."]] : []),
   ["0.3.0", "2026-12-27", "Sixteen languages, and the radio's first question is which one. A new list, the extras: a picture of the whole band, who was on the air, your own channels to rename, to move and to delete, messages from radio to radio, and a receiver for SSB and Morse code, with the Morse written out as text."],
   ["0.2.0", "2026-12-27", "What two real radios taught us in their first hours: the squelch opens at once, so a scan doesn't skip anybody. Noise isn't mistaken for a voice. FM stations play as soon as they're strong enough. And the nine squelch levels say how clean a signal has to be."],

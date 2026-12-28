@@ -19,8 +19,9 @@ docker run --rm --ipc=host --security-opt label=disable --user $(id -u) -v $PWD:
 
 - **The radio** in `src/radio/` is `player.js`, `radio.html` and `radio.css`, and **the chart** is `beside.js` and `beside.css`, all from `../page`. Vite gives them the site's own `say()`
   while building (`astro.config.mjs`).
-- **The program** beside them was made from the firmware's core by `../page/build.sh`: `radio.wasm`, the same as plain JavaScript for browsers without WebAssembly, and `languages.pack`, all
-  languages of the radio. `made.json` says from which commit, and holds every number the pages name. The lists are `us.pack` from `../lists`.
+- **The program** beside them was made from the firmware's core by `../page/build.sh`: `radio.wasm`, the same as plain JavaScript for browsers without WebAssembly, `languages.pack`, all
+  languages of the radio, and `exams.pack`, the questions of the license exams, which a page only loads once its radio runs. `made.json` says from which commit, and holds every number the pages
+  name. The lists are `us.pack` from `../lists`.
 - **These are copies on purpose.** `scripts/take.mjs` takes them all at once when a version is out. `../page` goes on with the next one meanwhile, and the player, the program and its words
   only fit each other. Whatever is wrong in them gets mended in `../page`, not here. The site needs nothing outside its own folder to be built.
 - **The installer** in `public/installer/` is `../install/build/index.html`, one file with everything in it. `/install/` is the page that leads into it.

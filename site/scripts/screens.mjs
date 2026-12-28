@@ -22,6 +22,7 @@ function radio(language) {
   r.chip_at();
   put(r.lists_at(), pack);
   put(r.languages_at(), file("languages.pack"));
+  put(r.exams_at(), file("exams.pack"));
   if (language !== "en") r.language(made.languages[language]);
   r.turn_on();
   const x = {
@@ -53,6 +54,12 @@ function radio(language) {
       return x;
     },
     zip(code) { x.run(2200); r.answer_questions(code); return x.run(2200); },
+    // So many questions of each license exam are known already: a sector for each, with the sum of its questions and then a bit for every one of them, 0 for those one knows.
+    knows(...many) {
+      const exams = file("exams.pack");
+      many.forEach((n, i) => put(0x1A6000 + 4096 * i, [...exams.subarray(14 + 40 * i, 16 + 40 * i), ...Array.from({ length: n >> 3 }, () => 0), 0xFF << (n & 7) & 0xFF]));
+      return x;
+    },
   };
   return x;
 }
@@ -121,7 +128,9 @@ const SCREENS = {
   hide: (x) => extra(x.zip(98101).steps(...HAM, ...CALL), "hide").steps(["menu", 90, 1100], ["menu", 90, 2200]),
   // Two letters are new, and then the first questions.
   learn: (x) => extra(x.zip(98101), "learn").steps(["menu", 90, 2600], ...again(4, ["2", 90, 3000])),
-  practice: (x) => extra(x.zip(98101), "practice").steps(["menu", 90, 3500]),
+  // First which exam, and behind each one how much of it one knows. Then a question: which one depends on the moment, and at this one it's short enough to be seen with all of its answers.
+  exams: (x) => extra(x.zip(98101).knows(312, 87, 0), "practice").steps(["menu", 90, 900]),
+  practice: (x) => extra(x.zip(98101), "practice").steps(["menu", 90, 1476], ["menu", 90, 3500]),
   // A family channel: there the extras are the last line of the options but one.
   quiet: (x) => x.zip(98101).steps(["band"], ["1"], ["5", 90, 1100], ["menu"], ["up"], ["up"], ["menu"], ...again(EXTRAS.indexOf("quiet"), ["down", 90, 330]), ["menu", 90, 75_000]),
   share: (x) => x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500], ["menu"], ...again(3, ["up", 90, 330]), ["menu", 90, 900], ...again(EXTRAS.indexOf("share"), ["down", 90, 330]), ["menu", 90, 1500]),

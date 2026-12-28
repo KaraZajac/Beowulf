@@ -14,7 +14,7 @@ const built = (file, what) => fs.readFileSync(path.join(root, "page/build", file
 const packed = (file, name) => Buffer.from(built(file, new RegExp(`window\\.${name} = "([^"]+)"`)), "base64");
 
 // The parts of the project the program is made of, and those that are taken as they are.
-const SOURCES = ["firmware/core", "firmware/languages", "page/src", "page/Cargo.lock", "lists/us.pack"];
+const SOURCES = ["firmware/core", "firmware/languages", "firmware/exam", "page/src", "page/Cargo.lock", "lists/us.pack"];
 const PARTS = ["page/player.js", "page/radio.html", "page/radio.css", "page/beside.js", "page/beside.css", "lists/us.pack"];
 const dirty = git("status", "--porcelain", "--", ...SOURCES, ...PARTS);
 if (dirty) throw new Error(`commit these first, so that the site can say what it shows:\n${dirty}`);
@@ -22,6 +22,7 @@ if (dirty) throw new Error(`commit these first, so that the site can say what it
 const files = {
   "radio.wasm": packed("radio.js", "BEOWULF"),
   "languages.pack": packed("lists.js", "LANGUAGES"),
+  "exams.pack": packed("lists.js", "EXAMS"),
   "plain.js": fs.readFileSync(path.join(root, "page/build/plain.js")),
 };
 const pack = fs.readFileSync(path.join(root, "lists/us.pack"));
@@ -41,6 +42,20 @@ for (let i = 0; i < l.repeaters.at.length; i++) {
   const [[z]] = nearest(l.zips, l.repeaters.xy[2 * i], l.repeaters.xy[2 * i + 1]);
   states[l.zips.states[z]] = (states[l.zips.states[z]] ?? 0) + 1;
 }
+// What the file of the license exams says about each of them (firmware/core/src/exam.rs), and how many of the official questions aren't in it, because they need a drawing.
+const questions = files["exams.pack"], words = (at, n) => questions.toString("latin1", at, at + n).split("\0")[0];
+const exams = Array.from({ length: questions[5] }, (_, i) => {
+  const at = 8 + 40 * i, name = words(at + 10, 12), [, month, year] = words(at + 22, 16).match(/-(\d+)\/(\d+)$/);
+  return {
+    name,
+    questions: questions.readUInt16LE(at + 4),
+    drawings: fs.readFileSync(path.join(root, `firmware/exam/${name.toLowerCase()}.txt`), "utf8").match(/^\w{5} [A-D] \*$/gm).length,
+    asks: questions[at + 1],
+    passes: questions[at + 2],
+    // The last day of that month.
+    until: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10),
+  };
+});
 const made = {
   version: fs.readFileSync(path.join(root, "firmware/Cargo.toml"), "utf8").match(/^version = "([^"]+)"/m)[1],
   commit: git("log", "-1", "--format=%H", "--", ...SOURCES),
@@ -56,6 +71,7 @@ const made = {
     emergency: pack[6],
     states: Object.fromEntries(Object.entries(states).sort((a, b) => b[1] - a[1])),
   },
+  exams,
   // Their numbers in the radio's program. They stay the same for good.
   languages: JSON.parse(built("lists.js", /LANGUAGE_NUMBERS = (\{[^}]+\})/)),
   sha256: Object.fromEntries(Object.entries(files).map(([n, b]) => [n, createHash("sha256").update(b).digest("hex")])),

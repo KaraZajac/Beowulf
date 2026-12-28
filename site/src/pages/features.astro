@@ -33,8 +33,8 @@ const PARTS = [
   ["numbers", "In numbers"],
   ["not", "What it can't do"],
 ];
-// The extras of the version on the site: each one's name on the radio, what it does, its picture, and that in words.
-const ALL: Record<string, { name: string; says: string[]; shows: string; alt: string }> = {
+// The extras of the version on the site: each one's name on the radio, what it does, its picture, that in words, and what no real radio has shown of it yet: its word in UNTRIED and a note.
+const ALL: Record<string, { name: string; says: string[]; shows: string; alt: string; open?: [string, string] }> = {
   band: {
     name: "See the band",
     says: ["Every signal from 144 to 148 MHz, for example, is a bar, whether it's in a list or not, and below it is the last half minute. The mark goes to the strongest one and says who it is."],
@@ -89,11 +89,12 @@ const ALL: Record<string, { name: string; says: string[]; shows: string; alt: st
   practice: {
     name: "License practice",
     says: [
-      "The official questions of the exam for the first ham license, Technician, as they're used until June 30, 2030. What you got wrong comes up again. The 12 that need a drawing are left out.",
-      "The lime key starts an exam like the real one: 35 questions, and 26 right answers pass. In English only, like the official questions.",
+      "The official questions of all three U.S. ham exams: Technician for the first license, then General and Extra. You choose one, and the radio remembers for each how far you are. What you got wrong comes up again.",
+      "The lime key starts an exam like the real one: 35 questions, and 26 right answers pass. Extra has 50 questions, and takes 37. In English only, like the official questions.",
     ],
-    shows: "practice",
-    alt: "License practice: a question with four answers.",
+    shows: "exams",
+    alt: "License practice: Technician, General and Extra, and how many of their questions you know.",
+    open: ["exams", "On real radios only the Technician exam has been tried so far."],
   },
   quiet: {
     name: "A quiet channel",
@@ -109,6 +110,7 @@ const ALL: Record<string, { name: string; says: string[]; shows: string; alt: st
   },
 };
 const extras = EXTRAS.map((k) => ALL[k]);
+const [technician, general, extra] = made.exams, drawings = technician.drawings + general.drawings + extra.drawings;
 const NUMBERS = [
   ["Fits", "Baofeng UV-5RM with the radio chip FD6818. With an FD6818B it should fit, but nobody has tried it yet"],
   ["Version", `${made.version}, ${day(made.date)}`],
@@ -119,6 +121,7 @@ const NUMBERS = [
   ["Your own channels", "Up to 1,000"],
   ["Messages", "Up to 36 letters each. At least the last 192 messages stay in the radio, until you erase them"],
   ["In its lists", `${many(lists.zips)} ZIP codes, ${many(lists.repeaters)} ham repeaters, ${many(lists.airports)} airports, ${many(lists.weather)} weather stations, ${many(lists.fm)} FM transmitters and ${lists.emergency} emergency channels, as of ${day(lists.date)}`],
+  ["Exam questions", `${technician.questions} for Technician, used until ${day(technician.until)}. ${general.questions} for General, until ${day(general.until)}. ${extra.questions} for Extra, until ${day(extra.until)}. The ${drawings} that need a drawing are left out`],
   ["Languages", "English and 15 others"],
   ["License", "GPL 3: free to use, to read, to change and to pass on"],
 ];
@@ -386,7 +389,7 @@ const NUMBERS = [
       <p>What nobody needs every day. Press the green key on any channel and choose "Extras".</p>
       <ul class="groups extras">
         {
-          extras.map(({ name, says, shows, alt }) => (
+          extras.map(({ name, says, shows, alt, open }) => (
             <li>
               <Screen name={shows} alt={alt} />
               <div>
@@ -394,6 +397,7 @@ const NUMBERS = [
                 {says.map((t) => (
                   <p>{t}</p>
                 ))}
+                {open && <Untried what={open[0]}>{open[1]}</Untried>}
               </div>
             </li>
           ))

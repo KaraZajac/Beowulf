@@ -40,4 +40,5 @@ export const UNTRIED = new Set(later ? [] : [
   "emergency", // the alarm, and every channel open
   "files", // channels from a file, with the program for Python. CHIRP itself works: Kara tried it both ways on 2026-12-28
   "music", // a call stops the music
+  "exams", // the license practice with all three exams, since 0.5.0. With Technician alone, in 0.4.0, Kara tried it on 2026-12-28
 ]);

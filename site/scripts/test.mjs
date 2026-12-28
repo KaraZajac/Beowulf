@@ -141,10 +141,25 @@ const tests = [
   async function stories() {
     const p = await open("the stories", "/", { reducedMotion: "reduce" });
     await on(p);
-    const EXPECT = { everyone: null, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, message: /Your friend writes back/, morse: /A beacon, far away/, band: null, hunt: /hidden a transmitter/, learn: null, exam: null, share: null, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/, language: null };
+    const EXPECT = { everyone: null, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, message: /Your friend writes back/, morse: /A beacon, far away/, band: null, hunt: /hidden a transmitter/, learn: null, exam: "answered", share: null, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/, language: null };
     for (const [name, what] of Object.entries(EXPECT)) {
       await p.locator(`[data-example=${name}]`).click();
-      if (what) check(`example ${name}`, await until(async () => what.test(await caption(p)), 40), await caption(p));
+      if (what === "answered") {
+        // The right answer is green, once the example is through. Without the file of questions there would be none.
+        await until(async () => !(await p.locator("[data-example=exam].on").count()), 40);
+        const green = await p.evaluate(() => {
+          const c = document.querySelector("#stage canvas"), k = c.width / 160, d = c.getContext("2d").getImageData(0, 16 * k, c.width, 94 * k).data;
+          let n = 0;
+          for (let i = 0; i < d.length; i += 4) n += d[i + 1] > 200 && d[i] < 190 && d[i + 2] < 190;
+          return n / k / k;
+        });
+        check("a question of the license exam is asked and answered", green > 20, green);
+        // Whoever goes on from here is practicing, and finds that again next time. The exams stand behind the first 4,096 bytes, which are for Morse.
+        await p.locator(".radio [data-k=menu]").click();
+        await p.reload();
+        await on(p);
+        check("and the browser keeps what one has learned", await p.evaluate(() => atob(localStorage.getItem("beowulf.learned") ?? "").length > 4096));
+      } else if (what) check(`example ${name}`, await until(async () => what.test(await caption(p)), 40), await caption(p));
       // Whoever presses the friend's button ends the example, so this one has to be through first: its button is no longer lit.
       else if (name === "match") check("the example with the friend comes to its end", await until(async () => !(await p.locator("[data-example=match].on").count()), 25));
       else await p.waitForTimeout(4500);
