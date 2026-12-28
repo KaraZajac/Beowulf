@@ -94,6 +94,10 @@ impl Permit {
     pub fn tone(&self) -> Tone {
         self.tone
     }
+    /// The same with the least power there is.
+    pub fn softly(self) -> Permit {
+        Permit { power: Power::Low, ..self }
+    }
 }
 
 const HAM: [(u32, u32); 3] = [(144_000_000, 148_000_000), (222_000_000, 225_000_000), (420_000_000, 450_000_000)];

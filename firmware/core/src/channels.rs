@@ -140,7 +140,7 @@ impl Channel {
 
     /// Somebody talks or plays here day and night, so a scan would never get past it.
     pub fn never_quiet(&self) -> bool {
-        self.is_music() || matches!(self.what, Some(Word::Forecast | Word::AirWeather)) || matches!(self.name, Name::Word(Word::Weather, _))
+        matches!(used_for(self.hears), Use::Music | Use::Weather) || self.what == Some(Word::AirWeather)
     }
 
     /// Channel 1 of family radio, which always exists.

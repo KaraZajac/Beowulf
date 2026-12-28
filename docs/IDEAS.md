@@ -69,3 +69,13 @@ As [Quansheng Dock](https://github.com/nicsure/QuanshengDock) does it for the UV
 - Voice can't. The processor only measures the microphone's level and the battery; what's heard goes from the radio chip straight to the speaker. That takes a cable with sound, such as the
   [AIOC](https://github.com/skuep/AIOC): sound card, serial port and talk button in one, tried with Quansheng Dock on a UV-K5, not on this radio.
 - The radio has to stop transmitting by itself when the computer goes quiet.
+
+## Small faults that are known
+
+Found by reading on 2026-12-28, and not repaired yet.
+
+- **Settings on a radio that had apps from Kestrel or Radio-Mod:** the first of them lies at `0x14C000`, where Beowulf writes down what the owner has set. It leaves alone what isn't its own (`firmware/core/src/memory.rs`,
+  `foreign`), so everything set is gone whenever the radio is turned off. The copy from before the installation has that app, so Beowulf could make room for itself. It should at least say so.
+- **Radio sense where there's a lot of noise:** a reading 10 dB over its estimate of the noise costs fifteen more looks and teaches the estimate nothing (`sense.rs`). On Kara's desk that would be half a minute for 222 to 225 MHz alone.
+- **A scan leaves out channels only up to number 127** (`*`), and the owner may have a thousand.
+- **The talk button pressed during a hands-free transmission** begins the talk limit anew.

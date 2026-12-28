@@ -2284,11 +2284,12 @@ def test_learn_morse_beside_an_fm_station():
         r.tap("UP")
         r.run_ms(200)
     until(r, lambda: music(r) == 90_300_000, 600)
+    r.run_ms(4_500)  # by then it has written down which station is on, and that takes a moment
     extras(r)
     r.tap(*["DOWN"] * 7)
     r.sounds.clear()
     r.tap("MENU")
-    r.run_ms(7_500)
+    r.run_ms(7_200)
     assert not r.fm.on, "the station plays on"
     # The first dash comes right behind the station, so they look like one sound. Then there's a dot's pause, a dot and a dash, and that's a K.
     assert abs(r.sounds[1][0] - r.sounds[0][1] - 66) < 14, f"the first dash is missing: {r.sounds[:3]}"
@@ -2895,6 +2896,52 @@ def test_talking_in_an_emergency():
     again.talk(300)
     again.run_ms(3_000)
     same((again.sent, again.flashlight), ([], False), "after turning it off and on")
+
+
+def test_the_alarm_where_it_is_never_quiet():
+    """With the squelch at 0 there's always noise, and a weather station talks day and night. The alarm sounds all the same."""
+    r = owned(0, memory=load_lists(calibrated()), zips=[98101], squelch=0, on_air=[Voice(hz, -60) for hz in range(162_400_000, 162_551_000, 25_000)])
+    r.rf.floor = -98
+    r.run_ms(500)
+    assert r.speaker, "the squelch is at 0, and it's silent"
+    call_for_help(r)
+    r.press("MENU", ms=60, after_ms=30)
+    word = alarm(r, 9_000)
+    assert "--- ..." in word, word  # it begins somewhere in it
+    r.tap("*")
+    r.run_ms(1_000)
+    assert r.speaker and r.rf.regs[0x47] & 0x0F00 == 0x0100, "no weather"
+    call_for_help(r)
+    word = alarm(r, 9_000)
+    assert "--- ..." in word, word  # it begins somewhere in it
+
+
+def test_an_emergency_with_an_empty_battery():
+    """It's still allowed to talk, but as softly as it can: a strong transmission could switch the radio off, and then the leave to talk would be gone."""
+    r = owned(0, battery_adc=128 * 16)
+    call_for_help(r)
+    r.tap("MENU", "UP")
+    r.talk(500)
+    r.battery_adc = 2_600
+    r.run_ms(14_000)
+    r.talk(500)
+    soft, loud = r.sent
+    same((soft.hz, soft.path), (loud.hz, loud.path), "where")
+    assert soft.drive < loud.drive, f"{soft.drive} with an empty battery, {loud.drive} with a full one"
+    return f"{soft.drive} instead of {loud.drive}"
+
+
+def test_settings_beside_a_weather_station():
+    """It talks day and night, so what's set meanwhile is written down all the same: the battery could be empty before it's ever quiet."""
+    r = owned(on_air=[Voice(162_550_000, -60)])
+    r.tap("*")
+    r.run_ms(1_000)
+    assert r.speaker, "no weather"
+    before = bytes(r.nor.mem[0x14_C000:0x15_0000])
+    r.hold("8")
+    r.tap("MENU", "EXIT")
+    r.run_ms(6_000)
+    assert r.speaker and bytes(r.nor.mem[0x14_C000:0x15_0000]) != before, "nothing is written down"
 
 
 def test_somebody_answers_the_alarm():

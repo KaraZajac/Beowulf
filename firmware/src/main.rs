@@ -203,13 +203,17 @@ fn main() -> ! {
         let mut elsewhere = false;
         let go = if radio.sends_text() && !ui.texts() { None } else { ui.permit() };
         match (go, radio.is_sending()) {
-            (Some(go), false) => match memory::drive(&mut nor, go.hz(), go.power()).filter(|_| radio.known()) {
-                Some(drive) => {
-                    radio.send(syst, &go, drive);
-                    elsewhere = true;
+            (Some(go), false) => {
+                // With an empty battery nobody gets here but in an emergency. Then softly: a strong transmission could switch the radio off, and the leave to talk would be gone.
+                let go = if status.flat { go.softly() } else { go };
+                match memory::drive(&mut nor, go.hz(), go.power()).filter(|_| radio.known()) {
+                    Some(drive) => {
+                        radio.send(syst, &go, drive);
+                        elsewhere = true;
+                    }
+                    None => ui.refuse(Notice::NoPowerTable),
                 }
-                None => ui.refuse(Notice::NoPowerTable),
-            },
+            }
             (None, true) => {
                 radio.stop_sending(syst);
                 if ui.notice() == Some(Notice::TimesUp) {
@@ -293,7 +297,8 @@ fn main() -> ! {
             battery.reading(radio.battery(), radio.is_sending(), now);
             status.battery = battery.bars();
             status.flat = battery.flat();
-            if !radio.is_sending() && !status.somebody() {
+            // Not into somebody's words. But where somebody talks all the time it can't wait for a pause.
+            if !radio.is_sending() && (!status.somebody() || ui.never_quiet()) {
                 keeper.look(&mut nor, &ui.kept.write());
             }
         }

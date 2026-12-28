@@ -88,9 +88,10 @@ stands beside the blue key. A call goes first: the music stops at once, on every
 the screen, and the talk button answers there. Six seconds after the last word the music is back. The talk button calls that channel, too. In frequency mode, `8 8 5` is
 88.5, and holding an arrow goes on to the next station.
 
-**Storm alert:** when it's switched on in the settings, the radio looks at the nearest weather station every four seconds, for a third of a second and without a sound. A
-station sends its alarm, 1,050 Hz, for ten seconds before a warning; when the radio is sure, after one of them, it goes to the station and says so. It doesn't look while
-somebody talks, or within two seconds after that. Every Wednesday between 11 and noon the stations test their alarm.
+**Storm alert:** when it's switched on in the settings, the radio looks at a weather station every four seconds, for less than half a second and without a sound. It's the one that was on last: `*`
+goes to the nearest one, and on to the others if that can't be heard. A station sends its alarm, 1,050 Hz, for ten seconds before a warning; when the radio is sure, after one of them, it goes to
+the station and says so. It doesn't look while somebody talks, or within two seconds after that. **And not during a scan, while all channels are shown at once, or in an extra that has the receiver
+for itself,** like messages, the picture of the band or SSB. In the others, like the practice for the license, it does. Every Wednesday between 11 and noon the stations test their alarm.
 
 **An open squelch** (0 in the settings) means noise all the time, for whoever wants to hear the weakest ones. Music, scans, two channels in turn and hands-free have to know
 when it's quiet, so for them it's 1.
@@ -146,12 +147,13 @@ Not together with hands-free.
 Five quick taps on side key 2, the flashlight's, on any screen and also with locked keys. The radio asks: "Loud alarm. Talk on any channel, only to save a life." The green key
 starts it. Holding the key would be too easy to do by accident (Kara, 2026-12-27); five taps are what many phones take as a call for help.
 
-- **The alarm:** the light on top and a loud tone say SOS. In between the radio listens, and as long as somebody talks there's only them. Any key ends it, or the talk
+- **The alarm:** the light on top and a loud tone say SOS. In between the radio listens, and as long as somebody talks there's only them. On a weather station or an FM station it goes to 146.520 first, and an open squelch closes. Any key ends it, or the talk
   button; five more taps start it again.
 - **Talking:** on every channel and frequency the radio is capable of, with full power. "Emergency" stands at the top in orange on every screen, until the radio is turned off. It
   begins where hams listen for calls, 146.520. The arrows lead on to the rescue teams, boats 16 and the others.
 - **Not to aircraft,** 108 to 137 MHz: they only understand AM, and this radio can't send that. Nor among the FM stations, where nobody listens for calls.
-- Hands-free rests as long as it's on: rescuers may be on the channel. An empty battery doesn't stop anybody from trying.
+- Hands-free rests as long as it's on: rescuers may be on the channel. An empty battery doesn't stop anybody from trying, but then it sends as softly as it
+  can: a strong transmission could switch the radio off.
 
 **What the rules say:** a ham in distress may use any means there is, and so may one who helps where lives are in danger and nothing else works (47 CFR 97.403 and 97.405). On
 GMRS any of its channels may be used in an emergency (95.1731). For everybody else nothing is written down. That's why it asks, and why it's over when the radio is turned off.
@@ -291,7 +293,7 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,328**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.4.0 **61,336**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
 day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
 while a computer works on it.
 
