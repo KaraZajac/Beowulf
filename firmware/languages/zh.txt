@@ -280,7 +280,7 @@ QuietSoFar     | 12 | best so far (# s)        | 目前最佳（#秒）
 QuietDone      | 12 | That's the quietest.     | 这是最安静的。
 Hide           | 10 | Hide a radio             | 藏起对讲机
 HideHow1       | 13 | It sends, others look.   | 它会发射，别人来找。
-HideHow2       | 13 | Stay in charge of it.    | 请一直看管好它。
+HideHow2       | 13 | Stay in charge of it.    | 请始终保持控制。
 EverySecs      | 13 | every # seconds          | 每#秒
 EveryMins      | 13 | every # minutes          | 每#分钟
 OnAir          | 13 | On the air               | 正在发射
@@ -298,13 +298,13 @@ Exam           | 10 | License practice         | 执照考试练习
 KeyExam        |  4 | Exam                     | 考试
 KeyMore        |  4 | More                     | 更多
 Passed         | 13 | Passed!                  | 通过了！
-NotPassed      | 13 | Not yet                  | 还没有
+NotPassed      | 13 | Not yet                  | 还没通过
 Enough         | 13 | # right ones pass.       | 需要答对#题。
 AllKnown       | 13 | You know them all!       | 您全会了！
 About          |  8 | About                    | 关于
 Lists          |  6 | Lists of                 | 列表
 Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3
-MatchTitle     | 12 | Match a radio            | 匹配对讲机
+MatchTitle     | 12 | Match a radio            | 自动对频
 Match1         | 13 | Hold down talk on it,    | 靠近本机，按住
 Match2         | 13 | close to this one.       | 那台的发射键。
 Match3         | 13 | Keep holding:            | 继续按住：

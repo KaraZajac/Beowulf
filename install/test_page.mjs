@@ -90,6 +90,13 @@ async function wayBack(name, options = {}) {
   return page;
 }
 // All that's the factory's. Behind it are Beowulf's own things, which stay where they are: Baofeng's firmware doesn't look there.
+/** The radio has the same Beowulf with another number, 0.0.9. */
+const older = page => page.evaluate(async version => {
+  const b = Uint8Array.from(atob(document.querySelector("#program").textContent), c => c.charCodeAt(0)), p = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+  p.set([0x30, 0x2E, 0x30, 0x2E, 0x39], new TextDecoder("latin1").decode(p).indexOf(version));
+  real.program = p;
+  real.turnOn();
+}, VERSION);
 const asFromTheShop = page => page.evaluate(() => real.runs === "factory" && T["radio.js"].crc32(real.memory.subarray(0, 0x14_C000)) === shop && real.block?.length === 4096);
 
 const tests = {
@@ -290,14 +297,7 @@ const tests = {
   },
   async "an update"(name) {
     const page = await open(name, READY);
-    // The same firmware with another number.
-    await page.evaluate(async version => {
-      const b = Uint8Array.from(atob(document.querySelector("#program").textContent), c => c.charCodeAt(0)), p = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
-      const at = new TextDecoder("latin1").decode(p).indexOf(version);
-      p.set([0x30, 0x2E, 0x30, 0x2E, 0x39], at);
-      real.program = p;
-      real.turnOn();
-    }, VERSION);
+    await older(page);
     await page.click("[data-do=connect]");
     await page.waitForSelector("#firmware [role=progressbar], #lists .what p");
     const warns = await page.evaluate(() => { const e = new Event("beforeunload", {cancelable: true}); dispatchEvent(e); return e.defaultPrevented; });
@@ -305,6 +305,19 @@ const tests = {
     await page.waitForSelector("#ready .save");
     check(`${name}: without buttons or questions`, (await text(page, "#connect .what")) === "It has Beowulf 0.0.9." && (await text(page, "#firmware .what")) === `Beowulf ${VERSION} is on it.` && (await page.locator(".done svg").count()) === 3);
     await picture(page, "update");
+  },
+  // There's no copy of such a radio here, and none to be had. The page has seen what was on it, so it doesn't ask.
+  async "the cable comes out of an update"(name) {
+    const page = await open(name, READY);
+    await older(page);
+    await page.evaluate(() => { const hear = real.asBootloader; let n = 0; real.asBootloader = function () { hear.call(this); if (this.half?.next === 20 && !n++) real.unplug(); }; });
+    await page.click("[data-do=connect]");
+    await page.waitForSelector("#firmware [role=alert]");
+    check(`${name}: there's half a program on it`, await page.evaluate(() => real.half?.next > 0));
+    await page.evaluate(() => { real.plugIn(); real.turnOn(true); });
+    await page.click("[data-do=again]");
+    await page.waitForSelector("#ready .save, #firmware [data-do=keep]");
+    check(`${name}: it just goes on`, (await onIt(page)).runs === "beowulf" && (await page.locator("#ready .save").count()) === 1);
   },
   async "flash mode without a copy"(name) {
     const page = await open(name, READY);
@@ -316,6 +329,15 @@ const tests = {
     await page.click("#firmware [data-do=keep]");
     await page.waitForSelector("#check input");
     check(`${name}: turned on normally, it's copied first`, (await text(page, "#copy .what")).includes("copied"));
+  },
+  // It was in the middle of getting Beowulf, and this page doesn't know: the button that catches the eye leads on, not in a circle.
+  async "flash mode, on without a copy"(name) {
+    const page = await open(name, READY);
+    await page.evaluate(() => real.turnOn(true));
+    await page.click("[data-do=connect]");
+    await page.click("#firmware .go");
+    await page.waitForSelector("#ready .save");
+    check(`${name}: without a copy it goes on`, (await onIt(page)).runs === "beowulf");
   },
 };
 

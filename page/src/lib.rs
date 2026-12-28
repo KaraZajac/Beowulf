@@ -531,7 +531,7 @@ impl Page {
             // The other chip's station stays where it is.
             self.status = Status { music: self.status.music, dbm: if self.status.music { self.status.dbm } else { NOTHING.dbm }, ..NOTHING };
         }
-        let music = if self.sending || self.status.audio { 0 } else { self.ui.music() };
+        let music = if self.sending || self.status.audio || matches!(asked, Some(Probe::Morse(_))) { 0 } else { self.ui.music() };
         if music != self.plays.0 {
             (self.plays, self.status.music) = ((music, self.now), false);
         }

@@ -270,10 +270,10 @@ MorseHere      | 21 | Morse turns up here.     | Морзе появится з�
 Finder         | 18 | Find a transmitter       | Найти передатчик
 Best           |  6 | best                     | макс.
 Turn1          | 22 | Hold it to your chest    | Прижмите к груди
-Turn2          | 22 | and turn around:         | и повернитесь кругом:
+Turn2          | 22 | and turn around:         | и повернитесь на 360°:
 Turn3          | 22 | weakest is behind you.   | слабее = за спиной.
 KeyVoice       |  8 | Hear it                  | Слушать
-KeyBeeps       |  8 | Beeps                    | Сигнал
+KeyBeeps       |  8 | Beeps                    | Писк
 Share          | 18 | Share this channel       | Поделиться каналом
 QuietOne       | 18 | A quiet channel          | Тихий канал
 QuietSoFar     | 21 | best so far (# s)        | лучший (# с)

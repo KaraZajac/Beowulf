@@ -60,7 +60,7 @@ const TITLE = () => back() ? "Back to the factory firmware" : "Put Beowulf on yo
 const TICK = '<svg fill="none" stroke="currentColor" stroke-width="4" aria-label="Done"><path d="M3 12l5 5L19 5"/></svg>';
 const can = {able: "serial" in navigator, unable: !("serial" in navigator), finished: about.ready, early: !about.ready, firefox: "serial" in navigator && /Firefox\//.test(navigator.userAgent)};
 // `radio` is the pretend one, `port` the cable to a real one. `state`: before, flashing (it has no whole firmware now), lists (Beowulf runs), done.
-let now = null, radio = null, port = null, copies = null, said = null, files = null, stock = null, began = 0, work = "", state = "before", onlyCopy = false;
+let hadBeowulf = false, now = null, radio = null, port = null, copies = null, said = null, files = null, stock = null, began = 0, work = "", state = "before", onlyCopy = false;
 
 /** Begins a step, with one of the templates in it. The ones before it are done. */
 function go(step, template) {
@@ -141,6 +141,7 @@ const FOUND = {factory: "It's on, with the factory firmware.", kestrel: "It's on
 const owner = {
   tell(what, d = {}) {
     if (what === "found") {
+      hadBeowulf ||= d.who === "beowulf";
       result("connect", FOUND[d.who] ?? `It has Beowulf ${d.version}.`);
       if (d.who === "beowulf") screen("percent 0");
       if (onlyCopy) return go("copy", d.who === "factory" ? "copy" : "copy-chip");
@@ -224,6 +225,8 @@ const owner = {
       }
       return true;
     }
+    // The factory firmware isn't on it any more, this page has seen that itself: there's nothing to copy, and nothing to ask.
+    if (what === "no copy" && hadBeowulf) return true;
     can.plain = d.plain;
     can.oneway = !d.plain;
     go("firmware", what === "no copy" ? "uncopied" : "replace");
@@ -330,6 +333,7 @@ function fresh() {
   turn();
   if (radio) stock = null;  // those were pretend ones
   forget();
+  hadBeowulf = false;  // perhaps it's another radio now
   radio = port = null;
   $("#tag").hidden = true;
   $("#label").textContent = "UV-5RM";

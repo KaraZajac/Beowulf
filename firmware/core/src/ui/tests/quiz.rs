@@ -59,12 +59,26 @@ fn as_the_examiners_wrote_them() {
         answer(&mut b, true);
         b.keys("m");
     }
-    // All of them are known now. It says so, also the next day, and then it begins anew.
+    // All of them are known now. It says so, also the next day.
     assert_eq!(b.ui.rooms.quiz().now().3 as usize, ALL.len());
     b.check(&SILENCE);
     b.keys("x");
+    assert_eq!(b.ui.part, Part::List, "red doesn't lead back");
     b.open_again();
     b.check(&SILENCE);
+    // Another exam is always possible, and says how it was. Then it's still true that all of them are known.
+    b.keys("b");
+    for n in 0..GROUPS {
+        answer(&mut b, n >= 20);
+        b.keys("m");
+    }
+    let now = b.ui.rooms.quiz().now();
+    assert_eq!((now.4, now.5, now.3 as usize), (99, GROUPS - 20, ALL.len()));
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!((b.ui.part, b.ui.rooms.quiz().now().4, b.ui.rooms.quiz().now().3 as usize), (Part::Exam, 101, ALL.len()));
+    b.check(&SILENCE);
+    // Green begins anew.
     b.keys("m");
     assert_eq!(b.ui.rooms.quiz().now().3, 0);
     b.check(&SILENCE);

@@ -17,6 +17,8 @@ struct Table {
     /// How long it has been on the air, each time.
     sent: Vec<u32>,
     dbm: i16,
+    /// The memory chip has something to erase, and so long nothing else happens.
+    late: u32,
 }
 
 impl Table {
@@ -27,14 +29,15 @@ impl Table {
             b.sign("KJ7XQZ");
         }
         b.open(part);
-        Table { b, keyed: vec![], sent: vec![], dbm: -121 }
+        Table { b, keyed: vec![], sent: vec![], dbm: -121, late: 0 }
     }
 
     /// As `src/main.rs` does it.
     fn go(&mut self, ms: u32) {
         for _ in 0..ms / ROUND {
             let b = &mut self.b;
-            b.wait(ROUND, &SILENCE);
+            b.wait(ROUND + core::mem::take(&mut self.late), &SILENCE);
+            let kept = b.chip.bytes[LEARNED as usize..][..4].to_vec();
             let sends = b.ui.permit().is_some();
             if sends {
                 match self.sent.last_mut() {
@@ -62,6 +65,9 @@ impl Table {
                 }
                 None => {}
                 p => panic!("{p:?}"),
+            }
+            if b.chip.bytes[LEARNED as usize..][..4] != kept[..] {
+                self.late = 400;
             }
         }
     }
@@ -121,7 +127,7 @@ fn a_hidden_radio() {
     assert!(text.contains("DE KJ7XQZ"), "{text}");
     // Any key ends it, at once.
     t.b.keys("x");
-    for key in [Key::Exit, Key::Menu, Key::Up, Key::Digit(5), Key::Band, Key::Hash] {
+    for key in [Key::Exit, Key::Menu, Key::Up, Key::Digit(5), Key::Band, Key::Hash, Key::Side2] {
         t.b.keys("m");
         t.go(3_000);
         assert!(t.b.ui.permit().is_some(), "it doesn't send");
@@ -132,7 +138,7 @@ fn a_hidden_radio() {
         assert!(t.b.ui.permit().is_none(), "it's back");
     }
     // Also one that's held, and whatever it does elsewhere.
-    for key in [Key::Menu, Key::Band, Key::Up, Key::Digit(3), Key::Hash, Key::Vfo, Key::Ab, Key::Side1, Key::Star, Key::Exit] {
+    for key in [Key::Side2, Key::Menu, Key::Band, Key::Up, Key::Digit(3), Key::Hash, Key::Vfo, Key::Ab, Key::Side1, Key::Star, Key::Exit] {
         if !t.b.ui.hides() {
             t.b.hold(Key::Exit);
             t.b.open(Part::Hide);
@@ -188,10 +194,16 @@ fn a_hidden_radio_is_polite_and_ends() {
     t.go(500);
     assert!(t.b.ui.permit().is_some());
     t.b.check(&Status { flat: true, ..SILENCE });
-    t.go(ROUND);
     assert!(t.b.ui.permit().is_none(), "the battery is flat, and it goes on");
     t.go(60_000);
     assert!(t.b.ui.permit().is_none());
+    // And it doesn't even begin with it: it says why.
+    t.b.keys("m");
+    assert_eq!(t.b.ui.notice(), Some(Notice::Flat));
+    for _ in 0..200 {
+        t.go(ROUND);
+        assert!(t.b.ui.permit().is_none());
+    }
 }
 
 /// Not on family channels, not without the license, not into a repeater, not without a call sign. It says why, and green does nothing.
@@ -237,7 +249,7 @@ fn who_may_not_hide_a_radio() {
 fn a_good_student() {
     let mut t = Table::new(USED, Part::Learn);
     t.b.check(&SILENCE);
-    let (mut answers, mut met, mut asked) = (0, vec![], vec![0; 37]);
+    let (mut answers, mut met, mut asked, mut first) = (0, vec![], vec![0; 37], false);
     let order = b"KMURESNAPTLWIJZFOYVG5/Q92H38B47C1D60X";
     for turn in 0..2_000_000 {
         t.go(ROUND);
@@ -246,10 +258,17 @@ fn a_good_student() {
             t.b.check(&SILENCE);
         }
         match step {
-            Step::New(_) => {
+            Step::New(left) => {
                 if met.last() != Some(&letter) {
                     met.push(letter);
                     t.keyed.clear();
+                    first = true;
+                }
+                if first && left < 3 {
+                    // It has been played once, and that was all of it, also when the memory chip was busy just before.
+                    first = false;
+                    let heard = t.read(66);
+                    assert_eq!(heard.trim(), (order[letter as usize] as char).to_string(), "a new letter, for the first time");
                 }
                 assert_eq!(letter, known - 1);
             }

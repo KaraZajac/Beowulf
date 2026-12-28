@@ -30,7 +30,7 @@ Aircraft       | 20 | Aircraft                 | Літаки
 SomeBoats      | 20 | Boats                    | Судна
 Trains         | 20 | Trains                   | Потяги
 Unknown        | 20 | Unknown                  | Невідомо
-Ways           | 22 | N NE E SE S SW W NW      | Пн ПнС С ПдС Пд ПдЗ З ПнЗ
+Ways           | 22 | N NE E SE S SW W NW      | Пн ПнС Сх ПдС Пд ПдЗ Зх ПнЗ
 Forecast       | 12 | Weather                  | Погода
 Tower          | 12 | Tower                    | Вежа
 Traffic        | 12 | Pilots                   | Пілоти
@@ -270,10 +270,10 @@ MorseHere      | 21 | Morse turns up here.     | Морзе з'явиться т
 Finder         | 18 | Find a transmitter       | Знайти передавач
 Best           |  6 | best                     | макс.
 Turn1          | 22 | Hold it to your chest    | Притисніть до грудей
-Turn2          | 22 | and turn around:         | і поверніться навколо:
+Turn2          | 22 | and turn around:         | і поверніться на 360°:
 Turn3          | 22 | weakest is behind you.   | слабше = за спиною.
 KeyVoice       |  8 | Hear it                  | Слухати
-KeyBeeps       |  8 | Beeps                    | Сигнал
+KeyBeeps       |  8 | Beeps                    | Писк
 Share          | 18 | Share this channel       | Поділитися каналом
 QuietOne       | 18 | A quiet channel          | Тихий канал
 QuietSoFar     | 21 | best so far (# s)        | найкращий (# с)

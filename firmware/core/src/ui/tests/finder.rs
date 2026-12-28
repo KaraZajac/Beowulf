@@ -2,14 +2,15 @@
 
 use super::*;
 use crate::extra_words::Say;
-use crate::ui::finder::{BEEP, VOICE};
+use crate::ui::finder::{BEEP, UNCLEAN, VOICE};
 
 const FOX: Kept = Kept { owner: EVERYTHING, group: Group::Ham, ..USED };
 
-/// A transmitter, and this radio's receiver. `dbm` is what arrives at the antenna.
+/// A transmitter, and this radio's receiver. `dbm` is what arrives at the antenna, and `noise` what does all the time: next to nothing out in the woods, a lot beside a computer.
 struct Fox {
     b: Bench,
     dbm: f32,
+    noise: f32,
     dice: u32,
     /// What the chip's filter holds back 10 and 25 kHz beside a signal, and from where on it can't measure any more.
     holds: [f32; 2],
@@ -24,10 +25,10 @@ impl Fox {
         let mut b = bench(FOX);
         b.ui.settle(&mut b.chip);
         b.open(Part::Finder);
-        Fox { b, dbm: -150.0, dice: 5, holds: [31.0, 58.0], most: -42.0, beeps: vec![], voiced: 0, rounds: 0 }
+        Fox { b, dbm: -150.0, noise: -121.0, dice: 5, holds: [31.0, 58.0], most: -42.0, beeps: vec![], voiced: 0, rounds: 0 }
     }
 
-    /// What the chip reads there: noise, or the signal without what the filter holds back, and it wobbles.
+    /// What the chip reads there: noise and the signal without what the filter holds back, and it wobbles. It says so if there's hardly more than noise.
     fn reads(&mut self, off: u32) -> i16 {
         self.dice = self.dice.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         let wobble = (self.dice >> 16) as f32 / 65_536.0 * 4.0 - 2.0;
@@ -37,7 +38,9 @@ impl Fox {
             25_000 => self.holds[1],
             _ => panic!("it listens {off} Hz beside it"),
         };
-        ((self.dbm - back).min(self.most).max(-121.0) + wobble) as i16
+        let left = self.dbm - back;
+        let both = 10.0 * (10f32.powf(left / 10.0) + 10f32.powf(self.noise / 10.0)).log10();
+        (both.min(self.most) + wobble) as i16 - if left < self.noise + 8.0 { UNCLEAN } else { 0 }
     }
 
     /// So many milliseconds, a round of the main loop at a time.
@@ -73,15 +76,23 @@ impl Fox {
 #[test]
 fn a_walk_to_the_fox() {
     // Nobody knows where the real chip's meter ends, or what its filter holds back.
-    for (most, holds) in [(-42.0, [31.0, 58.0]), (-54.0, [31.0, 58.0]), (-30.0, [20.0, 45.0]), (-50.0, [20.0, 48.0]), (-42.0, [45.0, 70.0]), (0.0, [31.0, 58.0])] {
-        walk(most, holds);
+    for (most, holds) in [(-42.0, [31.0, 58.0]), (-54.0, [31.0, 58.0]), (-30.0, [20.0, 45.0]), (-50.0, [20.0, 48.0]), (-42.0, [45.0, 70.0]), (0.0, [31.0, 58.0]), (-52.0, [22.0, 70.0])] {
+        walk(most, holds, -121.0);
+    }
+    // Beside a computer the noise is as strong as somebody far away. Then there's less room beside the frequency.
+    for (most, holds) in [(-42.0, [31.0, 58.0]), (-54.0, [31.0, 58.0]), (-30.0, [20.0, 45.0]), (0.0, [31.0, 58.0])] {
+        for noise in [-109.0, -100.0, -94.0, -90.0] {
+            walk(most, holds, noise);
+        }
     }
 }
 
-fn walk(most: f32, holds: [f32; 2]) {
+fn walk(most: f32, holds: [f32; 2], noise: f32) {
     let mut f = Fox::new();
-    (f.most, f.holds) = (most, holds);
-    f.go(1_000);
+    (f.most, f.holds, f.noise) = (most, holds, noise);
+    // It gets to know the noise, and never takes it for somebody.
+    f.go(2_000);
+    assert!(f.beeps.is_empty() && f.voiced == 0, "it beeps at noise of {noise} dBm");
     assert_eq!((f.number(), f.range()), (0, 0), "nobody there");
     f.b.check(&SILENCE);
     let mut seen = vec![];
@@ -89,7 +100,11 @@ fn walk(most: f32, holds: [f32; 2]) {
         f.dbm = dbm as f32;
         f.go(700);
         let n = f.number() as i32;
-        assert!((n - (dbm + 125)).abs() <= 6, "{n} at {dbm} dBm, range {}, {most} dBm at most, {holds:?}", f.range());
+        if (dbm as f32) < noise + 6.0 {
+            assert_eq!(n, 0, "{n} at {dbm} dBm, with noise of {noise}");
+        } else if (dbm as f32) > noise + 10.0 {
+            assert!((n - (dbm + 125)).abs() <= 6, "{n} at {dbm} dBm, range {}, {most} dBm at most, {holds:?}, noise {noise}", f.range());
+        }
         seen.push(f.range());
         f.b.check(&SILENCE);
     }
@@ -121,7 +136,19 @@ fn turning_around() {
 /// It goes off and comes back, as foxes do, also in the middle of a look beside its frequency. The number is right again soon, and never far too high.
 #[test]
 fn a_fox_with_pauses() {
+    for noise in [-121.0, -100.0, -94.0, -90.0] {
+        pauses(noise);
+    }
+    // A signal as wide as an FM station isn't weaker beside its middle: then it stays where it is.
     let mut f = Fox::new();
+    (f.holds, f.dbm) = ([0.0, 3.0], -30.0);
+    f.go(5_000);
+    assert_eq!(f.range(), 0);
+}
+
+fn pauses(noise: f32) {
+    let mut f = Fox::new();
+    f.noise = noise;
     // The first time it comes from nowhere, and much too strong: the number is only roughly right, until it has been weaker once.
     f.dbm = -20.0;
     f.go(3_000);
@@ -132,20 +159,35 @@ fn a_fox_with_pauses() {
         f.dbm = -20.0;
         f.go(2_500 + 37 * round);
         let n = f.number() as i32;
-        assert!((n - 105).abs() <= 6, "round {round}: {n}");
+        assert!((n - 105).abs() <= 6, "round {round}: {n}, noise {noise}");
         f.dbm = -150.0;
-        f.go(200 * 3);
+        // The first time it doesn't know the noise here yet. Then only the look at the frequency itself tells it, once a second.
+        f.go(if round == 0 { 1_500 } else { 200 * 3 });
         for _ in 0..5 {
             f.go(100);
             let n = f.number();
-            assert!(n == 0, "round {round}: {n}, and it's off");
+            assert!(n == 0, "round {round}: {n}, and it's off, noise {noise}");
         }
     }
-    // A signal as wide as an FM station isn't weaker beside its middle: then it stays where it is.
-    let mut f = Fox::new();
-    (f.holds, f.dbm) = ([0.0, 3.0], -30.0);
-    f.go(5_000);
-    assert_eq!(f.range(), 0);
+}
+
+/// Beside a computer, and nobody there: nothing to see, no beep, and with the lime key no noise either.
+#[test]
+fn noise_is_nobody() {
+    for noise in [-121.0, -105.0, -94.0, -85.0] {
+        let mut f = Fox::new();
+        f.noise = noise;
+        for key in ["", "b"] {
+            f.b.keys(key);
+            f.go(30_000);
+            assert!(f.beeps.is_empty() && f.voiced == 0 && f.b.ui.rooms.finder().bars().iter().all(|&v| v == 0), "{noise} dBm");
+            f.b.check(&SILENCE);
+        }
+        // Somebody a little stronger than that is found all the same.
+        f.dbm = noise + 14.0;
+        f.go(1_000);
+        assert!((f.number() as f32 - (f.dbm + 125.0)).abs() < 5.0 && f.voiced > 0, "{} with noise of {noise}", f.number());
+    }
 }
 
 /// Faster and higher the stronger it is, and silent if there's nobody. Or what's on the air instead.

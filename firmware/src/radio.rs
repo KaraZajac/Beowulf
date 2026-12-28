@@ -6,7 +6,7 @@ use at32f421_pac as pac;
 use beowulf_core::codes::{self, Tone};
 use beowulf_core::copying::{Answer, Probe};
 use beowulf_core::rules::Permit;
-use beowulf_core::ui::finder::{BEEP, VOICE};
+use beowulf_core::ui::finder::{BEEP, UNCLEAN, VOICE};
 use beowulf_core::ui::keying::{AIR, DOWN};
 use beowulf_core::ui::Tuning;
 use cortex_m::peripheral::SYST;
@@ -111,6 +111,10 @@ impl<'a> Radio<'a> {
     /// The battery saver: the receiver sleeps until there's something to do. `listen` wakes it, too.
     pub fn rest(&mut self, syst: &mut SYST) {
         if !self.chip.asleep {
+            if self.asked.is_some() {
+                // Whatever it was busy with has to end first.
+                self.listen(syst, self.tuning);
+            }
             self.quiet(syst);
             self.chip.sleep(syst);
         }
@@ -225,7 +229,13 @@ impl<'a> Radio<'a> {
             self.chip.sound(syst, if voice { Sound::Voice } else { Sound::Mute }, false);
             self.speaker(voice);
         }
-        self.dbm(syst)
+        // In many places noise alone is as strong as somebody.
+        let dbm = self.dbm(syst);
+        if self.chip.clean(syst) {
+            dbm
+        } else {
+            dbm - UNCLEAN
+        }
     }
 
     /// Morse, as `core/src/ui/keying.rs` wants it: a tone or none, on the air if this radio is there, or else in the speaker. In the part of the program for that, behind its sixth door. A radio that's hidden
@@ -275,6 +285,11 @@ impl<'a> Radio<'a> {
         self.sending
     }
 
+    /// A short text is going out. The chip hears no microphone meanwhile.
+    pub fn sends_text(&self) -> bool {
+        self.sending && self.chip.modem
+    }
+
     pub fn hears_voice(&self) -> bool {
         self.voice
     }
@@ -319,6 +334,8 @@ impl<'a> Radio<'a> {
     pub fn dial(&mut self, syst: &mut SYST, place: u8) {
         if place != self.tone {
             self.tone = place;
+            // A hidden radio's call has switched it off.
+            board::set_tx_led(self.gpioa, true);
             self.speaker(place != 0);
             self.chip.dial(syst, place);
         }
@@ -339,11 +356,11 @@ impl<'a> Radio<'a> {
         self.listen(syst, self.tuning);
     }
 
-    /// Nothing on the air and nothing in the speaker.
+    /// Nothing on the air and nothing in the speaker. It doesn't come back from this: either a computer has the radio now, or it goes off.
     pub fn off(&mut self, syst: &mut SYST) {
-        self.dial(syst, 0);
         self.play(syst, 0);
-        self.speaker(false);
+        self.quiet(syst);
+        board::set_tx_led(self.gpioa, false);
         self.chip.off(syst);
     }
 

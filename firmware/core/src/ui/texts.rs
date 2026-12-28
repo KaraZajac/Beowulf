@@ -614,7 +614,7 @@ impl Ui {
             if !writes {
                 title.say(Say::Messages, m);
             }
-            name.fit(&BODY, 143 - BODY.width(title.text()));
+            name.fit(&BODY, 147 - BODY.width(title.text()));
             let (left, right) = if writes { (name.text(), title.text()) } else { (title.text(), name.text()) };
             bar(c, left, right);
             if writes {

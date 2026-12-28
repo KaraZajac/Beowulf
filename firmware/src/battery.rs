@@ -1,32 +1,31 @@
 //! The battery's bars. Method and thresholds are Kestrel's: four readings averaged, none while transmitting or just after, and a
 //! little stickiness so a bar doesn't flicker.
 
-/// Readings skipped after a transmission, about ten seconds.
-const REST: u8 = 45;
+/// No readings for so long after a transmission, in tenths of a millisecond: ten seconds. A hidden radio's shortest pause is fifteen.
+const REST: u32 = 100_000;
 
 pub struct Battery {
     /// The factory's six steps for this radio, from an empty to a full battery.
     steps: [u8; 6],
     readings: [u16; 4],
     at: usize,
-    rest: u8,
+    /// When it last transmitted.
+    sent: u32,
     bars: u8,
 }
 
 impl Battery {
     pub fn new(steps: [u8; 6], first: u16) -> Battery {
-        let mut b = Battery { steps, readings: [first; 4], at: 0, rest: 0, bars: 4 };
+        let mut b = Battery { steps, readings: [first; 4], at: 0, sent: 0u32.wrapping_sub(REST), bars: 4 };
         b.count();
         b
     }
 
     /// One reading every quarter second.
-    pub fn reading(&mut self, raw: u16, sending: bool) {
+    pub fn reading(&mut self, raw: u16, sending: bool, now: u32) {
         if sending {
-            self.rest = REST;
-        } else if self.rest > 0 {
-            self.rest -= 1;
-        } else {
+            self.sent = now;
+        } else if now.wrapping_sub(self.sent) >= REST {
             self.readings[self.at] = raw;
             self.at = (self.at + 1) % 4;
             self.count();

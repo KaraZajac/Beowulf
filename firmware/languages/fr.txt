@@ -287,11 +287,11 @@ OnAir          | 22 | On the air               | En émission
 NextIn         | 22 | again in # s             | encore dans # s
 Waits          | 22 | The channel is busy      | Canal occupé
 EndsIn         | 22 | ends in # min            | fin dans # min
-AnyKey         | 22 | Any key ends it.         | Une touche l'arrête.
+AnyKey         | 22 | Any key ends it.         | Toute touche l'arrête.
 CallFirst1     | 22 | Your call sign first     | D'abord l'indicatif
 CallFirst2     | 22 | Hold the green key:      | Tenez la touche verte,
 CallFirst3     | 22 | it's in the settings.    | dans les réglages.
-Learn          | 18 | Learn Morse              | Apprendre le morse
+Learn          | 18 | Learn Morse              | Cours de morse
 NewLetter      | 22 | A new letter             | Une nouvelle lettre
 KeyAgain       |  8 | Again                    | Répéter
 Exam           | 18 | License practice         | Préparer l'examen

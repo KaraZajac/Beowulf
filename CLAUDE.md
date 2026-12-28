@@ -12,7 +12,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   (`install/test_whole.py`, the last test before a new version goes online). **No real radio has been through it yet, nor through the way back** (`loader/beowulf.py stock`, and `#back` on the page). `TRIED` in
   `install/build.py` stays `False` until one has, and the page says so.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
-- **The program is full:** some 200 of its 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`):
+- **The program is full:** some 30 of its 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`):
   the animation, "Match a radio" and all of the extras. Kara wanted five of them (2026-12-27), and then "the other apps, and more" and a setting for the call sign (the night to 2026-12-28). Besides English there are
   fifteen languages. No voice.
 - **0.2.0 is the last version that has been on a real radio,** and the last release on GitHub. Everything newer has only run in the emulator, and nobody has tried two things on the plain chip that it needs:

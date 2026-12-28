@@ -109,6 +109,8 @@ const CALLS: u8 = 15;
 #[cfg_attr(target_arch = "arm", link_section = ".extra6")]
 static FOX: [u8; 7] = *b"FOX DE ";
 const LEAD: i32 = 400;
+/// The memory chip may need so long to write down how far one has got. Meanwhile no letter is played.
+const WRITES: i32 = 600;
 /// How long the pauses are, in seconds. And after so many milliseconds it ends by itself.
 #[cfg_attr(target_arch = "arm", link_section = ".extra6")]
 static PAUSES: [u16; 5] = [15, 30, 60, 120, 300];
@@ -151,6 +153,8 @@ pub struct Keying {
     next: u32,
     ends: u32,
     free: bool,
+    /// There's next to nothing left in the battery.
+    flat: bool,
     /// The lesson: how many letters there are so far, how fast, and how many answers were right.
     known: u8,
     speed: u8,
@@ -174,6 +178,7 @@ impl Keying {
         next: 0,
         ends: 0,
         free: false,
+        flat: false,
         known: 1,
         speed: USUAL,
         right: 0,
@@ -315,6 +320,7 @@ impl Ui {
             Go::Back => self.wants = Some(Part::List),
             Go::Up => k.pause = (k.pause + 1).min(PAUSES.len() as u8 - 1),
             Go::Down => k.pause = k.pause.saturating_sub(1),
+            Go::Ok if can && k.flat => self.tell(Notice::Flat),
             Go::Ok if can => {
                 (k.runs, k.free, k.next, k.ends) = (true, false, now, now.wrapping_add(LASTS));
                 let name = name(m);
@@ -431,6 +437,7 @@ impl Ui {
                 Step::Right if k.right >= ENOUGH && k.known < MANY => {
                     k.known += 1;
                     k.meet();
+                    k.keyer.until = WRITES;
                     self.write_down(m);
                 }
                 _ => k.ask(),
@@ -459,13 +466,15 @@ impl Ui {
         if self.part != Part::Hide {
             return self.draw_lesson(c, m, fresh);
         }
+        if st.flat {
+            // The last of the battery is for its owner. It ends here and now, before the main loop looks for a permit again.
+            self.texting = false;
+        }
         let (now, sends, hz) = (self.now, self.texting, self.here.talks);
         let cannot = self.cannot_hide(m);
         let k = self.rooms.keying();
-        if st.flat {
-            // The last of the battery is for its owner.
-            k.runs = false;
-        }
+        k.flat = st.flat;
+        k.runs &= !st.flat;
         let (runs, pause) = (k.runs, PAUSES[k.pause as usize % PAUSES.len()] as u32);
         let (next, ends) = (k.next.wrapping_sub(now), k.ends.wrapping_sub(now));
         if fresh {

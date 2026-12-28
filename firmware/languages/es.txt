@@ -165,7 +165,7 @@ Computer       | 12 | Computer                 | Computadora
 Connected      | 21 | Connected                | Conectado
 LeaveOn        | 22 | Leave the radio on.      | No apagues el radio.
 Locked         | 21 | Keys are locked          | Teclas bloqueadas
-Locked1        | 22 | Hold * to unlock.        | Mantén * para abrirlas
+Locked1        | 22 | Hold * to unlock.        | Mantén *: desbloquear
 Locked2        | 22 | Talking works.           | Hablar sí funciona.
 Kept_          | 21 | Kept as channel #        | Guardado: canal #
 Kept1          | 22 | Now it's in Mine.        | Ahora está en Míos.
@@ -269,7 +269,7 @@ OfTime         | 12 | the time                 | la hora
 MorseHere      | 21 | Morse turns up here.     | El Morse sale aquí.
 Finder         | 18 | Find a transmitter       | Ubicar transmisor
 Best           |  6 | best                     | máx.
-Turn1          | 22 | Hold it to your chest    | Ponla en tu pecho
+Turn1          | 22 | Hold it to your chest    | Ponlo en tu pecho
 Turn2          | 22 | and turn around:         | y gira despacio:
 Turn3          | 22 | weakest is behind you.   | débil = detrás de ti.
 KeyVoice       |  8 | Hear it                  | Oír
@@ -287,7 +287,7 @@ OnAir          | 22 | On the air               | Al aire
 NextIn         | 22 | again in # s             | otra vez en # s
 Waits          | 22 | The channel is busy      | Canal ocupado
 EndsIn         | 22 | ends in # min            | termina en # min
-AnyKey         | 22 | Any key ends it.         | Una tecla lo termina.
+AnyKey         | 22 | Any key ends it.         | Cualquier tecla: fin.
 CallFirst1     | 22 | Your call sign first     | Primero tu indicativo
 CallFirst2     | 22 | Hold the green key:      | Mantén la tecla verde:
 CallFirst3     | 22 | it's in the settings.    | está en los ajustes.
@@ -304,7 +304,7 @@ AllKnown       | 22 | You know them all!       | ¡Las sabes todas!
 About          | 14 | About                    | Acerca de
 Lists          | 11 | Lists of                 | Listas de
 Free           | 22 | Free software, GPL 3     | Software libre, GPL 3
-MatchTitle     | 21 | Match a radio            | Igualar un radio
+MatchTitle     | 21 | Match a radio            | Emparejar un radio
 Match1         | 22 | Hold down talk on it,    | Pulsa hablar en el
 Match2         | 22 | close to this one.       | otro, cerca de este.
 Match3         | 22 | Keep holding:            | No lo sueltes:

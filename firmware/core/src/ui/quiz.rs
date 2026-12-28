@@ -44,15 +44,16 @@ pub struct Quiz {
     /// One that was wrong, and how many others come first.
     wrong: u16,
     wait: u8,
-    /// An exam: which question this is, from 1 on, or 0. And how many were right. After the last one: `OVER`.
+    /// An exam: which question this is, from 1 on, or 0. And how many were right. After the last one: `OVER`, and `ALL` when everything is known.
     exam: u8,
     hits: u8,
     dice: u32,
 }
 
-/// The exam is over, or everything is known. Or an exam is about to begin.
+/// The exam is over. Or it's about to begin. Or there's nothing to practice any more, because everything is known.
 const OVER: u8 = 99;
 const BEGINS: u8 = 100;
+const ALL: u8 = 101;
 const NONE: u16 = u16::MAX;
 
 impl Quiz {
@@ -139,7 +140,7 @@ impl Quiz {
             self.q = core::mem::replace(&mut self.wrong, NONE);
         }
         if self.q == NONE {
-            self.exam = OVER;
+            self.exam = ALL;
             return;
         }
         let (from, _, right) = entry(m, self.from, self.q);
@@ -282,8 +283,8 @@ impl Ui {
         let top = k.top as i16;
         match go {
             Go::Side => self.home(m),
-            // Out of an exam, back to practicing.
-            Go::Back if k.exam > 0 && k.many > 0 => {
+            // Out of an exam, back to practicing, if there's anything left to practice.
+            Go::Back if k.exam > 0 && k.exam < ALL => {
                 k.exam = 0;
                 k.next(m);
             }
@@ -293,14 +294,14 @@ impl Ui {
                 (k.exam, k.hits) = (BEGINS, 0);
                 k.next(m);
             }
-            Go::Ok if k.exam == OVER => {
-                if k.knows >= k.many {
+            Go::Ok if k.exam >= OVER => {
+                if k.exam == ALL {
                     k.forget(m);
                 }
                 k.exam = 0;
                 k.next(m);
             }
-            _ if k.exam == OVER => {}
+            _ if k.exam >= OVER => {}
             Go::Up => k.scroll(top - 4),
             Go::Down => k.scroll(top + 4),
             Go::Digit(d) if k.picked == 0 && d > 0 && d < 5 => k.answer(d, m),
@@ -333,7 +334,7 @@ impl Ui {
             }
             return;
         }
-        let over = exam == OVER;
+        let (over, all) = (exam >= OVER, exam == ALL);
         // The title: the question's number, and how far one is.
         let mut right_side = Line::new();
         if over {
@@ -359,21 +360,24 @@ impl Ui {
             bar(c, t.text(), right_side.text());
         }
         let more = n > SHOWN;
-        if self.shown.new(1, if over { 4 } else if picked > 0 { 3 } else { 1 + more as u32 }) {
+        if self.shown.new(1, if all { 5 } else if over { 4 } else if picked > 0 { 3 } else { 1 + more as u32 }) {
             if over {
                 fill(c, 0, 14, W, 99, PAPER);
-                let (one, all, what, good) = if knows >= many { (knows, many, Say::AllKnown, true) } else { (hits as u16, GROUPS as u16, if hits >= PASSES { Say::Passed } else { Say::NotPassed }, hits >= PASSES) };
+                let (one, of, what, good) = if all { (knows, many, Say::AllKnown, true) } else { (hits as u16, GROUPS as u16, if hits >= PASSES { Say::Passed } else { Say::NotPassed }, hits >= PASSES) };
                 let mut t = Line::new();
-                t.number(one as u32, 1).add(b"/").number(all as u32, 1);
+                t.number(one as u32, 1).add(b"/").number(of as u32, 1);
                 put(c, t.text(), at(W / 2, 46).name().mid().ink(if good { GREEN } else { INK }));
                 put(c, Line::new().say(what, m).text(), at(W / 2, 72).head().mid());
-                if knows < many {
+                if !all {
                     let mut t = Line::new();
                     t.with(Line::new().say(Say::Enough, m).text(), PASSES as u32);
                     put(c, t.text(), at(W / 2, 92).mid().ink(SOFT));
                 }
             }
-            if over || picked > 0 {
+            if all {
+                // From the beginning: then it forgets all of them.
+                self.more_keys(c, m, Cap::Menu, Say::KeyAgain, Cap::Exit, Say::KeyBack);
+            } else if over || picked > 0 {
                 self.keys(c, Cap::Menu, Word::KeyNext, Cap::Exit, Word::KeyBack);
             } else if more {
                 // The answers are further down.

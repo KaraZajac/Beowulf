@@ -365,6 +365,7 @@ class Chip(base.Rf):
         self.since, self.woke, self.asleep, self.deaf, self.slept = 0, -1e9, False, False, 0
         self.tuned, self.tuned_at = [], []  # every frequency it has listened to, and when, in milliseconds
         self.modem = Modem(self)
+        self.half = None  # since when the chip's own part of the transmitter has been on without the output stage
         self.regs = Registers(self)
         for reg, (value, _) in ITS_OWN.items() if kind == PLAIN else ():
             dict.__setitem__(self.regs, reg, value)
@@ -529,6 +530,8 @@ class Chip(base.Rf):
         """Transmitting: the state says so and the output stage is on. Either going off ends it."""
         on = bool(self.regs.get(STATE, 0) & 2) and bool(self.regs.get(POWER_STAGE, 0) & 0x80)
         now, r = self.radio.t_us / 1e6, self.regs
+        half = r.get(STATE, 0) & 0x0A == 0x0A and not on
+        self.half = None if not half else now if self.half is None else self.half
         assert not on or not self.asleep and self.radio.t_us - self.woke >= self.STEADY, "it transmits before the chip's supplies are steady"
         if on and not self.sending:
             self.sending = Sent(now, self.freq_hz(), r.get(WIDTH) == 0x3028, r[POWER_STAGE] >> 8, self.subtone(), "")
@@ -950,6 +953,8 @@ class Radio(base.Radio):
             both = self.speaker and self.fm.loud and self.rf.regs[0x47] & 0x0F00 and self.fm.station()
             self.mixed = self.mixed + self.t_us - began if both else 0
             assert self.mixed < 30_000, "somebody's voice and music at once"
+            # A little of that gets out, too, and nobody would see it.
+            assert self.rf.half is None or self.t_us / 1e6 - self.rf.half < 0.05, "the radio chip transmits, only its output stage is off"
 
     def _gpio_idt(self, port):
         # A bouncing contact: for the first `bounce` ms after a change it reads now one way, now the other.

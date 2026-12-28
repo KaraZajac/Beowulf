@@ -1129,6 +1129,10 @@ impl Ui {
         // Any key ends the alarm.
         let alarm = core::mem::take(&mut self.alarm);
         if key == Key::Side2 {
+            if self.hides() {
+                // Any key ends a hidden radio. This one gives light, too.
+                self.extra_key(Go::Hash, m);
+            }
             if press != Press::Tap {
                 return;
             }
@@ -1189,9 +1193,9 @@ impl Ui {
             return self.home(m);
         }
         if self.screen == Screen::Start {
-            // Any key ends the animation, and does its job unless there's something to ask first.
+            // Any key ends the animation, and does its job unless there's something to ask first: nobody has seen that yet.
             self.begin(m);
-            if self.asking {
+            if self.screen != Screen::Channel {
                 return;
             }
         }
@@ -2038,7 +2042,11 @@ impl Ui {
             return self.go(Screen::Licenses);
         }
         if done == Screen::Licenses && self.kept.owner.ham {
-            return self.ask_call(m);
+            self.ask_call(m);
+            if self.screen == Screen::Extra {
+                return;
+            }
+            // Without the part that asks it there's no such question.
         }
         self.asking = false;
         self.kept.set_up = true;

@@ -4,6 +4,9 @@
 //! Close by the receiver has more than it can measure. Then it listens a little beside the frequency, where its own filter holds most of that back, and finds out by itself how much that is: it
 //! looks here, there, and here again. So the number goes on rising, all the way.
 //!
+//! In many places noise alone is as strong as somebody, on Kara's desk up to -94 dBm on 2 meters. On the frequency itself the chip tells the two apart, beside it it can't. So it goes back there once a
+//! second, and remembers how strong the noise is.
+//!
 //! It lies in the memory chip (`extra.rs`), in one part with matching a radio, and has the receiver to itself: `src/radio.rs` does what `probe` asks for.
 
 use super::draw::{at, bar, fill, put, put_in, DIM, GREEN, INK, LINE, MARK, PAPER, SOFT, TITLE};
@@ -28,11 +31,16 @@ const LITTLE: i16 = -100;
 const FULL: i16 = -56;
 /// What each of the two steps away from the frequency holds back, in decibels, until that has been measured.
 const USUAL: [i16; 2] = [30, 26];
-/// Noise alone doesn't get up to this number, not even beside a computer.
+/// The picture begins with a number above this.
 const SURELY: u8 = 25;
-/// How long it takes for a look there and one back, in milliseconds. After one that showed nothing it waits before it tries again.
+/// On the frequency itself this is somebody, whatever the chip thinks of it: noise doesn't get there.
+const LOUD: i16 = -80;
+/// And beside it so much has to be left above the noise.
+const ABOVE: i16 = 4;
+/// How long it takes for a look there and one back, in milliseconds. After one that showed nothing it waits for so many bars before it tries again. And after so many it looks at the frequency itself.
 const LOOK: u32 = 50;
-const AGAIN: u8 = 5;
+const AGAIN: u8 = 3;
+const CHECK: u8 = 5;
 /// The signal hasn't changed meanwhile, if it's the same within this. And so much has to be held back at least, or it isn't worth it.
 const SAME: i16 = 4;
 const WORTH: i16 = 8;
@@ -43,6 +51,8 @@ static BESIDE: [u32; 3] = [0, 10_000, 25_000];
 /// What `Probe::Trace` asks for: the frequency in tens of hertz, whether what's heard goes to the speaker, and a beep, as high as this times 50 Hz and 400.
 pub const VOICE: u32 = 1 << 26;
 pub const BEEP: u32 = 27;
+/// And the answer: how strong it is in dBm, but less by so much if that's noise and nobody.
+pub const UNCLEAN: i16 = 300;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Step {
@@ -50,6 +60,8 @@ enum Step {
     /// A look beside the frequency, further out if it's still too strong there, and one back. With what it was before, and then also with what it was there, and which of `BESIDE` that was.
     Beside(i16),
     Back(i16, i16, u8),
+    /// A look at the frequency itself, from beside it: is somebody still there, and too strong?
+    Checks,
 }
 
 #[derive(Clone)]
@@ -67,10 +79,16 @@ pub struct Finder {
     heard: bool,
     /// Beeps, or what's on the air.
     voice: bool,
-    /// Since the last bar: the sum of the readings, how many, and for how long.
+    /// Since the last bar: the sum of the readings and how many, the same for those of them that were only noise, and for how long.
     sum: i32,
     many: u16,
+    hiss: i32,
+    noisy: u16,
     ms: u32,
+    /// How strong the noise is here, in dBm.
+    noise: i16,
+    /// So many bars until it looks at the frequency itself again.
+    checks: u8,
     /// Where it listens, which of `BESIDE`, how many decibels each step from one to the next holds back, and which of these were measured, a bit for each.
     range: u8,
     /// Where it was before it began to look around.
@@ -86,7 +104,7 @@ pub struct Finder {
 
 impl Finder {
     pub const NEW: Finder =
-        Finder { past: [0; BARS], next: 0, painted: 0, base: 0, low: 0, heard: false, voice: false, sum: 0, many: 0, ms: 0, range: 0, from: 0, holds: USUAL, sure: 0, step: Step::Listens, rests: 0, beep: 0 };
+        Finder { past: [0; BARS], next: 0, painted: 0, base: 0, low: 0, heard: false, voice: false, sum: 0, many: 0, hiss: 0, noisy: 0, ms: 0, noise: -121, checks: 0, range: 0, from: 0, holds: USUAL, sure: 0, step: Step::Listens, rests: 0, beep: 0 };
 
     /// The latest number, and where it listens, apart from a look to the side.
     #[cfg(test)]
@@ -108,17 +126,29 @@ impl Finder {
 
     /// A reading, after so many milliseconds.
     #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
-    fn hear(&mut self, dbm: i16, ms: u32) {
+    fn hear(&mut self, mut dbm: i16, ms: u32) {
         self.beep = self.beep.saturating_sub(ms);
         self.ms += ms;
+        if dbm < -200 {
+            dbm += UNCLEAN;
+            self.hiss += dbm as i32;
+            self.noisy += 1;
+        }
         self.sum += dbm as i32;
         self.many += 1;
         if self.ms < if self.step == Step::Listens { EVERY } else { LOOK } {
             return;
         }
         let dbm = (self.sum / self.many as i32) as i16;
-        (self.sum, self.many, self.ms) = (0, 0, 0);
+        let noise = 2 * self.noisy > self.many && dbm < LOUD;
+        let hiss = (self.hiss / self.noisy.max(1) as i32) as i16;
+        (self.sum, self.many, self.hiss, self.noisy, self.ms) = (0, 0, 0, 0, 0);
         let r = self.range as usize % 3;
+        let little = LITTLE.max(self.noise + ABOVE);
+        if self.step == Step::Listens {
+            self.rests = self.rests.saturating_sub(1);
+            self.checks = self.checks.saturating_sub(1);
+        }
         match self.step {
             Step::Beside(before) if r < 2 && (dbm > FULL || before - dbm < WORTH) => self.range += 1,
             Step::Beside(before) => {
@@ -132,24 +162,43 @@ impl Finder {
                     self.rests = AGAIN;
                     return;
                 }
-                self.range = to;
                 let (sure, r) = (1 << r, r & 1);
-                if to > self.from + 1 {
-                    // Both steps at once. That says nothing about each of them.
+                if to > self.from + 1 || there < self.noise + ABOVE {
+                    // Both steps at once, or nothing but noise there. That says nothing about each of them.
                 } else if dbm > FULL {
                     self.holds[r] = self.holds[r].max(held);
                 } else {
                     self.holds[r] = if self.sure & sure == 0 { held } else { (self.holds[r] + held) / 2 };
                     self.sure |= sure;
                 }
+                // So far out there may be too little left of it. Then the place before that has to do.
+                self.range = to - (there < little) as u8;
+                self.checks = CHECK;
+                if self.range == self.from {
+                    self.rests = AGAIN;
+                }
+            }
+            Step::Checks => {
+                (self.step, self.checks) = (Step::Listens, CHECK);
+                if dbm > MUCH && !noise {
+                    self.range = self.from;
+                }
             }
             // Too little of it left here: back towards the frequency itself. Or there's nobody any more.
-            Step::Listens if dbm < LITTLE && r > 0 => self.range = if dbm < SOMEBODY { 0 } else { self.range - 1 },
+            Step::Listens if dbm < little && r > 0 => {
+                (self.range, self.rests) = if dbm < SOMEBODY.max(self.noise + ABOVE / 2) { (0, 0) } else { (self.range - 1, AGAIN) };
+            }
+            Step::Listens if noise && r == 0 => {
+                // It gets used to less of it at once, and to more slowly: that could be somebody who's too weak.
+                self.noise = if hiss < self.noise { hiss } else { (self.noise + hiss + 1) / 2 };
+                self.keep(0);
+            }
             Step::Listens => {
-                self.rests = self.rests.saturating_sub(1);
                 let held = if r > 0 { self.holds[0] } else { 0 } + if r > 1 { self.holds[1] } else { 0 };
                 self.keep(if dbm > SOMEBODY { (dbm + held + ZERO).clamp(1, 199) as u8 } else { 0 });
-                if dbm > MUCH && r < 2 && self.rests == 0 {
+                if r > 0 && self.checks == 0 {
+                    (self.from, self.range, self.step) = (self.range, 0, Step::Checks);
+                } else if dbm > MUCH && r < 2 && self.rests == 0 {
                     self.from = self.range;
                     self.range += 1;
                     self.step = Step::Beside(dbm);

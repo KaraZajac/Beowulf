@@ -224,7 +224,7 @@ ForMinutes     | 10 | for # min                | por # min
 MyChannels     | 18 | My channels              | Meus canais
 NoneYet        | 22 | None yet                 | Nenhum ainda
 HowTo1         | 22 | On any channel: green,   | Num canal: verde,
-HowTo2         | 22 | then "Keep in Mine"      | "Guardar em Meus"
+HowTo2         | 22 | then "Keep in Mine"      | "Salvar em Meus"
 ItsName        | 14 | Name                     | Nome
 ItsTune        | 20 | Frequency and tone       | Frequência e subtom
 ScanIt         | 14 | Scan it                  | Buscar nele
@@ -304,7 +304,7 @@ AllKnown       | 22 | You know them all!       | Você sabe todas!
 About          | 14 | About                    | Sobre
 Lists          | 11 | Lists of                 | Listas de
 Free           | 22 | Free software, GPL 3     | Software livre, GPL 3
-MatchTitle     | 21 | Match a radio            | Copiar um rádio
+MatchTitle     | 21 | Match a radio            | Parear um rádio
 Match1         | 22 | Hold down talk on it,    | Segure o botão falar
 Match2         | 22 | close to this one.       | do outro, perto deste.
 Match3         | 22 | Keep holding:            | Continue segurando:

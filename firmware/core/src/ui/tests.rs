@@ -55,6 +55,10 @@ fn bench(kept: Kept) -> Bench {
     let mut ui = Ui::start(kept, &mut chip);
     ui.settle(&mut chip);
     ui.key(Key::Exit, Press::Tap, &mut chip);
+    if ui.screen == Screen::Extra {
+        // A ham, and a radio that doesn't know the call sign yet. It isn't told.
+        ui.key(Key::Exit, Press::Tap, &mut chip);
+    }
     Bench { ui, chip, p: Picture::new(), shift: 0 }
 }
 
@@ -889,6 +893,38 @@ fn the_call_sign_when_it_starts() {
     };
     assert_eq!(rows(""), 0);
     assert!((9..16).contains(&rows("KJ7XQZ")));
+}
+
+/// The first start of a version that asks hams for their call sign. Whoever presses a key while the name is still on the screen hasn't seen the question yet, so that's no answer to it.
+#[test]
+fn a_key_before_the_question() {
+    for key in [Key::Exit, Key::Menu, Key::Digit(5), Key::Band, Key::Hash, Key::Side1, Key::Star] {
+        let mut b = bench(Kept { owner: EVERYTHING, group: Group::Ham, ..USED });
+        // As it comes from an older version.
+        b.chip.bytes[super::texts::OWNER as usize..][..4096].fill(0xFF);
+        b.ui = Ui::start(b.ui.kept, &mut b.chip);
+        b.wait(300, &SILENCE);
+        assert_eq!(b.ui.screen, Screen::Start);
+        b.tap(key);
+        assert_eq!((b.ui.screen, b.ui.part, b.ui.value), (Screen::Extra, Part::Asks, asks::CALL), "{key:?}");
+        assert!(b.chip.bytes[super::texts::OWNER as usize..][..64].iter().all(|&x| x == 0xFF), "{key:?} was an answer");
+        b.check(&SILENCE);
+        // And then it's asked properly: a call sign, or none.
+        if key == Key::Exit {
+            b.keys("x");
+            assert_eq!(b.call(), None);
+        } else {
+            b.write("KJ7XQZ");
+            b.keys("m");
+            assert_eq!(b.call(), Some("KJ7XQZ".into()), "{key:?} got into it");
+        }
+        assert_eq!(b.ui.screen, Screen::Channel);
+        // Once.
+        b.ui = Ui::start(b.ui.kept, &mut b.chip);
+        b.wait(300, &SILENCE);
+        b.tap(key);
+        assert!(b.ui.screen != Screen::Extra, "it asks again");
+    }
 }
 
 /// Hams say their call sign every ten minutes. Whoever has told the radio theirs hears that in time, and only while they talk to somebody.

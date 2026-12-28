@@ -280,7 +280,7 @@ QuietSoFar     | 21 | best so far (# s)        | der beste (# s)
 QuietDone      | 21 | That's the quietest.     | Der ist am ruhigsten.
 Hide           | 18 | Hide a radio             | Gerät verstecken
 HideHow1       | 22 | It sends, others look.   | Es sendet, man sucht.
-HideHow2       | 22 | Stay in charge of it.    | Behalt es im Auge.
+HideHow2       | 22 | Stay in charge of it.    | Behalte die Kontrolle.
 EverySecs      | 22 | every # seconds          | alle # Sekunden
 EveryMins      | 22 | every # minutes          | alle # Minuten
 OnAir          | 22 | On the air               | Es sendet

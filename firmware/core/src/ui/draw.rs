@@ -1135,6 +1135,8 @@ impl Ui {
 
 /// The bar at the top.
 pub(super) fn bar<C: Canvas>(c: &mut C, title: &[u8], right: &[u8]) {
+    // Neither runs into the other, in any language.
+    debug_assert!(right.is_empty() || font(0).width(title) + font(0).width(right) <= 148, "{} and {} letters in one bar: {:?}", title.len(), right.len(), core::str::from_utf8(title));
     fill(c, 0, 0, W, 14, BAR);
     put(c, title, at(5, 10).on(BAR));
     put(c, right, at(155, 10).right().ink(DIM).on(BAR));

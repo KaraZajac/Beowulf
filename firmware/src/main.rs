@@ -22,6 +22,7 @@ mod watchdog;
 use core::ffi::c_void;
 use at32f421_pac as pac;
 use beowulf_core::cable::{seal, Got, Reader, GAUGE, HELLO, KEY, SCREEN};
+use beowulf_core::copying::Probe;
 use beowulf_core::font;
 use beowulf_core::kept::Kept;
 use beowulf_core::memory::Keeper;
@@ -198,8 +199,10 @@ fn main() -> ! {
         }
 
         // The transmitter follows the permit: on with it, off without it, in every round of this loop.
+        // A text that somebody talks into ends first: with its modem on, the chip doesn't hear the microphone.
         let mut elsewhere = false;
-        match (ui.permit(), radio.is_sending()) {
+        let go = if radio.sends_text() && !ui.texts() { None } else { ui.permit() };
+        match (go, radio.is_sending()) {
             (Some(go), false) => match memory::drive(&mut nor, go.hz(), go.power()).filter(|_| radio.known()) {
                 Some(drive) => {
                     radio.send(syst, &go, drive);
@@ -248,8 +251,8 @@ fn main() -> ! {
             // The other chip's station stays where it is.
             status = Status { battery: status.battery, flat: status.flat, music: status.music, dbm: if status.music { status.dbm } else { NOTHING.dbm }, ..NOTHING };
         }
-        // A call goes first, whatever is on the screen.
-        let music = if radio.is_sending() || status.audio { 0 } else { ui.music() };
+        // A call goes first, whatever is on the screen. And Morse in the speaker needs it for itself.
+        let music = if radio.is_sending() || status.audio || matches!(asked, Some(Probe::Morse(_))) { 0 } else { ui.music() };
         if radio.play(syst, music) {
             status.music = false;
         }
@@ -285,7 +288,7 @@ fn main() -> ! {
             (status.music, status.dbm) = radio.station(syst);
         }
         if round % BATTERY == 0 {
-            battery.reading(radio.battery(), radio.is_sending());
+            battery.reading(radio.battery(), radio.is_sending(), now);
             status.battery = battery.bars();
             status.flat = battery.flat();
             if !radio.is_sending() && !status.somebody() {

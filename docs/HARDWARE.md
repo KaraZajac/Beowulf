@@ -54,7 +54,8 @@ On boards that say `5RHNRF`. It calls itself `0x4819` and has the registers of a
   volume `B3AA`).
 - **Its own bits stay:** the upper four of `0x40`, or the voice wouldn't go out, and in `0x33` all but the four antenna switches.
 - With the squelch at 0 it never says that somebody is there ([seen on a real one](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues/4)). Beowulf opens the speaker itself then.
-- Where its meter ends, and what its narrow filter holds back 10 and 25 kHz beside a signal, nobody has measured. "Find a transmitter" needs both, and finds them out while it's used.
+- Where its meter ends, and what its narrow filter holds back 10 and 25 kHz beside a signal, nobody has measured. "Find a transmitter" needs both, and finds them out while it's used. On the frequency itself
+  the chip's cleanness tells it noise from somebody, however strong the noise is; beside it nothing does, so it looks at the frequency itself once a second.
 - Below 174 MHz it reads signals 20 to 25 dB too strong, as [UV-K5 firmware](https://github.com/egzumer/uv-k5-firmware-custom) corrects it. Not measured on this board yet.
 
 ### The modem

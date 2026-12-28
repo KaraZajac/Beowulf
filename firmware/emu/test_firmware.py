@@ -583,6 +583,26 @@ def test_first_start_in_los_angeles():
     return first_start("90012")
 
 
+def test_first_start_for_a_ham_without_parts():
+    """Nothing but the program is there. Then nobody can ask for the call sign, and the questions come to their end all the same, once and for all."""
+    r = Radio(nor=bytes(calibrated()), letters=False)
+    r.run_ms(330)
+    r.tap("EXIT")
+    r.run_ms(300)
+    # Family off, ham on; no place, because there are no lists; the ham license.
+    r.tap("MENU", "DOWN", "MENU", "BAND", "MENU", "BAND", after_ms=150)
+    r.run_ms(300)
+    at(r, 146_520_000, "where a ham begins")
+    hears = r.snap()
+    r.run_ms(6_000)
+    again = Radio(nor=r.turn_off(), letters=False)
+    again.run_ms(2_600)
+    at(again, 146_520_000, "after turning it on again")
+    assert sum(a != b for a, b in zip(hears, again.snap())) < 600, "it asks again"
+    again.talk(300)
+    same([s.hz for s in again.sent], [146_520_000], "transmissions")
+
+
 def test_first_start_for_a_family():
     """The language and three questions, one of them skipped, and the radio is ready. Here it's in Japanese, down the list."""
     r = Radio(nor=bytes(load_lists(calibrated())))
@@ -1460,7 +1480,7 @@ def test_the_picture_of_the_band_with_a_weak_one():
 
 def test_the_picture_of_the_band_needs_its_part():
     """It isn't there, it's damaged, or it was made with another version: the radio says so, and works."""
-    whole = bytes(remember(load_letters(load_lists(calibrated())), GMRS | HAM | FAMILY, zips=(98101,)))
+    whole = bytes(remember(said_who(load_letters(load_lists(calibrated())), b""), GMRS | HAM | FAMILY, zips=(98101,)))
     missing, damaged, last = bytearray(whole), bytearray(whole), bytearray(whole)
     at_, part = parts()[BAND]
     at_, end = PARTS + at_, PARTS + at_ + len(part)
@@ -1527,6 +1547,43 @@ def test_a_computer_while_the_band_is_shown():
     r.run_ms(300)
     assert r.snap() != before, "the picture is still there"
     same(bytes(r.uc.mem_read(0x2000_0D80, 0x80)), b"\xA5" * 0x80, "the end of that, where nothing is")
+
+
+def test_a_computer_takes_over():
+    """Whatever the radio is doing when a computer begins to work with it: nothing goes out any more, the radio chip transmits nothing, not even without its output stage, and the speaker is off."""
+    def learning(r):
+        extras(r)
+        r.tap(*["DOWN"] * 7, "MENU")
+        r.run_ms(1_000)
+
+    def hidden(r):
+        extras(r)
+        r.tap(*["DOWN"] * 6, "MENU", "MENU")
+        r.run_ms(3_000)
+        assert r.rf.sending, "it isn't on the air"
+
+    def hands_free(r):
+        r.mic = 0x180
+        r.hold("4")
+        r.tap("MENU", "MENU", "EXIT")
+        r.run_ms(1_500)
+        r.mic = 0x600
+        r.run_ms(1_000)
+        assert r.rf.sending, "it isn't on the air"
+
+    def hears(r):
+        r.rf.voices = [Voice(146_520_000, -60)]
+        r.run_ms(500)
+        assert r.speaker, "it's silent"
+    for does in (learning, hidden, hands_free, hears):
+        r = owned(memory=said_who(calibrated()), group=1)
+        does(r)
+        r.cable.send(frame(b"R", 0, bytes(4)))
+        r.run_ms(60)
+        before = len(r.sent)
+        r.run_ms(1_500)
+        same((r.rf.sending, len(r.sent), r.speaker, r.rf.regs[0x30] & 2), (None, before, False, 0), f"{does.__name__}: on the air, transmissions, speaker, and the chip's own part")
+        same(r.lights, (False, False), f"{does.__name__}: the red light and the green one")
 
 
 ANY_KEY = ["UP", "DOWN", "UP", "DOWN", "BAND", "BAND", "MENU", "EXIT", "VM", "AB", "SIDE1", "SIDE2", "*", "#", *"0123456789"]
@@ -1819,6 +1876,22 @@ def test_messages():
     return f"{r.sent[0].seconds} s on the air, the receipt after {gap:.1f} s, the stack used {r.stack_used()} bytes"
 
 
+def test_talking_into_a_text():
+    """Somebody presses the talk button while the radio is just answering a text by itself. That breaks off, and the voice goes out: with its modem on, the chip hears no microphone."""
+    r = owned(memory=said_who(calibrated()), group=1)
+    messages(r)
+    somebody_sends(r, packet(1, 777, b"N7XYZ", b"Hi"))
+    until(r, lambda: r.rf.sending, 6_000)
+    r.run_ms(250)
+    r.talk(1_500)
+    text, voice = r.sent
+    same([x for x, _ in text.sounds], ["modem"], "what went out first")
+    assert 0.2 < text.seconds < 0.4, f"the text went on for {text.seconds} s"
+    same(([x for x, _ in voice.sounds], voice.texts, voice.hz), (["voice"], [], 146_520_000), "what goes out with the button down")
+    assert voice.seconds > 1.4 and voice.at - text.at - text.seconds < 0.05, (text, voice)
+    same([r.rf.regs[x] for x in (0x58, 0x59, 0x70)], [0, 0, 0], "what's left of the modem")
+
+
 def test_texts_while_somebody_types():
     """Keys and new pictures all the time, and other radios' texts in between. Each one has to get through, at whatever moment it comes. The keys would beep, but not in here: that makes the
     modem deaf for a moment."""
@@ -1950,14 +2023,16 @@ def test_morse_is_written_down():
     return f"the stack used {r.stack_used()} bytes"
 
 
-def find_a_transmitter(chip):
-    """Somebody walks towards it, up to where no receiver could measure it any more. It beeps faster all the way, which says what number is on the screen. On the lime key it's in the speaker instead."""
-    steps, long = (-150, -100, -75, -50, -25, -5, -80), 4.0
+def find_a_transmitter(chip, floor=-128):
+    """Somebody walks towards it, up to where no receiver could measure it any more. It beeps faster all the way, which says what number is on the screen. On the lime key it's in the speaker instead.
+    In a noisy place only the weakest one can't be found."""
+    steps, long = (-150, -100, -75, -50, -25, -5, -80), 5.0
     begins = []
 
     def walk(now):
         return steps[min(max(0, int((now - begins[0]) / long)), len(steps) - 1)] if begins else -150
     r = owned(group=1, chip=chip, on_air=[Hidden(146_520_000, -50, walk=walk)])
+    r.rf.floor = floor
     before = dict(r.rf.regs)
     extras(r)
     r.tap(*["DOWN"] * 5, "MENU")
@@ -1977,8 +2052,12 @@ def find_a_transmitter(chip):
         r.run_ms(begins[0] * 1_000 + 1_000 * long * len(numbers) - r.t_us / 1_000)
     same(numbers[0], 0, "beeps, and there's nobody")
     for dbm, n in list(zip(steps, numbers))[1:]:
-        assert abs(n - (dbm + 125)) <= 11, f"{dbm} dBm is {n}: {numbers}"
-    assert len({tuple(p) for p in pictures[1:]}) == len(pictures) - 1, "the picture stands still"
+        if dbm < floor + 10:
+            same(n, 0, f"{dbm} dBm in noise of {floor}")
+            continue
+        # From far too strong to much stronger still, and where the filter lets nothing through but noise: then it has never seen how much that holds back.
+        assert abs(n - (dbm + 125)) <= (20 if dbm == -5 and floor > -120 else 11), f"{dbm} dBm is {n}: {numbers}"
+    assert len({tuple(p) for p in pictures[1:]}) >= len(pictures) - 1 - (floor > -120), "the picture stands still"
     # To hear it: the speaker is on all the time.
     r.tap("BAND")
     r.run_ms(600)
@@ -1998,6 +2077,11 @@ def test_find_a_transmitter():
 
 def test_find_a_transmitter_on_the_fd6818b():
     return find_a_transmitter(WITH_B)
+
+
+def test_find_a_transmitter_in_a_noisy_place():
+    """As on Kara's desk."""
+    return find_a_transmitter(PLAIN, -96)
 
 
 def morse(marks, dot):
@@ -2051,7 +2135,12 @@ def hide_a_radio(chip):
     extras(r)
     r.tap(*["DOWN"] * 6, "MENU", "MENU")
     r.run_ms(3_000)
-    r.talk(1_500)
+    assert r.rf.sending and r.lights == (False, False), "it's hidden, and it shines"
+    r.key = "PTT"
+    r.run_ms(1_500)
+    assert r.lights == (True, False), "whoever talks sees no light"
+    r.key = None
+    r.run_ms(500)
     voice = [x for x, ms in r.sent[-1].sounds if ms > 200]
     same(voice[-1], "voice", "what goes out with the button down")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
@@ -2064,6 +2153,58 @@ def test_hide_a_radio():
 
 def test_hide_a_radio_on_the_fd6818b():
     return hide_a_radio(WITH_B)
+
+
+def test_a_hidden_radio_with_an_empty_battery():
+    """The last of the battery is for its owner, also with the shortest pauses there are, and where noise makes it look twice whether somebody is there. And with an empty one it doesn't even begin."""
+    flat = 128 * 16
+    r = owned(memory=said_who(calibrated()), group=1)
+    r.rf.floor = -98
+    extras(r)
+    r.tap(*["DOWN"] * 6, "MENU", "DOWN", "MENU")
+    r.run_ms(16_000)
+    same(len(r.sent), 1, "transmissions")
+    r.battery_adc = flat
+    r.run_ms(60_000)
+    assert len(r.sent) <= 2, f"{len(r.sent)} transmissions, and the battery is empty"
+    before = len(r.sent)
+    r.tap("MENU")
+    r.run_ms(3_000)
+    same(len(r.sent), before, "transmissions with an empty battery")
+    r = owned(memory=said_who(calibrated()), group=1, battery_adc=flat)
+    extras(r)
+    r.tap(*["DOWN"] * 6, "MENU", "MENU")
+    r.run_ms(3_000)
+    same(r.sent, [], "transmissions with an empty battery")
+
+
+def test_learn_morse_beside_an_fm_station():
+    """The station is silent meanwhile, or nobody could hear a dot. Afterwards it plays on."""
+    r = owned(memory=load_lists(calibrated()), on_air=[Voice(90_300_000, -50)], zips=[98101])
+    r.tap("BAND", str(MUSIC))
+    r.run_ms(300)
+    for _ in range(40):
+        if r.fm.hz == 90_300_000:
+            break
+        r.tap("UP")
+        r.run_ms(200)
+    until(r, lambda: music(r) == 90_300_000, 600)
+    extras(r)
+    r.tap(*["DOWN"] * 7, "MENU")
+    r.run_ms(900)
+    assert not r.fm.on, "the station plays on"
+    # Once it has been played already.
+    r.sounds.clear()
+    r.run_ms(6_600)
+    marks = [(b - a, c - b) for (a, b), (c, _) in zip(r.sounds, r.sounds[1:] + [(r.sounds[-1][1] + 999, 0)])]
+    same(morse(marks, 66), "K K M M M", "the first two letters")
+    r.hold("EXIT")
+    until(r, lambda: music(r) == 90_300_000, 900)
+    # The same without a channel to watch beside it: then the radio chip sleeps, and it has to end its lesson before.
+    r.sounds.clear()
+    r.tap("BAND", "1", "7")
+    r.run_ms(300)
+    at(r, family(7), "and everything else works")
 
 
 def test_learn_morse():

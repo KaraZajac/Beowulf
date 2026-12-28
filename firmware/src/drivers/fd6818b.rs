@@ -608,9 +608,10 @@ impl<'a> Fd6818<'a> {
         self.write_reg(syst, REG_PA, self.pick(PA_OFF_VALUE, PLAIN_PA_OFF));
     }
 
-    /// Everything off that makes a sound or a wave.
+    /// Everything off that makes a sound or a wave: the chip's own part of the transmitter, the output stage, and its antenna switch.
     pub fn off(&mut self, syst: &mut SYST) {
         self.sound(syst, Sound::Mute, true);
+        self.idle(syst);
         self.pa_off(syst);
         self.set_tx_band_off(syst);
     }
@@ -629,9 +630,7 @@ impl<'a> Fd6818<'a> {
 
     /// Listens, muted at first.
     pub fn listen(&mut self, syst: &mut SYST, t: &Tuning) {
-        self.idle(syst);
-        self.pa_off(syst);
-        self.set_tx_band_off(syst);
+        self.off(syst);
         self.write_reg(syst, REG_POWER, self.pick(POWER_RX_VALUE, PLAIN_POWER_RX));
         if core::mem::take(&mut self.asleep) {
             delay::ms(syst, WAKE);
@@ -664,7 +663,6 @@ impl<'a> Fd6818<'a> {
     /// table for this very radio.
     pub fn transmit(&mut self, syst: &mut SYST, go: &Permit, drive: u8) {
         self.off(syst);
-        self.idle(syst);
         self.write_reg(syst, REG_POWER, self.pick(POWER_UP_VALUE, PLAIN_POWER_UP));
         if self.am {
             self.set_am_demod(syst, false);
@@ -956,14 +954,15 @@ impl<'a> Fd6818<'a> {
         self.write_af_filter(syst);
     }
 
-    /// REG_STATUS, read once per squelch poll: the tail, squelch, tone and
-    /// DTMF bits all come from this one read (each bus transaction is heard
-    /// faintly while the speaker is on).
     /// Is that a voice, or only strong noise? Known 20 ms after tuning.
+    #[inline(always)]
     pub fn clean(&mut self, syst: &mut SYST) -> bool {
         !self.plain() || self.read_reg(syst, REG_NOISE) & 0x7F < 50 && self.read_reg(syst, REG_GLITCH) & 0xFF < 10
     }
 
+    /// REG_STATUS, read once per squelch poll: the tail, squelch, tone and
+    /// DTMF bits all come from this one read (each bus transaction is heard
+    /// faintly while the speaker is on).
     pub fn status(&mut self, syst: &mut SYST) -> u16 {
         self.read_reg(syst, REG_STATUS)
     }
