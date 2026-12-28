@@ -741,9 +741,10 @@ def real_factory(version):
     loader = beowulf.Loader(r, None, None, testrun.folder())
     same(loader.who(), "factory", "who is there")
     r.speed = r.ANSWERING
-    f = loader.factory
+    # `who` has asked it the first of its three questions. The page's own loader keeps its end to itself, so it goes on from here.
+    f = beowulf.Factory(r)
     f.open()
-    same([len(a) for a in f.about], [16, 15, 1], "how much it says about itself")
+    same([len(a) for a in f.about], [15, 1], "how much more it says about itself")
     for at in [*range(0, 0x8000, 0xA00), 0xC000, 0xD000, *range(0xF000, 0x1_0000, 0x100)]:
         wire, chip = f.read(at), bytes(r.nor.mem[at:at + 64])
         same(wire if at >= 0xF000 else beowulf.unveiled(wire), chip, f"{at:#x}")
