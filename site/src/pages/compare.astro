@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
-import { besideBars, besidePick, besideTable } from "../../../page/beside.js";
-import "../../../page/beside.css";
+import { besideBars, besidePick, besideTable } from "../radio/beside.js";
+import "../radio/beside.css";
 import "../styles/compare.css";
 ---
 
@@ -65,7 +65,7 @@ import "../styles/compare.css";
 </Base>
 
 <script>
-  import { besideChoice, besideTips } from "../../../page/beside.js";
+  import { besideChoice, besideTips } from "../radio/beside.js";
   besideTips(document.getElementById("bars"));
   besideChoice(document.getElementById("table"), document.getElementById("pick"));
 </script>

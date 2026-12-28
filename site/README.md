@@ -10,14 +10,16 @@ PLAYWRIGHT=/folder/with/node_modules/ node scripts/test.mjs      # the whole sit
 
 ## Where things come from
 
-- **The radio** is `../page`: `player.js`, `radio.html`, `radio.css`. The chart is `../page/beside.js` and `beside.css`. Vite takes them from there while building and gives them
-  the site's own `say()` (`astro.config.mjs`). Nothing of it is copied by hand.
-- **The program** in `src/radio/` was made from the firmware's core by `../page/build.sh`: `radio.wasm`, the same as plain JavaScript for browsers without WebAssembly, and the Spanish
-  words. `made.json` says from which commit, and holds every number the pages name. The lists are `../lists/us.pack` itself.
+- **The radio** in `src/radio/` is `player.js`, `radio.html` and `radio.css`, and **the chart** is `beside.js` and `beside.css`, all from `../page`. Vite gives them the site's own `say()`
+  while building (`astro.config.mjs`).
+- **The program** beside them was made from the firmware's core by `../page/build.sh`: `radio.wasm`, the same as plain JavaScript for browsers without WebAssembly, and the Spanish
+  words. `made.json` says from which commit, and holds every number the pages name. The lists are `us.pack` from `../lists`.
+- **These are copies on purpose.** `scripts/take.mjs` takes them all at once when a version is out. `../page` goes on with the next one meanwhile, and the player, the program and its words
+  only fit each other. Whatever is wrong in them gets mended in `../page`, not here. The site needs nothing outside its own folder to be built.
 - **The installer** in `public/installer/` is `../install/build/index.html`, one file with everything in it. `/install/` is the page that leads into it.
 - **The screens** in `src/radio/screens/` are painted by the same core in Node. They're on `/features/`, for whoever comes without scripts, and in the picture that links show (`scripts/og.mjs`).
 
-**When the firmware has changed** and the site should show it, in a clone with the toolchain:
+**When a new version is out** and the site should show it, in a clone with the toolchain:
 
 ```sh
 ../page/build.sh && python3 ../install/build.py

@@ -1,0 +1,39 @@
+/* The drawn radio (radio.html). Every size is so many times --u: 1px draws it 380 pixels wide, and whoever has less room sets a smaller one.
+   It wants the fonts Jersey 20 and Red Hat Text, and --shade for its shadow. */
+.radio{--u:1px;position:relative;width:min(calc(var(--u)*380),100%);padding:calc(var(--u)*64) 0 0 calc(var(--u)*16);margin-bottom:calc(var(--u)*18);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.radio .ant{position:absolute;top:0;left:15%;width:15%;height:calc(var(--u)*84);background:linear-gradient(90deg,#3c3c43,#1c1c20 45%,#0e0e11);border-radius:calc(var(--u)*14) calc(var(--u)*14) calc(var(--u)*4) calc(var(--u)*4);box-shadow:inset 0 calc(var(--u)*2) 0 #56565f}
+.radio .lamp{position:absolute;top:calc(var(--u)*50);left:44%;width:15%;height:calc(var(--u)*22);border-radius:calc(var(--u)*7) calc(var(--u)*7) 0 0;background:#26262b;box-shadow:inset 0 calc(var(--u)*2) 0 #56565f}
+.radio .lamp.on{background:#fff7d6;box-shadow:0 calc(var(--u)*-14) calc(var(--u)*60) calc(var(--u)*26) #fff3b8}
+.radio .body{position:relative;background:linear-gradient(100deg,#33333a,#1f1f24 14%,#17171b 86%,#0d0d10);border-radius:calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*30) calc(var(--u)*30);padding:calc(var(--u)*18) calc(var(--u)*18) calc(var(--u)*22);box-shadow:inset 0 calc(var(--u)*2) 0 #56565f,calc(var(--u)*16) calc(var(--u)*20) 0 var(--shade)}
+.radio .led{position:absolute;top:calc(var(--u)*8);left:50%;width:calc(var(--u)*30);height:calc(var(--u)*5);margin-left:calc(var(--u)*-15);border-radius:calc(var(--u)*3);background:#0b0b0e}
+.radio .led.green{background:#5dff6f;box-shadow:0 0 calc(var(--u)*12) calc(var(--u)*2) #45e65a}
+.radio .led.red{background:#ff5a5a;box-shadow:0 0 calc(var(--u)*12) calc(var(--u)*2) #ff3d3d}
+.radio .lens{background:#0a0a0d;border-radius:calc(var(--u)*20);padding:calc(var(--u)*14);box-shadow:inset 0 0 0 calc(var(--u)*2) #38383f,0 calc(var(--u)*2) 0 #46464e}
+.radio canvas{display:block;width:100%;aspect-ratio:160/128;border-radius:calc(var(--u)*3);background:#000;transition:filter .5s}
+.radio canvas.dim{filter:brightness(.22)}
+.radio .deck{display:grid;grid-template-columns:calc(var(--u)*78) 1fr;gap:calc(var(--u)*16);align-items:center;margin:calc(var(--u)*16) 0 calc(var(--u)*12)}
+.radio .deck svg{width:100%;height:calc(var(--u)*58);display:block}
+.radio .logo{display:grid;grid-template-columns:calc(var(--u)*78) 1fr calc(var(--u)*78);gap:calc(var(--u)*12);align-items:center;margin-bottom:calc(var(--u)*14)}
+.radio .logo b{font:400 calc(var(--u)*25)/1 "Jersey 20","Red Hat Text",sans-serif;color:#cdd0de;text-align:center;letter-spacing:.06em}
+.radio .pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*9)}
+.radio button{font:600 calc(var(--u)*21)/1 "Red Hat Text",system-ui,sans-serif;color:#f4f4f7;min-height:calc(var(--u)*48);border:0;border-radius:calc(var(--u)*11);background:linear-gradient(#404048,#29292f);box-shadow:0 calc(var(--u)*3) 0 #08080a,inset 0 calc(var(--u)*1) 0 #66666f;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*5);padding:0;-webkit-tap-highlight-color:transparent}
+.radio button small{font-size:calc(var(--u)*10.5);color:#7dbcff;letter-spacing:.02em}
+.radio button.hit{transform:translateY(calc(var(--u)*3));box-shadow:inset 0 calc(var(--u)*1) 0 #55555e;filter:brightness(1.4)}
+.radio .vfo{background:linear-gradient(#ff8a3d,#ea6413);font-size:calc(var(--u)*15);min-height:calc(var(--u)*44)}
+.radio .ab{background:linear-gradient(#2f8cff,#1366d8);font-size:calc(var(--u)*18)}
+.radio .band{background:linear-gradient(#a6e23c,#7dbb1c)}
+.radio .edge{position:absolute;left:calc(var(--u)*-14);width:calc(var(--u)*50);background:none;box-shadow:none;filter:none;transform:none}
+.radio .edge i{position:absolute;left:calc(var(--u)*16);top:0;bottom:0;width:calc(var(--u)*16);border-radius:calc(var(--u)*9) 0 0 calc(var(--u)*9);background:linear-gradient(90deg,#4a4a53,#232328);box-shadow:inset 0 calc(var(--u)*2) 0 #6a6a74}
+.radio .edge.hit{transform:none;box-shadow:none;filter:none}
+.radio .edge.hit i{left:calc(var(--u)*21);background:#8f8f9b}
+.radio .ptt.hit i{background:#f38ba8}
+.radio .s1.hit i{background:#ffb27d}
+.radio .s1{top:calc(var(--u)*146);height:calc(var(--u)*46);min-height:0}
+.radio .ptt{top:calc(var(--u)*214);height:calc(var(--u)*136)}
+.radio .s2{top:calc(var(--u)*372);height:calc(var(--u)*46);min-height:0}
+.radio .s1 i{background:linear-gradient(90deg,#ff8f45,#d65a0e);box-shadow:inset 0 calc(var(--u)*2) 0 #ffb07a}
+.radio .knob{position:absolute;right:12%;width:18%;top:calc(var(--u)*16);height:calc(var(--u)*64);border-radius:calc(var(--u)*12) calc(var(--u)*12) calc(var(--u)*4) calc(var(--u)*4);background:repeating-linear-gradient(90deg,#35353b 0 calc(var(--u)*9),#1a1a1e calc(var(--u)*9) calc(var(--u)*12));box-shadow:inset 0 calc(var(--u)*9) 0 #44444c}
+.radio .knob.hit{transform:none;filter:brightness(1.4)}
+.radio .pad svg{width:calc(var(--u)*34);height:calc(var(--u)*21)}
+.radio .band svg{width:calc(var(--u)*30);height:calc(var(--u)*24)}
+@media(max-width:480px){.radio .body{padding:calc(var(--u)*16) calc(var(--u)*13) calc(var(--u)*18)}.radio .lens{padding:calc(var(--u)*10)}}

@@ -4,9 +4,9 @@ import { defineConfig } from "astro/config";
 import path from "node:path";
 import made from "./src/radio/made.json" with { type: "json" };
 
-// The player and the chart are plain scripts in ../page, which that page loads as they are. Here they become modules: they get say() from the site,
-// give away what the site uses, and Beowulf's two numbers in the chart come from the lists.
-const page = path.join(import.meta.dirname, "../page/");
+// The player and the chart come from ../page (scripts/take.mjs), and are plain scripts there, which that page loads as they are. Here they become modules: they get say()
+// from the site, give away what the site uses, and Beowulf's two numbers in the chart come from the lists.
+const page = path.join(import.meta.dirname, "src/radio/");
 const GIVES = { "player.js": "mountRadio,EXAMPLES,press,sleep", "beside.js": "RADIOS,FEATURES,besideTable,besideBars,besidePick,besideTips,besideChoice" };
 const fromPage = {
   name: "beowulf-page",
@@ -32,7 +32,6 @@ export default defineConfig({
   vite: {
     plugins: [fromPage],
     assetsInclude: ["**/*.wasm", "**/*.pack", "**/*.lang"],
-    server: { fs: { allow: [".."] } },
     // Never put a small script or file inside the page: the policy in src/lib/head.js would block it.
     build: { assetsInlineLimit: 0 },
   },

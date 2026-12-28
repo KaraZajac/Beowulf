@@ -1,10 +1,10 @@
 // The radio on a page of the site: the firmware's own core, the lists it carries, what's on the air as captions, and its screen once more on small
-// displays. ../../../page/player.js does the work.
-import { mountRadio, sleep } from "../../../page/player.js";
+// displays. ../radio/player.js does the work.
+import { mountRadio, sleep } from "../radio/player.js";
 import program from "../radio/radio.wasm?url";
 import plain from "../radio/plain.js?url";
 import spanish from "../radio/es.lang?url";
-import pack from "../../../lists/us.pack?url";
+import pack from "../radio/us.pack?url";
 import { say } from "./say.js";
 
 const get = async (address) => {

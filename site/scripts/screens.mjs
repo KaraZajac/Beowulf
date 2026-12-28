@@ -9,7 +9,7 @@ import zlib from "node:zlib";
 const here = path.join(import.meta.dirname, "../src/radio"), to = path.join(here, "screens");
 const file = (f) => fs.readFileSync(path.join(here, f));
 const CODE = { star: 10, hash: 11, menu: 12, exit: 13, up: 14, down: 15, vfo: 16, ab: 17, band: 18, side: 19, torch: 20 };
-const program = await WebAssembly.compile(file("radio.wasm")), pack = fs.readFileSync(path.join(here, "../../../lists/us.pack"));
+const program = await WebAssembly.compile(file("radio.wasm")), pack = file("us.pack");
 
 function radio() {
   const r = new WebAssembly.Instance(program, {}).exports;

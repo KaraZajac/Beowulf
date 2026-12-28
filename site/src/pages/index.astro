@@ -6,8 +6,8 @@ import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
 import { day, lists, many, megabytes } from "../lib/facts.js";
 import { FIRST_RADIO, INSTALLS } from "../lib/stage.js";
-import { besideBars } from "../../../page/beside.js";
-import "../../../page/beside.css";
+import { besideBars } from "../radio/beside.js";
+import "../radio/beside.css";
 import "../styles/home.css";
 import drive from "../radio/screens/elsewhere.png";
 import everyone from "../radio/screens/everyone.png";
@@ -212,6 +212,6 @@ const LAYERS = [
 
 <script src="../scripts/home.js"></script>
 <script>
-  import { besideTips } from "../../../page/beside.js";
+  import { besideTips } from "../radio/beside.js";
   besideTips(document.getElementById("bars"));
 </script>

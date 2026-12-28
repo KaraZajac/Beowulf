@@ -1,0 +1,173 @@
+// The radio in a web page: the firmware's own core, its screen and keys, what one hears, and the examples. page.html uses it, and so does the website (site/).
+// A plain script without imports. build.sh puts it into the page; the website adds a line that exports what it needs.
+//
+// It expects say(text, values), which gives a sentence in the page's language with {values} filled in. The markup is radio.html, the looks are radio.css.
+
+const CODE={star:10,hash:11,menu:12,exit:13,up:14,down:15,vfo:16,ab:17,band:18,side:19,torch:20};
+// What the keys of a computer do.
+const KEYBOARD={ArrowUp:'up',ArrowDown:'down',Escape:'exit',Backspace:'exit',Enter:'menu',b:'band',v:'vfo',a:'ab',s:'side',f:'torch','*':'star','#':'hash',' ':'ptt'};
+const keyOf=e=>/^[0-9]$/.test(e.key)?e.key:KEYBOARD[e.key.length===1?e.key.toLowerCase():e.key];
+
+// What people say. Who they are comes from the radio, in the order of the kinds in page/src/lib.rs.
+const HAMS=[say("Good evening, this is the net. Any check-ins?"),say("You're a little scratchy today. Try the other antenna."),say("Just driving home. Nice signal from the hill."),
+ say("Storm's coming in from the west, everybody."),say("Thanks for the chat. Have a good one."),say("Anybody around this afternoon?")];
+const VOICES=[null,
+ [say("Somebody's family"),[say("Are you at the lake already?"),say("Mom, can we have pizza tonight?"),say("We're by the red tent. Where are you?"),say("Found the trail. Come on up!"),
+  say("Last one to the truck buys ice cream."),say("Stay where I can see you, okay?"),say("Copy that. Ten minutes."),say("The dog is with me, don't worry.")]],
+ [say("Hams on the repeater"),HAMS],
+ [say("Tower"),[say("Cleared to land, runway two two."),say("Hold short, traffic on final."),say("Wind one niner zero at eight, cleared for takeoff."),say("Welcome back. Taxi to the ramp.")]],
+ [say("A pilot"),[say("Turning left base, runway three six."),say("Any traffic in the area, please say so."),say("Clear of the runway.")]],
+ [say("Approach control"),[say("Descend and maintain four thousand."),say("Turn right, heading zero niner zero."),say("Contact the tower now. Good day.")]],
+ [say("Airport weather"),[say("Wind calm. Visibility one zero. Sky clear."),say("Temperature two, dew point minus four."),say("Altimeter three zero one two.")]],
+ [say("Ground control"),[say("Taxi via alpha, hold short of runway two two."),say("Give way to the fuel truck.")]],
+ [say("Weather radio"),[say("Tonight: mostly clear, low around 24."),say("Tomorrow: a chance of snow, mainly after noon."),say("West wind 10 to 15 miles an hour."),
+  say("Here is the forecast for the city and the suburbs.")]],
+ [say("A boat"),[say("Marina, this is the sailboat at the pier. Got a slip for tonight?"),say("Radio check, please."),say("Coming in slowly, port side.")]],
+ [say("Your friend"),[say("Testing, testing. Can you hear me?")]],
+ [say("Somebody at work"),[say("Truck three, you're next at the dock."),say("Can you bring the ladder to the back?"),say("Table nine is ready."),say("The elevator's stuck again on two."),
+  say("Copy, on my way.")]],
+ [say("A train"),[say("Clear signal, main track."),say("Detector: no defects, no defects."),say("Ready to depart, over.")]],
+ [say("An FM station"),[say("♪ Drums, a piano, and a trumpet that's in no hurry."),say("♪ A slow song about a long road."),say("And now the traffic: it's slow."),
+  say("♪ Two guitars, and everybody sings along."),say("That was number three. Number two is next."),say("♪ A choir, far away, getting closer."),say("It's ten past, and here's the news.")]],
+ [say("Weather radio, a warning"),[say("Beeeeeeep. A severe thunderstorm warning for this county, until six o'clock. Go inside, and stay away from windows.")]],
+ [say("The same ham, without the repeater"),HAMS],
+ [say("A rescue team"),[say("Team two, we're at the trail sign."),say("Copy. Bring the stretcher and two blankets."),say("I can hear somebody calling, north of the creek."),
+  say("Found them. Cold, but fine."),say("We need one more rope up here.")]],
+ [say("They heard you"),[say("We hear you. Stay where you are, and keep the light on."),say("Help is on its way. Is anybody hurt?"),say("Good that you called. How many of you are there?")]]];
+
+const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
+const toText=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
+const toBytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const shelf=name=>({get:k=>{try{return localStorage.getItem(name+k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(name+k):localStorage.setItem(name+k,v)}catch{}}});
+
+// A button that's held down, with a finger, the mouse or the keyboard.
+const press=(b,on,off)=>{
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);on()});
+ for(const e of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(e,off);
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+ b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)on()}});
+ b.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' '){e.stopPropagation();off()}});
+};
+
+// The examples: which key, how long, and how long to look at the result. Instead of a key there may be something to do and to undo again.
+const HOLD=1150,HOME=[['exit',HOLD,250],['band'],['1']],OPENED=[['exit',HOLD,250]],again=(n,step)=>Array(n).fill(step);
+const EXAMPLES={
+ scan:[say("Scan for voices"),()=>[...HOME,['up',HOLD]]],
+ everyone:[say("Everyone at once"),()=>[...HOME,['side']]],
+ match:[say("Match a friend's radio"),x=>[...HOME,['menu'],['up'],['menu',90,1300],[x.friend,0,3400],['menu']]],
+ nearest:[say("The nearest repeater"),()=>[...OPENED,['band'],['2'],['4']]],
+ direct:[say("Hear them directly"),x=>[...OPENED,['band'],['2'],['4',90,1500],[()=>x.core.somebody_talks(),0,2300],['vfo',HOLD,3000],['vfo',HOLD]]],
+ tones:[say("Dial with touch tones"),x=>[...OPENED,['band'],['2'],['4',90,1500],...x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],
+  [on=>on&&x.button(true),0,600],...'146#'.split('').map(k=>[k==='#'?'hash':k,220,330]),[on=>on&&x.button(false),0,100]]],
+ weather:[say("The weather"),()=>[...OPENED,['star']]],
+ frequency:[say("Type a frequency"),x=>[...HOME,['vfo'],...String(Math.floor(x.info()[9]/1000)).split('').map(d=>[d,90,260])]],
+ talk:[say("Talk for the first time"),()=>[...HOME,['5'],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
+ heard:[say("What's on the air?"),()=>[...HOME,['band'],['0']]],
+ // The seventh line of the groups, over the end of the first page, and then through all of its channels.
+ train:[say("Wait for a train"),()=>[...HOME,['band',90,900],...again(6,['down',90,330]),['menu',90,900],['up',HOLD]]],
+ // Three and nine: two families.
+ two:[say("Listen to two channels"),()=>[...HOME,['3'],['9'],['ab',HOLD]]],
+ hands:[say("Talk with your hands full"),x=>[...HOME,['5'],...x.info()[10]&1?[]:[['ptt',90,1600],['menu',90,2600],['menu',90,900]],['4',HOLD],['menu'],['menu',90,900],['exit',90,1200],
+  [x.speak,0,3200]]],
+ // A family talks on 3 now and then.
+ music:[say("Music, until a call comes"),()=>[...HOME,['3',90,3300],['band'],['5'],['up'],['up']]],
+ storm:[say("A storm warning"),x=>[...HOME,['3'],...x.info()[10]&2?[]:[['menu',HOLD],...again(4,['up']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
+ // The second time the radio doesn't ask any more: every channel is open until it's turned off.
+ help:[say("Call for help"),x=>[...OPENED,['band'],['8'],...again(4,['torch',90,180]),...x.info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['2',90,1700],
+  [on=>on&&x.button(true),0,2600],[on=>on&&x.button(false),0,300],[()=>x.core.somebody_talks(),0,100]]],
+ // First it has to know what home is like.
+ drive:[say("A long drive"),x=>[['exit',HOLD,3200],[x.drives,0,300]]],
+ language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(3,['up']),['menu'],['exit']]]};
+
+// Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists` and `words` are the files for its memory chip. The page hears of what's on the
+// air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
+// `voices` whether the friend's radio or the owner's voice is on. `listens()` says whether the computer's own keys are for the radio right now. What the radio remembers lies in the
+// browser's storage under names that begin with `keeps`.
+async function mountRadio(box,{core,lists,words,keeps='beowulf.',says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
+ const kept=shelf(keeps),$=q=>box.querySelector(q),cv=$('canvas'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
+ let r,saved=0,said='',plays=0,trip='',speaks=false;
+ const chip=(at,n)=>new Uint8Array(r.memory.buffer,r.chip_at()+at,n);
+ const put=(at,b)=>{r.chip_at();chip(at,b.length).set(b)};
+ const info=()=>new Int32Array(r.memory.buffer,r.info(),16);
+ const save=()=>{kept.set('settings',toText(chip(r.settings_at(),16384)));const mine=chip(0,32000);let n=0;mine.forEach((b,i)=>{if(b!==255)n=i+1});kept.set('mine',n?toText(mine.subarray(0,n)):null)};
+
+ const tone=t=>t?t<10000?say("tone {hertz} Hz",{hertz:(t/10).toFixed(1)}):say("digital code {code}",{code:String(t%10000).padStart(3,'0')}):say("no code");
+ const tell=(who,what,kind)=>{const s=who+what;if(s!==said){said=s;says(who,what,kind)}};
+ const look=()=>{
+  const i=info(),l=i[0];
+  $('.led').className='led'+(l&2?' red':l&1?' green':'');
+  $('.lamp').classList.toggle('on',!!(l&8)||still.matches&&!!(l&32));
+  cv.classList.toggle('dim',!(l&4)&&!!(l&16));
+  if(!(l&16))tell(say("Off"),say("The knob on top turns it on again."),'off');
+  else if(i[5]){
+   const mhz=(i[5]/1e6).toFixed(4).replace(/0$/,''),code=tone(i[7]);
+   const on=i[6]===2?say("{mhz} MHz, high power, {code}. Nothing is really sent.",{mhz,code}):i[6]===1?say("{mhz} MHz, medium power, {code}. Nothing is really sent.",{mhz,code})
+    :say("{mhz} MHz, low power, {code}. Nothing is really sent.",{mhz,code});
+   tell(speaks?say("You're on the air, hands-free"):say("You're on the air"),
+    i[11]?say("Touch tone {key}.",{key:String.fromCharCode(i[11])})+' '+on:speaks?say("“Both my hands are full, and I can still talk.”")+' '+on:on,'out')}
+  else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,say("“{words}”",{words:all[Math.abs(i[2])%all.length]}),'in')}
+  else if(l&32)tell(say("The alarm"),say("Light and loudspeaker say SOS: three short, three long, three short. Any key ends it."),'alarm');
+  else if(trip)tell(say("A long drive later"),say("You turn the radio on again in {city}. It takes some seconds to find out.",{city:trip}),'trip');
+  else if(!(l&4))tell(say("The light is out"),say("That saves the battery. Any key brings it back."),'dark');
+  else tell(say("The speaker is quiet"),say("Nobody is talking on this channel right now."),'quiet');
+  if(i[14]!==saved){saved=i[14];save()}
+ };
+ // Every dot is enlarged to a whole number of pixels here, a few more than there's room for, and the browser shrinks that smoothly. Left to itself it can
+ // aim right between two rows of dots, and then there are specks.
+ dots.width=160;dots.height=128;
+ const dx=dots.getContext('2d'),picture=dx.createImageData(160,128),glasses=[];
+ const enlarge=c=>{const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(dots,0,0,c.width,c.height)};
+ const fit=c=>{const k=Math.max(1,Math.ceil(c.clientWidth*devicePixelRatio/160));if(c.width!==160*k){c.width=160*k;c.height=128*k;enlarge(c)}};
+ const eyes=new ResizeObserver(all=>all.forEach(e=>fit(e.target)));
+ // The same screen may be shown in more than one place.
+ const showOn=c=>{glasses.push(c);eyes.observe(c)};
+ showOn(cv);
+ const paint=()=>{picture.data.set(new Uint8ClampedArray(r.memory.buffer,r.screen(),81920));dx.putImageData(picture,0,0);glasses.forEach(enlarge)};
+ let was=0,rest=0;
+ const frame=now=>{requestAnimationFrame(frame);const ms=Math.min(250,now-was)+rest;was=now;rest=ms%1;if(r.run(ms|0))paint();look()};
+
+ // Fingers.
+ const show=(k,on)=>{$(`[data-k="${k}"]`)?.classList.toggle('hit',on);fingers(k,on)};
+ let held='';
+ const down=k=>{if(k==='ptt')r.talk(1);else{if(held)up(held);held=k;r.key(CODE[k]??+k)}show(k,true)};
+ const up=k=>{if(k==='ptt')r.talk(0);else if(held===k){held='';r.key(255)}show(k,false)};
+ let thumb=false;
+ const button=on=>{thumb=on;(on?down:up)('ptt')};
+ // The friend's radio is set to one of these, and speak() is the owner's own voice.
+ const FRIENDS=[[5,12],[14,7],[8,38],[20,22],[3,61]],mate=FRIENDS[Math.random()*FRIENDS.length|0];
+ const friend=on=>{r.friend(on?mate[0]:0,mate[1]);friends(on)},speak=on=>{speaks=on;r.speak(on);voices(on)};
+ const stop=()=>{plays++;if(thumb)button(false);friend(false);speak(false)};
+ // Turned off in Chicago, turned on in Milwaukee, or the other way round. Ten seconds later the radio asks.
+ const drives=on=>{if(!on)return;const to=info()[8]===53202?60601:53202;r.turn_off();
+  setTimeout(()=>{r.drive(to);r.turn_on();trip=to===53202?'Milwaukee':'Chicago';setTimeout(()=>trip='',9000)},1600)};
+ const on=()=>!!(info()[0]&16),turnOn=()=>{r.turn_on();saved=0};
+
+ const x={info,button,drives,down,up,stop,showOn,paint,on,friend,speak,
+  // An example that's running ends where it is, and what it holds down stays down.
+  interrupt(){plays++},
+  // Steps like those of the examples, until something else begins. True if they got to the end.
+  async steps(all){const me=plays;for(const[k,ms=90,wait=620]of all){if(me!==plays)return false;
+   if(typeof k==='function'){k(true);await sleep(wait);if(me===plays)k(false);await sleep(500)}else{down(k);await sleep(ms);up(k);await sleep(wait)}}return me===plays},
+  // An example by its name. The questions of the first start are answered for whoever hasn't.
+  async play(name,zip=60601){stop();const me=plays;if(!on()){turnOn();await sleep(2100)}if(r.answer_questions(zip))await sleep(2100);return me===plays&&x.steps(EXAMPLES[name][1](x))},
+  knob(){stop();if(on())r.turn_off();else turnOn()},
+  // As it comes from the shop.
+  fresh(){stop();chip(r.settings_at(),16384).fill(255);chip(0,32000).fill(255);turnOn();kept.set('settings',null);kept.set('mine',null)}};
+
+ r=x.core=await core();
+ put(r.lists_at(),lists);if(words)put(r.languages_at(),words);
+ for(const[k,at]of[['settings',r.settings_at()],['mine',0]]){const s=kept.get(k);if(s)try{put(at,toBytes(s))}catch{}}
+ box.querySelectorAll('[data-k]').forEach(b=>press(b,()=>{touched();stop();down(b.dataset.k)},()=>up(b.dataset.k)));
+ $('.knob').addEventListener('click',()=>{touched();x.knob()});
+ // The computer's own keys, except where they mean something else.
+ addEventListener('keydown',e=>{if(!listens()||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('a,input,textarea,select,summary,[data-own-keys]'))return;const k=keyOf(e);
+  if(!k||e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;e.preventDefault();if(!e.repeat){touched();stop();down(k)}});
+ addEventListener('keyup',e=>{const k=keyOf(e);if(k)up(k)});
+ addEventListener('blur',()=>{if(held)up(held);up('ptt')});
+ // The radio saves what's new when it has been quiet for a while, or when it's turned off. Whoever leaves the page turns it off, and whoever comes back finds it on.
+ let left=false;
+ addEventListener('pagehide',()=>{if(!on())return;left=true;stop();r.turn_off();save()});
+ addEventListener('pageshow',()=>{if(left){left=false;turnOn()}});
+ r.turn_on();was=performance.now();requestAnimationFrame(frame);
+ return x;
+}

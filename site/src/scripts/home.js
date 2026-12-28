@@ -2,7 +2,7 @@
 import { lists, goTo, start, still, touched } from "./radio.js";
 import { read } from "./lists.js";
 import { around, drawMap, find } from "./map.js";
-import { press } from "../../../page/player.js";
+import { press } from "../radio/player.js";
 import { small } from "./mini.js";
 import { say } from "./say.js";
 

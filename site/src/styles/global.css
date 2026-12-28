@@ -112,7 +112,7 @@ button,input{font:inherit;color:inherit}
 .block{padding-block:clamp(48px,7vw,96px)}
 .block>.wide>h2+p{margin-top:16px}
 .panel{background:var(--card);border-radius:20px;padding:clamp(20px,3vw,34px)}
-/* The names on the right are those that ../../../page/beside.css uses. */
+/* The names on the right are those that ../radio/beside.css uses. */
 .night{--on:var(--night);--me:var(--mauve);--text:var(--night-text);--quiet:var(--night-soft);--rest:var(--night-rest);--line:var(--night-line);background:var(--night);color:var(--night-text)}
 .night .soft{color:var(--night-soft)}
 .panel.night{padding:clamp(18px,2.4vw,30px)}

@@ -1,6 +1,7 @@
-// Takes the radio into the site: what page/build.sh made of the firmware's core, as files a browser can load one by one.
+// Takes the radio into the site: what page/build.sh made of the firmware's core, as files a browser can load one by one, and what runs and draws it in ../page.
 //   ../page/build.sh && python3 ../install/build.py && node scripts/take.mjs && node scripts/screens.mjs
-// Run it when the firmware has changed and the site should show it. The player, the drawn radio and the chart come straight from ../page while building.
+// Run it when a new version is out. Everything is taken at once: the player, the program and its words only fit each other, and ../page is already at work on the next version
+// while the site shows the one people can have.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -11,9 +12,10 @@ const root = path.join(import.meta.dirname, "../.."), to = path.join(import.meta
 const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf8" }).trim();
 const packed = (file, name) => Buffer.from(fs.readFileSync(path.join(root, "page/build", file), "utf8").match(new RegExp(`window\\.${name} = "([^"]+)"`))[1], "base64");
 
-// The parts of the project the radio in the browser is made of.
+// The parts of the project the program is made of, and those that are taken as they are.
 const SOURCES = ["firmware/core", "page/src", "page/Cargo.lock", "lists/us.pack"];
-const dirty = git("status", "--porcelain", "--", ...SOURCES);
+const PARTS = ["page/player.js", "page/radio.html", "page/radio.css", "page/beside.js", "page/beside.css", "lists/us.pack"];
+const dirty = git("status", "--porcelain", "--", ...SOURCES, ...PARTS);
 if (dirty) throw new Error(`commit these first, so that the site can say what it shows:\n${dirty}`);
 
 const files = {
@@ -23,8 +25,10 @@ const files = {
 };
 const pack = fs.readFileSync(path.join(root, "lists/us.pack"));
 if (!pack.equals(packed("lists.js", "LISTS"))) throw new Error("page/build is older than lists/us.pack: run page/build.sh");
+if (!fs.readFileSync(path.join(root, "page/build/player.js")).equals(fs.readFileSync(path.join(root, "page/player.js")))) throw new Error("page/build is older than page/player.js: run page/build.sh");
 fs.mkdirSync(to, { recursive: true });
 for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(to, name), bytes);
+for (const f of PARTS) fs.copyFileSync(path.join(root, f), path.join(to, path.basename(f)));
 // The page that installs it is one file with everything in it, and stays as it is.
 fs.mkdirSync(path.join(import.meta.dirname, "../public/installer"), { recursive: true });
 fs.copyFileSync(path.join(root, "install/build/index.html"), path.join(import.meta.dirname, "../public/installer/index.html"));
