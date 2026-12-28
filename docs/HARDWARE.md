@@ -58,6 +58,12 @@ On boards that say `5RHNRF`. It calls itself `0x4819` and has the registers of a
   the chip's cleanness tells it noise from somebody, however strong the noise is; beside it nothing does, so it looks at the frequency itself once a second.
 - Below 174 MHz it reads signals 20 to 25 dB too strong, as [UV-K5 firmware](https://github.com/egzumer/uv-k5-firmware-custom) corrects it. Not measured on this board yet.
 
+### The UV-5RM Plus
+
+It says `5RHNRF` as well. **Read in the source of [UV-5RM-PLUS-Radio-Mod](https://github.com/jakegarrett13-afk/UV-5RM-PLUS-Radio-Mod) on 2026-12-28, not tried:** it's the same board with a 10-watt output stage. Its pins are those of the ordinary radio with this board, one by one
+([AR-5RM-Radio-Mod](https://github.com/Pyrodrifter/AR-5RM-Radio-Mod) has them), and it takes how strong it sends from the radio's own calibration, in the same tables, with the same lower bytes for `0x36` as Beowulf. So Beowulf should run on one. Two things may be different: its factory firmware speaks to CHIRP with
+another veil, so the first copy of the channels may not be readable, and nobody knows whether V0.22, the way back, is its own firmware.
+
 ### The modem
 
 The radio chip has one of its own, 1,200 bits a second, for data like short texts. Baofeng's firmware never touches it. **On this board, with the plain chip, it works:** on 2026-12-28 a text went from one of Kara's two radios to the other, and the receipt came back. As far as we know nobody had tried it there before. Nobody has measured how far it carries or how many texts get lost.

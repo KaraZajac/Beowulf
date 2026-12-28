@@ -60,7 +60,7 @@ Turn the radio off, hold **8**, turn it on, and read the first line. It takes te
 | Anything else | another one | no |
 
 Go by that line, not by the name on the box. Radios sold as "UV-5RM" have one of at least four different radio chips inside, and with the wrong firmware a radio starts, but neither hears nor talks. A UV-5RM
-Plus can say `5RHNRF`, too; nobody has tried Beowulf on one yet. Beowulf asks the chip who it is, and on one that it doesn't know it never transmits.
+Plus can say `5RHNRF`, too: by all that's known it's the same board with a stronger output stage ([more](docs/HARDWARE.md#the-uv-5rm-plus)), but nobody has tried Beowulf on one yet. Beowulf asks the chip who it is, and on one that it doesn't know it never transmits.
 
 ## Install it
 
