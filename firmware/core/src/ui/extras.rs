@@ -36,6 +36,8 @@ pub struct Rooms {
     pub(super) keying: keying::Keying,
     #[cfg(not(target_arch = "arm"))]
     pub(super) quiz: quiz::Quiz,
+    #[cfg(not(target_arch = "arm"))]
+    pub(super) menu: Menu,
 }
 
 impl Rooms {
@@ -64,6 +66,8 @@ impl Rooms {
         keying: keying::Keying::NEW,
         #[cfg(not(target_arch = "arm"))]
         quiz: quiz::Quiz::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        menu: Menu::NEW,
     };
 }
 
@@ -111,13 +115,15 @@ impl Doors {
         }
         match part {
             0 => doors!(small_open small_key small_probe small_answer draw_small),
-            1 => doors!(band_open band_key band_probe band_answer draw_band),
+            1 => doors!(ears_open ears_key ears_probe ears_answer draw_ears),
             2 => doors!(two_open two_key two_probe two_answer draw_two),
             3 => doors!(edit_open edit_key edit_probe edit_answer draw_edit),
             4 => doors!(texts_open texts_key texts_probe texts_answer draw_texts),
             5 => doors!(five_open five_key five_probe five_answer draw_five),
             6 => doors!(keying_open keying_key keying_probe keying_answer draw_keying),
             7 => doors!(quiz_open quiz_key quiz_probe quiz_answer draw_quiz),
+            8 => doors!(settings_open settings_key settings_probe settings_answer draw_settings),
+            9 => doors!(lists_open lists_key lists_probe lists_answer draw_lists),
             _ => panic!(),
         }
     }
@@ -160,61 +166,71 @@ impl Ui {
         self.rooms = Rooms::NEW;
         match self.part.number() {
             0 => self.small_open(m),
-            1 => self.band_open(m),
+            1 => self.ears_open(m),
             2 => self.two_open(m),
             3 => self.edit_open(m),
             4 => self.texts_open(m),
             5 => self.five_open(m),
             6 => self.keying_open(m),
-            _ => self.quiz_open(m),
+            7 => self.quiz_open(m),
+            8 => self.settings_open(m),
+            _ => self.lists_open(m),
         }
     }
     pub(super) fn extra_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         match self.part.number() {
             0 => self.small_key(go, m),
-            1 => self.band_key(go, m),
+            1 => self.ears_key(go, m),
             2 => self.two_key(go, m),
             3 => self.edit_key(go, m),
             4 => self.texts_key(go, m),
             5 => self.five_key(go, m),
             6 => self.keying_key(go, m),
-            _ => self.quiz_key(go, m),
+            7 => self.quiz_key(go, m),
+            8 => self.settings_key(go, m),
+            _ => self.lists_key(go, m),
         }
     }
     pub(super) fn extra_probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
         match self.part.number() {
             0 => self.small_probe(m),
-            1 => self.band_probe(m),
+            1 => self.ears_probe(m),
             2 => self.two_probe(m),
             3 => self.edit_probe(m),
             4 => self.texts_probe(m),
             5 => self.five_probe(m),
             6 => self.keying_probe(m),
-            _ => self.quiz_probe(m),
+            7 => self.quiz_probe(m),
+            8 => self.settings_probe(m),
+            _ => self.lists_probe(m),
         }
     }
     pub(super) fn extra_answer(&mut self, a: Answer, ms: u32) {
         match self.part.number() {
             0 => self.small_answer(a, ms),
-            1 => self.band_answer(a, ms),
+            1 => self.ears_answer(a, ms),
             2 => self.two_answer(a, ms),
             3 => self.edit_answer(a, ms),
             4 => self.texts_answer(a, ms),
             5 => self.five_answer(a, ms),
             6 => self.keying_answer(a, ms),
-            _ => self.quiz_answer(a, ms),
+            7 => self.quiz_answer(a, ms),
+            8 => self.settings_answer(a, ms),
+            _ => self.lists_answer(a, ms),
         }
     }
     pub(super) fn draw_extra<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
         match self.part.number() {
             0 => self.draw_small(c, st, m, fresh),
-            1 => self.draw_band(c, st, m, fresh),
+            1 => self.draw_ears(c, st, m, fresh),
             2 => self.draw_two(c, st, m, fresh),
             3 => self.draw_edit(c, st, m, fresh),
             4 => self.draw_texts(c, st, m, fresh),
             5 => self.draw_five(c, st, m, fresh),
             6 => self.draw_keying(c, st, m, fresh),
-            _ => self.draw_quiz(c, st, m, fresh),
+            7 => self.draw_quiz(c, st, m, fresh),
+            8 => self.draw_settings(c, st, m, fresh),
+            _ => self.draw_lists(c, st, m, fresh),
         }
     }
 }
@@ -222,14 +238,61 @@ impl Ui {
 impl Ui {
     /// Opens one of them, or says that it isn't there. Never from inside a part: that asks for it with `wants`, because this puts another one in its place.
     pub(super) fn open_extra<M: Memory>(&mut self, part: Part, m: &mut M) {
-        self.wants = None;
+        (self.wants, self.fetched) = (None, extra::NOBODY);
         if !extra::fetch(m, part) {
             return self.tell(Notice::NoLists);
         }
-        self.part = part;
+        (self.part, self.fetched) = (part, part.number() as u8);
         self.go(Screen::Extra);
         self.repaint();
         self.extra_open(m);
+    }
+}
+
+// --- the picture of the band (`band.rs`), and who was on the air (`calls.rs`) ---
+
+impl Ui {
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
+    fn ears_open<M: Memory>(&mut self, m: &mut M) {
+        if self.part == Part::Calls {
+            self.row = 0;
+        } else {
+            self.band_open(m);
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
+    fn ears_key<M: Memory>(&mut self, go: Go, m: &mut M) {
+        if self.part == Part::Calls {
+            self.calls_key(go, m);
+        } else {
+            self.band_key(go, m);
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
+    fn ears_probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
+        if self.part == Part::Calls {
+            // The radio goes on hearing its channel.
+            self.calls_follow();
+            None
+        } else {
+            self.band_probe(m)
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
+    fn ears_answer(&mut self, a: Answer, ms: u32) {
+        self.band_answer(a, ms);
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
+    fn draw_ears<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
+        if self.part == Part::Calls {
+            self.draw_calls(c, st, m, fresh);
+        } else {
+            self.draw_band(c, st, m, fresh);
+        }
     }
 }
 
@@ -319,11 +382,11 @@ impl Ui {
     }
 }
 
-// --- the small ones: the animation, the list of the extras, what there is to say about the radio, who was on the air (`calls.rs`), the languages, and what short texts ask (`asks.rs`) ---
+// --- the small ones: the animation, the list of the extras, what there is to say about the radio, the languages, and what short texts ask (`asks.rs`) ---
 
 /// The list: what stands in each line, and what it opens. New ones are added at the end, because there are examples and tests that count from the top.
 #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-static LIST: [(Say, Part); OTHERS as usize] = [
+static LIST: [(Say, Part); 11] = [
     (Say::SeeBand, Part::Band),
     (Say::WhoWas, Part::Calls),
     (Say::MyChannels, Part::Edit),
@@ -336,14 +399,35 @@ static LIST: [(Say, Part); OTHERS as usize] = [
     (Say::QuietOne, Part::Quiet),
     (Say::Share, Part::Share),
 ];
-const OTHERS: u8 = 11;
 /// So many fit on the screen.
 const PAGE: u8 = 5;
 
+/// What the list remembers: which parts are in the memory chip, and how many lines that makes.
+#[derive(Clone, Copy)]
+pub struct Menu {
+    there: u32,
+    many: u8,
+}
+
+impl Menu {
+    pub const NEW: Menu = Menu { there: 0, many: 0 };
+}
+room!(menu, Menu, ".extra0.room");
+
 impl Ui {
+    /// The n-th one that's in the memory chip. `there` has a bit for each part.
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    pub(super) fn other(row: u8) -> (Say, Part) {
-        LIST[row as usize % LIST.len()]
+    pub(super) fn other(n: u8, there: u32) -> Option<(Say, Part)> {
+        let mut left = n;
+        for &(say, part) in &LIST {
+            if there >> part.number() & 1 != 0 {
+                if left == 0 {
+                    return Some((say, part));
+                }
+                left -= 1;
+            }
+        }
+        None
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
@@ -357,6 +441,13 @@ impl Ui {
         }
         // Back from one of them: the mark is still at its line.
         self.row = if self.part == Part::List { self.extra_row } else { 0 };
+        if self.part == Part::List {
+            let (there, mut many) = (extra::there(m), 0);
+            while Ui::other(many, there).is_some() {
+                many += 1;
+            }
+            *self.rooms.menu() = Menu { there, many };
+        }
         if self.part == Part::Asks {
             self.asks_open(m);
         }
@@ -373,16 +464,17 @@ impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
     fn small_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         match (self.part, go) {
-            (Part::Calls, _) => self.calls_key(go, m),
             (Part::Tongues, _) => self.tongues_key(go, m),
             (Part::Asks, _) => self.asks_key(go, m),
             (_, Go::Back) => self.back(),
-            (Part::List, Go::Up) => self.row = (self.row + OTHERS - 1) % OTHERS,
-            (Part::List, Go::Down) => self.row = (self.row + 1) % OTHERS,
+            (Part::List, Go::Up | Go::Down) => {
+                let many = self.rooms.menu().many.max(1);
+                self.row = (self.row + if go == Go::Up { many - 1 } else { 1 }) % many;
+            }
             (Part::List, Go::Ok) => {
                 self.extra_row = self.row;
                 self.value = asks::WHO;
-                let part = Ui::other(self.row).1;
+                let Some((_, part)) = Ui::other(self.row, self.rooms.menu().there) else { return };
                 if part == Part::Edit {
                     // Only "Keep in Mine" puts a channel back that's in frequency mode right now. Whoever comes this way wants to see the list.
                     self.mends = 0;
@@ -398,9 +490,6 @@ impl Ui {
     /// The radio goes on hearing its channel.
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
     fn small_probe<M: Memory>(&mut self, _: &mut M) -> Option<Probe> {
-        if self.part == Part::Calls {
-            self.calls_follow();
-        }
         None
     }
 
@@ -408,10 +497,7 @@ impl Ui {
     fn small_answer(&mut self, _: Answer, _: u32) {}
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    fn draw_small<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
-        if self.part == Part::Calls {
-            return self.draw_calls(c, st, m, fresh);
-        }
+    fn draw_small<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
         if self.part == Part::Tongues {
             return self.draw_tongues(c, m, fresh);
         }
@@ -453,16 +539,17 @@ impl Ui {
         if self.part != Part::List {
             return;
         }
+        let Menu { there, many } = *self.rooms.menu();
         let page = self.row / PAGE;
         if self.shown.new(TITLE, page as u32) {
-            bar(c, Line::new().say(Say::Extras, m).text(), pages(page as u32, OTHERS.div_ceil(PAGE) as u32).text());
+            bar(c, Line::new().say(Say::Extras, m).text(), pages(page as u32, many.div_ceil(PAGE) as u32).text());
         }
         for i in 0..PAGE {
             let (n, chosen) = (page * PAGE + i, self.row % PAGE == i);
             if self.shown.new(1 + i as usize, (n as u32) << 1 | chosen as u32) {
                 let mut t = Line::new();
-                if n < OTHERS {
-                    t.say(Ui::other(n).0, m);
+                if let Some((what, _)) = Ui::other(n, there) {
+                    t.say(what, m);
                 }
                 line(c, 16 + i as i16 * 19, 18, chosen, 0, t.text(), b"");
             }

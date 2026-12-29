@@ -80,6 +80,10 @@ impl Keyer {
     fn tick(&mut self, ms: u32) -> bool {
         let dot = self.dot as i32;
         self.until -= ms as i32;
+        if self.at == 0 {
+            // The first sign begins now, however long the screen took before it: otherwise it would be shorter by that.
+            self.until = self.until.max(0);
+        }
         while self.until <= 0 && !self.over() {
             if self.down {
                 self.down = false;

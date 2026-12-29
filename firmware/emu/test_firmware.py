@@ -16,7 +16,7 @@ import sys
 import time
 
 import screen_emu
-from radio import (ANY_TONE, CALIBRATION, EXAMS, FACTORY, LANGUAGES, LISTS, PARTS, PLAIN, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_letters, load_lists, packet, parts, unpacked,
+from radio import (ANY_TONE, CALIBRATION, EXAMS, FACTORY, LANGUAGES, LISTS, APPS, PLAIN, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_apps, load_letters, load_lists, packet, parts, unpacked,
                    write_channel)
 
 W, H = 160, 128
@@ -508,7 +508,8 @@ def test_leaves_the_factory_part_alone():
         r.tap("8", "MENU", "MENU", "5", "MENU")
         r.run_ms(3500)
         after = r.turn_off()
-        at(r, family(8), f"{name}: channel")
+        # In the noise there are no settings, only a notice about that. So the 5 isn't a code, but a channel.
+        at(r, family(8 if name == "factory" else 5), f"{name}: channel")
         same(after[CALIBRATION] == memory[CALIBRATION], True, f"{name}: calibration untouched")
         same(after[FACTORY] == memory[FACTORY], True, f"{name}: factory's part untouched")
         same(after[OURS:] == memory[OURS:], name == "noise", f"{name}: our part untouched (what isn't ours stays)")
@@ -583,24 +584,30 @@ def test_first_start_in_los_angeles():
     return first_start("90012")
 
 
-def test_first_start_for_a_ham_without_parts():
-    """Nothing but the program is there. Then nobody can ask for the call sign, and the questions come to their end all the same, once and for all."""
+def test_first_start_without_the_memory_chip():
+    """Nothing but the program is there, and the first questions live in the memory chip. So it says what it needs, and works on its first channel. Once everything is there, it asks."""
     r = Radio(nor=bytes(calibrated()), letters=False)
-    r.run_ms(330)
+    r.run_ms(800)
+    says = r.snap()
+    at(r, family(1), "it listens meanwhile")
+    r.run_ms(3_000)
+    channel = r.snap()
+    assert channel != says, "it says that for good"
+    r.tap("MENU")
+    r.run_ms(200)
+    same(r.snap() == says, True, "the settings need it, too")
     r.tap("EXIT")
-    r.run_ms(300)
-    # Family off, ham on; no place, because there are no lists; the ham license.
-    r.tap("MENU", "DOWN", "MENU", "BAND", "MENU", "BAND", after_ms=150)
-    r.run_ms(300)
-    at(r, 146_520_000, "where a ham begins")
-    hears = r.snap()
-    r.run_ms(6_000)
-    again = Radio(nor=r.turn_off(), letters=False)
-    again.run_ms(2_600)
-    at(again, 146_520_000, "after turning it on again")
-    assert sum(a != b for a, b in zip(hears, again.snap())) < 600, "it asks again"
-    again.talk(300)
-    same([s.hz for s in again.sent], [146_520_000], "transmissions")
+    r.tap("5")
+    r.run_ms(1_200)
+    at(r, family(5), "the keys work")
+    ready, new = [], bytes(load_letters(load_lists(calibrated())))
+    for nor in (bytes(load_letters(load_lists(bytearray(r.turn_off())))), new):
+        again = Radio(nor=nor)
+        again.run_ms(330)
+        again.tap("EXIT")
+        again.run_ms(300)
+        ready.append(again.snap())
+    same(ready[0] == ready[1], True, "it asks like a new radio")
 
 
 def test_first_start_for_a_family():
@@ -1522,7 +1529,7 @@ def test_the_picture_of_the_band_needs_its_part():
     whole = bytes(remember(said_who(load_letters(load_lists(calibrated())), b""), GMRS | HAM | FAMILY, zips=(98101,)))
     missing, damaged, last = bytearray(whole), bytearray(whole), bytearray(whole)
     at_, part = parts()[BAND]
-    at_, end = PARTS + at_, PARTS + at_ + len(part)
+    at_, end = APPS + at_, APPS + at_ + len(part)
     missing[at_:end] = b"\xFF" * len(part)
     damaged[at_ + 700] ^= 4
     last[end - 1] ^= 0x80
@@ -1792,7 +1799,7 @@ def test_who_was_on_the_air():
     r.run_ms(14_500 - r.t_us / 1000)
     extras(r)
     r.tap("DOWN", "MENU")
-    same(r.fetched(), SMALL, "which part it's in")
+    same(r.fetched(), BAND, "which part it's in")
     r.run_ms(300)
     at(r, 146_580_000, "it goes on hearing its channel")
     assert r.speaker, "nothing in the speaker"
@@ -2433,8 +2440,11 @@ def practice(n, questions):
     begins, which = r.hungry, r.snap()
     r.tap(*["DOWN"] * n, "MENU", after_ms=150)
     assert r.snap() != which, "nothing was chosen"
-    slowest, pictures = 0, set()
-    for _ in range(12):
+    known = lambda mem, i: sum(8 - bin(b).count("1") for b in mem[KNOWN + 4096 * i + 2:KNOWN + 4096 * i + 82])
+    slowest, pictures, guesses = 0, set(), 0
+    # Blindly. Twelve times nothing right happens, too, three times in a hundred.
+    while guesses < 12 or guesses < 60 and not known(r.nor.mem, n):
+        guesses += 1
         r.hungry = 0
         r.tap("1", after_ms=100)
         pictures.add(tuple(r.snap()))
@@ -2442,9 +2452,8 @@ def practice(n, questions):
         pictures.add(tuple(r.snap()))
         slowest = max(slowest, r.hungry)
     assert len(pictures) > 21, f"{len(pictures)} different pictures"
-    known = lambda mem, i: sum(8 - bin(b).count("1") for b in mem[KNOWN + 4096 * i + 2:KNOWN + 4096 * i + 82])
     some = known(r.nor.mem, n)
-    assert 1 <= some <= 9, f"{some} of 12 were right by accident"
+    assert 1 <= some <= guesses * 3 / 4, f"{some} of {guesses} were right by accident"
     assert r.speaker or any(a > 8_000 for a, _ in r.sounds), "nobody was heard meanwhile"
     # Only those places have changed, and for the other exams nothing counts.
     now = bytes(r.nor.mem)
@@ -2476,7 +2485,7 @@ def practice(n, questions):
     assert r.snap() == last != first, f"the exam isn't over after {questions} questions"
     same(r.sent, [], "nothing on the air")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
-    return f"{some} of 12 right by accident, the first time it takes {begins / 1000:.0f} ms, a question {slowest / 1000:.0f} ms at most, the stack used {r.stack_used()} bytes"
+    return f"{some} of {guesses} right by accident, the first time it takes {begins / 1000:.0f} ms, a question {slowest / 1000:.0f} ms at most, the stack used {r.stack_used()} bytes"
 
 
 def test_practice_for_technician():
@@ -3057,7 +3066,7 @@ def test_somebody_answers_the_alarm():
 
 def test_the_small_letters_will_do():
     """The large letters are in the memory chip. Before the loader has put them there, or if they belong to another version, the radio works with its small ones."""
-    asked = bytes(said_who(remember(calibrated(), 7), b""))
+    asked = bytes(load_apps(said_who(remember(calibrated(), 7), b"")))
     wrong = bytearray(load_letters(bytearray(asked)))
     wrong[0xB_FFF4] ^= 1
     pictures = []

@@ -18,7 +18,7 @@ import time
 
 import beowulf
 import testrun
-from simulated import PROJECT, RE, Beowulf, Body, Boot, Dead, Factory, Owner, at32emu, emulated, factory_chip, factory_program, without_list
+from simulated import PROJECT, RE, Beowulf, Body, Boot, Dead, Factory, Owner, at32emu, emulated, factory_chip, factory_program, with_apps, without_list
 
 CALIBRATION, MARKS = slice(0xF000, 0x1_0000), slice(0xE000, 0x1_0000)
 OURS = 0x14_C000  # from here on Beowulf keeps what the owner set
@@ -91,7 +91,9 @@ def installed(t, lists=None):
     same(bytes(b.chip.info) == b.block, True, "the factory's data block, untouched")
     lists = lists or t.files.lists()
     same(nor[0x1_0000:0x1_0000 + len(lists)] == lists, True, "the lists")
-    same(nor[0xB_0000:0xC_0000] == t.files.words(), True, "the parts of the program and the letters")
+    same(nor[0xB_0000:0xC_0000] == t.files.words(), True, "the words of the apps and the letters")
+    apps = t.files.apps()
+    same(nor[0x1E_8000:0x1E_8000 + len(apps)] == apps, True, "the apps")
     tongues = t.files.languages()
     same(nor[0x16_0000:0x16_0000 + len(tongues)] == tongues, True, "the languages")
     exams = t.files.exams()
@@ -1003,7 +1005,7 @@ def test_beside_its_twin():
     nor = factory_chip()
     nor[0x1_0000:0x1_0000 + len(SMALL.read_bytes())] = SMALL.read_bytes()
     air = [emulated.Voice(462_562_500, -80, every=9, lasts=5), emulated.Voice(405_000_000, -90)]
-    same(beside_its_twin(Body("beowulf", nor=nor, battery_adc=2400, on_air=air), beside.FIRST[1:]), [], "differences")
+    same(beside_its_twin(Body("beowulf", nor=with_apps(nor), battery_adc=2400, on_air=air), beside.FIRST[1:]), [], "differences")
 
 
 def test_beside_its_twin_and_not_fine():

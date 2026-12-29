@@ -618,7 +618,7 @@ def load_lists(memory):
     return memory
 
 
-PARTS, LETTERS, END, LANGUAGES, EXAMS = 0xB_0000, 0xB_D000, 0xC_0000, 0x16_0000, 0x1B_0000
+WORDS, LETTERS, END, LANGUAGES, EXAMS, APPS = 0xB_0000, 0xB_D000, 0xC_0000, 0x16_0000, 0x1B_0000, 0x1E_8000
 
 
 RUNS_AT, ROOM = 0xE00, 6 * 1024  # where the parts run in the working memory
@@ -627,23 +627,27 @@ STACK = 0x4000 - RUNS_AT - ROOM  # so much is left for the stack above them
 
 @functools.lru_cache
 def parts():
-    """The parts of the program that lie in the memory chip (core/src/extra.rs), one behind the other from PARTS on: where each one begins, and what's in it. The firmware has a table
-    of them: where, how long, checksum. The first one that fits is it."""
-    pack, image, out = IMAGE.with_name("words.pack").read_bytes(), IMAGE.read_bytes(), []
-    for off in range(0, len(image) - 6, 2):
-        at, n, crc = struct.unpack_from("<HHH", image, off)
-        while at == sum(len(p) for _, p in out) and 256 <= n <= ROOM and n % 4 == 0 and binascii.crc_hqx(pack[at:at + n], 0xFFFF) == crc:
-            out.append((at, pack[at:at + n]))
-            off += 6
-            at, n, crc = struct.unpack_from("<HHH", image, off)
-        if out:
-            return out
-    raise AssertionError("this firmware doesn't belong to these parts")
+    """The parts of the program that lie in the memory chip (core/src/extra.rs), as the table of contents of apps.pack has them: for each number where it begins behind APPS, and what's in it."""
+    pack, out = IMAGE.with_name("apps.pack").read_bytes(), {}
+    assert pack[:4] == b"BEOA" and pack[4:8] in IMAGE.read_bytes(), "this firmware doesn't belong to these parts"
+    for i in range(pack[8]):
+        n, _, at, long, crc = struct.unpack_from("<BBHHH", pack, 12 + 8 * i)
+        assert 256 <= long <= ROOM and binascii.crc_hqx(pack[16 * at:16 * at + long], 0xFFFF) == crc
+        out[n] = (16 * at, pack[16 * at:16 * at + long])
+    return out
+
+
+def load_apps(memory):
+    """Puts the parts of the program where the loader will."""
+    b = IMAGE.with_name("apps.pack").read_bytes()
+    memory[APPS:APPS + len(b)] = b
+    return memory
 
 
 def load_letters(memory):
     """Puts the large letters where the loader will, the parts of the program with their words, all languages, and the questions of the license exams."""
-    for at, name in ((PARTS, "words"), (LANGUAGES, "languages"), (EXAMS, "exams")):
+    load_apps(memory)
+    for at, name in ((WORDS, "words"), (LANGUAGES, "languages"), (EXAMS, "exams")):
         b = IMAGE.with_name(f"{name}.pack").read_bytes()
         memory[at:at + len(b)] = b
     return memory
@@ -1151,7 +1155,7 @@ class Radio(base.Radio):
     def fetched(self):
         """Which part from the memory chip is in the working memory, by its number. What it remembers is at its end, and changes."""
         there = bytes(self.uc.mem_read(base.RAM_BASE + RUNS_AT, ROOM))
-        return next((n for n, (_, p) in enumerate(parts()) if there.startswith(p[:len(p) // 2])), None)
+        return next((n for n, (_, p) in parts().items() if there.startswith(p[:len(p) // 2])), None)
 
     def stack_used(self):
         """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. Below it is the place of what's fetched from the memory chip: if one of those is there,

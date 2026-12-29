@@ -114,7 +114,7 @@ fn named(b: &mut Bench, name: &str) {
     let (rows, n) = b.ui.rows();
     b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Extras).unwrap()));
     b.keys("m");
-    b.keys(&"d".repeat((0..).position(|n| Ui::other(n).1 == Part::Texts).unwrap()));
+    b.keys(&"d".repeat((0..).position(|n| Ui::other(n, !0).unwrap().1 == Part::Texts).unwrap()));
     b.keys("m");
     assert_eq!((b.ui.part, b.ui.value), (Part::Asks, super::super::asks::WHO));
     b.check(&SILENCE);
@@ -637,7 +637,7 @@ fn every_screen_with_texts() {
         b.check(&SILENCE);
         // Red leads to the list of the extras, with the mark at this one.
         b.keys("x");
-        assert_eq!((b.ui.part, Ui::other(b.ui.row).1), (Part::List, Part::Texts));
+        assert_eq!((b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Part::List, Part::Texts));
         b.check(&SILENCE);
     });
 }

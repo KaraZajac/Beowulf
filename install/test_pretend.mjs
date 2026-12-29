@@ -11,7 +11,7 @@ import {Loader, Trouble, checked, fits} from "./radio.js";
 
 const project = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const file = name => new Uint8Array(fs.readFileSync(path.join(project, name)));
-const files = {program: file("firmware/build/beowulf.bin"), lists: file("firmware/core/tests/seattle.pack"), words: file("firmware/build/words.pack"), languages: file("firmware/build/languages.pack"), exams: file("firmware/build/exams.pack")};
+const files = {program: file("firmware/build/beowulf.bin"), lists: file("firmware/core/tests/seattle.pack"), words: file("firmware/build/words.pack"), languages: file("firmware/build/languages.pack"), exams: file("firmware/build/exams.pack"), apps: file("firmware/build/apps.pack")};
 const version = /^version = "(.+)"/m.exec(fs.readFileSync(path.join(project, "firmware/Cargo.toml"), "utf8"))[1];
 const older = (() => { const b = Buffer.from(files.program), at = b.indexOf(version); b.write("0.0.9", at); return new Uint8Array(checked({...files, program: new Uint8Array(b)}).program); })();
 let bad = 0;
@@ -44,9 +44,9 @@ async function install(radio, copies, person = owner(radio)) {
 function right(radio, before) {
   const want = checked(files), m = radio.memory;
   return equal(radio.program, want.program) && equal(m.subarray(0x1_0000, 0x1_0000 + want.lists.length), want.lists) && equal(m.subarray(0xB_0000, 0xC_0000), want.words) && equal(m.subarray(0x16_0000, 0x16_0000 + want.languages.length), want.languages)
-    && equal(m.subarray(0x1B_0000, 0x1B_0000 + want.exams.length), want.exams)
+    && equal(m.subarray(0x1B_0000, 0x1B_0000 + want.exams.length), want.exams) && equal(m.subarray(0x1E_8000, 0x1E_8000 + want.apps.length), want.apps)
     // And nothing else: the factory's settings and calibration, its voices, what Beowulf itself keeps, and behind the languages and the questions.
-    && [[0, 0x1_0000], [0xC_0000, 0x16_0000], [0x16_0000 + want.languages.length, 0x1B_0000], [0x1B_0000 + want.exams.length, 0x20_0000]].every(([a, b]) => equal(m.subarray(a, b), before.subarray(a, b)));
+    && [[0, 0x1_0000], [0xC_0000, 0x16_0000], [0x16_0000 + want.languages.length, 0x1B_0000], [0x1B_0000 + want.exams.length, 0x1E_8000], [0x1E_8000 + want.apps.length, 0x20_0000]].every(([a, b]) => equal(m.subarray(a, b), before.subarray(a, b)));
 }
 
 // Side by side: most of the time is spent waiting for a radio that doesn't answer.
@@ -54,7 +54,7 @@ await Promise.all([
 async () => {
   const radio = new Pretend({pace: 0}), before = radio.memory.slice(), copies = new Copies(), me = await install(radio, copies);
   expect("from the shop: " + (me.trouble?.message ?? me.said.join(", ")), !me.trouble && right(radio, before));
-  expect("all parts were counted to the end", ["copy", "firmware", "chip", "lists", "words", "languages", "exams"].every(k => me.done[k] === 1));
+  expect("all parts were counted to the end", ["copy", "firmware", "chip", "lists", "words", "languages", "exams", "apps"].every(k => me.done[k] === 1));
   expect("three copies of one radio", copies.list.length === 3 && new Set(copies.list.map(c => c.radio)).size === 1 && equal(copies.list[2].bytes.subarray(0xC_0000), before.subarray(0xC_0000)));
   await radio.talk;
   await new Promise(r => setTimeout(r, 100));

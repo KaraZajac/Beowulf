@@ -5,12 +5,12 @@
 //   port    the cable: write(bytes), read(n, seconds) gives what has come by then, clear(), wait(seconds), clock() in seconds
 //   person  tell(what, data), ask(what, data), progress(what, done from 0 to 1)
 //   store   keeps the copies: any(), of(radio): those of one as {name, bytes}, chip(radio): is there a whole copy of its memory chip?, keep(radio, name, bytes)
-//   files   {program, lists, words, languages, exams}
+//   files   {program, lists, words, languages, exams, apps}
 //
 // This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
 
 // MARKS: from there to 0x1_0000 is what tells one radio from another.
-const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 640 * 1024, WORDS = 0xB_0000, WORDS_ROOM = 64 * 1024, LANGUAGES = 0x16_0000, LANGUAGES_ROOM = 256 * 1024, EXAMS = 0x1B_0000, EXAMS_ROOM = 224 * 1024, LISTS_END = 0xC_0000, PROGRAM_ROOM = 61_440;
+const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 640 * 1024, WORDS = 0xB_0000, WORDS_ROOM = 64 * 1024, LANGUAGES = 0x16_0000, LANGUAGES_ROOM = 256 * 1024, EXAMS = 0x1B_0000, EXAMS_ROOM = 224 * 1024, APPS = 0x1E_8000, APPS_ROOM = 96 * 1024, LISTS_END = 0xC_0000, PROGRAM_ROOM = 61_440;
 /** What the radio chip says on boards without a B. */
 const FD6818 = 0x4819;
 const ACK = 6, NOTHING = new Uint8Array(0);
@@ -347,7 +347,7 @@ export class Kestrel {
 // --- the files that go on the radio ---
 
 /** The files, filled up to whole blocks and sectors. Trouble if one isn't what it should be. */
-export function checked({program, lists, words, languages, exams}) {
+export function checked({program, lists, words, languages, exams, apps}) {
   const word = at => get32le(program, at), damaged = what => new Trouble("files", `${what} on this page is damaged. Nothing was changed. Load the page again.`);
   const name = letters("BEOWULF");
   const named = program.some((b, i) => b === name[0] && same(program.subarray(i, i + name.length), name));
@@ -357,7 +357,10 @@ export function checked({program, lists, words, languages, exams}) {
   if (words.length !== WORDS_ROOM || crc16(words, 0xFFFF)) throw damaged("The file of letters");
   if (!begins(languages, "BEOT") || languages.length % SECTOR || languages.length > LANGUAGES_ROOM || crc16(languages, 0xFFFF)) throw damaged("The file of languages");
   if (!begins(exams, "BEOX\x01") || exams.length % SECTOR || exams.length > EXAMS_ROOM || crc16(exams, 0xFFFF)) throw damaged("The file of license questions");
-  return {program: padded(program, 1024, 0), lists: padded(lists, SECTOR, 255), words, languages, exams};
+  if (!begins(apps, "BEOA") || apps.length % SECTOR || apps.length > APPS_ROOM || crc16(apps, 0xFFFF)) throw damaged("The file of apps");
+  // The radio only takes those that were made with its very program: both have the same stamp.
+  if (!program.some((b, i) => b === apps[4] && same(program.subarray(i, i + 4), apps.subarray(4, 8)))) throw damaged("The file of apps");
+  return {program: padded(program, 1024, 0), lists: padded(lists, SECTOR, 255), words, languages, exams, apps};
 }
 
 /** The two parts of one of Baofeng's own files, as they go over the wire: the firmware, and the block of data that belongs to it. The bootloader wants whole
@@ -591,7 +594,7 @@ export class Loader {
 
   /** The firmware, the lists, the letters, the languages and the license questions. Before anything changes, everything that can be copied is copied. */
   async install() {
-    const {program, lists, words, languages, exams} = checked(this.files), {person} = this;
+    const {program, lists, words, languages, exams, apps} = checked(this.files), {person} = this;
     const who = await this.who();
     if (who === "nobody") throw this.nobody();
     if (who === "beowulf" && await this.radio.program(program.length / 1024) === crc32(program)) {
@@ -620,7 +623,8 @@ export class Loader {
     }
     await this.haveCopy();
     await this.radio.percent(0);
-    const news = [await this.fill("lists", LISTS, lists, true), await this.fill("words", WORDS, words), await this.fill("languages", LANGUAGES, languages),
+    // The settings are among the apps, so those come first.
+    const news = [await this.fill("apps", APPS, apps, true), await this.fill("lists", LISTS, lists, true), await this.fill("words", WORDS, words), await this.fill("languages", LANGUAGES, languages),
       await this.fill("exams", EXAMS, exams, true)];
     if (!news.some(Boolean)) await person.tell("up to date");
     await this.radio.restart();

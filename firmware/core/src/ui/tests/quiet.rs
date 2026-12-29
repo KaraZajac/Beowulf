@@ -55,7 +55,7 @@ fn the_quietest_family_channel() {
     assert!(b.ui.probe(&mut b.chip).is_some());
     b.check(&SILENCE);
     b.keys("x");
-    assert_eq!((b.ui.part, Ui::other(b.ui.row).1), (Part::List, Part::Quiet));
+    assert_eq!((b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Part::List, Part::Quiet));
 }
 
 /// A ham on a ham channel gets a frequency where radios talk directly, never the one where everybody calls, and may talk there.

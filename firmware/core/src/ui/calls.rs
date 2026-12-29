@@ -18,14 +18,14 @@ impl Calls {
     pub const NEW: Calls = Calls((0, 0));
 }
 
-room!(calls, Calls, ".extra0.room");
+room!(calls, Calls, ".extra1.room");
 
 /// The part of the first line that changes while somebody talks.
 const LENGTH: usize = 5;
 
 impl Ui {
     /// The call in this line, or zeros. The weather stations never stop, so they don't call anybody.
-    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
     pub(super) fn call(&self, mut row: u8) -> (u32, u32) {
         let mut i = 0;
         while i < self.heard.list.len() && self.heard.list[i].0 != 0 {
@@ -41,7 +41,7 @@ impl Ui {
         (0, 0)
     }
 
-    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
     fn calls(&self) -> u8 {
         let mut n = 0;
         while self.call(n).0 != 0 {
@@ -50,7 +50,7 @@ impl Ui {
         n
     }
 
-    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
     pub(super) fn calls_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         let last = self.calls().max(1) - 1;
         match go {
@@ -75,7 +75,7 @@ impl Ui {
     }
 
     /// Something new comes in at the top. The mark goes down with its call, unless it's at the top itself: then whoever talks now is there.
-    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
     pub(super) fn calls_follow(&mut self) {
         let mine = self.rooms.calls().0;
         if self.row == 0 || self.call(self.row) == mine {
@@ -96,7 +96,7 @@ impl Ui {
         self.rooms.calls().0 = self.call(self.row);
     }
 
-    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
     pub(super) fn draw_calls<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
         let many = self.calls();
         if fresh {

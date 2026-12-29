@@ -29,13 +29,17 @@ What everything goes through:
 - **The memory chip:** `src/memory.rs` is the only code that writes to it, and only from `0x14C000` on. The factory's settings and
   calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there. Only `core/src/ui/edit.rs` erases a sector with channels, and
   only when the whole new one is in a place of our own, with a mark: whenever the power goes, it's all of a change or nothing of it. Messages have their place at `0x1A0000`.
-  A computer at the cable may write channels, lists, languages, the large letters and the license questions, and nothing else (`may_erase` in `core/src/cable.rs`).
-- **What's fetched from the memory chip:** the program is full, so what isn't needed every day lies in the memory chip, in parts of up to 6 KB, and one of them at a time is fetched into the working
-  memory when somebody opens it (`core/src/extra.rs`, `core/src/ui/extras.rs`, `extra.x`). They're compiled together with everything else, and call the rest like any other function does. The program calls
-  a part through the table it begins with, its doors. Every function of a part says `link_section = ".extra1"`, or whatever its number is; closures and tables can't say that, so there are none. What a part
-  remembers is in it, too (`room!`), and new whenever it's fetched. `./build.sh` looks at every jump in there, writes into the program where each part is, how long, and its checksum, and puts the parts into `build/words.pack`. The radio doesn't
-  run any others.
-- **A new part** takes these steps: a name in `extra::Part` and its number in `Part::number` (`PARTS` counts to the highest one), a file in `core/src/ui/` with the five functions, a line in `Doors::of` and in the four functions
+  A computer at the cable may write channels, lists, languages, the large letters, the license questions and the apps, and nothing else (`may_erase` in `core/src/cable.rs`).
+- **What's fetched from the memory chip:** whatever isn't needed all the time lies in the memory chip, in parts of up to 6 KB, and one of them at a time is fetched into the working memory when somebody wants it
+  (`core/src/extra.rs`, `core/src/ui/extras.rs`, `extra.x`). That takes some 15 ms. They're compiled together with everything else, and call the rest like any other function does. The program calls a part
+  through the table it begins with, its doors. Every function of a part says `link_section = ".extra1"`, or whatever its number is; closures and tables can't say that, so there are none. What a part
+  remembers is in it, too (`room!`), and new whenever it's fetched. `./build.sh` asks the linker who refers to whom, and refuses a part that needs something out of another one: both run at the same place,
+  so it would jump into the middle of itself. Then it makes `build/apps.pack` of them: a table of contents with the program's stamp, and then one behind the other. The radio doesn't run any that carry another stamp.
+- **There are two kinds.** An extra is opened by its owner from the list of the extras, which only has those that are in the memory chip. A screen of the program itself has a house: `Screen::house` says which part it
+  lives in, and `at_home` fetches that whenever the screen is shown or gets a key and something else is there. So nobody notices. The settings live in `ui/settings.rs`, and groups, channels, the bars, the first
+  questions and places in `ui/lists.rs`. What has to work without the memory chip stays in the program: the channel, talking, scanning, the emergency, notices, and the computer at the cable.
+- **A part never fetches another one:** that would take its own place, and it would come back to something else. It says `wants`, or `done` after one of the first questions, and the program goes on from there (`goes_on`).
+- **A new part** takes these steps: a name in `extra::Part` and its number in `Part::number`, a file in `core/src/ui/` with the five functions, a line in `Doors::of` and in the five functions
   below it, one each in `src/parts.rs` and `extra.x`, and the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing. Something
   small better shares a part with another one, as "Find a transmitter" does with "Match a radio" (`two_open` and the four after it).
 - **The questions of the license exams** are in `exam/`, a text file for each exam, as the examiners wrote them, with their source. `core/src/exam.rs` packs them into `build/exams.pack` and unpacks one at a time on the
@@ -59,7 +63,7 @@ What everything goes through:
 - **A new language** is a file in `languages/`, begun with its name, its number, which it keeps for good, and its alphabet, and a line in `core/src/tongues.rs`. In here text isn't UTF-8: a letter is one byte,
   and what our fonts haven't got lies in the memory chip with the words, in every size (`core/src/letters.rs`). So the program doesn't grow. `tools/languages.py` draws those letters.
 - **Letters:** the small font is in the program, the three large ones are in the memory chip (`core/src/font.rs`); `tools/make_fonts.py` makes both. `./build.sh` puts
-  them behind the parts of the program, into `build/words.pack`, which the loader writes, and all languages into `build/languages.pack`. Without them, or with those of another version, the radio speaks
+  them behind the words of the parts, into `build/words.pack`, which the loader writes, and all languages into `build/languages.pack`. Without them, or with those of another version, the radio speaks
   English in small letters.
 - **The transmitter without a finger:** `voice` in `core/src/ui/mod.rs` decides when a loud microphone counts as the talk button. It's off unless the owner
   switches it on, it goes through the same permit, and holding the red key ends it.

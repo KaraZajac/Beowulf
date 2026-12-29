@@ -85,7 +85,7 @@ def main():
     a = a.parse_args()
     program, pack = (PROJECT / "firmware/build/beowulf.bin").read_bytes(), (PROJECT / "lists/us.pack").read_bytes()
     files = {"program": program, "pack": pack, "words": (PROJECT / "firmware/build/words.pack").read_bytes(), "languages": (PROJECT / "firmware/build/languages.pack").read_bytes(),
-             "exams": (PROJECT / "firmware/build/exams.pack").read_bytes()}
+             "exams": (PROJECT / "firmware/build/exams.pack").read_bytes(), "apps": (PROJECT / "firmware/build/apps.pack").read_bytes()}
     code = "const M = {};\n" + "".join(map(module, MODULES))
     names = re.search(r"^PERCENT = .*\n^NAMES = .*$", (HERE / "pictures.py").read_text(), re.M)[0]
     space = {}

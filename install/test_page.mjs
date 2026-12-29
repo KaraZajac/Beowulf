@@ -8,8 +8,10 @@ import os from "node:os";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
 import {Pretend} from "./pretend.js";
+import {crc32} from "./radio.js";
 
 const pw = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-core");
+const APPS = fs.readFileSync(path.join(import.meta.dirname, "../firmware/build/apps.pack"));
 const VERSION = /^version = "(.+)"/m.exec(fs.readFileSync(path.join(import.meta.dirname, "../firmware/Cargo.toml"), "utf8"))[1];
 const pictures = process.argv[2], temp = fs.mkdtempSync(path.join(os.tmpdir(), "beowulf-page-"));
 const build = (name, ...options) => { const f = path.join(temp, name); execFileSync("python3", [path.join(import.meta.dirname, "build.py"), "--out", f, ...options]); return f; };
@@ -57,10 +59,10 @@ async function open(name, file, {radio = "{pace: 0}", serial = true, slow = 0, k
 const picture = async (page, name) => { if (pictures) { await page.waitForTimeout(1000); await page.screenshot({path: path.join(pictures, name + ".png")}); } };
 const now = page => page.locator(".now").getAttribute("id");
 const text = (page, q) => page.locator(q).innerText();
-/** What's on the radio now: sums of its parts, to compare. `voices` is what the factory has behind the lists, what Beowulf keeps there, and everything around the license questions. */
+/** What's on the radio now: sums of its parts, to compare. `voices` is what the factory has behind the lists, what Beowulf keeps there, and what's behind the apps. */
 /** What's on the radio, and what runs there. The page is done as soon as the radio restarts, and that takes it a moment. */
-const onIt = async page => await page.waitForFunction(() => real.runs !== "starting") && page.evaluate(() => { const {crc32} = T["radio.js"], m = real.memory; return {program: real.program && crc32(real.program), all: crc32(m), channels: crc32(m.subarray(0, 0x1_0000)),
-  lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), voices: [crc32(m.subarray(0xC_0000, 0x16_0000)), crc32(m.subarray(0x1A_0000, 0x1B_0000)), crc32(m.subarray(0x1E_8000))].join(), wrote: real.wrote.size, runs: real.runs}; });
+const onIt = async page => await page.waitForFunction(() => real.runs !== "starting") && page.evaluate(([long, sum]) => { const {crc32} = T["radio.js"], m = real.memory, behind = 0x1E_8000 + long; return {program: real.program && crc32(real.program), all: crc32(m), channels: crc32(m.subarray(0, 0x1_0000)),
+  lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), voices: [crc32(m.subarray(0xC_0000, 0x16_0000)), crc32(m.subarray(0x1A_0000, 0x1B_0000)), crc32(m.subarray(behind))].join(), apps: crc32(m.subarray(0x1E_8000, behind)) === sum, wrote: real.wrote.size, runs: real.runs}; }, [APPS.length, crc32(APPS)]);
 
 async function answer(page, line = "5rhnrf b") {
   await page.fill("#check input", line);
@@ -86,6 +88,7 @@ async function wayBack(name, options = {}) {
     real.memory.set(await unpack("words"), 0xB_0000);
     real.memory.set(await unpack("languages"), 0x16_0000);
     real.memory.set(await unpack("exams"), 0x1B_0000);
+    real.memory.set(await unpack("apps"), 0x1E_8000);
     real.turnOn();
   });
   await page.click("#ways a[href='#back']");
@@ -200,7 +203,7 @@ const tests = {
     await hold(page);
     await page.waitForSelector("#ready .save");
     const after = await onIt(page);
-    check(`${name}: everything is on it, and nothing else has changed`, after.program && after.lists === "BEOL" && after.channels === before.channels && after.voices === before.voices, JSON.stringify([before, after]));
+    check(`${name}: everything is on it, and nothing else has changed`, after.program && after.lists === "BEOL" && after.apps && !before.apps && after.channels === before.channels && after.voices === before.voices, JSON.stringify([before, after]));
     check(`${name}: all steps are ticked`, (await page.locator(".done svg").count()) === 5);
     const [both] = await Promise.all([page.waitForEvent("download"), page.click("#ready .save")]);
     check(`${name}: and a file with all copies`, fs.statSync(await both.path()).size > 2_162_000);

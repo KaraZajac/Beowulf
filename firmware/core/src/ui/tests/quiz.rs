@@ -88,7 +88,7 @@ fn without_questions() {
         b.check(&SILENCE);
         assert_eq!(b.ui.part, Part::Exam);
         b.keys("x");
-        assert_eq!((b.ui.part, Ui::other(b.ui.row).1), (Part::List, Part::Exam));
+        assert_eq!((b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Part::List, Part::Exam));
         assert!(b.chip.bytes == before, "it has written something down");
     }
 }
@@ -115,7 +115,7 @@ fn which_exam() {
         assert_eq!((b.ui.part, b.ui.row as usize), (Part::Exam, n));
     }
     b.keys("x");
-    assert_eq!((b.ui.part, Ui::other(b.ui.row).1), (Part::List, Part::Exam));
+    assert_eq!((b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Part::List, Part::Exam));
     // A side key leads out of the list, and out of the questions.
     for keys in ["", "m"] {
         b.hold(Key::Exit);

@@ -226,7 +226,7 @@ fn it_beeps() {
     assert_eq!(f.voiced, 0, "noise in the speaker");
     // Red leads back to the list, to its line.
     f.b.keys("x");
-    assert_eq!((f.b.ui.part, Ui::other(f.b.ui.row).1), (Part::List, Part::Finder));
+    assert_eq!((f.b.ui.part, Ui::other(f.b.ui.row, !0).unwrap().1), (Part::List, Part::Finder));
     f.b.check(&SILENCE);
 }
 

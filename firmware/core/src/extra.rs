@@ -1,10 +1,11 @@
 //! Parts of the program that lie in the memory chip and are only fetched when somebody wants them.
 //!
-//! The processor has room for 60 KB of program, and that's full. It can't run anything straight from the memory chip, but from its working memory: 6 KB of
-//! that nobody needs while the radio runs. So there's one part there at a time, with what it remembers. All parts are compiled together with everything else, for
-//! that place, and call the rest of the program like any other function does. `tools/elf2bin.py` takes them out of the finished program, puts them one behind the other, and
-//! writes into the program where each one is, how long, and its checksum. So the radio only runs a part that was made with this very program, whole and unchanged; to every other
-//! one it says that the lists are missing, and that a computer can bring them.
+//! The processor has room for 60 KB of program. It can't run anything straight from the memory chip, but from its working memory: 6 KB of that nobody needs while the radio runs. So there's
+//! one part there at a time, with what it remembers. Some parts are the extras, and others are screens of the program itself, like the settings, that nobody needs all day (`Screen::house`).
+//! All of them are compiled together with everything else, for that place, and call the rest of the program like any other function does. `tools/elf2bin.py` takes them out of the finished
+//! program and makes `apps.pack` of them: a table of contents, and then one behind the other. It carries the stamp of the very program they were made with. So the radio only runs a part
+//! that belongs to it, whole and unchanged; to every other one it says that the lists are missing, and that a computer can bring them. A part that isn't in the table isn't there, and
+//! nothing else suffers from it.
 //!
 //! The program doesn't know where in a part something is. So every part begins with a table of the functions that the program calls: its doors (`ui/extras.rs`). Whatever
 //! belongs to a part says so with `link_section`, and what can't say that, closures and tables, has no business there: `elf2bin.py` looks. `extra.x` has the places.
@@ -12,15 +13,14 @@
 
 use crate::memory::Memory;
 
-/// Where they lie in the memory chip. In the last of these sectors are their words (`extra_words.rs`), and right behind that are the large letters (`font.rs`).
-pub const AT: u32 = 0x0B_0000;
-pub const SECTOR: usize = 4_096;
-pub const SECTORS: usize = 13;
+/// Their place at the end of the memory chip, for the loader.
+pub const APPS: u32 = 0x1E_8000;
+pub const APPS_END: u32 = 0x20_0000;
 /// Where they run, and how much room they have there. The stack never gets down to its end, and what the program always remembers ends below it. `memory.x` has the same numbers.
 pub const RUNS_AT: usize = 0x2000_0E00;
 pub const ROOM: usize = 6 * 1024;
 
-/// What there is. The first six are so small that they're one part together, and some others share one, too: see `number`.
+/// What there is. Some are so small that they share a part with others: see `number`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
 pub enum Part {
@@ -58,36 +58,80 @@ pub enum Part {
     Learn,
     /// Practicing for the license.
     Exam,
+    /// Screens of the program's own (`Screen::house`): options, settings, and the numbers and ticks that belong to them.
+    Settings,
+    /// More of them: groups, channels, who's on the air, the first questions, and places.
+    Lists,
 }
-/// So many parts.
-pub const PARTS: usize = Part::Exam.number() + 1;
+/// No part: what's in the working memory is something else.
+pub const NOBODY: u8 = 0xFF;
 
 impl Part {
     /// Which part it's in.
     pub const fn number(self) -> usize {
         match self {
-            Part::Band => 1,
+            Part::Band | Part::Calls => 1,
             Part::Match | Part::Finder | Part::Quiet => 2,
             Part::Edit => 3,
             Part::Texts => 4,
             Part::Sideband | Part::Share => 5,
             Part::Hide | Part::Learn => 6,
             Part::Exam => 7,
+            Part::Settings => 8,
+            Part::Lists => 9,
             _ => 0,
         }
+    }
+}
+
+/// The table of contents: `BEOA`, the program's stamp, and how many there are. Then for each one its number, a byte that says nothing yet, where it begins in steps of 16 bytes, its length,
+/// and its checksum.
+#[cfg(target_arch = "arm")]
+fn find<M: Memory>(m: &mut M, number: usize) -> Option<[u16; 3]> {
+    /// Which program this is. The real number is only known when it's finished, and gets in here then.
+    #[no_mangle]
+    static APPS_STAMP: [u8; 4] = [0xFF; 4];
+    let mut b = [0; 12];
+    m.read(APPS, &mut b);
+    if b[..4] != *b"BEOA" || b[4..8] != unsafe { core::ptr::read_volatile(&APPS_STAMP) } {
+        return None;
+    }
+    let mut at = APPS + 12;
+    for _ in 0..b[8] {
+        let mut e = [0; 8];
+        m.read(at, &mut e);
+        if e[0] as usize == number {
+            return Some([u16::from_le_bytes([e[2], e[3]]), u16::from_le_bytes([e[4], e[5]]), u16::from_le_bytes([e[6], e[7]])]);
+        }
+        at += 8;
+    }
+    None
+}
+
+/// Which ones are in the memory chip, a bit for each number. So a radio can do without some of them.
+pub fn there<M: Memory>(m: &mut M) -> u32 {
+    #[cfg(not(target_arch = "arm"))]
+    let _ = m;
+    #[cfg(not(target_arch = "arm"))]
+    return !0;
+    #[cfg(target_arch = "arm")]
+    {
+        let (mut all, mut n) = (0, 0);
+        while n < 32 {
+            all |= (find(m, n).is_some() as u32) << n;
+            n += 1;
+        }
+        all
     }
 }
 
 /// Fetches one. False: it isn't there, or it's another program's.
 #[cfg(target_arch = "arm")]
 pub fn fetch<M: Memory>(m: &mut M, part: Part) -> bool {
-    /// For each part: where it begins behind `AT`, its length, and its checksum. The real numbers are only known when the program is finished, and get in here then.
-    #[no_mangle]
-    static EXTRA_TABLE: [[u16; 3]; PARTS] = [[0xFFFF; 3]; PARTS];
-    let [at, long, sum] = unsafe { core::ptr::read_volatile(&EXTRA_TABLE[part.number() % PARTS]) };
+    let Some([at, long, sum]) = find(m, part.number()) else { return false };
     // Nothing in there runs right now: only what's in the program itself calls this.
     let b = unsafe { core::slice::from_raw_parts_mut(RUNS_AT as *mut u8, (long as usize).min(ROOM)) };
-    m.read(AT + at as u32, b);
+    m.read(APPS + at as u32 * 16, b);
     // The processor may have fetched ahead what was there before.
     unsafe { core::arch::asm!("dsb", "isb") };
     crate::memory::checksum(b) == sum

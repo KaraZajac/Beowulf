@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE.parent / "loader"))
 import beowulf  # noqa: E402
 import simulated  # noqa: E402
 import stock  # noqa: E402
-from beowulf import EXAMS, LANGUAGES, LISTS, LISTS_END, WORDS  # noqa: E402
+from beowulf import APPS, EXAMS, LANGUAGES, LISTS, LISTS_END, WORDS  # noqa: E402
 from simulated import Body, at32emu, without_list  # noqa: E402
 
 OURS = 0x14_C000  # from here on Beowulf keeps what the owner set
@@ -220,10 +220,10 @@ class Life:
 
     def __init__(self, page, old=None, memory=None, pictures=None, name=""):
         self.page, self.name, self.pictures, self.bad, self.done = with_us(page), name, pictures, 0, threading.Event()
-        parts = {k: zlib.decompress(base64.b64decode(re.search(f'<script type="text/plain" id="{k}">(.*?)</script>', page, re.S)[1]), -15) for k in ("program", "pack", "words", "languages", "exams")}
+        parts = {k: zlib.decompress(base64.b64decode(re.search(f'<script type="text/plain" id="{k}">(.*?)</script>', page, re.S)[1]), -15) for k in ("program", "pack", "words", "languages", "exams", "apps")}
         self.version = json.loads(re.search(r'<script type="application/json" id="about">(.*?)</script>', page, re.S)[1])["version"]
         self.program = parts["program"].ljust(-(-len(parts["program"]) // 1024) * 1024, b"\0")
-        self.packs = ((LISTS, parts["pack"]), (WORDS, parts["words"]), (LANGUAGES, parts["languages"]), (EXAMS, parts["exams"]))
+        self.packs = ((LISTS, parts["pack"]), (WORDS, parts["words"]), (LANGUAGES, parts["languages"]), (EXAMS, parts["exams"]), (APPS, parts["apps"]))
         keep = pathlib.Path.home() / "beowulf-backup"
         self.temp = pathlib.Path(tempfile.mkdtemp(prefix="beowulf-whole-"))
         firmware, letters = beowulf.Files().stock(keep if keep.exists() else self.temp, lambda _: None)

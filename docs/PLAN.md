@@ -299,15 +299,16 @@ there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That'
 built from its source byte for byte. Writing that part again would have taken long and couldn't have been tested without a radio. Its license is GPL-3.0, so
 Beowulf's is, too.
 
-**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.5.0 **61,340**. That works because the large letters went into the memory chip on 2026-12-27, and then whatever isn't needed every
-day. The English words are packed, two letters in a byte, and so are the fonts' widths. Of the 16 KB of working memory it uses 9.5 at most, 3 of them for the words of a language, and 13
-while a computer works on it.
+**Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.5.0 61,340. On 2026-12-29 Kara wanted room for digital voices, and the settings, the first questions and the lists of groups and channels moved
+into the memory chip: since then some **8 KB are free**. The large letters had gone there on 2026-12-27, and after them the extras. The English words are packed, two letters in a byte, and so are the fonts' widths.
 
-**What isn't needed every day lies in the memory chip** since 0.3.0, and is fetched into the working memory when somebody opens it. The radio needs 5.5 KB of its stack while it runs, so 6 KB of
-the working memory are free for one such part at a time, its program and what it remembers: the picture of the band, "Match a radio" together with "Find a transmitter" and "A quiet channel", "My channels", "Messages", "SSB and Morse" together with "Share this channel", and in one part together the animation, the list of
-the extras, "About", the languages, the call sign and who was on the air. "Hide a radio" and "Learn Morse" share one, and "License practice" has its own. They're compiled together with the firmware, and the firmware has their checksums: a part that's missing, damaged or made for another version isn't run. Without them the radio does everything
-else, starts without the animation, and says that a computer can bring what's missing. Kestrel's apps can be installed one by one and have to fit whatever firmware there is; here everything comes at once,
-so there's less to go wrong. They take 41 of the 48 KB they have there.
+**What isn't needed all the time lies in the memory chip,** and is fetched into the working memory when somebody wants it, in some 15 ms. Of the 16 KB of working memory the program always remembers 3.5, 3 of them the
+words of a language. The stack goes 5.5 KB deep while the radio starts, and 4.7 at most once it runs (measured in the emulator, 2026-12-29). So 6 KB are free for one part at a time, its program and what it remembers.
+There are two kinds. The extras are opened from their list: the picture of the band together with who was on the air, "Match a radio" together with "Find a transmitter" and "A quiet channel", "My channels", "Messages", "SSB and Morse" together with
+"Share this channel", "Hide a radio" together with "Learn Morse", "License practice", and in one part together the animation, the list of the extras, "About", the languages and the call sign. The
+others are screens of the program itself: options and settings in one part, groups, channels, bars, the first questions and places in another. All parts are compiled together with the firmware and carry its stamp: one
+that's missing, damaged or made for another version isn't run. Without them the radio works on its channels and scans, and says that a computer can bring what's missing. The list of the extras has only those
+that are there, so a radio could do without some of them. They take 52 of the 96 KB they have.
 
 **The memory chip, 2,048 KB:**
 
@@ -315,8 +316,8 @@ so there's less to go wrong. They take 41 of the 48 KB they have there.
 |---|---|---|
 | `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", "My channels", the loader or CHIRP |
 | `0x010000` | 640 KB | the lists, 593 KB of them; before, the factory's Chinese font and empty space |
-| `0x0B0000` | 48 KB | the parts of the program that are fetched, one behind the other |
-| `0x0BC000` | 4 KB | their English words |
+| `0x0B0000` | 48 KB | free since the parts have moved |
+| `0x0BC000` | 4 KB | the parts' English words |
 | `0x0BD000` | 12 KB | the large letters |
 | `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
 | `0x14C000` | 16 KB | what the owner set: record after record, the newest counts, so a power cut costs the last change at most |
@@ -327,7 +328,7 @@ so there's less to go wrong. They take 41 of the 48 KB they have there.
 | `0x1A5000` | 20 KB | how far one has got: in Morse, and with the questions of each license exam. The last sector says which exam was chosen |
 | `0x1AA000` | 24 KB | free |
 | `0x1B0000` | 224 KB | the questions of the three license exams, 324 KB of text packed into 200 |
-| `0x1E8000` | 96 KB | free |
+| `0x1E8000` | 96 KB | the parts of the program that are fetched: a table of contents, then one behind the other |
 
 The factory's font is gone after that, and its firmware needs it. The chip can only be copied with our firmware already running, so the loader makes a copy first and refuses to write the lists without it. For a
 radio that says `5RHNRF` the font is also in [the repository with Baofeng's V0.22](https://github.com/KaraZajac/baofeng-5rhnrf-stock): it's the same in every one of them we've seen.

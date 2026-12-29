@@ -13,9 +13,9 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - **The page in `install/` has updated both of Kara's radios, and put Beowulf on the tester's.** The way back (`loader/beowulf.py stock`, and `#back` on the page) has only met emulated ones.
   `TRIED` in `install/build.py` names what a real radio has been through, and the page says the rest itself. The last test before a new version goes online is `install/test_whole.py`.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
-- **The program is full:** 100 of its 61,440 bytes are free. What isn't needed every day is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in `firmware/README.md`):
-  the animation, "Match a radio" and all of the extras. Kara wanted five of them (2026-12-27), and then "the other apps, and more" and a setting for the call sign (the night to 2026-12-28). Besides English there are
-  fifteen languages. No voice.
+- **The program has room again:** some 8 of its 60 KB are free since 2026-12-29. What isn't needed all the time is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in
+  `firmware/README.md`): the animation, all of the extras, and now also the settings, the first questions and the lists of groups and channels, which Kara wanted out of the program to make room for digital voices (P25).
+  The parts are a file of their own, `apps.pack` at `0x1E8000`, which both loaders write. That's in the source, not in a release yet. Besides English there are fifteen languages. No voice.
 - **0.5.0 is online since 2026-12-28, website and installer (Kara's yes of that day), and as far as we know isn't on a real radio yet:** "License practice" with all three ham exams, and one chooses which. The questions have a file and a place of
   their own in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write. The release on GitHub stays at 0.4.0 until Kara wants a new one.
 - **0.4.0 is the last release on GitHub** (Kara's yes of 2026-12-28). It runs on both radios, and Kara says that all the new functions work there. Two of them use what nobody had tried on this board before, as far as we know:

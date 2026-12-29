@@ -422,15 +422,13 @@ words! {
     KeyGo        BODY  56  "Go here";
 }
 
-/// Everything from `extra::AT` on, as the loader puts it into the memory chip: the parts of the program and their English words, the large letters, and at the very end a checksum for the
-/// loader. The languages are a pack of their own (`tongues.rs`).
+/// Everything from `AT` on, as the loader puts it into the memory chip: 48 KB that wait for something, the English words of the parts, the large letters, and at the very end a checksum for
+/// the loader. The parts themselves are a pack of their own (`extra.rs`), and so are the languages (`tongues.rs`).
 #[cfg(any(test, feature = "picture"))]
-pub fn pack(parts: &[u8]) -> Vec<u8> {
-    use crate::extra::{AT, SECTOR, SECTORS};
+pub fn pack() -> Vec<u8> {
     use crate::font::{LARGE_AT, LARGE_END};
-    assert!(parts.len() <= (SECTORS - 1) * SECTOR);
+    const AT: u32 = 0x0B_0000;
     let mut b = vec![0xFF; (LARGE_END - AT) as usize];
-    b[..parts.len()].copy_from_slice(parts);
     let words = crate::extra_words::pack();
     b[(crate::extra_words::AT - AT) as usize..][..words.len()].copy_from_slice(&words);
     let letters = include_bytes!("large.bin");

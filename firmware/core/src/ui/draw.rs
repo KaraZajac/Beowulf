@@ -1,7 +1,7 @@
 //! How the screens look. Each is made of parts, and a part is painted again only when what it shows is new: every dot sent to the display
 //! can be heard in the speaker as a faint click.
 
-use super::{Notice, Row, Screen, Status, Ui, LAST, PLACES, SOMEBODY};
+use super::{Notice, Screen, Status, Ui, LAST};
 use crate::channels::{Channel, Group, Name, Place};
 use crate::codes::{self, Tone};
 use crate::extra::Part;
@@ -12,8 +12,6 @@ use crate::fonts::BODY;
 use crate::keycaps::{self, Cap};
 use crate::memory::Memory;
 use crate::paint::{self, Canvas, Color, H, W};
-use crate::kept::STEPS;
-use crate::rules::{self, Power, Shift};
 use crate::words::{Line, Word};
 
 const PARTS: usize = 60;
@@ -54,9 +52,9 @@ pub(super) const TITLE: usize = 0;
 const BATTERY: usize = 1;
 const EDGE: usize = 2;
 const LAYOUT: usize = 3;
-const NUMBER: usize = 4;
+pub(super) const NUMBER: usize = 4;
 const CODE: usize = 5;
-const DETAIL: usize = 6;
+pub(super) const DETAIL: usize = 6;
 const STATE: usize = 7;
 const HEARD: usize = 8;
 const KEYS: usize = 9;
@@ -75,7 +73,7 @@ pub(super) const INK: Tint = Tint(5);
 pub(super) const MARK: Tint = Tint(6);
 pub(super) const GREEN: Tint = Tint(7);
 pub(super) const RED: Tint = Tint(8);
-const ORANGE: Tint = Tint(9);
+pub(super) const ORANGE: Tint = Tint(9);
 /// Behind everything while the radio is sending, and a dark step of the meter on it.
 const GLOW: Tint = Tint(10);
 const UNLIT: Tint = Tint(11);
@@ -84,7 +82,7 @@ const SOFT_ON_MARK: Tint = Tint(12);
 pub(super) const DIM_ON_MARK: Tint = Tint(13);
 /// A marked bar with nobody there, and the mark of somebody heard a while ago.
 pub(super) const MARK_DARK: Tint = Tint(14);
-const GREEN_DARK: Tint = Tint(15);
+pub(super) const GREEN_DARK: Tint = Tint(15);
 
 const PALETTE: [Color; 16] = {
     use crate::paint::*;
@@ -200,6 +198,8 @@ fn fitting(s: &[u8], room: i16) -> u8 {
 impl Ui {
     /// Lists read their channels from the memory chip while they're drawn.
     pub fn draw<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M) {
+        // If it can't be had, there's a notice on the screen now instead.
+        self.at_home(m);
         // The meter would come and go with the receiver, or show the other channel's noise. So it waits until somebody is there.
         let mut seen = if st.audio { *st } else { self.heard_here(st) };
         if self.music() == 0 && (self.other || self.outlook != 0 || !st.signal && (self.both() || self.saves())) {
@@ -219,40 +219,23 @@ impl Ui {
         match self.screen {
             Screen::Start if self.part != Part::Start => {}
             Screen::Channel | Screen::Scan => self.draw_channel(c, st, fresh),
-            Screen::Busy => self.draw_busy(c, m, fresh),
             Screen::Extra | Screen::Start => self.draw_extra(c, st, m, fresh),
             Screen::Cable => self.draw_cable(c, fresh),
             Screen::Talking => self.draw_talking(c, st, fresh),
-            Screen::Groups => self.draw_groups(c, fresh),
-            Screen::List => self.draw_list(c, st, m, fresh),
-            Screen::Uses => self.draw_uses(c, fresh),
-            Screen::Zip => self.draw_zip(c, fresh),
-            Screen::Found => {
-                if fresh {
-                    self.draw_found(c, m);
-                }
-            }
-            Screen::Places => self.draw_places(c, fresh),
-            Screen::Options | Screen::Settings => self.draw_options(c, fresh),
-            Screen::Code | Screen::Squelch | Screen::Tone => self.draw_number(c, st, fresh),
-            Screen::Licenses => self.draw_licenses(c, fresh),
-            Screen::FamilyTalk => {
-                if fresh {
-                    self.draw_family_talk(c);
-                }
-            }
             Screen::Notice => {
                 self.draw_top(c, st);
                 if fresh {
                     self.draw_notice(c, self.notice);
                 }
             }
+            // All others live in the memory chip, and by now they're here.
+            _ => self.draw_extra(c, st, m, fresh),
         }
         *c.wiped() = None;
     }
 
     #[inline(never)]
-    fn text(&self, w: Word) -> &'static [u8] {
+    pub(super) fn text(&self, w: Word) -> &'static [u8] {
         self.lang.text(w)
     }
 
@@ -270,7 +253,7 @@ impl Ui {
     }
 
     #[inline(never)]
-    fn say<C: Canvas>(&self, c: &mut C, w: Word, p: Put) {
+    pub(super) fn say<C: Canvas>(&self, c: &mut C, w: Word, p: Put) {
         put(c, self.text(w), p);
     }
 
@@ -480,7 +463,7 @@ impl Ui {
     }
 
     /// What to know about a channel besides its frequency: what it's for, or how to talk there.
-    fn detail(&self, t: &mut Line, h: &Channel) {
+    pub(super) fn detail(&self, t: &mut Line, h: &Channel) {
         if let Some(w) = h.what {
             t.add(self.text(w));
             return;
@@ -520,7 +503,7 @@ impl Ui {
     }
 
     /// The meter and one word about what's going on, standing on `y`.
-    fn draw_signal<C: Canvas>(&mut self, c: &mut C, st: &Status, y: i16) {
+    pub(super) fn draw_signal<C: Canvas>(&mut self, c: &mut C, st: &Status, y: i16) {
         // 24 steps of 3 dB from -122 dBm. Noise has a strength, too, a lot of it in some places. But nobody's there, so then they're gray.
         let ink = if st.audio || st.signal || st.music { GREEN } else { DIM };
         if self.shown.new(METER, ink.0 as u32) {
@@ -601,387 +584,9 @@ impl Ui {
 
     // --- lists ---
 
-    fn draw_groups<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
-        if fresh {
-            self.keys(c, Cap::Menu, Word::KeyOpen, Cap::UpDown, Word::KeyChoose);
-        }
-        let (groups, count) = self.groups();
-        let page = self.row as usize / 5;
-        if self.shown.new(TITLE, page as u32) {
-            bar(c, self.text(Word::Groups), pages(page as u32, count.div_ceil(5) as u32).text());
-        }
-        for i in 0..5 {
-            let (k, y) = (page * 5 + i, 16 + i as i16 * 19);
-            let chosen = self.row as usize == k;
-            if !self.shown.new(1 + i, (k * 2 + chosen as usize) as u32) {
-                continue;
-            }
-            let Some(&g) = groups[..count].get(k) else {
-                fill(c, 0, y, W, 18, PAPER);
-                continue;
-            };
-            let mut n = Line::new();
-            match self.book.count(g, self.kept.owner.gmrs) {
-                0 => n.add(self.text(Word::Nothing)),
-                k => n.number(k as u32, 1),
-            };
-            line(c, y, 18, chosen, 1, self.text(g.word()), n.text());
-        }
-    }
-
-    /// Four channels at a time, two lines each: name and distance, frequency and what it's for.
-    fn draw_list<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
-        if fresh {
-            self.keys(c, Cap::Menu, Word::KeyGo, Cap::Exit, Word::KeyBack);
-        }
-        let (group, gmrs) = (self.pick.group, self.kept.owner.gmrs);
-        // Which page of how many, in place of the battery.
-        let (page, of) = (self.rank / 4, self.book.count(group, gmrs).div_ceil(4));
-        if self.shown.new(TITLE, (page as u32) << 16 | of as u32) {
-            bar(c, self.text(group.word()), pages(page as u32, of as u32).text());
-        }
-        for i in 0..4 {
-            let y = 15 + i * 24;
-            let rank = page + page * 3 + i;
-            let part = 1 + i as usize;
-            let Some(p) = self.book.nth(group, rank, gmrs) else {
-                if self.shown.new(part, 0) {
-                    fill(c, 0, y as i16, W, 24, PAPER);
-                }
-                continue;
-            };
-            let chosen = rank == self.rank;
-            // A green mark: somebody was heard there in the last hour, or right now.
-            let ago = self.heard.ago(self.logged(p), self.now);
-            let mark = if chosen && st.audio { 2 } else { ago.is_some_and(|a| a < 60) as u32 };
-            if !self.shown.new(part, (p.key() as u32) << 3 | mark << 1 | chosen as u32) {
-                continue;
-            }
-            let Some(h) = self.book.at(m, p, &self.kept) else { continue };
-            let (paper, ink, soft) = if chosen { (MARK, PAPER, DIM_ON_MARK) } else { (PAPER, INK, DIM) };
-            let y = y as i16;
-            fill(c, 0, y, W, 24, paper);
-            if mark > 0 {
-                fill(c, 0, y, 3, 24, if mark == 2 { GREEN } else { GREEN_DARK });
-            }
-            let mut right = Line::new();
-            match h.near {
-                Some(n) => {
-                    right.distance(&n, self.lang);
-                }
-                None if group == Group::Family => {
-                    let code = self.kept.codes[p.n as usize - 1];
-                    if code > 0 {
-                        self.code_text(&mut right, code);
-                    }
-                }
-                None => {}
-            }
-            let mut t = Line::new();
-            self.name_of(&mut t, p, &h);
-            // The name gives way to the distance.
-            t.fit(&BODY, 146 - BODY.width(right.text()));
-            put(c, t.text(), at(6, y + 10).ink(ink).on(paper));
-            put(c, right.text(), at(156, y + 10).right().ink(if chosen { PAPER } else { SOFT }).on(paper));
-            let mut t = Line::new();
-            t.frequency(h.hears).add(b" ");
-            self.detail(&mut t, &h);
-            put(c, t.text(), at(6, y + 21).ink(soft).on(paper));
-        }
-    }
-
     // --- the first questions, and places ---
 
-    fn draw_uses<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
-        if fresh {
-            bar(c, self.text(Word::SetUp), b"");
-            self.say(c, Word::WhatFor, at(W / 2, 31).head().mid());
-            self.keys(c, Cap::Menu, Word::KeyTick, Cap::Band, Word::KeyNext);
-        }
-        let u = self.kept.uses;
-        for (i, (what, on)) in [(Word::UseFamily, u.family), (Word::UseHam, u.ham), (Word::UseListen, u.listen)].into_iter().enumerate() {
-            let chosen = self.row == i as u8;
-            if self.shown.new(i, on as u32 * 2 + chosen as u32) {
-                ticked(c, 39 + i as i16 * 24, chosen, on, 0, self.text(what));
-            }
-        }
-    }
-
-    fn draw_zip<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
-        if fresh {
-            bar(c, self.text(if self.asking { Word::SetUp } else { PLACES[self.slot as usize % 5] }), b"");
-            self.say(c, Word::WhereAre, at(W / 2, 31).head().mid());
-        }
-        // The digits from the left, as they were typed.
-        let mut rest = self.code;
-        for i in (0..5u8).rev() {
-            let d = if i < self.digits { rest % 10 } else { 10 };
-            if i < self.digits {
-                rest /= 10;
-            }
-            let next = i == self.digits;
-            if self.shown.new(i as usize, d * 2 + next as u32) {
-                let x = 13 + i as i16 * 27;
-                fill(c, x, 40, 25, 32, if next { MARK } else { LINE });
-                fill(c, x + 1, 41, 23, 30, BAR);
-                let mut t = Line::new();
-                if d < 10 {
-                    t.number(d, 1);
-                }
-                put(c, t.text(), at(x + 13, 66).big().mid().on(BAR));
-            }
-        }
-        // What the lists say: the code itself, or the nearest one they know, or nothing.
-        let (word, ink) = match (self.digits, self.zip) {
-            (5, None) => (Word::NoZip, ORANGE),
-            (5, Some(z)) if z.code == self.code => (Word::FoundZip, GREEN),
-            (5, Some(_)) => (Word::NearZip, GREEN),
-            _ => (Word::TypeZip, SOFT),
-        };
-        let code = self.zip.map_or(0, |z| z.code);
-        if self.shown.new(5, word as u32 ^ code << 8) {
-            put_in(c, self.text(word), at(2, 88).mid().ink(ink), 158);
-            let mut t = Line::new();
-            if let Some(z) = self.zip {
-                t.number(z.code, 5).add(b" ").own(&z.state);
-            }
-            put_in(c, t.text(), at(2, 105).head().mid(), 158);
-        }
-        // Green goes on, skips the question, or has nothing to do yet. Red deletes, then leads back.
-        let green = match self.digits {
-            0 if self.asking => Some(Word::KeySkip),
-            _ => self.zip.map(|_| Word::KeyNext),
-        };
-        let red = if self.digits > 0 { Word::KeyDelete } else { Word::KeyBack };
-        if self.shown.new(6, green.map_or(0, |w| w as u32) << 8 | red as u32) {
-            match green {
-                Some(w) => self.keys(c, Cap::Menu, w, Cap::Exit, red),
-                None => self.keys(c, Cap::Exit, red, Cap::None, Word::Blank),
-            }
-        }
-    }
-
-    fn draw_found<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M) {
-        let mut t = Line::new();
-        t.add(self.text(Word::NearBy)).add(b" ").number(self.kept.zip().unwrap_or(0), 5);
-        let state = self.kept.zip().and_then(|code| self.book.zip(m, code)).map_or([b' '; 2], |z| z.state);
-        let mut right = Line::new();
-        right.own(&state);
-        bar(c, t.text(), right.text());
-        for i in 0..3 {
-            let (n, near, name) = self.book.found(m, i);
-            let what = [Word::Repeaters, Word::Airports, Word::Stations][i];
-            let y = 28 + i as i16 * 32;
-            let mut t = Line::new();
-            t.number(n as u32, 1);
-            put(c, t.text(), at(26, y).head().right().ink(if n > 0 { MARK } else { DIM }));
-            self.say(c, what, at(33, y - 1));
-            // The nearest one: does that look like the right place?
-            if n > 0 {
-                let (mut t, mut far) = (Line::new(), Line::new());
-                t.own(&name);
-                far.distance(&near, self.lang);
-                t.fit(&BODY, 122 - BODY.width(far.text()));
-                put(c, t.text(), at(33, y + 12).ink(DIM));
-                put(c, far.text(), at(158, y + 12).right().ink(SOFT));
-            }
-            if i < 2 {
-                fill(c, 33, y + 17, 122, 1, LINE);
-            }
-        }
-        let last = !self.kept.uses.family && !self.kept.uses.ham;
-        let green = if self.asking && !last { Word::KeyNext } else { Word::KeyStart };
-        self.keys(c, Cap::Menu, green, Cap::Exit, Word::KeyNewZip);
-    }
-
-    fn draw_places<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
-        if fresh {
-            bar(c, self.text(Word::Places), b"");
-            self.keys(c, Cap::Menu, Word::KeyGo, Cap::Exit, Word::KeyBack);
-        }
-        for (i, w) in PLACES.into_iter().enumerate() {
-            let chosen = self.row == i as u8;
-            let code = self.kept.zips[i];
-            let here = code != 0 && self.kept.place == i as u8;
-            if self.shown.new(i, code << 2 | (here as u32) << 1 | chosen as u32) {
-                let mut t = Line::new();
-                match code {
-                    0 => t.add(b"-----"),
-                    n => t.number(n, 5),
-                };
-                let y = 16 + i as i16 * 19;
-                line(c, y, 18, chosen, 0, b"", t.text());
-                let (paper, ink) = if chosen { (MARK, PAPER) } else { (PAPER, INK) };
-                self.say(c, w, at(24, y + 14).ink(ink).on(paper));
-                if here {
-                    check(c, 9, y + 4, if chosen { PAPER } else { GREEN });
-                }
-            }
-        }
-    }
-
-    /// The options of a channel, or the settings, five lines a page.
-    /// What the options or settings are of, and which page of how many.
-    fn title_of_options(&self, n: u8) -> (Line, Line) {
-        let (mut t, right) = (Line::new(), pages(self.row as u32 / 5, (n as u32).div_ceil(5)));
-        if self.screen == Screen::Settings {
-            t.add(self.text(Word::Settings));
-        } else {
-            self.name(&mut t);
-        }
-        t.fit(&BODY, 145 - BODY.width(right.text()));
-        (t, right)
-    }
-
-    fn draw_options<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
-        if fresh {
-            self.keys(c, Cap::Menu, Word::KeyChange, Cap::Exit, Word::KeyBack);
-        }
-        let (rows, n) = self.rows();
-        let page = self.row / 5;
-        if self.shown.new(TITLE, page as u32 | (n as u32) << 8) {
-            let (t, right) = self.title_of_options(n);
-            bar(c, t.text(), right.text());
-        }
-        for i in 0..5 {
-            let y = 16 + i as i16 * 19;
-            let k = page * 5 + i;
-            if k >= n {
-                // A switch above can take a line away.
-                if self.shown.new(1 + i as usize, 0) {
-                    fill(c, 0, y, W, 18, PAPER);
-                }
-                continue;
-            }
-            let chosen = self.row == k;
-            let (kept, vfo) = (&self.kept, &self.kept.vfo);
-            let mut value = Line::new();
-            let switch = |on| if on { Word::On } else { Word::Off };
-            // What the line is about, and its value if that's a word. Numbers go straight into `value`.
-            let (what, word) = match rows[k as usize] {
-                Row::Code => {
-                    let n = self.privacy_code();
-                    if n > codes::CODES {
-                        value.short_tone(codes::numbered(n));
-                    } else if n > 0 {
-                        value.number(n as u32, 1);
-                    }
-                    (Word::OptCode, if n == 0 { Word::Nothing } else { Word::Blank })
-                }
-                Row::Power => {
-                    let p = self.here.power.within(rules::most(self.here.talks, &kept.owner).unwrap_or(Power::Low));
-                    (Word::OptPower, [Word::Low, Word::Mid, Word::High][p as usize])
-                }
-                Row::Talking => (Word::OptTalking, switch(kept.owner.family_talk)),
-                Row::License => (Word::OptLicense, [Word::NoLicense, Word::Gmrs, Word::Ham, Word::Both][kept.owner.gmrs as usize + 2 * kept.owner.ham as usize]),
-                Row::Squelch => {
-                    value.number(kept.squelch as u32, 1);
-                    (Word::OptSquelch, Word::Blank)
-                }
-                Row::Shift => {
-                    value.shift(vfo.hz, vfo.talks());
-                    (Word::OptShift, if vfo.shift == Shift::None { Word::Nothing } else { Word::Blank })
-                }
-                Row::Tone => {
-                    value.tone(codes::sorted(vfo.tone));
-                    (Word::OptTone, if vfo.tone == 0 { Word::Nothing } else { Word::Blank })
-                }
-                Row::Width => (Word::OptWidth, if vfo.wide { Word::Wide } else { Word::Narrow }),
-                Row::Step => {
-                    let step = STEPS[vfo.step as usize % STEPS.len()];
-                    value.number(step / 1_000, 1);
-                    if step % 1_000 > 0 {
-                        value.add(b".").number(step / 10 % 100, 2).trim(b'0');
-                    }
-                    value.add(b" kHz");
-                    (Word::OptStep, Word::Blank)
-                }
-                Row::Match => (Word::OptMatch, Word::Blank),
-                Row::Extras => (Word::OptExtras, Word::Blank),
-                Row::Keep => {
-                    if self.mends != 0 {
-                        value.number(self.mends as u32, 1);
-                    }
-                    (Word::OptKeep, Word::Blank)
-                }
-                Row::Edit => (Word::OptEdit, Word::Blank),
-                Row::Both => (Word::OptBoth, switch(kept.both)),
-                Row::Direct => (Word::OptDirect, Word::Blank),
-                Row::Places => (Word::Places, if kept.zip().is_some() { PLACES[kept.place as usize % 5] } else { Word::Nothing }),
-                Row::Light => {
-                    let s = self.light();
-                    if s > 0 {
-                        value.number(s as u32, 1).add(b" s");
-                    }
-                    (Word::SetLight, if s == 0 { Word::Always } else { Word::Blank })
-                }
-                Row::Beep => (Word::SetBeep, switch(kept.beep)),
-                Row::Limit => {
-                    value.number(kept.limit as u32, 1).add(b" min");
-                    (Word::SetLimit, Word::Blank)
-                }
-                Row::Saver => (Word::SetSaver, switch(kept.saver)),
-                Row::Storm => (Word::SetStorm, switch(kept.storm)),
-                Row::Voice => (Word::SetVoice, [Word::Off, Word::Low, Word::Mid, Word::High][kept.hands_free as usize & 3]),
-                Row::Language => (Word::SetLanguage, Word::Itself),
-                Row::Call => (Word::SetCall, Word::Blank),
-                Row::Questions => (Word::SetQuestions, Word::Blank),
-                Row::About => (Word::SetAbout, Word::Blank),
-            };
-            value.add(self.text(word));
-            if self.shown.new(1 + i as usize, sum(value.text()) ^ (what as u32) << 8 ^ chosen as u32 ^ (k as u32) << 20) {
-                line(c, y, 18, chosen, 0, self.text(what), value.text());
-            }
-        }
-    }
-
     // --- looking for somebody ---
-
-    /// A bar for each channel, all of them refreshed several times a second, and a word about the marked one.
-    fn draw_busy<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
-        const FLOOR: i16 = 76;
-        const TALL: i16 = 57;
-        if fresh {
-            bar(c, self.text(self.kept.group.word()), b"");
-            fill(c, 4, FLOOR, 152, 1, LINE);
-            self.keys(c, Cap::Menu, Word::KeyGo, Cap::Exit, Word::KeyBack);
-        }
-        let n = self.bars() as i16;
-        let wide = (152 / n).min(9);
-        let left = (W - n * wide) / 2;
-        for i in 0..n {
-            let dbm = self.levels[i as usize];
-            // From -122 to -50 dBm.
-            let high = ((dbm + 122) * TALL / 72).clamp(1, TALL);
-            let marked = self.rank == i as u16;
-            let somebody = dbm > SOMEBODY;
-            if self.shown.new(3 + i as usize, high as u32 | (marked as u32) << 8 | (somebody as u32) << 9) {
-                let x = left + i * wide;
-                let ink = match (marked, somebody) {
-                    (true, true) => MARK,
-                    (true, false) => MARK_DARK,
-                    (_, true) => GREEN,
-                    _ => LINE,
-                };
-                fill(c, x, FLOOR - TALL, wide - 1, TALL - high, PAPER);
-                fill(c, x, FLOOR - high, wide - 1, high, ink);
-                fill(c, x, FLOOR + 2, wide - 1, 2, if marked { MARK } else { PAPER });
-            }
-        }
-        let somebody = self.levels[self.rank as usize % self.levels.len()] > SOMEBODY;
-        if self.shown.new(1, self.rank as u32 | (somebody as u32) << 16) {
-            if let Some(h) = self.bar(self.rank, m) {
-                // The name has a line for itself. In frequency mode that's the frequency.
-                let (mut t, mut hz) = (Line::new(), Line::new());
-                hz.frequency(h.hears);
-                match self.behind(self.rank).filter(|_| self.kept.group != Group::Vfo) {
-                    Some(p) => self.name_of(&mut t, p, &h),
-                    None => core::mem::swap(&mut t, &mut hz),
-                }
-                self.draw_who(c, &mut t, hz.text(), somebody);
-            }
-        }
-    }
 
     /// Under the bars: a name, or the frequency if there's none. Below it whether somebody is there, and the frequency if there's a name.
     #[inline(never)]
@@ -1006,99 +611,9 @@ impl Ui {
         }
     }
 
-    fn draw_licenses<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
-        if fresh {
-            bar(c, self.text(Word::Licenses), b"");
-            self.say(c, Word::WhichHave, at(W / 2, 34).head().mid());
-            self.say(c, Word::NoneEmpty, at(W / 2, 104).mid().ink(DIM));
-            let (key, word) = if self.asking { (Cap::Band, Word::KeyStart) } else { (Cap::Exit, Word::KeyDone) };
-            self.keys(c, Cap::Menu, Word::KeyTick, key, word);
-        }
-        let o = self.kept.owner;
-        for (i, (what, on)) in [(Word::Gmrs, o.gmrs), (Word::Ham, o.ham)].into_iter().enumerate() {
-            let chosen = self.row == i as u8;
-            if self.shown.new(i, on as u32 * 2 + chosen as u32) {
-                ticked(c, 45 + i as i16 * 23, chosen, on, 1, self.text(what));
-            }
-        }
-    }
-
     // --- one number ---
 
-    fn draw_number<C: Canvas>(&mut self, c: &mut C, st: &Status, fresh: bool) {
-        let s = self.screen;
-        if fresh {
-            let mut t = Line::new();
-            if s == Screen::Code {
-                self.name(&mut t);
-            }
-            bar(c, self.text(match s {
-                Screen::Code => Word::OptCode,
-                Screen::Squelch => Word::OptSquelch,
-                _ => Word::OptTone,
-            }), t.text());
-            self.keys(c, Cap::Menu, Word::KeyKeep, Cap::Exit, Word::KeyBack);
-        }
-        let mut t = Line::new();
-        match (self.typing.so_far(), s) {
-            (Some(n), _) => t.number(n as u32, 1).add(b"_"),
-            // Tones as hams write them: 77.0, 023.
-            (_, Screen::Tone) => match codes::sorted(self.value) {
-                Tone::None => t.add(b"--"),
-                tone => t.short_tone(tone).skip(1),
-            },
-            _ => t.number(self.value as u32, 1),
-        };
-        if self.shown.new(NUMBER, sum(t.text())) {
-            // The font for numbers has no letters, and an inverted digital code ends with one.
-            let f = if t.text().last() == Some(&b'i') { 2 } else { 3 };
-            fill(c, 4, 20, W - 4, 48, PAPER);
-            put(c, t.text(), at(W / 2, 60).font(f).mid().double());
-        }
-        // What the number means. While typing it still says what is heard now.
-        if self.shown.new(DETAIL, self.value as u32) {
-            let v = self.value;
-            let (mut tone, mut says) = (Line::new(), Line::new());
-            match s {
-                Screen::Code => {
-                    tone.tone(codes::numbered(v as u8));
-                    says.add(self.text(match v {
-                        0 => Word::HearsAll,
-                        1..=38 => Word::SameNumber,
-                        _ => Word::OtherNumber,
-                    }))
-                }
-                Screen::Squelch => says.add(self.text(match v {
-                    0 => Word::SquelchOpen,
-                    1..=3 => Word::SquelchLow,
-                    4..=6 => Word::SquelchMid,
-                    _ => Word::SquelchHigh,
-                })),
-                _ => {
-                    let t = codes::sorted(v);
-                    tone.tone(t);
-                    // The same tone on a family radio.
-                    match codes::number(t) {
-                        Some(n @ 1..=codes::CODES) => says.word(Word::Code, self.lang, n as u32),
-                        _ => &mut says,
-                    }
-                }
-            };
-            put_in(c, tone.text(), at(20, 81).head().mid().ink(MARK), 140);
-            put_in(c, says.text(), at(2, 93).mid().ink(SOFT), 158);
-        }
-        self.draw_signal(c, st, 106);
-    }
-
     // --- pages with something to read ---
-
-    fn draw_family_talk<C: Canvas>(&self, c: &mut C) {
-        bar(c, self.text(Word::TalkTitle), b"");
-        for (i, w) in [Word::TalkLine1, Word::TalkLine2, Word::TalkLine3, Word::TalkLine4].into_iter().enumerate() {
-            self.say(c, w, at(6, 35 + i as i16 * 18));
-        }
-        self.keys(c, Cap::Menu, Word::KeySwitchOn, Cap::Exit, Word::KeyBack);
-    }
 
     fn draw_notice<C: Canvas>(&self, c: &mut C, n: Notice) {
         if let Notice::NoTalking(_) | Notice::Locked = n {
@@ -1161,7 +676,7 @@ pub(super) fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, wh
 }
 
 /// A line of a list with a box, ticked or empty.
-fn ticked<C: Canvas>(c: &mut C, y: i16, chosen: bool, on: bool, f: u8, what: &[u8]) {
+pub(super) fn ticked<C: Canvas>(c: &mut C, y: i16, chosen: bool, on: bool, f: u8, what: &[u8]) {
     line(c, y, 21, chosen, f, b"", b"");
     let (paper, ink) = if chosen { (MARK, PAPER) } else { (PAPER, INK) };
     put(c, what, at(32, y + (21 + font(f as usize).ascent as i16 - 1) / 2 + 1).font(f).ink(ink).on(paper));
@@ -1173,7 +688,7 @@ fn ticked<C: Canvas>(c: &mut C, y: i16, chosen: bool, on: bool, f: u8, what: &[u
     }
 }
 
-fn check<C: Canvas>(c: &mut C, x: i16, y: i16, ink: Tint) {
+pub(super) fn check<C: Canvas>(c: &mut C, x: i16, y: i16, ink: Tint) {
     for (i, dy) in [6i16, 7, 8, 7, 6, 5, 4, 3].into_iter().enumerate() {
         fill(c, x + i as i16, y + dy, 2, 2, ink);
     }

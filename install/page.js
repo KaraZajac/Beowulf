@@ -252,7 +252,12 @@ const owner = {
     return await answered() === "replace";
   },
   progress(what, share) {
-    if (what === "lists" && work === "chip") { go("lists", "lists"); }
+    // The apps are written in a few seconds, before the lists. They share a bar.
+    const apps = what === "apps";
+    if (apps || what === "lists") {
+      if (work === "chip") go("lists", "lists");
+      [what, share] = ["lists", apps ? share / 10 : 0.1 + share * 0.9];
+    }
     // The large letters, the languages and the license questions come last. That's most of a minute with a bar of its own, or it would look as if everything were over while the radio still needs its cable.
     if (REST.includes(what)) {
       const long = REST.map(k => files[k].length), n = REST.indexOf(what), sum = list => list.reduce((a, b) => a + b, 0);
@@ -263,7 +268,7 @@ const owner = {
     // At the end of the way back it's only read, to compare.
     if (back() && what === "copy") return;
     if (what === "letters") result("letters", "Baofeng's letters are where they were.");
-    if (what === "lists") result("lists", "Repeaters, airports, weather and FM stations are on it.");
+    if (what === "lists" && !apps) result("lists", "Repeaters, airports, weather and FM stations are on it.");
     progress(what, share);
   },
 };
@@ -330,7 +335,7 @@ async function fetched() {
   return out;
 }
 
-const unpacked = async () => ({program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words"), languages: await unpack("languages"), exams: await unpack("exams")});
+const unpacked = async () => ({program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words"), languages: await unpack("languages"), exams: await unpack("exams"), apps: await unpack("apps")});
 
 function forget() {
   now = null;

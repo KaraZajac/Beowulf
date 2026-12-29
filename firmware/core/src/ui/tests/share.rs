@@ -12,7 +12,7 @@ fn says(b: &mut Bench) -> String {
     b.check(&SILENCE);
     assert_eq!(b.ui.part, Part::Share);
     b.keys("x");
-    assert_eq!((b.ui.part, Ui::other(b.ui.row).1), (Part::List, Part::Share));
+    assert_eq!((b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Part::List, Part::Share));
     b.keys("mm");
     assert_eq!(b.ui.part, Part::List);
     b.hold(Key::Exit);

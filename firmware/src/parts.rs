@@ -23,6 +23,8 @@ part!(BAND, 1, ".extra1.doors");
 part!(EDIT, 3, ".extra3.doors");
 
 part!(EXAM, 7, ".extra7.doors");
+part!(SETTINGS, 8, ".extra8.doors");
+part!(LISTS, 9, ".extra9.doors");
 
 type Round = fn(&mut Radio, &mut SYST, &mut Ui, &Status, &mut NorFlash);
 type Hear = fn(&mut Radio, &mut SYST, u32) -> i16;

@@ -14,9 +14,11 @@ mod calls;
 mod edit;
 pub mod finder;
 pub mod keying;
+mod lists;
 mod matching;
 mod quiet;
 mod quiz;
+mod settings;
 mod share;
 mod sideband;
 pub mod texts;
@@ -84,6 +86,8 @@ enum Go {
     Star,
     /// Side key 1.
     Side,
+    /// A number that was held on the channel: the setting printed on it in blue.
+    Label(u8),
     Other,
 }
 
@@ -178,6 +182,17 @@ pub enum Screen {
     Places,
     /// A computer works on the radio.
     Cable,
+}
+
+impl Screen {
+    /// Most screens live in the memory chip, in one of its parts, and are fetched when somebody wants them. None: it's in the program, or an extra that somebody opens by itself.
+    const fn house(self) -> Option<Part> {
+        match self {
+            Screen::Options | Screen::Settings | Screen::Code | Screen::Squelch | Screen::Tone | Screen::Licenses | Screen::FamilyTalk => Some(Part::Settings),
+            Screen::Groups | Screen::List | Screen::Busy | Screen::Uses | Screen::Zip | Screen::Found | Screen::Places => Some(Part::Lists),
+            _ => None,
+        }
+    }
 }
 
 /// Why something doesn't happen.
@@ -384,6 +399,10 @@ pub struct Ui {
     /// The first questions are being asked.
     asking: bool,
     wants: Option<Part>,
+    /// The number of the part that's in the working memory right now.
+    fetched: u8,
+    /// A question that's answered, for `goes_on`.
+    done: Option<Screen>,
     /// The next bar of the busy view.
     next: u8,
     /// A short text wants out, or a receipt for one: the transmitter goes on for it like for a voice.
@@ -553,6 +572,8 @@ impl Ui {
             rooms: extras::Rooms::NEW,
             part: Part::List,
             wants: None,
+            fetched: extra::NOBODY,
+            done: None,
             extra_row: 0,
             mends: 0,
             sure: false,
@@ -600,7 +621,7 @@ impl Ui {
     /// And the second half.
     pub fn wake<M: Memory>(&mut self, m: &mut M) {
         if extra::fetch(m, Part::Start) {
-            self.part = Part::Start;
+            (self.part, self.fetched) = (Part::Start, Part::Start.number() as u8);
             self.extra_open(m);
         }
         self.book.open(m);
@@ -1281,120 +1302,29 @@ impl Ui {
         }
         // A hidden radio is ended by any key, however long somebody holds it.
         let Some(go) = in_a_menu(key, press).or(self.hides().then_some(Go::Hash)) else { return };
-        // In lists the arrows move the mark.
-        let lines = self.lines();
-        let by = match go {
-            Go::Up => lines.wrapping_sub(1),
-            Go::Down => 1,
-            _ => 0,
+        // Some keys do here what they do on the channel: a number, the lime key.
+        let passes = match self.screen {
+            Screen::List => !matches!(go, Go::Up | Go::Down | Go::Hash | Go::Ok | Go::Back),
+            Screen::Busy => !matches!(go, Go::Up | Go::Down | Go::Side | Go::Ok | Go::Back),
+            Screen::Options | Screen::Settings => go == Go::Lime,
+            _ => false,
         };
-        if lines > 0 && by > 0 {
-            self.row = (self.row + by) % lines;
+        if passes {
+            if press == Press::Tap {
+                self.home(m);
+                self.channel_key(key, press, m);
+            }
             return;
         }
-        let row = self.row;
+        if self.screen.house().is_some() {
+            if self.at_home(m) {
+                self.extra_key(go, m);
+                self.goes_on(m);
+            }
+            return;
+        }
         match (self.screen, go) {
-            (Screen::Groups, Go::Lime) => self.row = (row + 1) % lines,
-            (Screen::Groups, Go::Ok) => self.enter(self.groups().0[row as usize % 10], m),
-            // Each one has its own number, also one that isn't in the list. 0 is the tenth.
-            (Screen::Groups, Go::Digit(d)) => self.enter(Group::ALL[(d as usize + 9) % 10], m),
-
-            (Screen::Options | Screen::Settings, Go::Ok | Go::Digit(_)) => {
-                let what = self.rows().0[row as usize % ROWS];
-                // Typing a number on a line that is a number begins with that digit.
-                if go == Go::Ok || matches!(what, Row::Code | Row::Squelch | Row::Tone) {
-                    self.change(what, m);
-                    if go != Go::Ok {
-                        self.key(key, press, m);
-                    }
-                }
-            }
-
-            (Screen::Code | Screen::Squelch | Screen::Tone, Go::Up | Go::Down) => {
-                let end = self.numbers().0 + 1;
-                self.typing.stop();
-                self.value = (self.value + if go == Go::Up { 1 } else { end - 1 }) % end;
-            }
-            (Screen::Code | Screen::Squelch | Screen::Tone, Go::Digit(d)) => {
-                if let Some(n) = self.typing.digit(d, self.numbers().1, self.now) {
-                    self.typed(n, m);
-                }
-            }
-            (Screen::Code | Screen::Squelch | Screen::Tone, Go::Ok) => {
-                self.keep(m);
-                self.go(Screen::Channel);
-            }
-            (Screen::FamilyTalk, Go::Ok) => {
-                self.kept.owner.family_talk = true;
-                self.go(Screen::Channel);
-            }
-
-            (Screen::Licenses, Go::Ok) => {
-                let o = &mut self.kept.owner;
-                o.gmrs ^= row == 0;
-                o.ham ^= row != 0;
-                // Without the license the repeater channels are gone, and maybe the one the radio is on.
-                if !self.book.exists(self.kept.here(), self.kept.owner.gmrs) {
-                    self.tune(Place::FIRST, m);
-                }
-            }
-            (Screen::Uses, Go::Ok) => {
-                let u = &mut self.kept.uses;
-                u.family ^= row == 0;
-                u.ham ^= row == 1;
-                u.listen ^= row == 2;
-            }
-            (Screen::Uses | Screen::Licenses, Go::Lime) if self.asking => self.ask_after(self.screen, m),
-            (Screen::Found, Go::Ok) if self.asking => self.ask_after(Screen::Found, m),
-            (Screen::Found, Go::Back) => self.ask_zip(self.slot, m),
-            // Back to the question before this one. The first has none before it.
-            (Screen::Licenses | Screen::Zip, Go::Back) if self.asking && self.digits == 0 => {
-                let found = self.screen == Screen::Licenses && self.kept.zip().is_some();
-                self.row = 0;
-                self.go(if found { Screen::Found } else { Screen::Uses });
-            }
-            (Screen::Uses, Go::Back) => self.ask_language(m),
-
-            (Screen::Zip, Go::Digit(d)) => {
-                // A sixth digit begins a new code.
-                if self.digits == 5 {
-                    (self.code, self.digits) = (0, 0);
-                }
-                self.code = self.code * 10 + d as u32;
-                self.digits += 1;
-                self.zip = if self.digits == 5 { self.book.zip(m, self.code) } else { None };
-            }
-            (Screen::Zip, Go::Back) if self.digits > 0 => {
-                self.code /= 10;
-                self.digits -= 1;
-                self.zip = None;
-            }
-            (Screen::Zip, Go::Back) => {
-                self.row = self.slot;
-                self.go(Screen::Places);
-            }
-            (Screen::Zip, Go::Ok) => {
-                if self.zip.is_some() {
-                    let i = self.slot as usize % 5;
-                    if core::mem::replace(&mut self.kept.zips[i], self.code) != self.code {
-                        self.kept.areas[i] = UNKNOWN;
-                    }
-                    self.travel(self.slot, m);
-                } else if self.asking && self.digits == 0 {
-                    self.ask_after(Screen::Zip, m);
-                }
-            }
-            (Screen::Places, Go::Ok) if self.kept.zips[row as usize % 5] != 0 => self.travel(row, m),
-            // Typing over a place gives it another ZIP code.
-            (Screen::Places, Go::Ok | Go::Digit(_)) => {
-                self.ask_zip(row, m);
-                if go != Go::Ok {
-                    self.key(key, press, m);
-                }
-            }
-
-            (Screen::List, Go::Up | Go::Down | Go::Hash) => self.look_at(go, m),
-            (Screen::List | Screen::Scan, Go::Ok) => self.take(m),
+            (Screen::Scan, Go::Ok) => self.take(m),
             (Screen::Scan, Go::Up | Go::Down | Go::Star) => {
                 let n = self.pick.n as usize;
                 match (go, self.left_out.get_mut(n / 8)) {
@@ -1405,50 +1335,57 @@ impl Ui {
                 }
                 self.hop(m);
             }
-            (Screen::Busy, Go::Up | Go::Down) => {
-                self.follow = false;
-                // The arrows go along the bars as they go along the channels.
-                let n = self.bars();
-                self.rank = (self.rank + if go == Go::Up { 1 } else { n - 1 }) % n;
-            }
-            (Screen::Busy, Go::Ok) => {
-                if let Some(c) = self.bar(self.rank, m) {
-                    self.pick = self.behind(self.rank).unwrap_or(Place::FIRST);
-                    if self.kept.group == Group::Vfo {
-                        self.go(Screen::Channel);
-                        self.dial(c.hears, self.usual(m), m);
-                    } else {
-                        self.take(m);
-                    }
-                }
-            }
-            (Screen::Busy, Go::Side) => self.home(m),
             (Screen::Extra, go) => {
                 self.extra_key(go, m);
-                if let Some(p) = self.wants {
-                    self.open_extra(p, m);
-                }
+                self.goes_on(m);
             }
-            (Screen::Licenses | Screen::Places | Screen::Code | Screen::Squelch | Screen::Tone | Screen::FamilyTalk, Go::Back) => self.back(),
-            (_, Go::Back) | (Screen::Found, Go::Ok) => self.home(m),
-            // Some keys do here what they do on the channel: a number, the lime key.
-            (Screen::List | Screen::Busy, _) | (Screen::Options | Screen::Settings, Go::Lime) if press == Press::Tap => {
-                self.home(m);
-                self.channel_key(key, press, m);
-            }
+            (_, Go::Back) => self.home(m),
             _ => {}
         }
     }
 
-    /// How many lines the list on the screen has.
-    fn lines(&self) -> u8 {
-        match self.screen {
-            Screen::Groups => self.groups().1 as u8,
-            Screen::Options | Screen::Settings => self.rows().1,
-            Screen::Licenses => 2,
-            Screen::Uses => 3,
-            Screen::Places => 5,
-            _ => 0,
+    /// Fetches the part that this screen lives in, unless it's there already. False: it isn't to be had, and the screen says so.
+    fn at_home<M: Memory>(&mut self, m: &mut M) -> bool {
+        let Some(part) = self.screen.house() else { return true };
+        if self.fetched != part.number() as u8 {
+            self.fetched = extra::NOBODY;
+            if !extra::fetch(m, part) {
+                self.tell(Notice::NoLists);
+                return false;
+            }
+            self.fetched = part.number() as u8;
+        }
+        self.part = part;
+        true
+    }
+
+    /// What a part has left for the program, because it would pull the floor from under its own feet: the next question, or another part.
+    fn goes_on<M: Memory>(&mut self, m: &mut M) {
+        if let Some(s) = self.done.take() {
+            self.ask_after(s, m);
+        }
+        if let Some(p) = self.wants {
+            self.open_extra(p, m);
+        }
+    }
+
+    /// Watching two channels, on or off.
+    fn watch_both<M: Memory>(&mut self, m: &mut M) {
+        self.look_again(m);
+        self.kept.both = !self.kept.both;
+        if self.kept.both && !self.has_other() {
+            self.tell(Notice::OnlyOne);
+        }
+        self.look_again(m);
+    }
+
+    /// Past the repeater, straight to whoever talks into it, or back again.
+    fn hear_directly<M: Memory>(&mut self, m: &mut M) {
+        let through = self.relayed();
+        self.look_again(m);
+        self.go(Screen::Channel);
+        if through {
+            (self.here.hears, self.here.wants, self.direct) = (self.here.talks, Tone::None, true);
         }
     }
 
@@ -1506,7 +1443,7 @@ impl Ui {
                 }
             }
             // What's printed on the number keys in blue.
-            (Key::Digit(d), Press::Hold) => self.label(d),
+            (Key::Digit(d), Press::Hold) => self.label(d, m),
             (Key::Menu, Press::Tap | Press::Hold) => {
                 self.row = 0;
                 self.go(if press == Press::Tap { Screen::Options } else { Screen::Settings });
@@ -1531,7 +1468,7 @@ impl Ui {
                 self.go(Screen::Busy);
             }
             (Key::Side1, Press::Hold) => (self.open, self.guest) = (!self.open, false),
-            (Key::Vfo, Press::Hold) => self.change(Row::Direct, m),
+            (Key::Vfo, Press::Hold) => self.hear_directly(m),
             (Key::Band, Press::Tap) => {
                 let (groups, n) = self.groups();
                 self.row = groups[..n].iter().position(|&g| g == here.group).unwrap_or(0) as u8;
@@ -1558,7 +1495,7 @@ impl Ui {
                     self.swap(m);
                 }
             }
-            (Key::Ab, Press::Hold) => self.change(Row::Both, m),
+            (Key::Ab, Press::Hold) => self.watch_both(m),
             (Key::Exit, _) => {
                 self.typing.stop();
                 self.digits = 0;
@@ -1633,31 +1570,16 @@ impl Ui {
         self.look_again(m);
     }
 
-    /// Hold a number: the setting printed on it in blue.
-    fn label(&mut self, d: u8) {
+    /// Hold a number: the setting printed on it in blue. Where that is, the settings know.
+    fn label<M: Memory>(&mut self, d: u8, m: &mut M) {
         (self.came, self.came_row) = (Screen::Channel, 0);
-        let (screen, row) = match d {
-            0 => {
-                self.value = self.kept.squelch as u16;
-                return self.go(Screen::Squelch);
-            }
-            1 => (Screen::Options, Row::Step),
-            2 => (Screen::Options, Row::Power),
-            3 => (Screen::Settings, Row::Saver),
-            4 => (Screen::Settings, Row::Voice),
-            5 => (Screen::Options, Row::Width),
-            6 => (Screen::Settings, Row::Light),
-            7 => (Screen::Options, Row::Both),
-            8 => (Screen::Settings, Row::Beep),
-            9 => (Screen::Settings, Row::Limit),
-            _ => return,
-        };
-        self.go(screen);
-        let (rows, n) = self.rows();
-        match rows[..n as usize].iter().position(|&r| r == row) {
-            Some(i) => self.row = i as u8,
-            // There's nothing like that to set on this channel.
-            None => self.go(Screen::Channel),
+        if d == 0 {
+            self.value = self.kept.squelch as u16;
+            return self.go(Screen::Squelch);
+        }
+        self.go(if matches!(d, 1 | 2 | 5 | 7) { Screen::Options } else { Screen::Settings });
+        if self.at_home(m) {
+            self.extra_key(Go::Label(d), m);
         }
     }
 
@@ -1835,225 +1757,9 @@ impl Ui {
         self.tune(p, m);
     }
 
-    /// Another line of the list, or another page, and into the speaker with it.
-    fn look_at<M: Memory>(&mut self, go: Go, m: &mut M) {
-        let count = self.book.count(self.pick.group, self.kept.owner.gmrs).max(1);
-        self.rank = match go {
-            Go::Up => (self.rank + count - 1) % count,
-            Go::Down => (self.rank + 1) % count,
-            // From the last page to the top.
-            _ if self.rank / 4 == (count - 1) / 4 => 0,
-            _ => (self.rank / 4 + 1) * 4,
-        };
-        if let Some(p) = self.book.nth(self.pick.group, self.rank, self.kept.owner.gmrs) {
-            self.pick = p;
-            self.look_again(m);
-        }
-    }
-
-    /// The settings, or the options that make sense on this channel, from the top.
-    fn rows(&self) -> ([Row; ROWS], u8) {
-        // Which groups a line belongs to, a bit for each kind of them. `L` are all those where there's only listening. The last bit is the settings.
-        const F: u8 = 1;
-        const H: u8 = 2;
-        const L: u8 = 4;
-        const M: u8 = 8;
-        const V: u8 = 16;
-        const P: u8 = 32;
-        const C: u8 = 64;
-        const S: u8 = 128;
-        const KINDS: [u8; 11] = [F, H, L, L, P, L, L, L, M, V, C];
-        const ALL: [(Row, u8); 26] = [
-            (Row::Code, F),
-            (Row::Shift, V),
-            (Row::Tone, V),
-            (Row::Width, V),
-            (Row::Step, V),
-            (Row::Power, F | H | V),
-            (Row::Talking, F),
-            (Row::License, F | H),
-            (Row::Squelch, F | H | L | M | V | P | C),
-            (Row::Both, F | H | L | M | V | C),
-            (Row::Direct, F | H | M | V | C),
-            (Row::Extras, F | H | L | M | V | P | C),
-            (Row::Match, F | V),
-            (Row::Keep, H | L | V | P | C),
-            (Row::Edit, H | L | M | P | C),
-            (Row::Places, S),
-            (Row::Light, S),
-            (Row::Beep, S),
-            (Row::Limit, S),
-            (Row::Saver, S),
-            (Row::Voice, S),
-            (Row::Storm, L | S),
-            (Row::Language, S),
-            (Row::Call, S),
-            (Row::Questions, S),
-            (Row::About, S),
-        ];
-        let group = self.kept.group;
-        let place = if self.screen == Screen::Settings { S } else { KINDS[group as usize % KINDS.len()] };
-        let mut rows = [Row::Squelch; ROWS];
-        let mut n = 0;
-        for (row, places) in ALL {
-            // Only where there's something to choose.
-            let choice = match row {
-                Row::Shift => rules::usual_shift(self.kept.vfo.hz) != 0,
-                Row::Power => !matches!(rules::most(self.here.talks, &self.kept.owner), Err(Why::OnlyListening(_))),
-                Row::Language => self.languages != 0,
-                Row::Direct => self.direct || self.relayed(),
-                Row::Storm => place == S || group == Group::Weather,
-                _ => true,
-            };
-            if places & place != 0 && choice && n < ROWS {
-                rows[n] = row;
-                n += 1;
-            }
-        }
-        (rows, n as u8)
-    }
-
     /// There's a repeater on this channel: it talks on another frequency than it hears.
     fn relayed(&self) -> bool {
         self.here.talks != 0 && self.here.talks != self.here.hears
-    }
-
-    fn change<M: Memory>(&mut self, row: Row, m: &mut M) {
-        (self.came, self.came_row) = (self.screen, self.row);
-        // Whatever it is, it's about the channel as it really is, also while it hears the others directly.
-        let through = self.relayed();
-        self.look_again(m);
-        let k = &mut self.kept;
-        match row {
-            Row::Code => {
-                self.value = self.privacy_code() as u16;
-                self.go(Screen::Code);
-            }
-            Row::Squelch => {
-                self.value = k.squelch as u16;
-                self.go(Screen::Squelch);
-            }
-            Row::Tone => {
-                self.value = k.vfo.tone;
-                self.go(Screen::Tone);
-            }
-            Row::Power => match rules::most(self.here.talks, &k.owner) {
-                Err(why) => self.tell(Notice::NoTalking(why)),
-                Ok(most) => {
-                    // Up from what the rules leave here, over that to the top if the owner likes, and from there to the lowest or back to the rules.
-                    let next = match self.here.power {
-                        Power::Full if most > Power::Low => Power::Low,
-                        Power::Full => Power::High,
-                        p => match p.min(most) {
-                            Power::Low if most > Power::Low => Power::Mid,
-                            Power::High => Power::Low,
-                            _ if most == Power::High => Power::High,
-                            _ => Power::Full,
-                        },
-                    };
-                    let full = next == Power::Full;
-                    match k.group {
-                        Group::Vfo => k.vfo.power = next,
-                        Group::Family => {
-                            // Every channel has a switch of its own for that.
-                            let bit = loud(k.at[0]);
-                            k.loud = k.loud & !bit | if full { bit } else { 0 };
-                            if !full {
-                                k.power[0] = next;
-                            }
-                        }
-                        _ => k.power[1] = next,
-                    }
-                    if full {
-                        self.tell(Notice::Loud);
-                    }
-                }
-            },
-            Row::Shift => {
-                k.vfo.shift = match k.vfo.shift {
-                    Shift::None => Shift::Down,
-                    Shift::Down => Shift::Up,
-                    Shift::Up => Shift::None,
-                }
-            }
-            Row::Width => k.vfo.wide = !k.vfo.wide,
-            Row::Step => k.vfo.step = (k.vfo.step + 1) % STEPS.len() as u8,
-            Row::Talking if k.owner.family_talk => k.owner.family_talk = false,
-            Row::Talking => self.go(Screen::FamilyTalk),
-            Row::License => {
-                self.row = (k.group != Group::Family) as u8;
-                self.go(Screen::Licenses);
-            }
-            Row::Match => self.open_extra(Part::Match, m),
-            Row::Extras => {
-                self.extra_row = 0;
-                self.open_extra(Part::List, m);
-            }
-            // Back into its place.
-            Row::Keep if self.mends != 0 => self.open_extra(Part::Edit, m),
-            Row::Keep => {
-                // The owner's channels have names of 12 letters.
-                let mut name = Line::new();
-                match self.here.name {
-                    Name::Own(_) | Name::Word(..) => self.name(&mut name),
-                    Name::Number => {}
-                }
-                let n = self.book.keep(m, &self.here, name.letters(12));
-                self.tell(n.map_or(Notice::Full, Notice::Kept));
-            }
-            Row::Edit if k.group == Group::Mine => {
-                self.extra_row = edit::STRAIGHT;
-                self.open_extra(Part::Edit, m);
-            }
-            Row::Edit => {
-                let c = self.here;
-                if k.group != Group::Vfo {
-                    k.left = k.group;
-                }
-                k.vfo = Vfo { hz: c.hears, shift: shift_of(c.hears, c.talks), tone: codes::place(c.sends), wide: c.wide, power: c.power, ..k.vfo };
-                self.go(Screen::Channel);
-                self.tune(Place { group: Group::Vfo, n: 1 }, m);
-            }
-            Row::Places => self.places(),
-            Row::Light => k.light = (k.light + 1) % LIGHT.len() as u8,
-            Row::Beep => k.beep = !k.beep,
-            Row::Limit => k.limit = k.limit % LIMITS + 1,
-            Row::Saver => k.saver = !k.saver,
-            Row::Voice => k.hands_free = (k.hands_free + 1) % 4,
-            Row::Storm => k.storm = !k.storm,
-            Row::Both => {
-                k.both = !k.both;
-                if self.kept.both && !self.has_other() {
-                    self.tell(Notice::OnlyOne);
-                }
-            }
-            Row::Direct => {
-                self.go(Screen::Channel);
-                if through {
-                    (self.here.hears, self.here.wants, self.direct) = (self.here.talks, Tone::None, true);
-                    return;
-                }
-            }
-            Row::Language => self.open_extra(Part::Tongues, m),
-            Row::Call => self.ask_call(m),
-            Row::Questions => {
-                self.asking = true;
-                self.row = 0;
-                self.go(Screen::Uses);
-            }
-            Row::About => self.open_extra(Part::About, m),
-        }
-        self.look_again(m);
-    }
-
-    /// On a screen where a number is chosen: the highest one, and the largest that can be typed. Tones are typed as they're written, 770 for
-    /// 77.0.
-    fn numbers(&self) -> (u16, u16) {
-        match self.screen {
-            Screen::Code => (CODES as u16, CODES as u16),
-            Screen::Squelch => (SQUELCH as u16, SQUELCH as u16),
-            _ => (SORTED, 2_541),
-        }
     }
 
     /// The number on the screen is chosen, if there's one.

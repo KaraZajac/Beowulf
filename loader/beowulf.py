@@ -39,10 +39,12 @@ CHANNELS = 32_000
 CALIBRATION = 0xF000
 MARKS = 0xE000  # from here to 0x1_0000: what tells one radio from another
 LISTS, LISTS_ROOM = 0x1_0000, 640 * 1024
-# Behind the lists: parts of the program that the radio fetches from there, and the large letters. The languages have a place of their own, and so do the questions of the license exams.
+# Behind the lists: the words of the apps and the large letters. The languages have a place of their own, and so do the questions of the license exams, and the apps: that's what the program
+# fetches from the memory chip when somebody needs it, the settings and the first questions among them.
 WORDS, WORDS_ROOM = 0xB_0000, 64 * 1024
 LANGUAGES, LANGUAGES_ROOM = 0x16_0000, 256 * 1024
 EXAMS, EXAMS_ROOM = 0x1B_0000, 224 * 1024
+APPS, APPS_ROOM = 0x1E_8000, 96 * 1024
 LISTS_END = 0xC_0000
 PROGRAM_ROOM = 61_440
 FD6818 = 0x4819  # what the radio chip says on boards without a B
@@ -768,7 +770,7 @@ class Files:
         return b.ljust(-(-len(b) // SECTOR) * SECTOR, b"\xff")
 
     def words(self):
-        """The parts of the program that the radio fetches from there and the large letters, and at the end a checksum."""
+        """The words of the apps and the large letters, and at the end a checksum."""
         b = self.find("words.pack", "firmware/build/words.pack")
         if len(b) != WORDS_ROOM or binascii.crc_hqx(b, 0xFFFF):
             raise Trouble("words.pack is damaged. Nothing was changed.")
@@ -786,6 +788,15 @@ class Files:
         b = self.find("exams.pack", "firmware/build/exams.pack")
         if b[:5] != b"BEOX\x01" or len(b) % SECTOR or len(b) > EXAMS_ROOM or binascii.crc_hqx(b, 0xFFFF):
             raise Trouble("exams.pack is damaged. Nothing was changed.")
+        return b
+
+    def apps(self):
+        """What the program fetches from the memory chip, whole sectors, and at the end a checksum. The radio only takes those that were made with its very program."""
+        b = self.find("apps.pack", "firmware/build/apps.pack")
+        if b[:4] != b"BEOA" or len(b) % SECTOR or len(b) > APPS_ROOM or binascii.crc_hqx(b, 0xFFFF):
+            raise Trouble("apps.pack is damaged. Nothing was changed.")
+        if b[4:8] not in self.program():
+            raise Trouble("apps.pack belongs to another version than beowulf.bin. Nothing was changed.")
         return b
 
     def stock(self, keep, say):
@@ -1081,7 +1092,7 @@ class Loader:
 
     def install(self):
         say = self.person.say
-        program, lists, words, languages, exams = self.files.program(), self.files.lists(), self.files.words(), self.files.languages(), self.files.exams()
+        program, lists, words, languages, exams, apps = self.files.program(), self.files.lists(), self.files.words(), self.files.languages(), self.files.exams(), self.files.apps()
         who = self.who()
         if who == "nobody":
             raise Trouble(self.NOBODY)
@@ -1119,7 +1130,9 @@ class Loader:
                               "this with the copies.")
         self.have_copy()
         self.radio.percent(0)
-        news = self.fill("Writing the lists", LISTS, lists, first_last=True)
+        # The settings are among them, so they come first.
+        news = self.fill("Writing the apps", APPS, apps, first_last=True)
+        news |= self.fill("Writing the lists", LISTS, lists, first_last=True)
         news |= self.fill("Writing the letters", WORDS, words)
         news |= self.fill("Writing the languages", LANGUAGES, languages)
         news |= self.fill("Writing the license questions", EXAMS, exams, first_last=True)
@@ -1353,7 +1366,7 @@ def main():
     p.add_argument("file", nargs="?")
     p.add_argument("--port", help="the cable, if there's more than one")
     p.add_argument("--backups", default=str(pathlib.Path.home() / "beowulf-backup"), metavar="FOLDER", help="where copies go (%(default)s)")
-    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, us.pack, words.pack, languages.pack and exams.pack are")
+    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, apps.pack, us.pack, words.pack, languages.pack and exams.pack are")
     a = p.parse_args()
     if (a.what in ("channels", "save", "restore", "screen")) != bool(a.file):
         p.error(f"{a.what} needs a file" if not a.file else f"{a.what} takes no file")

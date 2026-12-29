@@ -75,7 +75,7 @@ fn typing_where_to_listen() {
     }
     // Red leads to the list, side key 1 home, and the talk button to its own channel.
     b.keys("x");
-    assert_eq!((b.ui.part, Ui::other(b.ui.row).1), (Part::List, Part::Sideband));
+    assert_eq!((b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Part::List, Part::Sideband));
     b.keys("ms");
     assert_eq!(b.ui.screen, Screen::Channel);
     b.open(Part::Sideband);

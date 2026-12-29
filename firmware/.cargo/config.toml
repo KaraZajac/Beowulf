@@ -7,4 +7,6 @@ rustflags = [
   "-C", "link-arg=-Textra.x",
   # The parts from the memory chip are all for the same place.
   "-C", "link-arg=--no-check-sections",
+  # Who refers to whom, for tools/elf2bin.py: no part may need something out of another one.
+  "-C", "link-arg=--emit-relocs",
 ]

@@ -141,7 +141,7 @@ impl Bench {
         self.keys("m");
         assert_eq!((self.ui.screen, self.ui.part), (Screen::Extra, Part::List));
         self.check(&SILENCE);
-        let at = (0..).position(|n| Ui::other(n).1 == part).unwrap();
+        let at = (0..).position(|n| Ui::other(n, !0).unwrap().1 == part).unwrap();
         self.keys(&"d".repeat(at));
         self.check(&SILENCE);
         self.keys("m");
@@ -165,6 +165,18 @@ impl Bench {
 // --- the picture ---
 
 /// While a computer works on the radio, whatever was on the screen before.
+/// Not every radio has every extra in its memory chip. The list has a line for each one that's there, in the usual order, and no other.
+#[test]
+fn the_list_has_what_is_there() {
+    let all: Vec<Part> = (0..).map_while(|n| Ui::other(n, !0)).map(|(_, p)| p).collect();
+    assert_eq!(all.len(), 11);
+    for gone in 0..10 {
+        let some: Vec<Part> = (0..).map_while(|n| Ui::other(n, !(1 << gone))).map(|(_, p)| p).collect();
+        assert_eq!(some, all.iter().copied().filter(|p| p.number() != gone).collect::<Vec<_>>());
+    }
+    assert!(Ui::other(0, 0).is_none());
+}
+
 #[test]
 fn a_computer_at_the_cable() {
     for before in [Key::Exit, Key::Menu, Key::Band, Key::Hash] {
@@ -1346,7 +1358,7 @@ fn a_channel_gets_another_name() {
     b.keys("x");
     assert_eq!((b.ui.rooms.editor().view(), b.ui.rank), (edit::View::List, 1));
     b.keys("x");
-    assert_eq!((b.ui.part, Ui::other(b.ui.row).1), (Part::List, Part::Edit));
+    assert_eq!((b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Part::List, Part::Edit));
     b.keys("xx");
     // From the channel itself: "Change it". Without a name it's a number again, and it's back on the channel.
     b.keys("b9u");
@@ -3230,7 +3242,7 @@ fn who_was_on_the_air() {
         assert_eq!((b.ui.screen, b.ui.part, there(&b).len()), (Screen::Extra, Part::Calls, 0), "{k}");
     }
     b.keys("x");
-    assert_eq!((b.ui.screen, b.ui.part, Ui::other(b.ui.row).1), (Screen::Extra, Part::List, Part::Calls));
+    assert_eq!((b.ui.screen, b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Screen::Extra, Part::List, Part::Calls));
     b.keys("xxx");
     // Five channels, one of them the weather, which isn't anybody, and a frequency.
     let family = |n: u32| n;

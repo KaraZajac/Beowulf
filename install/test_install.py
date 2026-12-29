@@ -26,7 +26,7 @@ TELL = {"found": lambda d: FOUND[d["who"]], "kept": lambda d: f"Kept in radio-{d
 ASK = {"board": (Python.BOARD, lambda a: a), "no way back": (Python.WARNING, lambda a: a == "yes"), "back": (Python.BACK, lambda a: a == "yes"), "halfway": (Python.HALFWAY, lambda a: a == "go on"),
        "no copy": ("The radio is in flash mode, and I have no copy. Can you turn it off and on normally? If that's not possible, go on:", lambda a: a == "go on")}
 WORK = {"copy": "Copying channels, settings and calibration", "chip": "Copying the memory chip", "firmware": "Installing the firmware", "lists": "Writing the lists",
-        "words": "Writing the letters", "languages": "Writing the languages", "exams": "Writing the license questions", "letters": "Putting the factory's letters back", "stock": "Installing the factory firmware"}
+        "words": "Writing the letters", "languages": "Writing the languages", "exams": "Writing the license questions", "apps": "Writing the apps", "letters": "Putting the factory's letters back", "stock": "Installing the factory firmware"}
 
 
 class Loader:
@@ -42,6 +42,7 @@ class Loader:
             (folder / "words.pack").write_bytes(files.words())
             (folder / "languages.pack").write_bytes(files.languages())
             (folder / "exams.pack").write_bytes(files.exams())
+            (folder / "apps.pack").write_bytes(files.apps())
         self.node = subprocess.Popen(["node", str(HERE / "bridge.mjs"), str(folder), str(backups)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def order(self, what):

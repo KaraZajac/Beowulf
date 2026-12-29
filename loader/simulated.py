@@ -242,11 +242,17 @@ class Beowulf:
         self.body.ms += (self.r.t_us - before) / 1_000
 
 
+def with_apps(nor):
+    """What the program fetches from the memory chip is there, as the loader leaves it."""
+    b = beowulf.Files().apps()
+    return bytes(nor[:0x1E_8000]) + b + bytes(nor[0x1E_8000 + len(b):])
+
+
 class Body:
-    """`program`: "factory", "kestrel", "beowulf", or the bytes of a Beowulf."""
+    """`program`: "factory", "kestrel", "beowulf", or the bytes of a Beowulf. Without a memory chip of its own it gets the factory's, and for "beowulf" the apps are in it: a radio that runs it has them."""
 
     def __init__(self, program="factory", nor=None, version="NRF_FD6818/5RH_NRF_V0.13_231121", chip={}, **around):
-        self.nor = bytearray(nor or factory_chip())
+        self.nor = bytearray(nor or (with_apps if program == "beowulf" else bytes)(factory_chip()))
         self.around, self.ms, self.log, self.plans = around, 0.0, [], []
         self.factory, data = factory_program(version)
         self.image = beowulf.Files().program()

@@ -1,8 +1,8 @@
 """Flatten an ARM ELF into the raw image at 0x08001000 and report sizes (no external tools).
 
-    elf2bin.py ELF [IMAGE [EXTRA]]
+    elf2bin.py ELF [IMAGE [APPS]]
 
-EXTRA gets the parts of the program that lie in the memory chip (core/src/extra.rs), one behind the other, and the image where each one is, its length and its checksum.
+APPS gets the parts of the program that lie in the memory chip (core/src/extra.rs): a table of contents with the program's stamp, then one behind the other. The image gets the same stamp.
 """
 import binascii, struct, sys
 
@@ -10,10 +10,10 @@ path, out = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
 BASE, LIMIT = 0x08001000, 60 * 1024
 # Not a place, only a mark for what goes into the memory chip (extra.x). All of it runs at RUNS_AT, one part at a time.
 STORE, RUNS_AT, ROOM = 0x90000000, 0x20000E00, 6 * 1024
-# They have so much room in the chip. Behind them are their words.
-ALL = 12 * 4096
+# They have so much room in the chip.
+ALL = 24 * 4096
 # What belongs to the parts, as it stands in the names of their functions.
-MODULES = [b"2ui4band", b"2ui8matching", b"2ui6finder", b"2ui5quiet", b"two_", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse", b"2ui6keying", b"2ui4quiz", b"4exam", b"2ui5share", b"2qr", b"five_"]
+MODULES = [b"2ui4band", b"2ui8matching", b"2ui6finder", b"2ui5quiet", b"two_", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse", b"2ui6keying", b"2ui4quiz", b"4exam", b"2ui5share", b"2qr", b"five_", b"2ui8settings", b"2ui5lists", b"ears_"]
 
 
 def calls(b):
@@ -30,6 +30,24 @@ def calls(b):
             off = (1 - (j1 ^ s)) << 23 | (1 - (j2 ^ s)) << 22 | (one & 0x3FF) << 12 | (two & 0x7FF) << 1
             yield at, two >> 14 & 1, RUNS_AT + at + 4 + off - (s << 24)
         at += 4
+
+
+def strangers(symbols):
+    """All parts run at the same place, so whoever calls something out of another part ends up in the middle of its own. The addresses don't tell: functions of two parts may begin at the same one. But
+    the linker leaves a note for every place where something refers to something else (--emit-relocs)."""
+    seen = 0
+    for i in range(shnum):
+        _, typ, _, _, off, size, _, where, _, entry = struct.unpack_from("<10I", d, shoff + i * shentsize)
+        if typ != 9 or not struct.unpack_from("<I", d, shoff + where * shentsize + 8)[0] & 2:
+            continue
+        me = secname(where)
+        for k in range(size // entry):
+            at, what = struct.unpack_from("<II", d, off + k * entry)
+            name, _, there = symbols[what >> 8]
+            other = secname(there) if 0 < there < shnum else ""
+            seen += 1
+            assert not other.startswith(".extra") or other == me, f"{me} needs something that's in {other}, at {at:#x}: {name.decode() or 'without a name'}"
+    assert seen > 1000, "the linker left no notes about who refers to whom"
 
 
 def check(parts, symbols, functions):
@@ -106,14 +124,23 @@ if parts:
                 if kind & 15 == 2:
                     functions.append((value & ~1, long, where))
                 symbols.append((d[strings + n:d.index(b"\0", strings + n)], value, where))
+    strangers(symbols)
     check(parts, symbols, functions)
-    # The program's table of them: where, how long, checksum. That's only known now.
-    table = next(value for n, value, _ in symbols if n == b"EXTRA_TABLE") - BASE
-    extra = b""
+    # The program's stamp: the checksum of all of it while there's no stamp in it yet. The table of contents has the same one.
+    at = next(value for n, value, _ in symbols if n == b"APPS_STAMP") - BASE
+    assert image[at:at + 4] == b"\xff" * 4
+    stamp = struct.pack("<I", binascii.crc32(image))
+    image[at:at + 4] = stamp
+    table, body = b"", b""
+    first = -(-(12 + 8 * len(parts)) // 16) * 16
     for n, b in sorted(parts.items()):
-        assert image[table + 6 * n:table + 6 * n + 6] == b"\xff" * 6 and len(b) % 4 == 0
-        struct.pack_into("<HHH", image, table + 6 * n, len(extra), len(b), binascii.crc_hqx(b, 0xFFFF))
-        extra += b
+        assert len(b) % 4 == 0
+        table += struct.pack("<BBHHH", n, 0, (first + len(body)) // 16, len(b), binascii.crc_hqx(b, 0xFFFF))
+        body += b.ljust(-(-len(b) // 16) * 16, b"\xff")
+    # Whole sectors, and at the very end a checksum for the loader.
+    extra = (b"BEOA" + stamp + bytes([len(parts), 0, 0, 0]) + table).ljust(first, b"\xff") + body
+    extra = extra.ljust(-(-(len(extra) + 2) // 4096) * 4096 - 2, b"\xff")
+    extra += binascii.crc_hqx(extra, 0xFFFF).to_bytes(2, "big")
     assert len(extra) <= ALL, f"the parts take {len(extra)} of {ALL} bytes in the memory chip"
     print(f"extra {len(extra)} bytes of {ALL}: " + ", ".join(f"part {n} takes {len(b)} of {ROOM}" for n, b in sorted(parts.items())))
 if out:

@@ -1,4 +1,4 @@
-//! The words of the parts in the memory chip (`extra.rs`). They're in the memory chip, too: English behind the parts, and those of any other language with that (`tongues.rs`). They're read from
+//! The words of the parts in the memory chip (`extra.rs`). They're in the memory chip, too: English before the large letters, and those of any other language with that (`tongues.rs`). They're read from
 //! there when they're painted. So unlike the words of `words.rs` they cost the program nothing, not even in English.
 
 #[cfg(any(test, feature = "letters"))]
@@ -8,8 +8,8 @@ use crate::words::Line;
 
 /// Every word has so many bytes there, filled up with zeros: then nobody has to look for it.
 pub const WIDE: usize = 24;
-/// Where the English ones lie: in the last of the parts' sectors.
-pub const AT: u32 = crate::extra::AT + (crate::extra::SECTORS as u32 - 1) * crate::extra::SECTOR as u32;
+/// Where the English ones lie: right before the large letters (`font.rs`).
+pub const AT: u32 = 0x0B_C000;
 
 macro_rules! extra_words {
     ($($(#[$doc:meta])* $id:ident $font:ident $room:literal $en:literal;)*) => {
@@ -173,8 +173,8 @@ impl Line {
         }
     }
 
-    /// One with a number in it, in place of its `#`.
-    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
+    /// One with a number in it, in place of its `#`. Only the list of who was on the air has any (`calls.rs`), so it's in the same part.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
     pub fn say_with<M: Memory>(&mut self, w: Say, n: u32, m: &mut M) -> &mut Self {
         self.with(Line::new().say(w, m).text(), n)
     }
@@ -195,6 +195,6 @@ pub fn table<'a>(words: impl Iterator<Item = &'a [u8]>) -> Vec<u8> {
 #[cfg(any(test, feature = "picture"))]
 pub fn pack() -> Vec<u8> {
     let b = table(TABLE.iter().map(|w| w.3.as_bytes()));
-    assert!(b.len() <= crate::extra::SECTOR, "too many words");
+    assert!(b.len() <= (crate::font::LARGE_AT - AT) as usize, "too many words");
     b
 }
