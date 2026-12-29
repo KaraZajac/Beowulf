@@ -2,8 +2,8 @@
 
 **Beowulf 0.4.0 runs on two real radios since 2026-12-28,** and 0.2.0 did before that, since 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
 
-**A third one has it since 2026-12-28, too, the first that isn't Kara's.** It says `5RHNRF` as well, and it still had Baofeng's own firmware. Its owner put Beowulf on it from the browser and says that everything worked perfectly.
-We don't know which version it was, 0.4.0 or 0.5.0, and what exactly was tried on it.
+**A third one has it since 2026-12-28, too, the first that isn't Kara's.** It says `5RHNRF` as well, and it still had Baofeng's own firmware. Its owner put Beowulf 0.4.0 on it from the browser and says that everything worked
+perfectly. What exactly was tried on it we don't know.
 
 ## What has been tried
 
@@ -31,7 +31,7 @@ We don't know which version it was, 0.4.0 or 0.5.0, and what exactly was tried o
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from a file, with `loader/beowulf.py`.
-- **0.5.0:** the license practice with three exams to choose from, and its questions in a new place in the memory chip. It has passed every test in the emulator, and nobody has told us yet how it does on a real radio.
+- **0.5.0:** the license practice with three exams to choose from, and its questions in a new place in the memory chip. It has passed every test in the emulator, and as far as we know it hasn't been on a real radio yet.
 - **The new functions in depth.** They work, and nobody knows more than that: how far a message carries and how many get lost, how well a voice in SSB can be understood, whether the Morse is written down right.
 - "Find a transmitter" with a real one: where the chip's meter ends, and what its filter holds back beside a signal. One radio with "Hide a radio" and the other one looking for it shows both.
 - What it sends, measured with a receiver on a computer.
