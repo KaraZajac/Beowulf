@@ -1,7 +1,7 @@
 # The firmware
 
 Beowulf for the Baofeng UV-5RM with the radio chip FD6818 or FD6818B (the screen says `5RHNRF` or `5RHNRFB` when it's turned on with 8 held). What it is and where it's going: [the plan](../docs/PLAN.md).
-**It runs on two real radios since 2026-12-27** ([what has been tried there](../docs/FIRST-RADIO.md)).
+**It runs on real radios since 2026-12-27,** on three by now ([what has been tried there](../docs/FIRST-RADIO.md)).
 
 ## Build and test
 

@@ -43,9 +43,10 @@ whole United States are inside, so that takes no computer, no phone and no inter
 
 ## Where it stands
 
-**Beowulf 0.4.0 runs on two real radios since December 28, 2026,** put there from the browser. Before that they had 0.2.0. Part of what it does has only been tried in an emulator so far, the storm alert and the emergency
-mode among it. Until those have worked on a real radio, don't rely on them. What's new since 0.2.0, the sixteen languages, the call sign and all of the extras, works on both: a message and its receipt,
-for example, have gone from one to the other. The installer on the website has 0.5.0 since the same day, with the questions of all three ham exams. That one hasn't been on a real radio yet, only through every test in the emulator.
+**Beowulf runs on three real radios since December 28, 2026,** put there from the browser. Two are ours: they have 0.4.0, and had 0.2.0 before. The third is a tester's and still had Baofeng's own firmware. Its owner says that
+everything worked perfectly. Part of what Beowulf does has only been tried in an emulator so far, the storm alert and the emergency mode among it. Until those have worked on a real radio, don't rely on them. What's new since
+0.2.0, the sixteen languages, the call sign and all of the extras, works on our two: a message and its receipt, for example, have gone from one to the other. The installer on the website has 0.5.0 since the same day, with the
+questions of all three ham exams. That one has passed every test in the emulator, and nobody has told us yet how it does on a real radio.
 [What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens)
 
 ## Does it fit your radio?
@@ -54,7 +55,7 @@ Turn the radio off, hold **8**, turn it on, and read the first line. It takes te
 
 | First line | Radio chip | Beowulf |
 |---|---|---|
-| `5RHNRF` | FD6818 | **fits.** It runs on two radios that say exactly this, with `V0.22` below it |
+| `5RHNRF` | FD6818 | **fits.** It runs on three radios that say exactly this, at least two of them with `V0.22` below it |
 | `5RHNRFB`, also with a space or with something behind it: `5RHNRF B`, `5RHNRFB-YP07` | FD6818B | **is made for it, too,** but hasn't been on a real one yet |
 | `5RHBK` | BK4819 | not yet |
 | Anything else | another one | no |
@@ -66,9 +67,9 @@ Plus can say `5RHNRF`, too: by all that's known it's the same board with a stron
 
 It takes the programming cable for Baofeng radios with the two-pin plug, a full battery, and about five minutes. Everything the radio gives away is copied first.
 
-- **From the browser,** with Chrome, Edge or Firefox on a computer: [beowulf.karazajac.io/install](https://beowulf.karazajac.io/install/). It has updated two real
-  radios. Putting Beowulf on one that still has Baofeng's own firmware has only been tried with simulated radios there so far.
-- **With Python,** which put Beowulf on both of them for the first time. Take the [latest release](https://github.com/KaraZajac/Beowulf/releases/latest), unpack it, and in its folder:
+- **From the browser,** with Chrome, Edge or Firefox on a computer: [beowulf.karazajac.io/install](https://beowulf.karazajac.io/install/). It has put
+  Beowulf on a real radio that still had Baofeng's own firmware, and updated two others.
+- **With Python,** which put Beowulf on those two for the first time. Take the [latest release](https://github.com/KaraZajac/Beowulf/releases/latest), unpack it, and in its folder:
 
   ```sh
   python3 beowulf.py install

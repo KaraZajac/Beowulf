@@ -1,7 +1,7 @@
 # Beowulf: the plan
 
 What Beowulf is, what's decided, and why. Kara said "start building and emulating this firmware" on 2026-12-26, planning first. **Everything up to step 7 is built**
-([firmware/](../firmware/README.md)), **and since 2026-12-27 it runs on two real radios,** since 2026-12-28 with 0.4.0 ([what has been tried there](FIRST-RADIO.md)).
+([firmware/](../firmware/README.md)), **and since 2026-12-27 it runs on two real radios,** since 2026-12-28 with 0.4.0 and on a tester's, too ([what has been tried there](FIRST-RADIO.md)).
 
 ## What it is
 
@@ -372,7 +372,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 3 ✓ | **Set up by ZIP code.** Packed lists, near me, places, languages as packs | done 2026-12-26; test 4 passes |
 | 4 ✓ | **Every day.** Busy view, scan, options, match a radio, frequency mode, settings | done 2026-12-26; tests 2, 3 and 6 pass |
 | 5 ✓ | **Loader.** A program that installs the firmware, copies the memory chip, writes the lists, and takes a CHIRP file with RepeaterBook's repeaters ([loader/](../loader/README.md)) | done 2026-12-26; test 5 passes |
-| 5a ✓ | **The page that installs it.** The same from the browser, for people who don't use Python, with a pretend radio to try it on ([install/](../install/README.md)) | done 2026-12-26; passes the loader's tests. It writes to real radios since 2026-12-28, after a whole emulated radio had been through it in two browsers, and updated two of them that morning |
+| 5a ✓ | **The page that installs it.** The same from the browser, for people who don't use Python, with a pretend radio to try it on ([install/](../install/README.md)) | done 2026-12-26; passes the loader's tests. It writes to real radios since 2026-12-28, after a whole emulated radio had been through it in two browsers, and updated two of them that morning. The same day a tester put Beowulf on a radio with it that still had Baofeng's firmware |
 | 6 ✓ | **Radio sense.** Finds what's on the air, and shift and tone; notices being somewhere else and asks | done 2026-12-26; it finds scripted stations that are in no list, and a drive to another city |
 | 6a ✓ | **What every radio has.** Battery saver, hands-free (VOX), watching two channels in turn (Kara, 2026-12-26) | done 2026-12-26; asleep it's set like Kestrel, register by register, and noise alone never transmits |
 | 6b ✓ | **FM radio and storm alert** (Kara, 2026-12-26) | done 2026-12-26; the stations of 1,000 random places fit a plain calculation, a call interrupts the music, and only a real alarm is one |

@@ -2,6 +2,9 @@
 
 **Beowulf 0.4.0 runs on two real radios since 2026-12-28,** and 0.2.0 did before that, since 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
 
+**A third one has it since 2026-12-28, too, the first that isn't Kara's.** It says `5RHNRF` as well, and it still had Baofeng's own firmware. Its owner put Beowulf on it from the browser and says that everything worked perfectly.
+We don't know which version it was, 0.4.0 or 0.5.0, and what exactly was tried on it.
+
 ## What has been tried
 
 | | How it went |
@@ -10,7 +13,7 @@
 | Getting the factory firmware out | Complete, `V0.22`, from the two together ([how](STOCK-DUMP.md)). Both radios were as before afterwards |
 | Putting the factory firmware on | It went back on one radio and runs, with the program for the dump. From Beowulf back to it, with `loader/beowulf.py stock`: only in the simulation |
 | Installing Beowulf | On both at the first try, holding the two small side keys. Updates go on without any keys |
-| The installer in the browser | It brought both from 0.2.0 to 0.4.0, on 2026-12-28. A first installation on a radio with Baofeng's own firmware, and the way back from the browser: only with simulated radios |
+| The installer in the browser | It brought both from 0.2.0 to 0.4.0, on 2026-12-28, and the same day it put Beowulf on the third radio, over Baofeng's own firmware. The way back from the browser: only with simulated radios |
 | The screens | A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot, and so was what the radio wrote down. The other three led to two faults, and those are repaired |
 | What's new since 0.2.0: the extras, the languages, the call sign | On 2026-12-28, the morning they went on both radios, Kara tried them: everything works, the license practice, the Morse lessons, the messages and the QR code by name. Nobody has measured anything yet |
 | Messages | A text from one radio showed up on the other, and the first one said "delivered" (Kara, 2026-12-28). So the modem of the plain chip works, in both directions |
@@ -28,7 +31,7 @@
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from a file, with `loader/beowulf.py`.
-- **0.5.0:** the license practice with three exams to choose from, and its questions in a new place in the memory chip. So far it has only run in the emulator.
+- **0.5.0:** the license practice with three exams to choose from, and its questions in a new place in the memory chip. It has passed every test in the emulator, and nobody has told us yet how it does on a real radio.
 - **The new functions in depth.** They work, and nobody knows more than that: how far a message carries and how many get lost, how well a voice in SSB can be understood, whether the Morse is written down right.
 - "Find a transmitter" with a real one: where the chip's meter ends, and what its filter holds back beside a signal. One radio with "Hide a radio" and the other one looking for it shows both.
 - What it sends, measured with a receiver on a computer.

@@ -6,8 +6,8 @@ computer, and the programming cable. It does what
 
 It has a second way through it, **back to the factory firmware** (`#back` in its address), which does what [`beowulf.py stock`](../loader/README.md#back-to-the-factory-firmware) does.
 
-**It has brought two real radios from 0.2.0 to 0.4.0, on 2026-12-28.** Before that the finished page had taken an emulated radio through its whole life in Firefox and in Chromium (`test_whole.py`). A first installation on a
-radio with Baofeng's own firmware, and the way back, have only met emulated ones so far. `TRIED` in `build.py` names what a real radio has been through, and the page says the rest itself.
+**On 2026-12-28 it brought two real radios from 0.2.0 to 0.4.0, and put Beowulf on a third one that still had Baofeng's own firmware.** Before that the finished page had taken an emulated radio through its whole life in Firefox
+and in Chromium (`test_whole.py`). The way back has only met emulated ones so far. `TRIED` in `build.py` names what a real radio has been through, and the page says the rest itself.
 
 ```sh
 python3 build.py                                        # makes build/index.html, one file with everything in it
