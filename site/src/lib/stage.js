@@ -4,9 +4,11 @@
 // For the translators only: SAYS=later npm run build makes the site as it will be one day, with everything tried. Never for the server.
 export const later = globalThis.process?.env.SAYS === "later";
 
-/** The day Beowulf first ran on real radios: on two of them. */
+/** The day Beowulf first ran on real radios: on our two. */
 export const FIRST_RADIO = "2026-12-27";
-/** The version those two have. As long as the site shows a newer one (src/radio/made.json), the pages say that no real radio has it yet. */
+/** How many real radios have it by now, and the day the last of them got it. Two more sentences count them by hand: "Where it stands" on /about/, and the first board on /install/. */
+export const RADIOS = { many: "three", since: "2026-12-28" };
+/** The version they have. As long as the site shows a newer one (src/radio/made.json), the pages say that no real radio has it yet. */
 export const ON_RADIOS = "0.4.0";
 /** The newest release on GitHub: what the program for Python brings. */
 export const RELEASED = "0.4.0";
@@ -25,7 +27,6 @@ export const CALLSIGN = true;
  * /features/. The two lists on /about/ are written by hand.
  */
 export const UNTRIED = new Set(later ? [] : [
-  "first", // a first installation through the browser, over the factory firmware: both real radios had Beowulf already
   "stock", // the way back to the factory firmware, with the present programs
   "moved", // it notices that it's somewhere else
   "sense", // the search for whoever is on the air

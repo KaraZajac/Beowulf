@@ -25,15 +25,15 @@ const TRIED = [
 ];
 // These two lists follow ../../../docs/FIRST-RADIO.md. When one of the open ones is tried, its word leaves UNTRIED in ../lib/stage.js, too.
 const SHOWN = [
-  "Beowulf went on both at the first try, and updates go on without holding a key.",
+  "Beowulf went on both of ours at the first try, and updates go on without holding a key.",
   "A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot. The other three showed two faults, which are fixed.",
   "Weather and FM stations come in, and a scan stops at a real station.",
   "When all channels are shown at once, noise isn't mistaken for a voice.",
   "Talking works.",
 ];
-SHOWN.push("The installer in the browser has updated both of them.", "What versions 0.3.0 and 0.4.0 brought works: the languages, the call sign and all of the extras.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
+SHOWN.push("The installer in the browser has put Beowulf on a tester's radio that still had the factory firmware, and updated both of ours.", "What versions 0.3.0 and 0.4.0 brought works: the languages, the call sign and all of the extras.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
 if (!UNTRIED.has("exams")) SHOWN.push("The license practice works with all three exams.");
-if (!UNTRIED.has("stock")) SHOWN.push("It has put the factory firmware back on one of them, and then Beowulf again.");
+if (!UNTRIED.has("stock")) SHOWN.push("The installer has put the factory firmware back on one of them, and then Beowulf again.");
 const OPEN = [
   ...(UNTRIED.has("exams") ? ["The license practice with all three exams to choose from. With Technician alone it works."] : []),
   "The new functions in depth: how far a message carries, how well a voice in SSB can be understood, whether Morse code is written down right.",
@@ -44,7 +44,7 @@ const OPEN = [
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
   "Channels from a file, and a call that stops the music.",
   "Radios with a B at the end of their first line.",
-  ...(UNTRIED.has("first") ? ["A first installation through the browser, and the way back. These two already had Beowulf."] : []),
+  ...(UNTRIED.has("stock") ? ["The way back to the factory firmware. A real radio has gone back with an earlier program, but not with the present ones."] : []),
 ];
 const VERSIONS = [
   ["0.5.0", "2026-12-28", "License practice for all three U.S. ham exams: Technician, General and Extra."],
@@ -98,10 +98,10 @@ const LISTS = [
     <section id="stands">
       <h2>Where it stands</h2>
       <p>
-        Beowulf has been running on two real radios since {day(FIRST_RADIO)}. Before that it only ran in an emulator, and most of its tests still happen there. So part of what it does hasn't been
-        tried on a real radio yet.
+        Beowulf has been running on real radios since {day(FIRST_RADIO)}: on our two, and since the next day on a tester's, too. Before that it only ran in an emulator, and most of its tests still
+        happen there. So part of what it does hasn't been tried on a real radio yet.
       </p>
-      {newer && <p>Those two have version {ON_RADIOS}. The newest one, {made.version}, is what the installer brings and what runs on these pages. It hasn't been on a real radio yet.</p>}
+      {newer && <p>All three have version {ON_RADIOS}. The newest one, {made.version}, is what the installer brings and what runs on these pages. It hasn't been on a real radio yet.</p>}
       <div class="halves">
         <div class="panel yes">
           <h3>What real radios have shown</h3>

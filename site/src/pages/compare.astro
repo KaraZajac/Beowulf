@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import { RADIOS } from "../lib/stage.js";
 import { besideBars, besidePick, besideTable } from "../radio/beside.js";
 import "../radio/beside.css";
 import "../styles/compare.css";
@@ -13,7 +14,7 @@ import "../styles/compare.css";
     <header class="opening lilac">
         <h1>Side by side</h1>
         <p class="lead">With the firmware the radio comes with, and with five other handhelds, up to $750. What Beowulf can't do is in there, too.</p>
-        <a class="flag" href="/about/#stands"><i></i><span>Beowulf runs on two real radios. Part of its side here has only been tried on a simulated one so far. <u>Where it stands</u></span></a>
+        <a class="flag" href="/about/#stands"><i></i><span>Beowulf runs on {RADIOS.many} real radios. Part of its side here has only been tried on a simulated one so far. <u>Where it stands</u></span></a>
     </header>
   </div>
   <div class="night compare" data-own-keys>

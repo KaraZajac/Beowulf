@@ -6,7 +6,7 @@ import Story from "../components/Story.astro";
 import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
 import { day, lists, many, megabytes } from "../lib/facts.js";
-import { EXTRAS, FIRST_RADIO, INSTALLS } from "../lib/stage.js";
+import { EXTRAS, INSTALLS, RADIOS } from "../lib/stage.js";
 import { besideBars } from "../radio/beside.js";
 import "../radio/beside.css";
 import "../styles/home.css";
@@ -40,7 +40,7 @@ const LAYERS = [
         </div>
         <p class="small soft" id="zip-told">Your ZIP code, and the radio here sets itself up. It stays in your browser. <output></output></p>
       </form>
-      <a class="flag yes" href="/about/#stands"><i></i><span>On two real radios since {day(FIRST_RADIO)}. <u>Where it stands</u></span></a>
+      <a class="flag yes" href="/about/#stands"><i></i><span>On {RADIOS.many} real radios since {day(RADIOS.since)}. <u>Where it stands</u></span></a>
     </section>
 
     <Radio />
@@ -223,7 +223,6 @@ const LAYERS = [
           INSTALLS ? (
             <Fragment>
               <p>Yes. It goes on through the programming cable, right from your browser, and your radio is backed up first. If your radio says 5RHNRF, without a B, the same page also brings the factory firmware back.</p>
-              <Untried what="first">The installer has updated both of our radios. A first installation over the factory firmware has only been tried on simulated ones so far.</Untried>
               <p class="next"><a class="button arrow" href="/install/">Install Beowulf</a></p>
             </Fragment>
           ) : (

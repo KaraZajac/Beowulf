@@ -41,7 +41,7 @@ npm run build && PLAYWRIGHT=... node scripts/test.mjs
 `src/lib/stage.js` is the one place that knows what has been tried on a real radio, whether the installer writes to one, and whether the site is open.
 
 - `UNTRIED` has a word for each function that only the simulated radio has seen. Take one out, and the note beside that function goes away on the front page and on `/features/`.
-- `ON_RADIOS` is the version that real radios have, `RELEASED` the one on GitHub. As long as the site shows a newer one, the pages say so by themselves.
+- `RADIOS` says how many real radios have Beowulf, and since when. `ON_RADIOS` is the version they have, `RELEASED` the one on GitHub. As long as the site shows a newer one, the pages say so by themselves.
 - `EXTRAS` are the extras of the version on the site, in the order of the radio's list. `/features/` has the text for more of them already.
 - The two lists on `/about/`, "What real radios have shown" and "What's still open there", are written by hand, and so are the versions.
 - `../docs/FIRST-RADIO.md` says what's true.
