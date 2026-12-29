@@ -76,6 +76,9 @@ It takes the programming cable for Baofeng radios with the two-pin plug, a full 
   ```
 
   Linux and macOS need nothing else, Windows also needs `pip install pyserial`.
+- **With [BaoForge](https://github.com/Pyrodrifter/Radio-Mod-CPS),** somebody else's program for several Baofeng radios, in Chrome or Edge: [open it](https://pyrodrifter.github.io/Radio-Mod-CPS/app/) and follow
+  [its steps for Beowulf](https://github.com/Pyrodrifter/Radio-Mod-CPS/blob/main/docs/GUIDE.md#beowulf). It installs 0.4.0 with this project's own install code, and can put V0.22 back on a radio without a B. With Beowulf it
+  has only met simulated radios so far.
 
 If the power goes or the cable comes out, start it again: the part of the radio that takes in a firmware is never touched. [More about it, and what to do if something goes wrong](loader/README.md)
 
