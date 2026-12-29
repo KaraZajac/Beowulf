@@ -12,7 +12,7 @@ import { EXTRAS } from "../src/lib/stage.js";
 
 const here = path.join(import.meta.dirname, "../src/radio"), to = path.join(import.meta.dirname, "../public/screens");
 const file = (f) => fs.readFileSync(path.join(here, f));
-const LANGUAGES = ["en", "es", "fr", "de", "uk", "ru", "zh", "pt"];
+const LANGUAGES = ["en", "es", "fr", "de", "uk", "ru", "zh", "pt", "ja"];
 const CODE = { star: 10, hash: 11, menu: 12, exit: 13, up: 14, down: 15, vfo: 16, ab: 17, band: 18, side: 19, torch: 20 };
 const program = await WebAssembly.compile(file("radio.wasm")), pack = file("us.pack");
 

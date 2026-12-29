@@ -263,7 +263,7 @@ const tests = [
       for (let n = 0; n < a.length; n += 4) far += Math.abs(a[n] - b[n]) > 60;
       return far / 160 / 128;
     }, lang);
-    await Promise.all([["en", "en"], ["es", "es"], ["fr", "fr"], ["de", "de"], ["uk", "uk"], ["ru", "ru"], ["zh", "zh-Hans"], ["pt", "pt-BR"], ["en", "vi"], ["en", "ar"]].map(async ([speaks, lang]) => {
+    await Promise.all([["en", "en"], ["es", "es"], ["fr", "fr"], ["de", "de"], ["uk", "uk"], ["ru", "ru"], ["zh", "zh-Hans"], ["pt", "pt-BR"], ["ja", "ja"], ["en", "vi"], ["en", "ar"]].map(async ([speaks, lang]) => {
       const c = await browser.newContext({ viewport: { width: 1280, height: 860 } }), p = await c.newPage();
       p.on("pageerror", (e) => check(`${lang}: no errors`, false, e.message));
       let now = lang;
