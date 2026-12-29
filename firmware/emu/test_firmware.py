@@ -2376,12 +2376,13 @@ def test_learn_morse():
         r.tap("MENU")  # once more, please
         r.run_ms(900)
         letter = heard()
-        assert letter in ("K", "M"), letter
+        # Whoever has guessed right eight times gets a third one.
+        assert letter in ("K", "M") or letter == "U" and len(asked) >= 8, letter
         asked += letter
         # One of the two is right. If it was the wrong one, the right one is played once more, and then comes the next question.
         r.tap("1")
         r.run_ms(3_600)
-    assert set(asked) == {"K", "M"}, asked
+    assert {"K", "M"} <= set(asked) <= {"K", "M", "U"}, asked
     same(r.sent, [], "nothing on the air")
     r.tap("UP", "EXIT", "EXIT", "EXIT")
     r.run_ms(700)
