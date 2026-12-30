@@ -54,8 +54,8 @@ fn seven(b: &[u16; 9], s: &mut [i32; 7]) {
 #[inline(never)]
 #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
 fn exp2(x: i32) -> i32 {
-    let n = x + 2_047 >> 11;
-    (power(x - (n << 11)) >> 22) << n
+    let n = (x + 2_047 >> 11).max(0);
+    power(x - (n << 11)) >> 22 - n
 }
 
 /// The eight sums that the first strengths stand for: what the coder's 3 + 4 numbers say, turned back (2048ths).
@@ -348,6 +348,15 @@ mod tests {
     use crate::p25::two::tests::{slots_of, CALL};
     use crate::p25::vcw::readings;
     use crate::p25::voice::FRAME;
+
+    /// Two to the power of anything that's asked, also of less than nothing: how far apart the harmonics are is a small number, and for every voice below 250 hertz it was nonsense once.
+    #[test]
+    fn powers_of_two() {
+        for x in (-14_000..12_288).step_by(7) {
+            let want = 256.0 * 2f64.powf(x as f64 / 2_048.0);
+            assert!((exp2(x) as f64 - want).abs() <= 1.0 + want / 5_000.0, "{x}: {} for {want}", exp2(x));
+        }
+    }
 
     /// In a call, the net answers the open question right most of the time, and what comes out is a voice: loud enough, and not too loud.
     #[test]
