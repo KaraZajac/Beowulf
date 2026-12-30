@@ -16,6 +16,9 @@ SECTIONS
     .extra7 { KEEP(*(.extra7.doors)); *(.extra7 .extra7.*); . = ALIGN(4); }
     .extra8 { KEEP(*(.extra8.doors)); *(.extra8 .extra8.*); . = ALIGN(4); }
     .extra9 { KEEP(*(.extra9.doors)); *(.extra9 .extra9.*); . = ALIGN(4); }
+    .extra10 { KEEP(*(.extra10.doors)); . = ALIGN(4); }
+    .extra11 { KEEP(*(.extra11.doors)); *(.extra11 .extra11.*); . = ALIGN(4); }
+    .extra12 { KEEP(*(.extra12.doors)); . = ALIGN(4); }
   } > EXTRA
 } INSERT AFTER .uninit;
 
@@ -30,3 +33,5 @@ ASSERT(SIZEOF(.extra6) <= 6K, "part 6 for the memory chip is too large");
 ASSERT(SIZEOF(.extra7) <= 6K, "part 7 for the memory chip is too large");
 ASSERT(SIZEOF(.extra8) <= 6K, "part 8 for the memory chip is too large");
 ASSERT(SIZEOF(.extra9) <= 6K, "part 9 for the memory chip is too large");
+ASSERT(SIZEOF(.extra10) <= 6K, "part 10 for the memory chip is too large");
+ASSERT(SIZEOF(.extra11) <= 6K, "part 11 for the memory chip is too large");

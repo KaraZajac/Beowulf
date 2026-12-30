@@ -285,7 +285,8 @@ fn stored<M: Memory>(m: &mut M, at: u32, c: &mut Channel) -> Option<()> {
     Some(())
 }
 
-/// A channel as CHIRP would write it.
+/// A channel as CHIRP would write it. Only parts from the memory chip need that, and each one has it to itself.
+#[inline(always)]
 pub(crate) fn record(c: &Channel, name: &[u8]) -> [u8; RECORD as usize] {
     let mut b = [0xFF; RECORD as usize];
     let mut bcd = |at: usize, hz: u32| {
@@ -440,6 +441,7 @@ impl Book {
         self.lists.is_some()
     }
 
+    #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
     pub fn zip<M: Memory>(&self, m: &mut M, code: u32) -> Option<Zip> {
         self.lists?.zip(m, code)
     }
@@ -454,6 +456,7 @@ impl Book {
     }
 
     /// Loads what's near a place.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
     pub fn go_to<M: Memory>(&mut self, m: &mut M, spot: Spot) {
         let Some(l) = self.lists else { return };
         self.hams = l.near(m, List::Repeaters, spot, units(HAM_REACH), &mut self.ham) as u8;
@@ -478,6 +481,7 @@ impl Book {
     }
 
     /// How many repeaters (0), airports (1) or weather stations (2) are near, and the nearest of them with its name.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
     pub fn found<M: Memory>(&self, m: &mut M, what: usize) -> (u8, Near, [u8; 16]) {
         let (n, near) = [(self.hams, self.ham[0]), (self.ports, self.port[0]), (self.stations, self.station[0])][what % 3];
         let name = match (self.lists, what) {

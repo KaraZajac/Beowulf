@@ -19,7 +19,7 @@ mod share;
 mod sideband;
 mod texts;
 
-const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false };
+const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false, digital: Digital::None, group: 0 };
 const SPEECH: Status = Status { audio: true, signal: true, dbm: -80, voice: 9, ..SILENCE };
 const EVERYTHING: Owner = Owner { gmrs: true, ham: true, family_talk: true, anywhere: false };
 
@@ -2212,7 +2212,7 @@ fn watching_two_channels() {
         longest = longest.max(now);
         b.wait(10, if there { &others } else { &SILENCE });
     }
-    assert!((25..=32).contains(&longest) && b.at().1 == 1, "{longest}");
+    assert!((45..=52).contains(&longest) && b.at().1 == 1, "{longest}");
     // With the battery saver both get their turn every time it wakes up.
     let mut turns = Vec::new();
     for _ in 0..1_500 {
@@ -2785,6 +2785,56 @@ fn music_and_calls() {
     b.talk(false);
 }
 
+/// On the channel that the radio guards beside the music, somebody talks in a digital voice that nobody may hear, or sends only data, without an end. That's nobody's business here: a scan goes on from station to
+/// station as always, and the screen says nothing about it. Nor does it when the radio listens to the other one of two channels.
+#[test]
+fn a_digital_voice_on_the_other_channel() {
+    let picture = |b: &mut Bench, st: &Status| {
+        let mut p = Picture::new();
+        b.ui.draw_fresh(&mut p, st, &mut b.chip);
+        (0..H).flat_map(|y| (0..W).map(move |x| (x, y))).map(|(x, y)| p.at(x, y)).collect::<Vec<_>>()
+    };
+    for digital in [Digital::Begins, Digital::Secret, Digital::Data] {
+        let there = Status { signal: true, digital, group: 1_234, ..SILENCE };
+        let mut b = bench(USED);
+        b.wait(4_000, &SILENCE);
+        b.keys("o885");
+        b.wait(2_100, &there);
+        assert_eq!(b.ui.music(), 88_500_000);
+        assert!(picture(&mut b, &Status { music: true, dbm: -60, ..there }) == picture(&mut b, &Status { music: true, dbm: -60, ..SILENCE }), "{digital:?} beside the music");
+        b.hold(Key::Up);
+        let (mut station, mut since) = (b.ui.music(), 0);
+        for i in 0..100 {
+            b.wait(10, &there);
+            if b.ui.music() != station {
+                assert!(i + 1 - since >= MUSIC_HOP as usize / 10, "{} ms for a station, beside {digital:?}", 10 * (i - since));
+                (station, since) = (b.ui.music(), i);
+            }
+        }
+        assert!(since > 0);
+        let mut b = bench(Kept { both: true, ..USED });
+        b.wait(4_000, &SILENCE);
+        b.keys("5");
+        b.wait(200, &SILENCE);
+        b.ui.other = true;
+        assert!(picture(&mut b, &there) == picture(&mut b, &SILENCE), "{digital:?} on the other channel");
+    }
+}
+
+#[test]
+fn a_digital_voice_leaves_nothing_on_the_screen() {
+    let mut b = bench(USED);
+    let kinds = [Digital::Begins, Digital::Clear, Digital::Secret, Digital::Data, Digital::None];
+    for one in kinds {
+        for two in kinds {
+            for digital in [one, two] {
+                let there = digital != Digital::None;
+                b.check(&Status { signal: there, audio: digital == Digital::Clear, digital, group: if there { 1_234 } else { 0 }, ..SILENCE });
+            }
+        }
+    }
+}
+
 /// The dial of an FM radio: 885 is 88.5, the arrows go in steps of 0.1, and a scan stops where there's a station.
 #[test]
 fn music_by_hand() {
@@ -3293,7 +3343,7 @@ fn who_was_on_the_air() {
     b.speech(2);
     let (n, heard) = (b.at().1, b.ui.tuning().hears);
     assert_eq!(there(&b)[0].0, Place { group: Group::Ham, n }.key() as u32);
-    b.ui.travel(2, &mut b.chip);
+    b.ui.around(Go::Travel(2), &mut b.chip);
     assert_eq!((there(&b)[0].0, there(&b)[5].0, there(&b)[6].0, there(&b).len()), (heard, hz, family(5), 7));
     assert_eq!(b.heard(Place { group: Group::Ham, n }), None, "no green mark at a station nobody has heard");
 }
@@ -3831,7 +3881,7 @@ fn what_was_set_by_hand_goes_along() {
             if by_hand {
                 b.ui.kept.vfo.tone = mine.1;
             }
-            b.ui.travel(1, &mut b.chip);
+            b.ui.around(Go::Travel(1), &mut b.chip);
             let usual = b.ui.usual(&mut b.chip);
             assert_eq!((b.ui.kept.vfo.hz, set(&b)), (hz, (usual.shift, if by_hand { mine.1 } else { 0 }, usual.wide)), "by hand: {by_hand}");
         }
@@ -3861,7 +3911,7 @@ fn what_was_set_by_hand_goes_along() {
     // Another place changes nothing about the owner's channel.
     let was = b.ui.kept.vfo;
     b.ui.kept.zips = [98101, 98399, 0, 0, 0];
-    b.ui.travel(1, &mut b.chip);
+    b.ui.around(Go::Travel(1), &mut b.chip);
     assert_eq!((b.ui.kept.vfo, b.ui.mends), (was, 1));
     goes(&mut b, 446_000_000);
     assert_eq!((set(&b), b.ui.here.talks), ((Shift::None, codes::place(Tone::Ctcss(770)), true), 446_000_000));
@@ -3965,7 +4015,7 @@ fn another_place_has_other_channels() {
     b.hold(Key::Up);
     assert_eq!(round(&mut b), all - 5, "a new scan leaves them out, too");
     b.keys("x");
-    b.ui.travel(1, &mut b.chip);
+    b.ui.around(Go::Travel(1), &mut b.chip);
     b.check(&SILENCE);
     b.keys("mx");
     assert_eq!((b.ui.screen, b.ui.kept.place), (Screen::Channel, 1));

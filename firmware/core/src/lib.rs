@@ -19,6 +19,7 @@ pub mod letters;
 pub mod lists;
 pub mod memory;
 pub mod morse;
+pub mod p25;
 mod pairs;
 pub mod paint;
 #[cfg(any(test, feature = "picture"))]

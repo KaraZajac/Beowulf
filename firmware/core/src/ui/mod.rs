@@ -8,6 +8,7 @@
 mod draw;
 pub mod extras;
 // The extras themselves.
+mod area;
 mod asks;
 mod band;
 mod calls;
@@ -88,6 +89,9 @@ enum Go {
     Side,
     /// A number that was held on the channel: the setting printed on it in blue.
     Label(u8),
+    /// Not a key, but what the program wants from the part that knows places: look around, go to this one.
+    Around,
+    Travel(u8),
     Other,
 }
 
@@ -128,6 +132,22 @@ pub struct Status {
     pub voice: u8,
     /// The station the other chip plays is there. The strength is that station's then.
     pub music: bool,
+    /// A digital voice, and which group it's for, if that's known.
+    pub digital: Digital,
+    pub group: u16,
+}
+
+/// What's known about a digital voice.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Digital {
+    #[default]
+    None,
+    /// Whether everybody may hear it, that shows in a moment.
+    Begins,
+    Clear,
+    Secret,
+    /// No voice at all.
+    Data,
 }
 
 impl Status {
@@ -189,7 +209,8 @@ impl Screen {
     const fn house(self) -> Option<Part> {
         match self {
             Screen::Options | Screen::Settings | Screen::Code | Screen::Squelch | Screen::Tone | Screen::Licenses | Screen::FamilyTalk => Some(Part::Settings),
-            Screen::Groups | Screen::List | Screen::Busy | Screen::Uses | Screen::Zip | Screen::Found | Screen::Places => Some(Part::Lists),
+            Screen::Groups | Screen::List | Screen::Busy => Some(Part::Lists),
+            Screen::Uses | Screen::Zip | Screen::Found | Screen::Places => Some(Part::Area),
             _ => None,
         }
     }
@@ -296,8 +317,11 @@ const STRANGE: u8 = 3;
 const CALM: u32 = 10_000;
 const NAP: u32 = 300;
 const AWAKE: u32 = 120;
-/// Watching two channels: how long to wait for the right code when somebody is there. Not longer, because the other one goes unheard in the meantime.
-const CODE_WAIT: u32 = 300;
+/// How long it can take until a digital voice is in the speaker.
+const DIGITAL_WAIT: u32 = 1_300;
+/// Watching two channels: how long to wait for the right code when somebody is there, or until it's certain that this is no digital voice (`HOLD` in `src/radio.rs`). Not longer, because the other one goes unheard in the
+/// meantime.
+const CODE_WAIT: u32 = 500;
 /// Hands-free, for a low, a medium and a high sensitivity: how loud it takes, of 255 (Kestrel, on real radios), and how much softer one may go on. So many
 /// loud moments in a row are a voice and not a click, a pause may be this long, and for a while after anything else it's deaf.
 const LOUD: [u8; 4] = [255, 117, 84, 62];
@@ -628,7 +652,7 @@ impl Ui {
         let mut p = self.kept.here();
         let gmrs = self.kept.owner.gmrs;
         if p.group.is_local() {
-            self.look_around(m);
+            self.around(Go::Around, m);
             if !self.book.exists(p, gmrs) {
                 p.n = self.book.opens(p.group);
             }
@@ -650,16 +674,24 @@ impl Ui {
         self.book.look_for_mine(m);
         self.languages = words::languages(m);
         if !self.looked {
-            self.look_around(m);
+            self.around(Go::Around, m);
         }
         // Now it knows what's near, and what it's called.
         self.look_again(m);
     }
 
-    fn look_around<M: Memory>(&mut self, m: &mut M) {
+    /// Has something done by the part that knows places (`area.rs`): it looks around, or goes to another one. Without it there's nothing near, as there is without the lists.
+    fn around<M: Memory>(&mut self, go: Go, m: &mut M) {
         self.looked = true;
-        if let Some(z) = self.kept.zip().and_then(|code| self.book.zip(m, code)) {
-            self.book.go_to(m, z.spot);
+        let was = self.part;
+        self.fetched = extra::NOBODY;
+        if extra::fetch(m, Part::Area) {
+            (self.part, self.fetched) = (Part::Area, Part::Area.number() as u8);
+            self.extra_key(go, m);
+        }
+        if matches!(self.screen, Screen::Start | Screen::Extra) {
+            // Its program comes back when it's painted again (`at_home`).
+            self.part = was;
         }
     }
 
@@ -746,10 +778,13 @@ impl Ui {
             Screen::Channel if self.reading < READ => {
                 Some(Probe::Level(Tuning { hears: channels::weather(self.reading), wide: true, am: false, tone: Tone::None, squelch: 1 }))
             }
+            // The part that has this screen measures for it, too.
             Screen::Busy => {
-                let i = self.next as u16;
-                let c = self.bar(i, m)?;
-                Some(Probe::Level(Tuning { hears: c.hears, wide: c.wide, am: c.am, tone: Tone::None, squelch: 1 }))
+                if self.at_home(m) {
+                    self.extra_probe(m)
+                } else {
+                    None
+                }
             }
             _ => None,
         }
@@ -760,25 +795,13 @@ impl Ui {
         // Whoever asked had the receiver, so it wasn't at the weather station, and nobody can say who's there.
         self.outlook = 0;
         match (self.screen, a) {
-            (Screen::Extra, a) => self.extra_answer(a, ms),
+            (Screen::Extra | Screen::Busy, a) => self.extra_answer(a, ms),
             (Screen::Scan, a) => self.rover.hear(a, ms, self.book.finds()),
             (Screen::Channel, Answer::Level(dbm)) if self.reading < READ => {
                 self.levels[self.reading as usize] = dbm;
                 self.reading += 1;
                 if self.reading == READ {
                     self.whereabouts();
-                }
-            }
-            (Screen::Busy, Answer::Level(dbm)) => {
-                let bars = self.bars();
-                self.levels[self.next as usize % BARS] = dbm;
-                self.next = (self.next + 1) % bars as u8;
-                if self.follow && self.next == 0 {
-                    // The mark goes to the strongest, if there's somebody at all.
-                    let (i, dbm) = self.levels[..bars as usize].iter().enumerate().max_by_key(|l| *l.1).map_or((0, -128), |(i, &l)| (i, l));
-                    if dbm > SOMEBODY {
-                        self.rank = i as u16;
-                    }
                 }
             }
             _ => {}
@@ -861,8 +884,19 @@ impl Ui {
                 self.swap(m);
             }
             self.stay();
-        } else if self.now.wrapping_sub(self.hopped) >= if self.stopped { GRACE } else if st.signal { CODE_WAIT } else { HOP } {
+        } else if self.now.wrapping_sub(self.hopped) >= self.waits(st, if st.signal { CODE_WAIT } else { HOP }) {
             (self.other, self.stopped, self.hopped) = (!self.other, false, self.now);
+        }
+    }
+
+    /// How long it stays on a channel where nothing is in the speaker, if that's usual for one.
+    fn waits(&self, st: &Status, usual: u32) -> u32 {
+        match st.digital {
+            // There's never going to be anything.
+            Digital::Secret | Digital::Data => 0,
+            _ if self.stopped => GRACE,
+            Digital::None => usual,
+            _ => DIGITAL_WAIT,
         }
     }
 
@@ -1120,10 +1154,10 @@ impl Ui {
         }
     }
 
-    /// The station's strength and presence instead of the other channel's, if there's music.
+    /// The station's strength and presence instead of the other channel's, if there's music. What's digital is always on that one.
     fn heard_here(&self, st: &Status) -> Status {
         if self.music() != 0 {
-            Status { audio: st.music, signal: st.music, ..*st }
+            Status { audio: st.music, signal: st.music, digital: Digital::None, ..*st }
         } else {
             *st
         }
@@ -1136,7 +1170,7 @@ impl Ui {
     }
 
     /// The numbers of the owner's channels, or those of what's near, will mean others. Whoever was heard there is known by the frequency from now on.
-    #[inline(never)]
+    #[inline(always)]
     fn unplace<M: Memory>(&mut self, mine: bool, m: &mut M) {
         for i in 0..self.heard.list.len() {
             let what = self.heard.list[i].0;
@@ -1280,9 +1314,9 @@ impl Ui {
                     Notice::NoTalking(Why::FamilyOff) => self.go(Screen::FamilyTalk),
                     Notice::Elsewhere => {
                         self.came = Screen::Channel;
-                        self.ask_zip(4, m);
+                        self.ask_zip(4);
                     }
-                    Notice::BackAgain(i) => self.travel(i, m),
+                    Notice::BackAgain(i) => self.around(Go::Travel(i), m),
                     _ => self.go(Screen::Licenses),
                 };
             }
@@ -1346,17 +1380,35 @@ impl Ui {
 
     /// Fetches the part that this screen lives in, unless it's there already. False: it isn't to be had, and the screen says so.
     fn at_home<M: Memory>(&mut self, m: &mut M) -> bool {
-        let Some(part) = self.screen.house() else { return true };
+        let part = match self.screen.house() {
+            Some(p) => p,
+            None if self.screen == Screen::Start && self.part == Part::Start => Part::Start,
+            None => return true,
+        };
         if self.fetched != part.number() as u8 {
             self.fetched = extra::NOBODY;
             if !extra::fetch(m, part) {
-                self.tell(Notice::NoLists);
+                if part == Part::Start {
+                    // No animation, then. The radio goes on without it.
+                    self.part = Part::List;
+                } else {
+                    self.tell(Notice::NoLists);
+                }
                 return false;
             }
             self.fetched = part.number() as u8;
         }
         self.part = part;
         true
+    }
+
+    /// A digital voice wants the place in the working memory. It gets it unless the screen itself lives there: true if what it needs is there now.
+    pub fn lends<M: Memory>(&mut self, m: &mut M) -> bool {
+        if self.screen.house().is_some() || matches!(self.screen, Screen::Extra | Screen::Start | Screen::Cable | Screen::Talking) {
+            return false;
+        }
+        self.fetched = extra::NOBODY;
+        extra::fetch(m, Part::Digital)
     }
 
     /// What a part has left for the program, because it would pull the floor from under its own feet: the next question, or another part.
@@ -1532,6 +1584,7 @@ impl Ui {
     }
 
     /// Frequency mode, and there to this frequency.
+    #[inline(always)]
     fn to_frequency<M: Memory>(&mut self, hz: u32, m: &mut M) {
         if self.kept.group != Group::Vfo {
             self.kept.left = self.kept.group;
@@ -1669,7 +1722,7 @@ impl Ui {
         if st.audio {
             self.stopped = true;
             self.hopped = self.now;
-        } else if here >= if self.stopped { GRACE } else if self.music() != 0 { MUSIC_HOP } else if st.signal { TONE_WAIT } else { HOP } {
+        } else if here >= self.waits(st, if self.music() != 0 { MUSIC_HOP } else if st.signal { TONE_WAIT } else { HOP }) {
             self.hop(m);
         }
     }
@@ -1697,6 +1750,7 @@ impl Ui {
     }
 
     /// The channel of a bar.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
     fn bar<M: Memory>(&self, i: u16, m: &mut M) -> Option<Channel> {
         if self.kept.group == Group::Vfo {
             let v = &self.kept.vfo;
@@ -1810,7 +1864,7 @@ impl Ui {
     fn ask_after<M: Memory>(&mut self, done: Screen, m: &mut M) {
         let u = self.kept.uses;
         if done == Screen::Uses && self.book.has_lists() {
-            return self.ask_zip(self.kept.place, m);
+            return self.ask_zip(self.kept.place);
         }
         if done == Screen::Zip && self.kept.zip().is_some() {
             return self.go(Screen::Found);
@@ -1834,38 +1888,12 @@ impl Ui {
     }
 
     /// Asks for the ZIP code of a place, beginning with the one it has.
-    fn ask_zip<M: Memory>(&mut self, slot: u8, m: &mut M) {
+    fn ask_zip(&mut self, slot: u8) {
         self.go(Screen::Zip);
         self.slot = slot % 5;
         self.code = self.kept.zips[self.slot as usize];
         self.digits = if self.code == 0 { 0 } else { 5 };
-        self.zip = if self.code == 0 { None } else { self.book.zip(m, self.code) };
-    }
-
-    /// The radio is at another place now: the numbers of its ham and listening channels mean other stations.
-    fn travel<M: Memory>(&mut self, slot: u8, m: &mut M) {
-        let usual = self.usual(m);
-        self.unplace(false, m);
-        self.kept.place = slot;
-        self.slot = slot;
-        // The owner has said where it is, or wants to look at another place from here. Either way: no questions, unless it fits first and then doesn't.
-        (self.strange, self.check) = (STRANGE, self.now.wrapping_add(SOON));
-        // What the scan left out was something else.
-        self.left_in = Group::Vfo;
-        self.look_around(m);
-        for g in Group::ALL.into_iter().filter(|g| g.is_local()) {
-            self.kept.at[g as usize] = self.book.opens(g);
-            if self.kept.last.group == g {
-                self.kept.last = Place::FIRST;
-            }
-        }
-        // The shift and the tone of a repeater there mean nothing here. But what one of the owner's channels is set to is theirs, wherever they are.
-        if self.mends == 0 {
-            self.dial(self.kept.vfo.hz, usual, m);
-        } else {
-            self.look_again(m);
-        }
-        self.go(Screen::Found);
+        self.zip = None;
     }
 
     // --- moving about ---

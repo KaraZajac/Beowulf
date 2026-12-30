@@ -216,6 +216,7 @@ pub fn texts_here(hears: u32, talks: u32, owner: &Owner) -> Texting {
 }
 
 /// The highest power the rules leave the owner here, or why they may not talk at all.
+#[cfg_attr(target_arch = "arm", link_section = ".extra8")]
 pub fn most(hz: u32, owner: &Owner) -> Result<Power, Why> {
     permit(hz, true, Power::High, Tone::None, owner).map(|p| p.power)
 }

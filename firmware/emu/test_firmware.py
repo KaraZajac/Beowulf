@@ -6,6 +6,7 @@ The radio has the plain chip, FD6818. The tests in ON_BOTH, which look at the ch
 import binascii
 import collections
 import csv
+import json
 import math
 import os
 import pathlib
@@ -16,7 +17,7 @@ import sys
 import time
 
 import screen_emu
-from radio import (ANY_TONE, CALIBRATION, EXAMS, FACTORY, LANGUAGES, LISTS, APPS, PLAIN, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_apps, load_letters, load_lists, packet, parts, unpacked,
+from radio import (ANY_TONE, CALIBRATION, CRYSTAL, EXAMS, FACTORY, LANGUAGES, LISTS, APPS, PLAIN, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_apps, load_letters, load_lists, packet, parts, unpacked,
                    write_channel)
 
 W, H = 160, 128
@@ -247,7 +248,8 @@ def test_codes_81_to_121():
 
 def test_choosing_a_code_with_somebody_on_the_air():
     r = started(on_air=[Voice(family(1), -80, tone=1000)])
-    assert r.speaker, "without a code everybody is heard"
+    # The first one on a channel could be a digital voice, so it takes a moment.
+    until(r, lambda: r.speaker, 300)
     r.tap("MENU", "MENU", "1", "3")
     r.run_ms(400)
     assert not r.speaker, "code 13 lets code 12 in"
@@ -1107,7 +1109,8 @@ def test_touch_tones():
     gaps = [ms for s, ms in r.sent[0].sounds[2:-2] if s == "voice"]
     assert len(gaps) == len(keys) - 1 and min(gaps) >= 85, gaps
     at(r, 146_520_000, "where it is afterwards")
-    assert r.rf.regs[0x70] == 0 and not r.speaker and r.rf.regs[0x30] & 1, "it doesn't listen again"
+    # Not a tone any more: only the modem that waits for digital voices uses this now.
+    assert r.rf.regs[0x70] in (0, 0x00E0) and not r.speaker and r.rf.regs[0x30] & 1, "it doesn't listen again"
     # Quick fingers. And the last key is still down when the button is let go: it's no channel number.
     r.dial("7", "7", "3", ms=40, pause=70)
     tones = [s for s in r.sent[-1].sounds if s[0] != "voice"]
@@ -1123,7 +1126,7 @@ def test_touch_tones():
     r.key = None
     r.run_ms(1_500)
     same([s for s, _ in r.sent[-1].sounds], ["voice", "8", "voice"], "the end of it")
-    assert r.snap() == screen and r.rf.regs[0x70] == 0 and not r.speaker, "the key counted once more"
+    assert r.snap() == screen and r.rf.regs[0x70] in (0, 0x00E0) and not r.speaker, "the key counted once more"
     return f"tones of {tones[0][1]} ms for a key that's down for 40"
 
 
@@ -1438,7 +1441,7 @@ def test_radio_sense_repeater():
 ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, half=9_000), Voice(147_555_000, -92, half=9_000)]
 
 
-SMALL, BAND, MATCH, EDIT, TEXTING, SIDEBAND, KEYING, EXAM = range(8)  # the numbers of the parts
+SMALL, BAND, MATCH, EDIT, TEXTING, SIDEBAND, KEYING, EXAM, SETTINGS = range(9)  # the numbers of the parts
 
 
 def extras(r):
@@ -1940,7 +1943,8 @@ def test_messages():
     # The talk button: only a voice, and as strong as the text was.
     r.talk(700)
     same(([x for x, _ in r.sent[2].sounds], r.sent[2].drive, r.sent[2].texts), (["voice"], s.drive, []), "talking right after it")
-    same([r.rf.regs[x] for x in (0x58, 0x59, 0x70)], [0, 0, 0], "what's left of the modem")
+    # On the plain chip it goes back to waiting for digital voices, and on the other one it's off.
+    same([r.rf.regs[x] for x in (0x58, 0x59, 0x70)], [0x00C9, 0x1000, 0x00E0] if r.rf.kind == PLAIN else [0, 0, 0], "what's left of the modem")
     at(r, 146_520_000, "where it is")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     return f"{r.sent[0].seconds} s on the air, the receipt after {gap:.1f} s, the stack used {r.stack_used()} bytes"
@@ -1959,7 +1963,8 @@ def test_talking_into_a_text():
     assert 0.2 < text.seconds < 0.4, f"the text went on for {text.seconds} s"
     same(([x for x, _ in voice.sounds], voice.texts, voice.hz), (["voice"], [], 146_520_000), "what goes out with the button down")
     assert voice.seconds > 1.4 and voice.at - text.at - text.seconds < 0.05, (text, voice)
-    same([r.rf.regs[x] for x in (0x58, 0x59, 0x70)], [0, 0, 0], "what's left of the modem")
+    # On the plain chip it goes back to waiting for digital voices, and on the other one it's off.
+    same([r.rf.regs[x] for x in (0x58, 0x59, 0x70)], [0x00C9, 0x1000, 0x00E0] if r.rf.kind == PLAIN else [0, 0, 0], "what's left of the modem")
 
 
 def test_a_touch_tone_stays_out_of_a_text():
@@ -2400,6 +2405,599 @@ def test_learn_morse():
     same((kept[0], kept[2]), (0xB5, 19), "what it has written down")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     return f"{asked}, the stack used {r.stack_used()} bytes"
+
+
+# --- digital voices (P25) ---
+
+CALLS = 146_520_000
+
+
+def digital_radio(*on_air, screen=(), beep=0, **k):
+    """A radio on a ham channel, whose chip hears digital voices, too, and whose processor can be interrupted."""
+    import p25_radio
+    talks = [p25_radio.Talk(CALLS, -70, at=at, name=f"p25-{name}.modem") for name, at in on_air]
+    m = said_who(load_letters(remember(load_lists(calibrated()), GMRS | HAM | FAMILY, zips=(98101,), group=1, beep=beep)), b"")
+    r = p25_radio.Digital(nor=bytes(m), on_air=[*talks, *k.pop("others", [])], **k)
+    r.run_ms(330)
+    r.tap("EXIT", after_ms=100)
+    r.tap("BAND", "2", *screen)
+    return r, talks
+
+
+def loud(r, since=0.0, until=1e9):
+    """When something came out of the speaker's pin, in milliseconds: the first and the last time. And how loud it was."""
+    s = [(t, v) for t, v in r.said() if since <= t < until]
+    big = [t for t, v in s if abs(v) > 300]
+    return (big[0], big[-1], math.sqrt(sum(v * v for _, v in s) / len(s))) if big else (None, None, 0.0)
+
+
+def holes(r, t):
+    """Where a digital voice is silent for longer than 7 milliseconds, although it goes on afterwards, and for how long. And where it says 5 milliseconds exactly as it did 45 before: then the speaker
+    has gone round its ring, and nothing new was in it."""
+    s = [(a, v) for a, v in r.said() if t.at * 1000 + 300 < a < t.ends * 1000]
+    v = [x for _, x in s]
+    first, last = v.index(next(filter(None, v))), max(i for i, x in enumerate(v) if x)
+    silent, again, n, same_ = [], [], 0, 0
+    for i in range(first, last + 1):
+        if v[i] and n >= 56:
+            silent.append((round(s[i][0] - t.at * 1000), n // 8))
+        n = 0 if v[i] else n + 1
+        same_ = same_ + 1 if i >= 360 and v[i] == v[i - 360] and (same_ or abs(v[i]) > 200) else 0
+        if same_ == 40:
+            again.append(round(s[i][0] - t.at * 1000))
+    return silent, again
+
+
+def test_a_digital_voice():
+    """Somebody calls on the channel, in P25 and in the clear: it's in the speaker by itself, and it says what it is and for which group. After it the radio hears what it always hears."""
+    r, (t,) = digital_radio(("clear", 1.2), others=[Voice(CALLS, -80, at=5.2, every=99, lasts=1)])
+    r.run_ms(150)
+    # Two of its registers nobody has told anything until then. These are the chip's own values, read on a real radio.
+    quiet, usual = r.snap(), {CRYSTAL: 0x4F88, 0x4D: 0xA020, **r.rf.regs}
+    until(r, lambda: r.enabled, 900)
+    r.run_ms(700)
+    assert r.speaker and r.green, "nothing in the speaker"
+    during = r.snap()
+    assert during != quiet
+    r.run_ms(t.ends * 1000 + 300 - r.t_us / 1000)
+    assert not r.speaker, "the speaker is still on"
+    first, last, how = loud(r)
+    assert first < t.at * 1000 + 550 and how > 1_500, (first, last, how)
+    # Of its 108 pieces 16 come before it's known that everybody may hear it. The others are heard, 20 ms each, to the end: at most half of the last one is missing.
+    s = [a for a, v in r.said() if v]
+    assert 92 * 20 - 10 <= s[-1] - s[0] <= 92 * 20 + 12, f"{s[-1] - s[0]:.0f} ms were heard of {92 * 20}"
+    same(holes(r, t), ([], []), "silence in the voice, and what's heard twice (after how many ms)")
+    assert not r.rf.modem.lost and r.late < 5, f"{r.rf.modem.lost} words were lost, and an interrupt came {r.late:.0f} us late"
+    # When a word was there says as much as what's in it. Now and then an old one slips in, and the next one mustn't wait for that: a symbol lasts 208 microseconds.
+    assert r.rf.modem.slipped > 3 and r.rf.modem.waited < 110, f"{r.rf.modem.slipped} old words slipped in, and one waited for {r.rf.modem.waited:.0f} us"
+    # Afterwards the chip is set as it was before, everything about it.
+    r.run_ms(5_000 - r.t_us / 1000)
+    same({hex(x): (hex(usual.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != usual.get(x, 0)}, {}, "what's different afterwards")
+    r.run_ms(5_600 - r.t_us / 1000)
+    assert not r.enabled and r.rf.regs[CRYSTAL] == 0x4F88 and r.speaker and r.rf.voice(), "an ordinary voice isn't heard afterwards"
+    same(r.sent, [], "transmissions")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"heard after {first - t.at * 1000:.0f} ms, busy for {100 * sum(v for k, v in r.busy.items() if k) / 120e6 / (t.ends - t.at):.0f}% of the call, the stack used {r.stack_used()} bytes"
+
+
+def test_a_weak_digital_voice():
+    """One that's hard to hear: six signs in a hundred are wrong, some four times a second the chip hands out an old word, and every 1.4 seconds its modem begins anew. Still there's no hole in the voice, and
+    nothing old comes a second time."""
+    r, (t,) = digital_radio(("weak", 0.7))
+    r.run_ms(t.ends * 1000 + 60 - r.t_us / 1000)
+    anew = [x / 1e3 - t.at * 1000 for x in r.rf.modem.begun]
+    assert sum(500 < x < 2_000 for x in anew) >= 1, f"the modem never began anew: {anew}"
+    same(holes(r, t), ([], []), "silence in the voice, and what's heard twice (after how many ms)")
+    first, last, how = loud(r)
+    assert first < t.at * 1000 + 650 and last > t.ends * 1000 - 150 and how > 1_000, (first - t.at * 1000, last - t.at * 1000, how)
+    return f"heard after {first - t.at * 1000:.0f} ms, the modem began {len(anew)} times"
+
+
+def test_a_simulcast_voice():
+    """The other kind of P25, which several transmitters send at the same time. The signs are the same, but how long each one lasts says nothing about the rest."""
+    r, (t,) = digital_radio(("simulcast", 0.7))
+    r.run_ms(t.ends * 1000 + 60 - r.t_us / 1000)
+    same(holes(r, t), ([], []), "silence in the voice, and what's heard twice (after how many ms)")
+    first, last, how = loud(r)
+    assert first < t.at * 1000 + 650 and last > t.ends * 1000 - 150 and how > 1_000, (first - t.at * 1000, last - t.at * 1000, how)
+    return f"heard after {first - t.at * 1000:.0f} ms"
+
+
+def test_no_digital_voices_on_the_other_board():
+    """What the modem of the chip with the B does at this speed, nobody has tried yet. So nothing is different there: it's told nothing new, and nothing interrupts the processor."""
+    r, (t,) = digital_radio(("clear", 1.2), chip=WITH_B)
+    fetched = r.fetched()
+    while r.t_us < 2.4e6:
+        r.run_ms(50)
+        assert not r.enabled and r.fetched() == fetched, "it follows a digital voice"
+    same({hex(x) for x in (CRYSTAL, 0x4D, 0x5A, 0x5B) if x in r.rf.regs}, set(), "what it was told")
+    r.talk(300)
+    same([s.hz for s in r.sent], [CALLS], "one transmission")
+
+
+def test_a_digital_voice_after_a_key():
+    """The sound of a key uses what the modem needs to notice a digital voice. It gets it back."""
+    r, (t,) = digital_radio(("clear", 1.5), beep=1)
+    r.sounds.clear()
+    r.tap("UP", "DOWN")
+    assert len(r.sounds) == 2 and r.t_us < 1.5e6, "the keys make no sound"
+    until(r, lambda: r.enabled, 1_500_000 / 1000 - r.t_us / 1000 + 300)
+    until(r, lambda: loud(r)[0], 800)
+
+
+def test_an_encrypted_digital_voice():
+    """Nobody but those it's for may hear it, so nothing comes out of the speaker, and a padlock says why."""
+    r, (t,) = digital_radio(("secret", 1.2))
+    r.run_ms(t.at * 1000 + 100 - r.t_us / 1000)
+    since = r.t_us / 1000
+    r.run_ms(t.ends * 1000 - 60 - since)
+    assert r.enabled and not r.speaker
+    locked = r.snap()
+    r.run_ms(1_500)
+    assert r.snap() != locked and not r.enabled and r.rf.regs[CRYSTAL] == 0x4F88
+    same((loud(r)[0], [s for s in r.sounds if s[0] > since]), (None, []), "what came out of the speaker")
+
+
+def test_talking_over_a_digital_voice():
+    """The talk button works as always, and the chip is at its usual speed before the wave goes up: the emulated one wouldn't let it. And it's set as it is when nobody was there before."""
+    def talks():
+        r.key = "PTT"
+        r.run_ms(400)
+        assert r.rf.sending
+        regs = dict(r.rf.regs)
+        r.key = None
+        r.run_ms(500)
+        return regs
+    r, (t,) = digital_radio(("clear", 2.6))
+    r.run_ms(200)
+    usual = talks()
+    until(r, lambda: r.enabled, 1_900)
+    r.run_ms(700)
+    after = talks()
+    # What the modem waits for, and what the squelch goes by: it's off, and that belongs to the receiver.
+    idle = {0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x72, 0x4D, 0x4E, 0x4F, 0x78}
+    same({hex(x): (hex(v), hex(after.get(x, 0))) for x, v in usual.items() if after.get(x) != v and x not in idle}, {}, "what's different while it transmits")
+    same((after[0x58], after[0x59], after[0x3F]), (0, 0, 0), "the modem")
+    same([s.hz for s in r.sent], [CALLS] * 2, "two transmissions")
+    # If they still talk after that, they're heard again.
+    r.run_ms(t.ends * 1000 + 1_200 - r.t_us / 1000)
+    assert not r.speaker and not r.enabled
+
+
+def test_the_settings_during_a_digital_voice():
+    """They need the same place in the working memory. So the voice stops for as long as somebody looks at them, and goes on after that."""
+    r, (t,) = digital_radio(("clear", 1.2))
+    until(r, lambda: r.enabled, 900)
+    r.run_ms(600)
+    r.tap("MENU")
+    # Half of the processor's time belongs to the voice until then.
+    until(r, lambda: not r.enabled and r.fetched() == SETTINGS, 100)
+    r.tap("DOWN", "DOWN")
+    r.run_ms(150)
+    assert not r.speaker, "it rattles meanwhile"
+    r.tap("EXIT")
+    until(r, lambda: r.enabled, 700)
+    since = r.t_us / 1000
+    until(r, lambda: loud(r, since)[0], 800)
+
+
+def scans_by(name, at):
+    """It scans the ham channels, and gets to the one with the call at 2.1 seconds."""
+    r, (t,) = digital_radio((name, at))
+    # Two channels back, and from there up again.
+    r.tap("DOWN", "DOWN")
+    r.key = "UP"
+    r.run_ms(1_100)
+    r.key = None
+    until(r, lambda: r.enabled, 1_500)
+    same(r.rf.freq_hz(), CALLS - 8_700, "where it is")
+    return r, t
+
+
+def test_a_scan_and_a_digital_voice():
+    """A scan stops for it like for any other voice, stays while it lasts, and goes on two seconds after it."""
+    r, t = scans_by("clear", 1.9)
+    until(r, lambda: loud(r)[0], 900)
+    r.run_ms(t.ends * 1000 + 900 - r.t_us / 1000)
+    assert loud(r)[1] > t.ends * 1000 - 200, "it went on too early"
+    r.run_ms(2_000)
+    assert r.rf.freq_hz() != CALLS and not r.enabled, "it doesn't go on"
+
+
+def test_a_scan_right_at_the_beginning_of_a_digital_voice():
+    """Then the squelch is still shut, and nothing at all has been in the speaker. It stays nevertheless."""
+    r, t = scans_by("clear", 1.84)
+    same([x for x in r.sounds if x[0] > 2_000], [], "what was in the speaker before")
+    until(r, lambda: loud(r)[0], 900)
+    assert r.enabled and loud(r)[1] > 2_500
+
+
+def test_a_scan_past_an_encrypted_digital_voice():
+    """It goes on as soon as that's known, and nothing at all is heard, also if it comes at a moment when no frame begins for a while."""
+    r, t = scans_by("secret", 1.75)
+    since = 2_000
+    stayed = until(r, lambda: r.rf.freq_hz() not in (CALLS, CALLS - 8_700), 900)
+    same((loud(r)[0], [x for x in r.sounds if x[1] > since]), (None, []), "what came out of the speaker")
+    assert not r.enabled and r.rf.regs[CRYSTAL] == 0x4F88
+    return f"after {stayed:.0f} ms"
+
+
+def test_a_digital_channel_with_nothing_but_data():
+    """No voice will ever come there. It says P25 and keeps quiet, and a scan goes on at once."""
+    r, (t,) = digital_radio(("data", 1.2))
+    quiet = r.snap()
+    until(r, lambda: r.enabled, 900)
+    r.run_ms(400)
+    since = r.t_us / 1000
+    said = r.snap()
+    r.run_ms(t.ends * 1000 - 100 - since)
+    assert said != quiet and said == r.snap() and r.enabled, "the screen, or it has given up"
+    same((loud(r)[0], [x for x in r.sounds if x[1] > since]), (None, []), "what came out of the speaker")
+    r.run_ms(1_300)
+    assert not r.enabled and r.rf.regs[CRYSTAL] == 0x4F88
+    r, t = scans_by("data", 1.7)
+    stayed = until(r, lambda: r.rf.freq_hz() not in (CALLS, CALLS - 8_700), 400)
+    return f"a scan stays {stayed:.0f} ms"
+
+
+def test_watching_two_and_a_digital_voice():
+    """The one with the voice gets the screen. The second time the battery saver is at work, too."""
+    r, talks = digital_radio(("clear", 8.0), ("clear", 24.0))
+    r.run_ms(4_000 - r.t_us / 1000)
+    # The next one in the list. It has been here long enough to come back to it.
+    r.tap("UP")
+    r.run_ms(200)
+    r.hold("AB")
+    r.run_ms(1_000)
+    assert CALLS in r.rf.tuned[-2:] and len(set(r.rf.tuned[-6:])) == 2, r.rf.tuned[-6:]
+    for t in talks:
+        r.run_ms(t.at * 1000 - r.t_us / 1000)
+        until(r, lambda: r.enabled and loud(r, t.at * 1000)[0], 1_700)
+        r.run_ms(t.ends * 1000 + 500 - r.t_us / 1000)
+        assert loud(r, t.at * 1000)[1] > t.ends * 1000 - 200, "it went on too early"
+        # Whoever answers does it there, and then it's back to the other one with the blue key.
+        if t is talks[0]:
+            r.tap("AB")
+    assert asleep(r) > 1_000, "the battery saver never came"
+
+
+def test_watching_two_and_ordinary_voices():
+    """Where nobody has been heard yet the speaker waits a moment, and the radio stays that long, also with somebody who flutters. And whoever answers the owner is heard at once, wherever it was looking when the talk button
+    was pressed."""
+    r, _ = digital_radio()
+    r.run_ms(3_500 - r.t_us / 1000)
+    r.tap("UP")
+    here = r.rf.freq_hz()
+    r.run_ms(200)
+    r.hold("AB")
+    r.run_ms(3_000)
+    until(r, lambda: r.rf.freq_hz() == CALLS, 400)
+    r.talk(300)
+    same([s.hz for s in r.sent], [here], "where it talks")
+    r.run_ms(300)
+    r.rf.voices.append(Voice(here, -80))
+    answer = until(r, lambda: r.speaker, 400)
+    assert answer < 80, f"an answer is heard after {answer:.0f} ms"
+    r.rf.voices.clear()
+    r.run_ms(3_000)
+    r.rf.voices.append(Voice(CALLS, -80, every=.08, lasts=.05))
+    late = until(r, lambda: r.speaker, 2_000)
+    at(r, CALLS, "the one with the voice")
+    return f"an answer after {answer:.0f} ms, somebody who flutters on the other channel after {late:.0f}"
+
+
+def test_music_and_a_digital_voice():
+    """The music stops for it as for any other call, and comes back."""
+    kexp = 90_300_000
+    r, (t,) = digital_radio(("clear", 9.0), others=[Voice(kexp, -50)])
+    r.run_ms(4_000 - r.t_us / 1000)
+    r.tap("BAND", str(MUSIC))
+    r.run_ms(300)
+    for _ in range(40):
+        if r.fm.hz == kexp:
+            break
+        r.tap("UP")
+        r.run_ms(100)
+    until(r, lambda: music(r) == kexp, 600)
+    assert r.t_us < 8.5e6
+    r.run_ms(t.at * 1000 - r.t_us / 1000)
+    until(r, lambda: r.enabled and r.speaker and not r.fm.on and loud(r)[0], 1_500)
+    until(r, lambda: music(r) == kexp, 10_000)
+
+
+def test_music_beside_a_digital_voice_that_nobody_may_hear():
+    """On the channel that the radio guards beside the music there's nothing but data. That's no call: another station plays as soon as somebody wants it, and a scan finds the next one and stays there."""
+    kexp = 90_300_000
+    r, _ = digital_radio(*(("data", 1.0 + 1.72 * i) for i in range(9)), others=[Voice(kexp, -50)])
+    r.run_ms(4_200 - r.t_us / 1000)
+    assert r.enabled
+    r.tap("BAND", str(MUSIC))
+    r.run_ms(300)
+    for _ in range(40):
+        if r.fm.hz == kexp:
+            break
+        r.tap("UP")
+        r.run_ms(100)
+    until(r, lambda: music(r) == kexp, 700)
+    # Three down and one up again by hand, and the rest is for the scan.
+    r.tap("DOWN", "DOWN", "DOWN")
+    r.key = "UP"
+    r.run_ms(1_100)
+    r.key = None
+    until(r, lambda: music(r) == kexp, 3_000)
+    r.run_ms(700)
+    assert music(r) == kexp and r.enabled, "it doesn't stay, or the signal was over"
+    assert r.t_us < 16.2e6
+
+
+def between_music_and_a_digital_voice(*at):
+    """A music station, one press beside it a channel with encrypted calls, and right back: the radio chip has nothing to do then and sleeps."""
+    import p25_radio
+    memory = bytearray(said_who(load_letters(remember(load_lists(calibrated()), GMRS | HAM | FAMILY, zips=(98101,), group=8, beep=1)), b""))
+    write_channel(memory, 1, "Music", 88_500_000)
+    write_channel(memory, 2, "Hams", CALLS, CALLS)
+    r = p25_radio.Digital(nor=bytes(memory), on_air=[*(p25_radio.Talk(CALLS, -70, at=t, name="p25-secret.modem") for t in at), Voice(88_500_000, -50)])
+    r.run_ms(330)
+    r.tap("EXIT", after_ms=100)
+    until(r, lambda: r.fm.hz == 88_500_000, 500)
+    r.run_ms(3_800 - r.t_us / 1000)
+    r.tap("UP")
+    until(r, lambda: r.enabled, 900)
+    r.run_ms(300)
+    r.tap("DOWN")
+    until(r, lambda: r.rf.asleep and music(r) == 88_500_000, 700)
+    return r
+
+
+def test_asleep_right_after_a_digital_voice():
+    """The chip has to have its usual speed before it sleeps, because nobody knows whether it hears anything then. The emulated one wouldn't let it."""
+    r = between_music_and_a_digital_voice(3.9, 5.1)
+    # The keys make their sound again: for that the chip wakes up.
+    woke = r.rf.woke
+    r.tap("SIDE2", "SIDE2")
+    assert r.rf.woke > woke, "the keys make no sound"
+    r.tap("UP")
+    r.talk(300)
+    same([s.hz for s in r.sent], [CALLS], "one transmission")
+
+
+def test_awake_again_beside_a_digital_voice():
+    """And up once more to the same channel, where somebody still talks. First the usual receiver hears it, and that would rattle until the next beginning is noticed."""
+    r = between_music_and_a_digital_voice(3.9, 5.1, 6.3)
+    r.press("UP", ms=60, after_ms=0)
+    r.key = None
+    # The key's own sound comes first.
+    until(r, lambda: r.t_us / 1e6 > 0 and not r.fm.hz, 300)
+    r.run_ms(80)
+    rattles = 0
+    while not r.enabled:
+        r.run_ms(5)
+        rattles += 5 * bool(r.speaker)
+        assert r.t_us < 7.4e6, "the digital voice isn't noticed again"
+    assert rattles <= 5, f"it rattled for {rattles} ms"
+
+
+def test_a_crash_in_the_middle_of_a_digital_voice():
+    """The processor begins anew, but the radio chip still has the wrong speed, and its squelch is held shut. Nobody knows whether it forgets that by itself. Then the first voice is heard all the same,
+    and the first press of the talk button goes out where it should."""
+    import p25_radio
+    memory = said_who(load_letters(remember(load_lists(calibrated()), GMRS | HAM | FAMILY, zips=(98101,), group=1)), b"")
+    for speaks in (False, True):
+        r = p25_radio.Digital(nor=bytes(memory), on_air=[] if speaks else [Voice(CALLS, -70)])
+        dict.update(r.rf.regs, {CRYSTAL: 0x4F08, 0x4D: 0xA000})
+        r.run_ms(330)
+        r.tap("EXIT", after_ms=100)
+        r.tap("BAND", "2")
+        if speaks:
+            r.talk(300)
+            # And whatever else may have become of it: the last look at it is right before the wave goes up.
+            r.run_ms(300)
+            dict.update(r.rf.regs, {CRYSTAL: 0x4F08})
+            r.talk(300)
+            same([s.hz for s in r.sent], [CALLS] * 2, "two transmissions")
+        else:
+            until(r, lambda: r.speaker and r.rf.voice(), 900)
+        same((r.rf.regs[CRYSTAL], r.rf.regs[0x4D]), (0x4F88, 0xA020), "its own values")
+
+
+def each(things, what):
+    """What becomes of the radio as it is now, once for each of these, all from the same moment on: `what(thing)` runs in a copy of this process and gives back some numbers."""
+    out = {}
+    for x in things:
+        i, o = os.pipe()
+        copy = os.fork()
+        if not copy:
+            try:
+                os.write(o, json.dumps(what(x)).encode())
+            finally:
+                os._exit(0)
+        os.close(o)
+        with os.fdopen(i) as f:
+            said = f.read()
+        os.waitpid(copy, 0)
+        assert said, f"nothing came of {x}"
+        out[x] = json.loads(said)
+    return out
+
+
+def rattles(r, name="clear", **k):
+    """Somebody calls in P25 from now on. For how long the usual receiver is in the speaker until that's noticed, and when that is, in milliseconds."""
+    import p25_radio
+    t = p25_radio.Talk(CALLS, -70, at=r.t_us / 1e6, name=f"p25-{name}.modem", **k)
+    r.rf.voices.append(t)
+    n = 0
+    while not r.enabled:
+        r.run_ms(2)
+        n += 2 * bool(r.speaker)
+        assert r.t_us < t.at * 1e6 + 800_000, "the digital voice isn't noticed"
+    return n, round(r.t_us / 1000 - t.at * 1000)
+
+
+def test_a_digital_voice_wakes_the_radio():
+    """When nobody talks it sleeps three quarters of the time, and so it mostly comes into the middle of a call. What that sounds like, until the next frame begins, isn't in the speaker. Kara heard it on 2026-12-30
+    from a real station: a loud noise or a pop, now and then, right before the voice."""
+    r, _ = digital_radio()
+    until(r, lambda: r.rf.asleep, 12_000)
+
+    def one(ms):
+        r.run_ms(ms)
+        return rattles(r)
+    got = each((0, 60, 120, 180, 300), one)
+    same({ms: n for ms, (n, _) in got.items() if n}, {}, "for how long it rattled, for a call that begins so many ms after it fell asleep")
+    return f"noticed after {min(w for _, w in got.values())} to {max(w for _, w in got.values())} ms"
+
+
+def test_a_digital_voice_out_of_nowhere():
+    """The radio is awake, but it doesn't hear how the call begins, because it's too weak or fades in. The first one on this channel, and the next one, too."""
+    r, _ = digital_radio()
+    r.run_ms(1_500 - r.t_us / 1000)
+    got = each((.02, .1, .2), lambda late: rattles(r, late=late))
+    same({late: n for late, (n, _) in got.items() if n}, {}, "for how long it rattled, for a call that's heard only so many seconds after its beginning")
+
+    def crackle(late):
+        # Something short that opens the squelch, a second before.
+        r.rf.voices.append(Voice(CALLS, -80, at=r.t_us / 1e6, every=1_000, lasts=.03))
+        r.run_ms(1_000)
+        return rattles(r, late=late)
+    same(each((.1,), crackle)[.1][0], 0, "for how long it rattled, a second after a crackle")
+    rattles(r, name="zero")
+    until(r, lambda: not r.enabled, 3_000)
+    r.run_ms(500)
+    same(rattles(r, late=.1)[0], 0, "for how long the second one rattled")
+
+
+def test_a_digital_voice_while_the_settings_are_open():
+    """There's no room for it then, so the radio is silent. Also when the beginning of a frame can't be made out: the next one is 180 ms later."""
+    import p25_radio
+    r, _ = digital_radio()
+    r.tap("MENU")
+    r.run_ms(500)
+    r.sounds.clear()
+    r.rf.voices.append(p25_radio.Talk(CALLS, -70, at=r.t_us / 1e6, name="p25-clear.modem", gap=(.27, .29)))
+    r.run_ms(1_200)
+    assert not r.enabled, "it's heard after all"
+    same(r.sounds, [], "what was in the speaker, from when to when")
+
+
+def test_a_scan_finds_somebody_who_flutters():
+    """He's there for a tenth of a second and gone for 30 ms, again and again. The speaker waits on a channel that's new, and a scan mustn't go on at the first gap in the meantime."""
+    r, _ = digital_radio()
+    r.tap("DOWN", "DOWN")
+    r.rf.voices.append(Voice(CALLS, -80, every=.13, lasts=.1))
+    r.key = "UP"
+    r.run_ms(1_100)
+    r.key = None
+    late = until(r, lambda: r.speaker, 1_500)
+    at(r, CALLS, "where it stops")
+    r.run_ms(1_500)
+    at(r, CALLS, "where it stays")
+    return f"{late:.0f} ms later"
+
+
+def test_the_first_voice_on_a_channel():
+    """It could be a digital one, so the speaker waits a moment. But only for the first: whoever talks there later is heard at once, also when the radio has slept, and so is whoever answers. And one that comes and
+    goes all the time isn't shut out."""
+    r, _ = digital_radio(others=[Voice(CALLS, -80, at=2.0, every=3.0, lasts=1)])
+    r.run_ms(2_000 - r.t_us / 1000)
+    first = until(r, lambda: r.speaker, 400)
+    r.run_ms(5_000 - r.t_us / 1000)
+    second = until(r, lambda: r.speaker, 400)
+    assert 180 < first < 290 and second < 80, f"heard after {first:.0f} and {second:.0f} ms"
+    r.rf.voices.clear()
+    until(r, lambda: r.rf.asleep, 13_000)
+    r.rf.voices.append(Voice(CALLS, -80))
+    late = until(r, lambda: r.speaker, 500)
+    assert late < 400, f"after its sleep it hears somebody after {late:.0f} ms"
+    # Another channel. Nobody has been heard there, but the owner calls.
+    r.rf.voices.clear()
+    r.tap("UP")
+    r.talk(300, after_ms=400)
+    r.rf.voices.append(Voice(r.rf.freq_hz(), -80))
+    answer = until(r, lambda: r.speaker, 400)
+    assert answer < 80, f"an answer is heard after {answer:.0f} ms"
+    # And one more, with somebody who's there for 30 ms and gone for 70, again and again.
+    r.rf.voices.clear()
+    r.tap("UP")
+    r.run_ms(300)
+    r.rf.voices.append(Voice(r.rf.freq_hz(), -80, at=r.t_us / 1e6, every=.1, lasts=.03))
+    flutters = until(r, lambda: r.speaker, 1_000)
+    return f"the first after {first:.0f} ms, the second after {second:.0f}, out of its sleep after {late:.0f}, an answer after {answer:.0f}, one that flutters after {flutters:.0f}"
+
+
+def test_the_alarm_and_a_digital_voice():
+    """Somebody calls for help, and on that channel there's an encrypted call after the other. Nobody answers in one of those, so the alarm sounds with every light."""
+    r, _ = digital_radio(*(("secret", 1.5 + 1.2 * i) for i in range(6)))
+    call_for_help(r)
+    r.press("MENU", ms=60, after_ms=30)
+    at(r, CALLS, "where hams listen for calls")
+    until(r, lambda: r.speaker, 2_000)
+    until(r, lambda: not r.speaker and not r.flashlight, 2_000)
+    r.sounds.clear()
+    r.flashes.clear()
+    noticed = 0
+    for _ in range(450):
+        r.run_ms(10)
+        noticed += r.enabled
+    assert noticed > 30, "no digital voice was noticed in between"
+    tones, lights = ([x[:2] for x in all_of_them if None not in x[:2]] for all_of_them in (r.sounds, r.flashes))
+    same(len(tones), len(lights), "as many tones as lights")
+    apart = max(max(abs(a - b) for a, b in zip(tone, light)) for tone, light in zip(tones, lights))
+    assert len(tones) > 3 and apart < 25, f"{len(tones)} tones, up to {apart} ms apart from the light"
+    return f"{apart:.0f} ms apart at most"
+
+
+def test_the_busy_view_during_a_digital_voice():
+    """It measures, and for that the chip needs its usual speed: otherwise it looks beside every channel."""
+    r, (t,) = digital_radio(("secret", 1.2))
+    until(r, lambda: r.enabled, 900)
+    r.run_ms(300)
+    r.tap("SIDE1")
+    r.run_ms(300)
+    assert not r.enabled and r.rf.regs[CRYSTAL] == 0x4F88, "it measures at the wrong speed"
+
+
+def test_a_key_at_the_beginning_of_a_digital_voice():
+    """Its beep would end what has just begun, and the voice would come later. So there's none, as with every other voice."""
+    r, (t,) = digital_radio(("clear", 1.2), beep=1)
+    until(r, lambda: r.enabled, 900)
+    for _ in range(3):
+        r.tap("SIDE2")
+        assert r.enabled and r.rf.regs[CRYSTAL] == 0x4F08, "a beep has ended it"
+    until(r, lambda: loud(r)[0], 700)
+
+
+def test_the_group_of_the_next_digital_call():
+    """The bottom line says which group is called. When the next call begins, it's no longer that one, however soon it comes."""
+    def line():
+        s = r.snap()
+        return tuple(tuple(s[y * W + 6:y * W + 110]) for y in range(95, 110))
+    r, (one, two) = digital_radio(("clear", 0.9), ("zero", 3.2))
+    before = line()
+    r.run_ms(one.ends * 1000 - 200 - r.t_us / 1000)
+    first = line()
+    assert first != before, "no group"
+    r.run_ms(two.at * 1000 + 60 - r.t_us / 1000)
+    seen = []
+    while r.t_us < two.ends * 1e6 + 100_000:
+        r.run_ms(20)
+        seen.append(line())
+    assert first not in seen, f"the first call's group, {20 * seen.index(first)} ms later"
+    assert len(set(seen) - {before}) >= 1, "no group in the second call"
+
+
+def test_wild_keys_and_digital_voices():
+    """A child plays with the radio while calls come and go."""
+    calls = [(name, 1.2 + 2.4 * i) for i, name in enumerate(("clear", "secret", "clear", "clear"))]
+    r, _ = digital_radio(*calls)
+    rnd = random.Random(11)
+    while r.t_us < 10.5e6:
+        k = rnd.choice(["MENU", "EXIT", "EXIT", "EXIT", "UP", "DOWN", "BAND", "VM", "AB", "#", "*", "PTT", "SIDE1", "2", "5"])
+        if k == "PTT":
+            r.talk(250, after_ms=200)
+        else:
+            r.tap(k, after_ms=rnd.choice((60, 200, 700)))
+    assert r.stack_used() < STACK and r.hungry < 1_000_000, (r.stack_used(), r.hungry)
+    return f"the stack used {r.stack_used()} bytes, the watchdog waited {r.hungry / 1000:.0f} ms at most"
 
 
 def test_wild_keys_with_morse():
@@ -3062,6 +3660,22 @@ def test_somebody_answers_the_alarm():
     r.run_ms(1_000)
     alarm(r, 9_000)
     return f"heard after {late:.0f} ms"
+
+
+def test_somebody_answers_the_alarm_during_a_tone():
+    """Then they're heard right behind it. The shortest pause between two tones is a quarter of a second, so there's no time to lose."""
+    r = owned(0, memory=load_lists(calibrated()))
+    call_for_help(r)
+    r.press("MENU", ms=60, after_ms=30)
+    until(r, lambda: r.speaker, 2_000)
+    until(r, lambda: not r.speaker, 2_000)
+    until(r, lambda: r.speaker, 2_000)
+    r.run_ms(100)
+    r.rf.voices.append(Voice(146_520_000, -90, every=1_000, lasts=3, at=r.t_us / 1e6))
+    until(r, lambda: not r.flashlight, 2_000)
+    late = until(r, lambda: r.speaker and r.rf.regs[0x47] & 0x0F00 == 0x0100, 1_000)
+    assert late < 110, f"{late:.0f} ms after the tone"
+    return f"{late:.0f} ms after the tone"
 
 
 def test_the_small_letters_will_do():

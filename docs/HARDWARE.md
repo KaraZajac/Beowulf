@@ -31,7 +31,7 @@ confirmed that on this board.
 | PA5, PA6, PA7, PA8 | Memory chip: SPI1 clock, MISO, MOSI, chip select |
 | PB13, PB15, PB2, PB14, PB12 | Display: SPI2 clock, MOSI, chip select, data/command, reset |
 | PA9, PA10 | Serial TX and RX at the programming jack. **PA10 is also PTT** |
-| PA11 | Voice prompts (stock firmware) |
+| PA11 | Voice prompts (stock firmware), digital voices (Beowulf): the fourth channel of TMR1, second function |
 | PA13, PA14 | Red TX and green RX light. **Also the SWD debug pins** |
 | PB3 to PB6, PB8 to PB11 | Keypad inputs, keypad outputs |
 | PA15 | Side key 2, small and black, below the talk button (flashlight). Side key 1, orange, above it, is on the keypad: PB6 with no output driven |
@@ -83,6 +83,36 @@ calls itself `4819` like the plain one, copies its channels from radio to radio 
 It needs 30 ms after it's set up. Four words come every 53 ms, so whoever looks less often than every hundred loses some. While it's on it hears along beside the voice. Its oscillator has to be off again before
 anybody talks, or it would be in their voice.
 
+### The modem at P25's speed
+
+**Measured on 2026-12-29 on one of Kara's radios,** with the plain chip: with a signal of the crystal's own, with stations on the air, and with a HackRF three feet away. As far as we know nobody had written any of this down before.
+What Beowulf makes of it is in [P25.md](P25.md).
+
+- **At its usual speed** it does 4,800 bits a second and more, though 1,200 and 2,400 are what it's made for (`0x72` is the speed times 10.32444, `0x58` = `00C9`). With two frequencies not one of 1,984 bits was wrong. With P25's four it
+  swallows some of the weak symbols between strong ones. But the beginning of a P25 frame has only strong ones, and the modem finds it by itself, either way up, with `04CF` in `0x5A` and `0x5B`.
+- **Twice as fast:** the upper two of the lower eight bits of `0x3C` say which crystal the chip has. `4F88` is its own, 26 MHz. With `4F08` it believes in 13, and everything digital in it runs twice as fast. It still receives, a
+  weather station as well as before. Everything lies 8 to 10 kHz lower then, on every band, and a step of `0x3D` is 6.2 Hz instead of 3.1.
+- **What the modem does then,** with `0x72` = `FFFF`: it looks at the signal 50,781 times a second. When the signal changes sides it begins to count anew: the first bit comes three looks later, and then one after every four. Each bit is
+  the side of seven looks added up, and shows what was there some nine looks before. That's up to 12,695 bits a second. A model with this rule gives 99.6 percent of the real chip's bits (`firmware/emu/p25_signal.py`).
+- **Byte by byte:** bit 1 of `0x5C` has it hand over every byte at once, and each comes twice, as the upper half of one word and the lower half of the next. The lowest bit of `0x0C` says that something is there.
+- **It only calls when the first word is waiting.** If somebody comes so late that there are two, it never calls again, and nothing more arrives until it's told to begin anew.
+- **Now and then it hands out an old word.** Once in some 380 times, when a word is fetched from `0x5F` at a bad moment, the chip believes that there's one more, and that's what lay in this place eight words before. That shows, because it
+  doesn't fit to its neighbor. At double speed it's there right behind the good one: 50 of 50 were there at a first look after 60 microseconds, and the next real one came at its usual time. At the usual speed (11 in 8,000) the old one comes when the
+  next real one is due, and from then on everything is one word late. It only seems to happen to somebody who fetches a word right after it's ready:
+  [short texts](#the-modem) are fetched four words at a time and some milliseconds later, and in 5,600 words read like that there wasn't one. (All measured on 2026-12-30.)
+- **How a packet ends and the next one begins.** With `0x5D` = `FFE0` it has 2,048 bytes, and that's 1.4 seconds. Then bit 13 of `0x02` says that it's full, and the modem looks for the next beginning by itself: whoever tells it to begin anew only
+  disturbs it. It waits for the sixteen bits in `0x5A`, either way up, and it starts that with nothing but zeros, as if they had just come. So with `0001` the first bit that's set is the beginning, and the next word is there 0.9 to 1.9 milliseconds
+  after the last one, in 42 of 42 cases. With `0007` or `0000` that's so in two of three, and in the others it takes 14 milliseconds in the mean and up to 45. With `1FFF` it's hardly ever quick. In the first word behind it, the lower half is that of
+  `0x5A`, moved by one bit. (Measured on 2026-12-30. Writing `0x5D` again in the middle doesn't make a packet longer.)
+- **The squelch has to be held shut** (`0x4F` = 0, `0x4E` = `4700`, `0x4D` = `A000`). On a strong signal an open one keeps the modem busy, and nothing readable comes.
+- The filters of the sound don't touch what the modem hears. The one for the channel does (`0x43`), and the narrowest is the best (`0048`).
+
+### How fast it can be read
+
+**On its data wire (PA3) the chip pulls down only weakly, and only while the clock is low.** Baofeng's firmware and Kestrel give each half of a bit a microsecond, and so they never notice. Whoever is quicker reads a one that has become a zero as
+another one: with the clock low for a tenth of a microsecond the strength `00A8` was read as `00FC`, and with some three tenths every sixth word was still wrong. With seven tenths all is well. Writing is no problem: there the processor drives
+the wire. (Measured on 2026-12-29.)
+
 ### SSB and Morse
 
 The chip has no receiver for a single sideband, but it can mix what's there down to sound directly, and then a voice in SSB can be understood and Morse is a tone. Kestrel does that on real radios with the FD6818B, and UV-K5
@@ -117,6 +147,9 @@ From the [5RM manual](https://www.miklor.com/5RM/DOC/5RM%20Manual.pdf) (section 
 | `0x20000000` | 464 bytes | Kestrel's variables |
 | `0x200001D0` | 8 KB | The running app |
 | `0x200021D0` | 7.5 KB | Stack. An app part of up to 12 KB may borrow from it |
+
+**What the bootloader leaves behind,** seen on a real radio on 2026-12-29 and in its code (`0x08000F10`): it starts a program with all interrupts locked (`cpsid i`), one of its own ticks may still be waiting (`ICSR`, bit 25 clears it), and the
+priority group is 7 (`AIRCR` reads `FA050700`), so no interrupt can interrupt another one. A program that needs interrupts has to set all three right, or nothing comes, or it comes too late.
 
 ## Memory chip
 

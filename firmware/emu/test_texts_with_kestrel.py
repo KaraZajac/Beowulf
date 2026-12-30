@@ -26,6 +26,7 @@ STEP = 5  # milliseconds
 class Theirs(Radio):
     """Kestrel fetches its apps into the working memory and runs them there. The emulator would go on with what it has translated there before. And while Kestrel waits, a millisecond is only a
     few instructions long, so it goes on in small steps, or it's far ahead of the other radio."""
+    OURS = False  # its transmitter goes on while the modem still listens, and for a text that does no harm
 
     def run_ms(self, ms):
         self.until, clean = self.t_us + ms * 1000, self.t_us

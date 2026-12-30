@@ -1,7 +1,7 @@
 //! How the screens look. Each is made of parts, and a part is painted again only when what it shows is new: every dot sent to the display
 //! can be heard in the speaker as a faint click.
 
-use super::{Notice, Screen, Status, Ui, LAST};
+use super::{Digital, Notice, Screen, Status, Ui, LAST};
 use crate::channels::{Channel, Group, Name, Place};
 use crate::codes::{self, Tone};
 use crate::extra::Part;
@@ -203,7 +203,7 @@ impl Ui {
         // The meter would come and go with the receiver, or show the other channel's noise. So it waits until somebody is there.
         let mut seen = if st.audio { *st } else { self.heard_here(st) };
         if self.music() == 0 && (self.other || self.outlook != 0 || !st.signal && (self.both() || self.saves())) {
-            (seen.audio, seen.signal, seen.dbm) = (false, false, -125);
+            (seen.audio, seen.signal, seen.dbm, seen.digital) = (false, false, -125, Digital::None);
         }
         let st = &seen;
         let fresh = self.shown.screen != self.screen as u8 + 1;
@@ -319,12 +319,14 @@ impl Ui {
         let ago = self.heard.ago(self.logged(self.on()), self.now).unwrap_or(u32::MAX - 1);
         let near = self.here.near;
         let music = self.here.is_music();
-        if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13 ^ (music as u32) << 31) {
+        let group = if st.digital == Digital::None { 0 } else { st.group };
+        if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13 ^ (music as u32) << 31 ^ (group as u32) << 7) {
             // With music it says nothing here: somebody always plays.
             let words = if near.is_some() { [Word::Now, Word::Minutes, Word::Hours, Word::NotYet] } else { [Word::HeardNow, Word::HeardMinutes, Word::HeardHours, Word::NothingYet] };
             let mut t = Line::new();
             match ago {
                 _ if music => &mut t,
+                _ if group != 0 => t.add(b"TG ").number(group as u32, 1),
                 0 => t.word(words[0], self.lang, 0),
                 1..=59 => t.word(words[1], self.lang, ago),
                 60..=5_999 => t.word(words[2], self.lang, ago / 60),
@@ -510,6 +512,19 @@ impl Ui {
             self.shown.meter = 0;
         }
         self.draw_meter(c, y - 8, ((st.dbm + 122) / 3).clamp(0, 24) as u8, ink, LINE);
+        if st.digital != Digital::None {
+            if self.shown.new(STATE, 1 << 16 | st.digital as u32) {
+                let ink = if st.digital == Digital::Clear { GREEN } else { SOFT };
+                put_in(c, b"P25", at(104, y).right().ink(ink), 156);
+                if st.digital == Digital::Secret {
+                    // A padlock, as high as the letters: they are wiped, and nothing above them.
+                    for (x, up, w, h) in [(0, 5, 8, 6), (1, 8, 1, 3), (6, 8, 1, 3), (2, 9, 4, 1)] {
+                        fill(c, 118 + x, y - up, w, h, ink);
+                    }
+                }
+            }
+            return;
+        }
         let (word, ink) = match (st.audio, st.signal) {
             _ if self.direct => (Word::Direct, ORANGE),
             _ if self.noisy() && (self.open || !st.signal) => (Word::Open, ORANGE),
@@ -589,7 +604,7 @@ impl Ui {
     // --- looking for somebody ---
 
     /// Under the bars: a name, or the frequency if there's none. Below it whether somebody is there, and the frequency if there's a name.
-    #[inline(never)]
+    #[inline(always)]
     pub(super) fn draw_who<C: Canvas>(&self, c: &mut C, name: &mut Line, hz: &[u8], somebody: bool) {
         name.fit(font(1), NAME_ROOM);
         fill(c, 0, 83, W, 30, PAPER);
@@ -676,6 +691,7 @@ pub(super) fn line<C: Canvas>(c: &mut C, y: i16, h: i16, chosen: bool, f: u8, wh
 }
 
 /// A line of a list with a box, ticked or empty.
+#[inline(always)]
 pub(super) fn ticked<C: Canvas>(c: &mut C, y: i16, chosen: bool, on: bool, f: u8, what: &[u8]) {
     line(c, y, 21, chosen, f, b"", b"");
     let (paper, ink) = if chosen { (MARK, PAPER) } else { (PAPER, INK) };

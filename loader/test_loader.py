@@ -12,6 +12,7 @@ import os
 import pathlib
 import random
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -1055,6 +1056,30 @@ def test_put_back_from_a_radio_with_the_same_calibration():
 
 
 # --- other programs ---
+
+def test_speaks_like_the_factory():
+    """What CHIRP says to a Baofeng 5RM, word by word, without needing CHIRP: the greetings, reading channels under the factory's veil, and writing one. The rest of the memory stays."""
+    t = Table("beowulf", says=[])
+
+    def ask(words, n):
+        t.body.write(words)
+        return bytes(t.body.read(n, 1.0))
+
+    def veil(b):
+        return bytes(x ^ k if k != 32 and x not in (0, 255, k, k ^ 255) else x for x, k in zip(b, b"CO 7" * 256))
+    same((ask(b"PROGRAMBFNORMALU", 1), ask(b"F", 16), ask(b"M", 15)), (b"\x06", b"Beowulf         ", b"Beowulf        "), "the greetings")
+    same(ask(b"SEND!" + bytes.fromhex("050d010101041108050d0d01110f091209100400"), 1), b"\x06", "which veil")
+    for at in range(0, 0x400, 0x40):
+        b = ask(struct.pack(">cHB", b"R", at, 0x40), 0x44)
+        same((b[:4], veil(b[4:])), (struct.pack(">cHB", b"R", at, 0x40), t.before[at:at + 0x40]), f"what's at {at:#x}")
+    new = t.before[:32] + t.before[96:128]
+    same(ask(struct.pack(">cHB", b"W", 0x40, 0x40) + veil(new), 1), b"\x06", "a channel written")
+    t.body.run(6_000)
+    assert isinstance(t.body.state, Beowulf), "the radio doesn't start again"
+    nor = bytes(t.body.nor)
+    same((nor[0x40:0x80] == new, {i // 32 for i in range(OURS) if nor[i] != t.before[i]} <= {2, 3}), (True, True), "what has changed")
+    return "greetings, 1 KB read, one piece written"
+
 
 def test_chirp():
     """CHIRP's own driver reads the radio, changes channels and writes them, as if it were any Baofeng 5RM."""

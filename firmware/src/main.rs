@@ -10,6 +10,9 @@
 mod battery;
 mod board;
 mod cable;
+mod digital;
+#[cfg(feature = "lab")]
+mod lab;
 mod drivers;
 mod hal;
 mod keys;
@@ -26,7 +29,7 @@ use beowulf_core::copying::Probe;
 use beowulf_core::font;
 use beowulf_core::kept::Kept;
 use beowulf_core::memory::Keeper;
-use beowulf_core::ui::{Key, Notice, Press, Screen, Status, Ui};
+use beowulf_core::ui::{Digital, Key, Notice, Press, Screen, Status, Ui};
 use beowulf_core::words::{self, Lang};
 use cortex_m_rt::entry;
 
@@ -47,7 +50,7 @@ const PICTURE: u32 = 6;
 const SIGNAL: u32 = 24;
 const BATTERY: u32 = 50;
 /// Before anything is known about a channel. The signal is below the first step of the meter.
-const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 4, flat: false, voice: 0, music: false };
+const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 4, flat: false, voice: 0, music: false, digital: Digital::None, group: 0 };
 
 /// The words of the language the owner chose.
 static mut WORDS: [u8; words::ROOM] = [0; words::ROOM];
@@ -75,7 +78,7 @@ fn main() -> ! {
     lcd.init(syst);
 
     // Resets the radio chip first of all: after a crash its transmitter could still be on.
-    let mut chip = Fd6818::new(&dp.gpioa, &dp.gpioc);
+    let mut chip = Fd6818::new();
     chip.init(syst);
     let mut nor = NorFlash::new(&dp.gpioa, &dp.spi1);
     memory::calibrate(&mut nor, &mut chip);
@@ -166,7 +169,21 @@ fn main() -> ! {
                         ui.key(keys::key(frame[3]), if frame[2] == 0 { Press::Tap } else { Press::Hold }, &mut nor);
                         dark = light(&ui);
                     }
-                    if what == GAUGE {
+                    #[cfg(feature = "lab")]
+                    if what == GAUGE && frame[3] == 255 {
+                        // Asking the radio chip would end a digital voice. This doesn't.
+                        let at = u32::from_be_bytes([frame[6], frame[7], frame[8], frame[9]]);
+                        for i in 0..24 {
+                            frame[6 + i as usize] = unsafe { ((at + i) as *const u8).read_volatile() };
+                        }
+                        data = 24;
+                    }
+                    #[cfg(feature = "lab")]
+                    if what == GAUGE && frame[3] == 254 {
+                        unsafe { lab::LAB[(frame[6] % 28) as usize] = u32::from_be_bytes([frame[7], frame[8], frame[9], frame[10]]) };
+                        data = 2;
+                    }
+                    if what == GAUGE && data == 0 {
                         let v = if frame[3] < 128 { radio.register(syst, frame[3]) } else { radio.battery() };
                         frame[6..8].copy_from_slice(&v.to_be_bytes());
                         data = 2;
@@ -196,7 +213,8 @@ fn main() -> ! {
             ui.talk(down, &status, &mut nor);
         }
 
-        // Hands-free. While somebody is in the speaker the microphone would hear them.
+        // Hands-free. While somebody is in the speaker the microphone would hear them. (The version for tests has no room for it.)
+        #[cfg(not(feature = "lab"))]
         if ui.kept.hands_free > 0 && round % SQUELCH == 0 && !status.audio {
             ui.voice(radio.microphone(), &status, &mut nor);
         }
@@ -205,13 +223,15 @@ fn main() -> ! {
         // A text that somebody talks into ends first: with its modem on, the chip doesn't hear the microphone.
         let mut elsewhere = false;
         let go = if radio.sends_text() && !ui.texts() { None } else { ui.permit() };
+        // The version for tests can't: it may lie beside a receiver that a transmission would break, with nobody there.
+        #[cfg(not(feature = "lab"))]
         match (go, radio.is_sending()) {
             (Some(go), false) => {
                 // With an empty battery nobody gets here but in an emergency. Then softly: a strong transmission could switch the radio off, and the leave to talk would be gone.
                 let go = if status.flat { go.softly() } else { go };
                 match memory::drive(&mut nor, go.hz(), go.power()).filter(|_| radio.known()) {
                     Some(drive) => {
-                        radio.send(syst, &go, drive);
+                        radio.send(syst, &go, drive, ui.tuning().hears);
                         elsewhere = true;
                     }
                     None => ui.refuse(Notice::NoPowerTable),
@@ -282,18 +302,27 @@ fn main() -> ! {
                 }
             }
         } else if asked.is_none() && !radio.rests() && round % SQUELCH == 0 {
-            radio.poll(syst);
+            if radio.poll(syst) && ui.lends(&mut nor) {
+                radio.hear_digital(syst);
+            }
             status.audio = radio.hears_voice();
             status.signal = radio.hears_signal();
+            status.digital = radio.digital();
+            if status.digital == Digital::None {
+                status.group = 0;
+            } else if let Some(g) = radio.group(&mut nor) {
+                status.group = g;
+            }
             if status.somebody() {
                 dark = light(&ui);
             }
             // Eight times a second is plenty for the meter, and every change of the screen can be heard a little.
-            if round % SIGNAL == 0 {
+            if round % SIGNAL == 0 && music == 0 {
                 status.dbm = radio.dbm(syst);
             }
         }
-        if round % SIGNAL == 0 && music != 0 {
+        // Beside a digital voice only until it's there: each question takes the wire away from the voice for a moment.
+        if round % SIGNAL == 0 && music != 0 && !(status.music && digital::runs()) {
             (status.music, status.dbm) = radio.station(syst);
         }
         if round % BATTERY == 0 {
@@ -325,7 +354,14 @@ fn start_chips(dp: &pac::Peripherals, cp: &mut cortex_m::Peripherals) {
     for r in nvic.icer.iter().chain(nvic.icpr.iter()) {
         unsafe { r.write(0xFFFF_FFFF) };
     }
-    unsafe { cp.SCB.vtor.write(0x0800_1000) };
+    unsafe {
+        cp.SCB.vtor.write(0x0800_1000);
+        // And off: it starts us with all interrupts locked, and one of its own ticks may still be waiting behind that door. Nor may any of them interrupt another. Digital voices need both (`digital.rs`),
+        // nobody else does.
+        cp.SCB.aircr.write(0x05FA_0000);
+        cp.SCB.icsr.write(1 << 25);
+        cortex_m::interrupt::enable();
+    }
 
     // First of all the radio keeps its own power on.
     dp.crm.ahben().modify(|_, w| w.gpiofen().set_bit());

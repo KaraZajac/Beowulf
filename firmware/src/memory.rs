@@ -13,6 +13,10 @@ use crate::drivers::norflash::NorFlash;
 /// All writes in the whole program go through here or through `Open` below. None of these can change the factory's part: settings, calibration, font and
 /// voice prompts. Of the channels, a blank place may get a new one, and `ui/edit.rs` erases their sectors to change them, when it has a copy.
 impl Memory for NorFlash<'_> {
+    fn clear_out(&mut self) {
+        crate::digital::halt();
+    }
+
     fn read(&mut self, at: u32, to: &mut [u8]) {
         self.read_bytes(at, to);
     }

@@ -10,6 +10,9 @@ pub trait Memory {
     fn write(&mut self, at: u32, data: &[u8]);
     /// The sector that begins at `at`.
     fn erase(&mut self, at: u32);
+
+    /// The place in the working memory gets something new now. Whoever is still at work there has to stop.
+    fn clear_out(&mut self) {}
 }
 
 /// Beowulf writes from here to the end of the chip and nowhere else. Before it come the factory's channels, settings, calibration, font and

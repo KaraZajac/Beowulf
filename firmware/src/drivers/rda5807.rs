@@ -7,6 +7,7 @@ use at32f421_pac as pac;
 use cortex_m::peripheral::SYST;
 
 use crate::board;
+use crate::digital;
 use crate::hal::delay;
 
 /// Between two changes of the wires, in microseconds.
@@ -60,7 +61,9 @@ impl Rda5807<'_> {
         (got >> 1) as u8
     }
 
+    /// Digital voices use the wire, too. They step aside until `stop`.
     fn start(&self, syst: &mut SYST, address: u16) {
+        digital::aside(true);
         self.data(syst, true);
         self.clock(syst, true);
         self.data(syst, false);
@@ -74,6 +77,7 @@ impl Rda5807<'_> {
         self.data(syst, false);
         self.clock(syst, true);
         self.data(syst, true);
+        digital::aside(false);
     }
 
     fn write(&self, syst: &mut SYST, words: &[u16]) {

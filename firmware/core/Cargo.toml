@@ -10,6 +10,10 @@ description = "Everything in Beowulf that isn't hardware: channels, codes, rules
 [features]
 # The large letters as part of the program. The radio has them in its memory chip.
 letters = []
+# P25's Phase 2, which isn't finished: `signs.rs` can keep its clock, too. Without it the program has no byte of that.
+two = []
+# For tests on a real radio: digital voices count what goes wrong on the way to the speaker.
+lab = []
 # A screen in memory that can be saved as a PNG, for tests and previews on the computer.
 picture = ["letters"]
 

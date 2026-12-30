@@ -19,6 +19,10 @@ cortex-m-rt = { version = "0.7", features = ["device"] }
 at32f421-pac = { path = "at32f421-pac", features = ["rt"] }
 beowulf-core = { path = "core" }
 
+[features]
+# For tests on a real radio, never for a release: a computer can look into the memory while the radio is at work (src/main.rs), and how busy digital voices keep it is written down there.
+lab = ["beowulf-core/lab"]
+
 [profile.release]
 opt-level = "z"
 lto = true

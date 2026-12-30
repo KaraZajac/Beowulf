@@ -16,7 +16,8 @@ use crate::memory::Memory;
 /// Their place at the end of the memory chip, for the loader.
 pub const APPS: u32 = 0x1E_8000;
 pub const APPS_END: u32 = 0x20_0000;
-/// Where they run, and how much room they have there. The stack never gets down to its end, and what the program always remembers ends below it. `memory.x` has the same numbers.
+/// Where they run, and how much room they have there. The stack never gets down to its end, and what the program always remembers ends below it. `memory.x` has the same numbers. Only while a computer works on the radio the
+/// stack is deeper: nothing is fetched then (`src/cable.rs`).
 pub const RUNS_AT: usize = 0x2000_0E00;
 pub const ROOM: usize = 6 * 1024;
 
@@ -60,8 +61,14 @@ pub enum Part {
     Exam,
     /// Screens of the program's own (`Screen::house`): options, settings, and the numbers and ticks that belong to them.
     Settings,
-    /// More of them: groups, channels, who's on the air, the first questions, and places.
+    /// More of them: groups, channels, and who's on the air.
     Lists,
+    /// No program at all, but what digital voices need beside theirs (`p25::Kit`).
+    Digital,
+    /// Places, what's near them, and the first questions.
+    Area,
+    /// Only a table, which nobody fetches as a whole (`p25::GROUP`).
+    Group,
 }
 /// No part: what's in the working memory is something else.
 pub const NOBODY: u8 = 0xFF;
@@ -79,6 +86,9 @@ impl Part {
             Part::Exam => 7,
             Part::Settings => 8,
             Part::Lists => 9,
+            Part::Digital => 10,
+            Part::Area => 11,
+            Part::Group => 12,
             _ => 0,
         }
     }
@@ -125,10 +135,27 @@ pub fn there<M: Memory>(m: &mut M) -> u32 {
     }
 }
 
+/// A copy of one that isn't a program, only a table. False: it isn't there.
+#[cfg(target_arch = "arm")]
+pub fn look_up<M: Memory>(m: &mut M, part: Part, b: &mut [u8]) -> bool {
+    let there = find(m, part.number());
+    if let Some([from, ..]) = there {
+        m.read(APPS + from as u32 * 16, b);
+    }
+    there.is_some()
+}
+
+#[cfg(not(target_arch = "arm"))]
+pub fn look_up<M: Memory>(_: &mut M, _: Part, b: &mut [u8]) -> bool {
+    b.copy_from_slice(crate::p25::GROUP);
+    true
+}
+
 /// Fetches one. False: it isn't there, or it's another program's.
 #[cfg(target_arch = "arm")]
 pub fn fetch<M: Memory>(m: &mut M, part: Part) -> bool {
     let Some([at, long, sum]) = find(m, part.number()) else { return false };
+    m.clear_out();
     // Nothing in there runs right now: only what's in the program itself calls this.
     let b = unsafe { core::slice::from_raw_parts_mut(RUNS_AT as *mut u8, (long as usize).min(ROOM)) };
     m.read(APPS + at as u32 * 16, b);

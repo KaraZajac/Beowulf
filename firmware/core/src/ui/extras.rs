@@ -124,6 +124,7 @@ impl Doors {
             7 => doors!(quiz_open quiz_key quiz_probe quiz_answer draw_quiz),
             8 => doors!(settings_open settings_key settings_probe settings_answer draw_settings),
             9 => doors!(lists_open lists_key lists_probe lists_answer draw_lists),
+            11 => doors!(area_open area_key area_probe area_answer draw_area),
             _ => panic!(),
         }
     }
@@ -174,7 +175,8 @@ impl Ui {
             6 => self.keying_open(m),
             7 => self.quiz_open(m),
             8 => self.settings_open(m),
-            _ => self.lists_open(m),
+            9 => self.lists_open(m),
+            _ => self.area_open(m),
         }
     }
     pub(super) fn extra_key<M: Memory>(&mut self, go: Go, m: &mut M) {
@@ -188,7 +190,8 @@ impl Ui {
             6 => self.keying_key(go, m),
             7 => self.quiz_key(go, m),
             8 => self.settings_key(go, m),
-            _ => self.lists_key(go, m),
+            9 => self.lists_key(go, m),
+            _ => self.area_key(go, m),
         }
     }
     pub(super) fn extra_probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
@@ -202,7 +205,8 @@ impl Ui {
             6 => self.keying_probe(m),
             7 => self.quiz_probe(m),
             8 => self.settings_probe(m),
-            _ => self.lists_probe(m),
+            9 => self.lists_probe(m),
+            _ => self.area_probe(m),
         }
     }
     pub(super) fn extra_answer(&mut self, a: Answer, ms: u32) {
@@ -216,7 +220,8 @@ impl Ui {
             6 => self.keying_answer(a, ms),
             7 => self.quiz_answer(a, ms),
             8 => self.settings_answer(a, ms),
-            _ => self.lists_answer(a, ms),
+            9 => self.lists_answer(a, ms),
+            _ => self.area_answer(a, ms),
         }
     }
     pub(super) fn draw_extra<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
@@ -230,7 +235,8 @@ impl Ui {
             6 => self.draw_keying(c, st, m, fresh),
             7 => self.draw_quiz(c, st, m, fresh),
             8 => self.draw_settings(c, st, m, fresh),
-            _ => self.draw_lists(c, st, m, fresh),
+            9 => self.draw_lists(c, st, m, fresh),
+            _ => self.draw_area(c, st, m, fresh),
         }
     }
 }

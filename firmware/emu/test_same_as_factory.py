@@ -14,7 +14,9 @@ from factory import CHANNELS, FILE, calibration
 from radio import PLAIN, Radio, Voice, write_channel
 from test_firmware import HAM, remember, said_who
 
-ALWAYS, AIR = ("listening", "talking", "listening again", "hearing"), "aircraft"
+HEARS, AIR = ("listening", "listening again", "hearing"), "aircraft"
+ALWAYS = (*HEARS, "talking")
+MODEM = "the modem waits for digital voices (P25). It's off as soon as somebody talks: that this is so is what's compared here"
 # Register, when (or on which channel), and why.
 ON_PURPOSE = [
     (0x09, ALWAYS, "filters that listen for dialing tones, which Beowulf doesn't do"),
@@ -27,6 +29,8 @@ ON_PURPOSE = [
     (0x45, ALWAYS, "how a voice sounds that's sent: as in V0.22, the version Kara's radios came with"),
     (0x74, ALWAYS, "how a voice sounds that's sent: as in V0.22, the version Kara's radios came with"),
     (0x52, ("digital", "upside down"), "limits for the other kind of tone, unused with a digital code"),
+    *((r, HEARS, MODEM) for r in (0x3F, 0x58, 0x59, 0x70)),
+    *((r, ALWAYS, "what the modem waits for, and nothing else looks at it") for r in (0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x72)),
     (0x14, (AIR,), "AM: the gain goes down earlier, as in UV-K5 firmware, so strong stations don't distort"),
     (0x49, (AIR,), "AM: the gain goes down earlier, as in UV-K5 firmware, so strong stations don't distort"),
 ]
@@ -61,9 +65,9 @@ def main():
         for name, mine in pool.map(registers, CHANNELS):
             for state, regs in mine.items():
                 want = {int(k, 16): int(v, 16) for k, v in theirs[name].get(state, {}).items()}
-                # The oscillators are off, whether somebody has said so or not. Baofeng's has beeped at the start.
-                regs = {**dict.fromkeys((0x70, 0x71), 0), **regs}
                 assert want, f"nothing written down for {name}, {state}"
+                # The oscillators and the modem are off, whether somebody has said so or not. Baofeng's has beeped at the start, and never says a word about a modem.
+                want, regs = ({**dict.fromkeys((0x02, 0x3F, 0x58, 0x59, 0x70, 0x71), 0), **x} for x in (want, regs))
                 diff = {a: (want.get(a), regs.get(a)) for a in sorted(set(want) | set(regs)) if want.get(a) != regs.get(a)}
                 meant = {a: w for a in diff for r, when, w in ON_PURPOSE if r == a and (state in when or name in when)}
                 used |= set(meant)

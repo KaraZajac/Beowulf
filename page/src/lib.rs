@@ -17,7 +17,7 @@ use beowulf_core::memory::{Keeper, Memory, OURS};
 use beowulf_core::paint::{Canvas, Color, H, W};
 use beowulf_core::ui::{finder, keying};
 use beowulf_core::ui::texts::{self, Frame, EVERYBODY, RECEIPT, TEXT, TEXTS, WORDS};
-use beowulf_core::ui::{Key, Notice, Press, Screen, Status, Tuning, Ui};
+use beowulf_core::ui::{Digital, Key, Notice, Press, Screen, Status, Tuning, Ui};
 use beowulf_core::exam::EXAMS;
 use beowulf_core::letters::LANGUAGES;
 use beowulf_core::words::{self, Lang};
@@ -28,7 +28,7 @@ const SQUELCH: u32 = 2;
 const PICTURE: u32 = 6;
 const SIGNAL: u32 = 24;
 const BATTERY: u32 = 50;
-const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false };
+const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false, digital: Digital::None, group: 0 };
 
 const KEYS: [Key; 11] = [Key::Star, Key::Hash, Key::Menu, Key::Exit, Key::Up, Key::Down, Key::Vfo, Key::Ab, Key::Band, Key::Side1, Key::Side2];
 const NO_KEY: u32 = 255;
@@ -472,7 +472,7 @@ impl Page {
         }
     }
 
-    /// One round of `firmware/src/main.rs`.
+    /// One round of `firmware/src/main.rs`. Nobody on this page talks in a digital voice (P25), so what the firmware does for those isn't in here, and `Status::digital` is always `None`.
     fn step(&mut self) {
         self.now = self.now.wrapping_add(ROUND);
         self.ui.tick(ROUND, &self.status, &mut self.chip);

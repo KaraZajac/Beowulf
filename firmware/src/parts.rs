@@ -25,6 +25,17 @@ part!(EDIT, 3, ".extra3.doors");
 part!(EXAM, 7, ".extra7.doors");
 part!(SETTINGS, 8, ".extra8.doors");
 part!(LISTS, 9, ".extra9.doors");
+part!(AREA, 11, ".extra11.doors");
+
+/// What digital voices need beside their program: numbers, and room to work in. No doors.
+#[used]
+#[link_section = ".extra10.doors"]
+static DIGITAL: beowulf_core::p25::Kit = beowulf_core::p25::Kit::NEW;
+
+/// And a table that stays in the memory chip.
+#[used]
+#[link_section = ".extra12.doors"]
+static GROUP: [u8; beowulf_core::p25::GROUP.len()] = *beowulf_core::p25::GROUP;
 
 type Round = fn(&mut Radio, &mut SYST, &mut Ui, &Status, &mut NorFlash);
 type Hear = fn(&mut Radio, &mut SYST, u32) -> i16;

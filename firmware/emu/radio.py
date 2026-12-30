@@ -55,6 +55,12 @@ TOLD |= {CALLED, MODEM, CONTROL, FULL, WORD}
 # For SSB: the way from the receiver to the sound, as the UV-K5's own firmwares switch it on the chip with this number. It wakes up with this in it.
 WAY, USUAL_WAY = 0x3D, 0x2AAB
 TOLD |= {WAY}
+# For digital voices, tried on one of Kara's radios on 2026-12-29: which crystal it believes it has, how the squelch is held shut, and what the modem takes for a beginning.
+CRYSTAL, HELD, MARK = 0x3C, 0x4D, 0x5A
+TOLD |= {CRYSTAL, HELD, MARK, MARK + 1}
+# What the plain one has in some of them when it wakes up, read on a real one. With the slower crystal it listens so much lower, in hertz.
+WAKES_UP = {WAY: USUAL_WAY, CRYSTAL: 0x4F88, HELD: 0xA020}
+SLOWER, LOWER = 0x4F08, 8_700
 
 
 def touch_tone(first, second):
@@ -197,7 +203,9 @@ class Modem:
 
     def right(self):
         r = self.chip.regs
-        return all(r.get(k) == v for k, v in self.SETTINGS.items()) and r.get(OSCILLATORS, 0) & 0x80 and r.get(CONTROL, 0) & 0x0028 == 0x0028
+        # What it takes for a beginning has to be the chip's own, or the other radio doesn't know it.
+        own = r.get(MARK, 0x85CF) == 0x85CF and r.get(MARK + 1, 0xAB45) == 0xAB45
+        return own and all(r.get(k) == v for k, v in self.SETTINGS.items()) and r.get(OSCILLATORS, 0) & 0x80 and r.get(CONTROL, 0) & 0x0028 == 0x0028
 
     def call(self, flag):
         if self.chip.regs.get(CALLS, 0) >> flag & 1:
@@ -286,8 +294,8 @@ class Modem:
         self.look()
         if reg == CALLED:
             return self.fetched
-        if not self.chip.regs.get(MODEM, 0) & 1:
-            return 0  # somebody at the cable reads all registers
+        if not self.chip.regs.get(MODEM, 0) & 1 or self.chip.regs[MODEM] == 0x00C9:
+            return 0  # somebody at the cable reads all registers, while it's off or waits for digital voices, and here nobody sends any (p25_radio.py has those)
         assert self.waiting, "it fetches a word that isn't there"
         word = self.waiting.pop(0)
         if self.hasty and len(self.waiting) == 3 and self.chip.radio.t_us - self.hurried > 10_000:
@@ -410,12 +418,18 @@ class Chip(base.Rf):
         if self.asleep and not asleep:
             self.woke, self.slept = now, self.slept + now - self.dozed
         elif asleep and not self.asleep:
+            # Whatever is written to it while it sleeps, nobody knows whether it hears that.
+            assert self.regs.get(CRYSTAL) != SLOWER, "it goes to sleep at the wrong speed"
             self.dozed, self.deaf = now, True
         self.asleep = asleep
 
     def listens(self):
         self.since = self.radio.t_us
         self.deaf = self.asleep or self.since - self.woke < self.STEADY
+
+    def listens_at(self):
+        """Where it really listens."""
+        return self.freq_hz() + LOWER * (self.regs.get(CRYSTAL) == SLOWER)
 
     def hears(self, after):
         """Has it listened to this channel for so long?"""
@@ -431,7 +445,7 @@ class Chip(base.Rf):
         return f"{self.dcs_word[0] & 0x1FF:03o}" + ("i" if kind & 0x2000 else "")
 
     def loudest(self):
-        here, now = self.freq_hz(), self.radio.t_us / 1e6
+        here, now = self.listens_at(), self.radio.t_us / 1e6
         near = [v.heard(here, now) for v in self.voices if v.on(now) and abs(v.hz - here) <= v.half]
         return max(near, key=lambda v: v.dbm, default=None)
 
@@ -497,8 +511,8 @@ class Chip(base.Rf):
             return w >> 12 if a == 0x69 else w & 0xFFF
         if a in (CALLED, WORD):
             return self.modem.read(a)
-        if a == WAY:
-            return self.regs.get(WAY, USUAL_WAY)
+        if a in WAKES_UP and self.kind == PLAIN:
+            return self.regs.get(a, WAKES_UP[a])
         if a == 0x67 and not self.hears(self.LEVEL[self.regs.get(WIDTH) == 0x3028]):
             return 0
         if self.kind == PLAIN and a in (0x07, 0x63, 0x65):
@@ -518,6 +532,9 @@ class Chip(base.Rf):
             if noise >= self.regs.get(LIMITS, 0) & 0x7F or glitches >= delays & 0xFF or not self.hears(self.OPENS[delays >> 11 & 7]):
                 return 0
             assert delays >> 9 & 3 == 3, "the squelch would flutter"
+            # And so much crackling shuts it again. The chip has a limit of its own for that, A020. On a real radio nothing was heard any more after the first digital voice: the limit was still at nothing.
+            if glitches >= self.regs.get(HELD, 0xA020) & 0xFF:
+                return 0
         elif v.dbm <= -112 or not self.hears(self.SOMEBODY):
             return 0
         if not self.hears(self.TONE):
@@ -540,6 +557,8 @@ class Chip(base.Rf):
         half = r.get(STATE, 0) & 0x0A == 0x0A and not on
         self.half = None if not half else now if self.half is None else self.half
         assert not on or not self.asleep and self.radio.t_us - self.woke >= self.STEADY, "it transmits before the chip's supplies are steady"
+        assert not on or r.get(CRYSTAL, 0x4F88) == 0x4F88, "it transmits at the wrong speed"
+        assert not on or not r.get(MODEM, 0) & 1 or not self.radio.OURS, "the modem is still on when it begins to transmit: that would be in everybody's voice"
         if on and not self.sending:
             self.sending = Sent(now, self.freq_hz(), r.get(WIDTH) == 0x3028, r[POWER_STAGE] >> 8, self.subtone(), "")
             self.mix = None, 0.0
@@ -871,6 +890,8 @@ class Sleep:
 
 
 class Radio(base.Radio):
+    OURS = True  # Beowulf runs on it, and what must never happen there is an error
+
     def __init__(self, nor=None, on_air=(), battery_adc=2600, image=IMAGE, holding=None, works=False, letters=True, chip=KIND):
         """`works`: the processor's own work takes time, too, two cycles an instruction. That makes everything three times slower here, and in the radio
         it's a few percent, so it's only for the tests that need it. `letters`: the memory chip has the large letters if nothing else is in their place.

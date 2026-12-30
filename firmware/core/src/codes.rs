@@ -93,7 +93,8 @@ pub fn numbered(n: u8) -> Tone {
 /// The highest number a tone has.
 pub const NUMBERED: u8 = 155;
 
-/// The number of a tone, if it has one.
+/// The number of a tone, if it has one. (As with everything that says so: only parts from the memory chip need it, and each one has it to itself.)
+#[inline(always)]
 pub fn number(t: Tone) -> Option<u8> {
     (0..=NUMBERED).find(|&n| numbered(n) == t)
 }

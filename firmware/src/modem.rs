@@ -31,7 +31,10 @@ const FOUR: u16 = 1 << 12;
 
 /// 1,200 baud, one word after the other for 100 bytes, four bytes to know the beginning by, and everything as it was before.
 #[link_section = ".extra4"]
-static READY: [[u8; 3]; 8] = [
+static READY: [[u8; 3]; 10] = [
+    // The beginning is the chip's own. Whoever looks for digital voices has changed it.
+    set(0x5A, 0x85CF),
+    set(0x5B, 0xAB45),
     set(0x70, 0x00E0),
     set(0x72, 0x3065),
     set(0x58, 0x00C1),

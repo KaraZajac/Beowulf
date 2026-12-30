@@ -21,9 +21,11 @@ perfectly. What exactly was tried on it we don't know.
 | The headset from the box, in the side jack | The weather station is heard in it, and another radio heard its microphone (Kara, 2026-12-28) |
 | Receiving | Weather and FM stations come in clearly. A scan stops at a real station. With all channels shown at once, noise isn't taken for a voice |
 | Talking | It works. Nobody has measured it yet: the frequency, the width, the tone, how a voice sounds |
+| Digital voices (P25) | On one of Kara's radios, on 2026-12-29 and in the night after it, with a version for tests, and with our own signal from a HackRF: twelve calls of 20 seconds, six of each kind, without a single gap. Encrypted ones stayed closed, and a scan stopped for the one and passed the other. The version for everybody has been on that radio since, and in the morning Kara listened to both kinds on it, from the HackRF again: "pretty decent". The first real station came in well, too, but with a loud noise or a pop right before the voice now and then: that's repaired in the source, and nobody has heard the repaired version yet ([more](P25.md#what-a-real-radio-did)) |
 
 ## What's open
 
+- **Digital voices** in the version for everybody, and of real stations, above all of systems with several towers. And talking right after one: the radio chip gets its usual speed back and two milliseconds to settle, and nobody has measured yet whether that's enough.
 - **The storm alert,** and **the emergency mode:** until they've worked on a real radio, nobody should rely on them. Every Wednesday between 11 and noon the weather stations test their alarm.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
 - A call while the battery saver sleeps, and on the second of two channels. And one that has to stop the music.

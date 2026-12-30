@@ -112,6 +112,7 @@ const CALL: &[u8; 37] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
 /// The cosine of a row, 32,768 for 1: a degree of longitude is that much shorter than one of latitude. By Bhaskara's rule, 1,400 years old, which is
 /// off by half a percent where it's worst.
+#[cfg_attr(target_arch = "arm", link_section = ".extra11")]
 fn cosine(y: i32) -> i32 {
     // 180 degrees in the same units, squared.
     const TURN: u32 = (180 * 256) * (180 * 256);
@@ -170,6 +171,7 @@ impl Lists {
         Some(Lists { starts: [36, 40, 44, 48, 52].map(word), date: word(24), calls: b[6] })
     }
 
+    #[inline(always)]
     fn read<M: Memory, const N: usize>(&self, m: &mut M, at: u32) -> [u8; N] {
         let mut b = [0; N];
         m.read(AT + at.min(ROOM - N as u32), &mut b);
@@ -178,6 +180,7 @@ impl Lists {
 
     /// A ZIP code, or the nearest number the list has: codes of post office boxes and single buildings aren't places. None if there are no
     /// codes with these first three digits.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
     pub fn zip<M: Memory>(&self, m: &mut M, code: u32) -> Option<Zip> {
         let (area, n, start) = (code / 100, code % 100, self.starts[0]);
         if area > 999 {
@@ -189,25 +192,42 @@ impl Lists {
         // Then one bit for each code there could be.
         let first = area * 100;
         let bits: [u8; 14] = self.read(m, start + 10_000 + first / 8);
-        let known = |k: u32| bits[((first % 8 + k) / 8) as usize] >> ((first + k) % 8) & 1 != 0;
-        let n = (0..100).find_map(|d| [n.wrapping_sub(d), n + d].into_iter().find(|&k| k < 100 && known(k)))?;
-        let before = (0..n).filter(|&k| known(k)).count() as u32;
+        // The nearest one that's there, below it first.
+        let mut d = 0;
+        let n = loop {
+            if known(&bits, first, n.wrapping_sub(d)) {
+                break n.wrapping_sub(d);
+            }
+            if known(&bits, first, n + d) {
+                break n + d;
+            }
+            d += 1;
+            if d == 100 {
+                return None;
+            }
+        };
+        let (mut before, mut k) = (0, 0);
+        while k < n {
+            before += known(&bits, first, k) as u32;
+            k += 1;
+        }
         let p: [u8; 2] = self.read(m, start + 10_000 + 12_501 + (word(4) as u32 + before) * 2);
         let step = 1 << (e[6] & 7);
-        // Only damaged lists have places off the map.
-        let on_the_map = |middle: i32, by: u8, most: i32| (middle + by as i8 as i32 * step).clamp(0, most * 256);
-        Some(Zip { code: first + n, state: [e[7], e[8]], spot: Spot { y: on_the_map(word(0), p[0], 55), x: on_the_map(word(2), p[1], 127) } })
+        Some(Zip { code: first + n, state: [e[7], e[8]], spot: Spot { y: on_the_map(word(0), p[0], step, 55), x: on_the_map(word(2), p[1], step, 127) } })
+    }
+
+    /// Five bytes for each square of one degree that has anything in it: its number, and where its records begin.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
+    fn square<M: Memory>(&self, m: &mut M, start: u32, i: u32) -> (i32, u32) {
+        let b: [u8; 5] = self.read(m, start + 2 + i * 5);
+        (u16::from_le_bytes([b[0], b[1]]) as i32, u32::from_le_bytes([b[2], b[3], b[4], 0]))
     }
 
     /// Fills `out` with what's nearest within `reach`, the nearest first, and says how many there are.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
     pub fn near<M: Memory>(&self, m: &mut M, list: List, here: Spot, reach: i32, out: &mut [Near]) -> usize {
         let start = self.starts[list as usize];
         let squares = u16::from_le_bytes(self.read(m, start)) as u32;
-        // Five bytes for each square of one degree that has anything in it: its number, and where its records begin.
-        let square = |m: &mut M, i: u32| -> (i32, u32) {
-            let b: [u8; 5] = self.read(m, start + 2 + i * 5);
-            (u16::from_le_bytes([b[0], b[1]]) as i32, u32::from_le_bytes([b[2], b[3], b[4], 0]))
-        };
         // Degrees of longitude are shortest where it's farthest north.
         let wide = reach * 32_768 / cosine(here.y + reach) + 1;
         let mut found = 0;
@@ -219,14 +239,14 @@ impl Lists {
             let (mut i, mut end) = (0, squares);
             while i < end {
                 let middle = (i + end) / 2;
-                if square(m, middle).0 < from {
+                if self.square(m, start, middle).0 < from {
                     i = middle + 1;
                 } else {
                     end = middle;
                 }
             }
             while i < squares {
-                let (number, mut at) = square(m, i);
+                let (number, mut at) = self.square(m, start, i);
                 if number > to {
                     break;
                 }
@@ -234,7 +254,7 @@ impl Lists {
                 if number < from {
                     continue;
                 }
-                let last = square(m, i).1;
+                let last = self.square(m, start, i).1;
                 let corner = Spot { y: row << 8, x: (number & 127) << 8 };
                 while at < last {
                     if patience == 0 {
@@ -323,7 +343,20 @@ impl Lists {
     }
 }
 
+/// Is there a ZIP code with these last two digits?
+#[cfg_attr(target_arch = "arm", link_section = ".extra11")]
+fn known(bits: &[u8; 14], first: u32, k: u32) -> bool {
+    k < 100 && bits[((first % 8 + k) / 8) as usize] >> ((first + k) % 8) & 1 != 0
+}
+
+/// Only damaged lists have places off the map.
+#[cfg_attr(target_arch = "arm", link_section = ".extra11")]
+fn on_the_map(middle: i32, by: u8, step: i32, most: i32) -> i32 {
+    (middle + by as i8 as i32 * step).clamp(0, most * 256)
+}
+
 /// Puts one more into a list that's sorted by distance, if it's nearer than the last or there's room.
+#[cfg_attr(target_arch = "arm", link_section = ".extra11")]
 fn insert(out: &mut [Near], found: usize, new: Near) -> usize {
     let mut i = found.min(out.len());
     if i == out.len() && (i == 0 || out[i - 1].far <= new.far) {

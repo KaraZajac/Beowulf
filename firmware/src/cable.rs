@@ -106,6 +106,9 @@ const fn number(s: &str) -> u8 {
 }
 
 /// The computer does what it came for, and the screen says so already. The radio is off meanwhile, and starts anew when it's done. `first`: what has come in already.
+///
+/// **Nothing may be fetched from the memory chip here** (`extra::fetch`): the desk has a whole sector on the stack, and that reaches down into the place of the parts. CHIRP's language was meant to be one on 2026-12-30, and the radio
+/// crashed at its second word.
 #[inline(never)]
 pub fn serve(port: &mut Port, first: &[u8], got: Got, m: &mut NorFlash, ui: &mut Ui, lcd: &mut St7735, st: &Status, dp: &pac::Peripherals) -> ! {
     let mut desk = Desk::EMPTY;

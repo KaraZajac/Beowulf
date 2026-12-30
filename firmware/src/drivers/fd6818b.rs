@@ -7,15 +7,12 @@
 //!
 //! There's one door to the transmitter: `transmit` is the only place that writes "transmitter on", and it takes a `Permit`.
 
-use crate::board;
+use crate::digital;
 use crate::hal::delay;
-use at32f421_pac as pac;
 use beowulf_core::codes::{self, Tone};
 use beowulf_core::rules::{Permit, Power};
 use beowulf_core::ui::Tuning;
 use cortex_m::peripheral::SYST;
-
-const BIT_DELAY_US: u32 = 1;
 
 const REG_FREQ_LO: u8 = 0x38;
 const REG_FREQ_HI: u8 = 0x39;
@@ -497,7 +494,33 @@ static START: [[u8; 3]; 53] = [
     set(REG_GPIO, 0x9000),
     set(REG_WORK_MODE, 0x0000),
 ];
-/// The modem for short texts, off again (`src/modem.rs`): nothing calls, nothing is received or sent, and its oscillator is silent. It would be in every voice otherwise.
+/// Which crystal the chip has: 26 MHz, and what makes it believe in half of that.
+const REG_CRYSTAL: u8 = 0x3C;
+const CRYSTAL: u16 = 0x4F88;
+const CRYSTAL_HALF: u16 = 0x4F08;
+/// What it goes back to: its own speed, and its own limit for the crackling that shuts the squelch. Nothing else ever touches that one, so nobody else would put it back (read on a real radio after it was
+/// turned on). With the limit at nothing the squelch never opens.
+static USUAL: [[u8; 3]; 2] = [set(REG_CRYSTAL, CRYSTAL), set(0x4D, 0xA020)];
+/// So much lower it listens then, on every band.
+const LOWER: u32 = 8_700;
+/// The modem's flags, one of them, and its words.
+const REG_CALLED: u8 = 0x02;
+const WORDS_WAIT: u16 = 1 << 12;
+const REG_WORD: u8 = 0x5F;
+/// 4,800 symbols a second, the beginning of every P25 frame, and a call for every word behind it.
+static WATCH: [[u8; 3]; 14] = [
+    set(0x59, 0), set(0x58, 0), set(REG_TONE_GAIN, 0x00E0), set(0x72, 49_557), set(0x5A, 0x04CF), set(0x5B, 0x04CF), set(0x5C, 0x5625), set(0x5D, 0x0700), set(0x5E, 0x3201), set(REG_WORK_MODE, 0x3002), set(0x58, 0x00C9),
+    set(0x59, 0x4000), set(REG_CALLED, 0), set(0x59, 0x1000),
+];
+/// Where in there it begins to look for the next one.
+const AGAIN: usize = 11;
+/// As fast as the modem gets, a call for every byte, packets as long as they can be. The squelch shut, and the narrowest filter. Before a packet, the chip looks for sixteen bits that it knows, and it begins that
+/// with nothing but zeros. So with fifteen zeros and a one it's always there at once (docs/HARDWARE.md).
+static HURRY: [[u8; 3]; 16] = [
+    set(0x59, 0), set(0x58, 0), set(REG_TONE_GAIN, 0x00E0), set(0x72, 0xFFFF), set(0x5A, 0x0001), set(0x5B, 0x0001), set(0x5C, 0x5627), set(0x5E, 0x3201), set(REG_WORK_MODE, 0x3002), set(REG_CALLED, 0),
+    set(0x4F, 0), set(0x4E, 0x4700), set(0x4D, 0xA000), set(REG_BANDWIDTH, 0x0048), set(0x58, 0x00C9), set(0x5D, 0xFFE0),
+];
+/// The modem off again, for digital voices and for short texts (`src/modem.rs`): nothing calls, nothing is received or sent, and its oscillator is silent. It would be in every voice otherwise.
 const MODEM_OFF: [[u8; 3]; 4] = [set(REG_WORK_MODE, 0), set(0x59, 0), set(0x58, 0), set(REG_TONE_GAIN, 0)];
 
 /// A register and its value, in three bytes.
@@ -505,9 +528,7 @@ pub const fn set(reg: u8, value: u16) -> [u8; 3] {
     [reg, (value >> 8) as u8, value as u8]
 }
 
-pub struct Fd6818<'a> {
-    gpioa: &'a pac::Gpioa,
-    gpioc: &'a pac::Gpioc,
+pub struct Fd6818 {
     /// What it says it is.
     id: u16,
     xtal_adjust: u8,
@@ -528,15 +549,17 @@ pub struct Fd6818<'a> {
     pub asleep: bool,
     /// The modem is on.
     pub modem: bool,
+    /// It is, too, but only to notice digital voices.
+    pub watches: bool,
+    /// It runs twice as fast as it should.
+    quick: bool,
     /// The way from the receiver to the sound that it had before SSB took it over (`Radio::sideband`), or 0.
     pub usual_way: u16,
 }
 
-impl<'a> Fd6818<'a> {
-    pub fn new(gpioa: &'a pac::Gpioa, gpioc: &'a pac::Gpioc) -> Self {
+impl Fd6818 {
+    pub fn new() -> Self {
         Fd6818 {
-            gpioa,
-            gpioc,
             id: 0,
             xtal_adjust: XTAL_ADJUST_ZERO_POINT,
             vol_wideband: 25,
@@ -552,6 +575,8 @@ impl<'a> Fd6818<'a> {
             band_uhf: true,
             asleep: false,
             modem: false,
+            watches: false,
+            quick: false,
             usual_way: 0,
         }
     }
@@ -651,9 +676,9 @@ impl<'a> Fd6818<'a> {
         }
     }
 
-    /// Hears nothing, and takes next to no current.
+    /// Hears nothing, and takes next to no current. Everything's as usual before that, its speed above all: nobody knows whether it hears what it's told while it's asleep.
     pub fn sleep(&mut self, syst: &mut SYST) {
-        self.write_reg(syst, REG_STATE, 0x0000);
+        self.idle(syst);
         delay::ms(syst, DOZE);
         self.write_reg(syst, REG_POWER, POWER_SLEEP_VALUE);
         self.asleep = true;
@@ -662,6 +687,7 @@ impl<'a> Fd6818<'a> {
     /// Transmits what the microphone hears, on what the permit says. `drive` is how much the output stage may draw, from the factory's
     /// table for this very radio.
     pub fn transmit(&mut self, syst: &mut SYST, go: &Permit, drive: u8) {
+        self.look(syst);
         self.off(syst);
         self.write_reg(syst, REG_POWER, self.pick(POWER_UP_VALUE, PLAIN_POWER_UP));
         if self.am {
@@ -1105,64 +1131,16 @@ impl<'a> Fd6818<'a> {
 
     // --- bus primitives ---
 
-    fn write_bits(&mut self, syst: &mut SYST, byte: u8) {
-        let mut mask: u8 = 0x80;
-        while mask != 0 {
-            board::set_fd6818_sck(self.gpioa, false);
-            board::set_shared_sda(self.gpioa, byte & mask != 0);
-            delay::us(syst, BIT_DELAY_US);
-            board::set_fd6818_sck(self.gpioa, true);
-            delay::us(syst, BIT_DELAY_US);
-            mask >>= 1;
-        }
+    /// Writes a register. Digital voices have the chip to themselves, or not at all.
+    pub fn write_reg(&mut self, _: &mut SYST, addr: u8, value: u16) {
+        digital::halt();
+        digital::put(addr as u32, value as u32, true);
     }
 
-    fn read_bits(&mut self, syst: &mut SYST) -> u16 {
-        let mut data: u16 = 0;
-        for _ in 0..16 {
-            data <<= 1;
-            board::set_fd6818_sck(self.gpioa, true);
-            if board::read_shared_sda(self.gpioa) {
-                data |= 1;
-            }
-            delay::us(syst, BIT_DELAY_US);
-            board::set_fd6818_sck(self.gpioa, false);
-            delay::us(syst, BIT_DELAY_US);
-        }
-        data
-    }
-
-    /// write 16bit reg
-    pub fn write_reg(&mut self, syst: &mut SYST, addr: u8, value: u16) {
-        board::set_fd6818_scn(self.gpioc, false);
-        delay::us(syst, BIT_DELAY_US);
-        self.write_bits(syst, addr & 0x7F);
-        self.write_bits(syst, (value >> 8) as u8);
-        self.write_bits(syst, value as u8);
-        board::set_fd6818_scn(self.gpioc, true);
-        delay::us(syst, BIT_DELAY_US);
-        board::set_fd6818_sck(self.gpioa, false);
-    }
-
-    /// read 16bit reg
-    pub fn read_reg(&mut self, syst: &mut SYST, addr: u8) -> u16 {
-        board::set_fd6818_scn(self.gpioc, false);
-        delay::us(syst, BIT_DELAY_US);
-        self.write_bits(syst, addr | 0x80);
-        board::set_fd6818_sck(self.gpioa, false);
-        delay::us(syst, BIT_DELAY_US);
-
-        board::set_shared_sda_input(self.gpioa);
-        delay::us(syst, BIT_DELAY_US);
-        let data = self.read_bits(syst);
-        board::set_shared_sda_output(self.gpioa);
-
-        board::set_fd6818_scn(self.gpioc, true);
-        delay::us(syst, BIT_DELAY_US);
-        board::set_shared_sda(self.gpioa, false);
-        board::set_fd6818_sck(self.gpioa, false);
-
-        data
+    /// Reads one.
+    pub fn read_reg(&mut self, _: &mut SYST, addr: u8) -> u16 {
+        digital::halt();
+        digital::ask(addr as u32, 17)
     }
 
     /// What the frequency registers take for a frequency, in units of 10 Hz: the crystal's error is taken into account, some millionths that
@@ -1185,7 +1163,7 @@ impl<'a> Fd6818<'a> {
 
     /// REG 0x67[8:1]：RSSI
     pub fn get_rssi(&mut self, syst: &mut SYST) -> u16 {
-        (self.read_reg(syst, REG_RSSI) & 0x01FF) >> 1
+        self.read_reg(syst, REG_RSSI)
     }
 
     fn set_wide_bandwidth(&mut self, syst: &mut SYST, wide: bool) {
@@ -1238,9 +1216,49 @@ impl<'a> Fd6818<'a> {
         if way != 0 {
             self.write_reg(syst, REG_IF_SEL, way);
         }
-        if core::mem::take(&mut self.modem) {
+        let quick = core::mem::take(&mut self.quick);
+        if core::mem::take(&mut self.modem) | core::mem::take(&mut self.watches) | quick {
             self.tell(syst, &MODEM_OFF);
         }
+        if quick {
+            // Before it does anything else.
+            self.tell(syst, &USUAL);
+            delay::ms(syst, 2);
+        }
+    }
+
+    /// Beside everything else: does somebody begin the way digital voices do (P25)? The modem at their speed, and it knows the first sixteen of their symbols, either way up.
+    pub fn watch(&mut self, syst: &mut SYST) {
+        self.tell(syst, &WATCH);
+        self.watches = true;
+    }
+
+    /// The modem has called while it watches. True if the next eight symbols are right, too.
+    pub fn begins(&mut self, syst: &mut SYST) -> bool {
+        self.write_reg(syst, REG_CALLED, 0);
+        if self.read_reg(syst, REG_CALLED) & WORDS_WAIT == 0 {
+            return false;
+        }
+        let w = self.read_reg(syst, REG_WORD) as u8;
+        // And again from the beginning.
+        self.tell(syst, &WATCH[AGAIN..]);
+        w == 0x5F || w == 0xA0
+    }
+
+    /// Listens twice as fast as it's made for: it's told that its crystal is a slower one. Then the modem is quick enough for digital voices, and everything lies a little lower. `idle` ends it, and so
+    /// does everything that listens or transmits. Its squelch stays shut: an open one keeps the modem busy.
+    pub fn hurry(&mut self, syst: &mut SYST, hz: u32) {
+        self.idle(syst);
+        self.write_reg(syst, REG_CRYSTAL, CRYSTAL_HALF);
+        self.listen(syst, &Tuning { hears: hz - LOWER, wide: false, am: false, tone: Tone::None, squelch: 1 });
+        self.quick = true;
+        self.tell(syst, &HURRY);
+    }
+
+    /// Does it really have its usual speed? The program may have begun anew in the middle of a digital voice, and then only the chip itself knows. If not, `idle` puts it right.
+    #[inline(never)]
+    fn look(&mut self, syst: &mut SYST) {
+        self.quick |= self.plain() && self.read_reg(syst, REG_CRYSTAL) & (CRYSTAL & !CRYSTAL_HALF) == 0;
     }
 
     /// Many registers, one after the other.
@@ -1263,6 +1281,7 @@ impl<'a> Fd6818<'a> {
             }
             delay::ms(syst, 1);
         }
+        self.look(syst);
         self.tell(syst, if self.plain() { &PLAIN_START } else { &START });
         self.scramble_off(syst);
     }

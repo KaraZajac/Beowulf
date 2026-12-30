@@ -1,8 +1,8 @@
 //! Saves the screens as PNG files: cargo run --features picture --example screens -- FOLDER [LANGUAGE ...]
 use beowulf_core::{channels::write_mine, codes, copying::{Answer, Probe}, exam, kept::Kept, letters::LANGUAGES, memory::Chip, picture::Picture, tongues, ui::*};
 
-const QUIET: Status = Status { audio: false, signal: false, dbm: -118, battery: 4, flat: false, voice: 0, music: false };
-const VOICE: Status = Status { audio: true, signal: true, dbm: -79, battery: 3, flat: false, voice: 13, music: false };
+const QUIET: Status = Status { audio: false, signal: false, dbm: -118, battery: 4, flat: false, voice: 0, music: false, digital: Digital::None, group: 0 };
+const VOICE: Status = Status { audio: true, signal: true, dbm: -79, battery: 3, flat: false, voice: 13, music: false, digital: Digital::None, group: 0 };
 
 /// A radio on the table: `press` its keys, `save` what it shows.
 struct Radio {
@@ -318,6 +318,9 @@ fn main() {
         r.press(&[Band]).save("14-groups", &QUIET).press(&[d(2)]).save("15-ham", &QUIET);
         r.talk(&QUIET).save("16-needs-ham", &QUIET).let_go().press(&[Menu, Down, Menu]).save("17-licenses", &QUIET);
         r.press(&[Exit]).talk(&QUIET).wait(65_000, &VOICE).save("18-ham-talking", &VOICE).let_go();
+        // Somebody talks in P25: first nobody knows if it's for everybody, then it's in the speaker, or it's encrypted.
+        let p25 = Status { signal: true, dbm: -84, digital: Digital::Begins, ..QUIET };
+        r.save("18-p25-begins", &p25).save("18-p25-clear", &Status { audio: true, digital: Digital::Clear, group: 1_234, ..p25 }).save("18-p25-secret", &Status { digital: Digital::Secret, ..p25 });
         r.press(&[Menu]).save("19-ham-options", &QUIET).press(&[Down, Down, Menu, d(7)]).save("20-squelch", &QUIET).press(&[Menu]);
         r.press(&[Band, d(3)]).save("21-weather", &VOICE);
         for i in 0..7 {
