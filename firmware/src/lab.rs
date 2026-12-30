@@ -1,7 +1,8 @@
 //! For tests on a real radio, never in a release (`--features lab`): what digital voices do on the way from the chip to the speaker is counted and recorded here. A computer reads it over the cable, and it may change
 //! a little (`main.rs`). This version can't transmit, and it's silent until a computer asks for the sound: tests also run beside a sensitive receiver, and while somebody sleeps next door.
 
-use crate::digital::kit;
+use crate::digital::{self, kit};
+use crate::hal::uptime;
 use beowulf_core::p25::{Digital, Open, LOST};
 use core::ptr::addr_of_mut;
 
@@ -11,16 +12,44 @@ use core::ptr::addr_of_mut;
 /// 7 to 9: so often nothing came for more than two milliseconds, for how long in all and at most. 10 to 19: how often for up to four milliseconds, eight, twelve and so on. 20: when the last word came.
 /// 21: so many words the recorder has taken. 22: so many more it takes before it stops, 1 when it has, 0 if nothing has happened yet. 23: was somebody heard at the last look?
 /// 24: so many packets were full. 25: so many old words slipped in. 26: so often something was missing. 27: so often it was told to begin anew.
+/// 28: the computer's order for `sample`, a register of the radio chip and from bit 8 on so many of the processor's cycles between two looks. When it's done, bit 31 is set. 29: how long it took, in tenths of a millisecond.
+/// 30 to 35: what the chip gets instead of the usual, a register from bit 16 on and its value: when a digital voice begins (`Fd6818::hurry`), or with bit 24 while it waits for one (`Fd6818::watch`). For finding out what's best.
 #[no_mangle]
-pub static mut LAB: [u32; 28] = [0; 28];
+pub static mut LAB: [u32; 36] = [0; 36];
 
 /// The recorder's place, below everything that the stack has ever needed: the last 200 words, the time in the upper half, and how things stood when it stopped.
 const TAPE: *mut [u32; 236] = 0x2000_2600 as *mut _;
 static mut WAS: [u32; 2] = [0; 2];
 
 #[inline(always)]
-fn lab() -> &'static mut [u32; 28] {
+fn lab() -> &'static mut [u32; 36] {
     unsafe { &mut *addr_of_mut!(LAB) }
+}
+
+/// Does one of the chip's registers follow the signal? It's read as fast as it goes, over and over, while nothing else happens, and the numbers go to the recorder's place, two in a word. At the speed that the chip has just
+/// now: during a digital voice at the double one.
+pub fn sample() {
+    let order = lab()[28];
+    if order == 0 || order >> 31 != 0 {
+        return;
+    }
+    digital::aside(true);
+    let began = uptime::now32();
+    cortex_m::interrupt::free(|_| {
+        for i in 0..472 {
+            let v = digital::ask(order & 0x7F, 16);
+            unsafe { ((TAPE as *mut u16).add(i)).write_volatile(v) };
+            cortex_m::asm::delay((order >> 8 & 0xFFFF) + 1);
+        }
+    });
+    lab()[29] = uptime::now32().wrapping_sub(began);
+    lab()[28] = order | 1 << 31;
+    digital::aside(false);
+}
+
+/// The registers that are to be different, while it waits for a digital voice or during one.
+pub fn instead(waiting: bool) -> impl Iterator<Item = (u8, u16)> {
+    lab()[30..].iter().filter(move |&&v| v != 0 && (v >> 24 != 0) == waiting).map(|&v| ((v >> 16) as u8 & 0x7F, v as u16))
 }
 
 /// May the speaker be on?
@@ -98,6 +127,11 @@ pub fn worked(took: u32) {
     lab[0] += 1;
     lab[1] += took & 0xFFFF;
     lab[2] = lab[2].max(took & 0xFFFF);
+    // What's behind this is Phase 1's kit.
+    #[cfg(feature = "two")]
+    if digital::two() {
+        return;
+    }
     let heard = (d.open == Open::Clear && d.frames.doubts < 2) as u32;
     if lab[22] == 0 && lab[23] == 1 && heard == 0 {
         lab[22] = 70;

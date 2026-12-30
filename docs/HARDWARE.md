@@ -105,7 +105,11 @@ What Beowulf makes of it is in [P25.md](P25.md).
   after the last one, in 42 of 42 cases. With `0007` or `0000` that's so in two of three, and in the others it takes 14 milliseconds in the mean and up to 45. With `1FFF` it's hardly ever quick. In the first word behind it, the lower half is that of
   `0x5A`, moved by one bit. (Measured on 2026-12-30. Writing `0x5D` again in the middle doesn't make a packet longer.)
 - **The squelch has to be held shut** (`0x4F` = 0, `0x4E` = `4700`, `0x4D` = `A000`). On a strong signal an open one keeps the modem busy, and nothing readable comes.
-- The filters of the sound don't touch what the modem hears. The one for the channel does (`0x43`), and the narrowest is the best (`0048`).
+- The filters of the sound don't touch what the modem hears. The one for the channel does (`0x43`), but how wide it is hardly matters. With a strong signal whose symbols were known, all widths from `0048` to `7E48` were tried on 2026-12-30, some
+  3,000 to 4,000 symbols each: of Phase 2's symbols 0.2 to 0.5% were heard on the wrong side, of the kind of Phase 1 that simulcast sends none, and of the other (C4FM) 1.2 to 2.9%, nearly all of them weak ones between strong ones. That's
+  how C4FM is made, and no filter helps. It stays at the narrowest, `0048`.
+- **None of its registers shows the received signal itself.** During a tone that went up and down 400 times a second all 128 were read a hundred times each, in its usual mode. Three moved at all, `0x62`, `0x65` and `0x66`, and those are slow
+  means. So the modem's bits are all there is. (Measured on 2026-12-30.)
 
 ### How fast it can be read
 

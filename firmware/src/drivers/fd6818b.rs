@@ -1247,6 +1247,11 @@ impl Fd6818 {
         }
         #[cfg(not(feature = "two"))]
         self.tell(syst, &WATCH);
+        #[cfg(feature = "lab")]
+        for (reg, v) in crate::lab::instead(true) {
+            self.write_reg(syst, reg, v);
+            self.tell(syst, &WATCH[AGAIN..]);
+        }
         self.watches = true;
     }
 
@@ -1274,6 +1279,10 @@ impl Fd6818 {
         self.listen(syst, &Tuning { hears: hz - LOWER, wide: false, am: false, tone: Tone::None, squelch: 1 });
         self.quick = true;
         self.tell(syst, &HURRY);
+        #[cfg(feature = "lab")]
+        for (reg, v) in crate::lab::instead(false) {
+            self.write_reg(syst, reg, v);
+        }
     }
 
     /// Does it really have its usual speed? The program may have begun anew in the middle of a digital voice, and then only the chip itself knows. If not, `idle` puts it right.

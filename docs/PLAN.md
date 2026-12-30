@@ -303,7 +303,8 @@ Beowulf's is, too.
 into the memory chip. The [digital voices](P25.md) took all of the 8 KB that were free then, and it was full again, **to the last ten bytes.** The large letters had gone there on 2026-12-27, and after them the extras. The English words are packed, two letters in a byte, and so are the fonts' widths.
 With the digital voices 8 bytes were left, and every repair became a puzzle. So on 2026-12-30 Kara wanted more of it out of the program: helpers that only parts need went into those, and the busy view's measuring to its screen.
 That made 1 KB, and nothing that the radio does has changed. For Phase 2 of the digital voices (still only with `--features two`) radio sense's search went to the part with the lists, reading another language than English to the
-part with the languages, and the lookup of a digital call's group into the kit of the digital voices: 2 KB more. What has to stay is whatever a radio with an empty memory chip needs: starting, the cable, and the talk button with its screen. CHIRP's language stays, too: while a computer works on the radio,
+part with the languages, and the lookup of a digital call's group into the kit of the digital voices: 2 KB more. Then the program as a whole was made smaller without moving anything, by building it for size
+(`firmware/build.sh` says how): 3.8 KB. So 5.5 KB are free now, and 3.8 with Phase 2. What has to stay is whatever a radio with an empty memory chip needs: starting, the cable, and the talk button with its screen. CHIRP's language stays, too: while a computer works on the radio,
 the stack needs the place of the parts.
 
 **What isn't needed all the time lies in the memory chip,** and is fetched into the working memory when somebody wants it, in some 15 ms. Of the 16 KB of working memory the program always remembers 3.25, 2.75 of them the

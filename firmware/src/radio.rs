@@ -473,6 +473,15 @@ impl<'a> Radio<'a> {
             self.follow();
             return false;
         }
+        // For counting how many of them are noticed, each call is the first one here.
+        #[cfg(feature = "lab")]
+        if !self.signal {
+            self.usual = 0;
+            #[cfg(feature = "two")]
+            {
+                self.tried = 0;
+            }
+        }
         let status = self.chip.status(syst);
         if self.chip.watches {
             if status & 1 != 0 && self.chip.begins(syst) {

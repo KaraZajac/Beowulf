@@ -181,7 +181,7 @@ fn main() -> ! {
                     }
                     #[cfg(feature = "lab")]
                     if what == GAUGE && frame[3] == 254 {
-                        unsafe { lab::LAB[(frame[6] % 28) as usize] = u32::from_be_bytes([frame[7], frame[8], frame[9], frame[10]]) };
+                        unsafe { lab::LAB[(frame[6] % 36) as usize] = u32::from_be_bytes([frame[7], frame[8], frame[9], frame[10]]) };
                         data = 2;
                     }
                     if what == GAUGE && data == 0 {
@@ -205,6 +205,8 @@ fn main() -> ! {
                 }
             }
         }
+        #[cfg(feature = "lab")]
+        lab::sample();
         silent = if bytes { 0 } else { silent.saturating_add(1) };
         if silent == 6 {
             reader.silence();
