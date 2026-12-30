@@ -25,3 +25,19 @@ required-features = ["picture"]
 [[example]]
 name = "language"
 required-features = ["picture"]
+
+[[example]]
+name = "p25_signs"
+required-features = ["two"]
+
+[[example]]
+name = "p25_two_features"
+required-features = ["two"]
+
+[[example]]
+name = "p25_two_say"
+required-features = ["two"]
+
+[[example]]
+name = "p25_two_call"
+required-features = ["two"]

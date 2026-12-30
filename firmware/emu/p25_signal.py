@@ -195,16 +195,17 @@ def heard(levels, db, seed=1, how=sent):
 CLOCK = 26e6 / 512  # so often the chip looks at the signal then
 
 
-def modem(x, lead=9.6, box=6):
+def modem(x, lead=9.6, box=6, dead=0):
     """The bits it hears, and at which of its looks each one was ready. Each change of the plain signal begins the count anew: the first bit comes after three looks, and then one after every four. What it
-    says is the side of the smoothed signal, `lead` looks before."""
+    says is the side of the smoothed signal, `lead` looks before. With `dead`, the plain signal keeps its side as long as it's within so many hertz of the middle: the real chip does that. Phase 1 hardly ever
+    dwells there, but Phase 2 does, between two symbols on the same side, and there a real radio's bytes fit 400 Hz (2026-12-30, docs/P25.md)."""
     w, n = 240_000 / CLOCK, int(len(x) / 240_000 * CLOCK) - 30
     c, a = np.concatenate([[0], np.cumsum(x)]), (np.arange(n) + .3) * 240_000 / CLOCK
     mean = lambda at, wide: (np.interp(at + wide / 2, np.arange(len(c)), c) - np.interp(at - wide / 2, np.arange(len(c)), c)) / wide
     plain, smooth = mean(a, w), mean(a - lead * w, box * w)
     out, at, count, side = [], [], 0, None
     for i in range(12, n):
-        s = plain[i] > 0
+        s = side if side is not None and abs(plain[i]) < dead else plain[i] > 0
         count, side = (1 if s != side else count + 1), s
         if count == 4:
             count = 0

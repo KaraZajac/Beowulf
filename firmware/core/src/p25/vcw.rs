@@ -6,7 +6,7 @@
 //! Eighteen bits are enough to get all twelve of `c0` back: six are missing, and Golay(24, 12) stands seven. Eleven bits of `c1` leave one question open: two words fit equally well, and they differ in seven bits
 //! (`0xC75`). `c2` keeps its seven. What's missing of `c2` and `c3` the voice's tables have to average over. No errors can be mended once so much is gone, so it wants a strong signal.
 //!
-//! **The open question isn't answered here:** it takes the word that ends with a zero, which is the wrong one half of the time. That costs a lot: 0.57 on the scale of understanding (STOI) instead of 0.69 if it's always
+//! **The open question isn't answered here:** `decode` takes the word that ends with a zero, which is the wrong one half of the time, and `readings` gives both, for `two/half.rs` to choose. That costs a lot: 0.57 on the scale of understanding (STOI) instead of 0.69 if it's always
 //! answered right, on a computer and with every sign right. Nothing uses this yet.
 //!
 //! The order of the bits, the scrambler and the nine numbers are those of OP25's `p25p2_vf.cc` (GPL-3.0). The matrices below were worked out from its codes and are checked in `tests`.
@@ -62,6 +62,37 @@ pub fn decode(heard: u64) -> [u16; 9] {
     let u1 = bits_from16(&D1, (c1 ^ scrambler(u0)) & 0x7FF);
     let u2 = c2 as u16;
     unpack(u0, u1, u2, 0)
+}
+
+/// The first word's six checks: a sign that's wrong in it shows. Over its eighteen heard bits, as `c0 >> 6` has them.
+static CHECKS: [u32; 6] = [0x2_93E0, 0x3_DA10, 0x1_ED08, 0x0_F684, 0x0_7B42, 0x2_AE41];
+
+/// Both answers to the open question, the nine numbers for each, and whether the first word is as it can be.
+#[inline(never)]
+pub fn readings(heard: u64) -> ([u16; 9], [u16; 9], bool) {
+    let (mut c0, mut c1, mut c2) = (0u32, 0u32, 0u32);
+    let mut k = 0;
+    while k < 36 {
+        if heard >> k & 1 != 0 {
+            let w = of(&WHERE, k);
+            let one = 1u32 << (w & 31);
+            match w >> 5 {
+                0 => c0 |= one,
+                1 => c1 |= one,
+                _ => c2 |= one,
+            }
+        }
+        k += 1;
+    }
+    let mut whole = true;
+    k = 0;
+    while k < 6 {
+        whole &= super::frames::ones(c0 >> 6 & of(&CHECKS, k)) & 1 == 0;
+        k += 1;
+    }
+    let u0 = bits_from(&D0, c0 >> 6);
+    let u1 = bits_from16(&D1, (c1 ^ scrambler(u0)) & 0x7FF);
+    (unpack(u0, u1, c2 as u16, 0), unpack(u0, u1 ^ 0xC75, c2 as u16, 0), whole)
 }
 
 /// A twelve-bit value, each bit the parity of a row of the matrix over the heard bits.
