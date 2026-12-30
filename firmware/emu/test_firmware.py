@@ -2811,6 +2811,19 @@ def test_awake_again_beside_a_digital_voice():
     assert rattles <= 5, f"it rattled for {rattles} ms"
 
 
+def test_a_crash_restarts_the_radio():
+    """A panic is an instruction that the processor doesn't know. That ends in the program's own handler, and it restarts the radio at once: a transmitter may be on, and the watchdog would take its time."""
+    r = owned()
+    r.run_ms(300)
+    r.pc, since = screen_emu.IMAGE_BASE + next(i for i in range(0, len(r.image), 2) if r.image[i:i + 2] == b"\xfe\xde"), r.t_us
+    try:
+        r.run_ms(100)
+    except screen_emu.PanicReset:
+        assert r.t_us - since < 1_000, f"after {(r.t_us - since) / 1000:.0f} ms"
+        return
+    raise AssertionError("it goes on")
+
+
 def test_a_crash_in_the_middle_of_a_digital_voice():
     """The processor begins anew, but the radio chip still has the wrong speed, and its squelch is held shut. Nobody knows whether it forgets that by itself. Then the first voice is heard all the same,
     and the first press of the talk button goes out where it should."""
@@ -3765,11 +3778,13 @@ if __name__ == "__main__":
         sys.exit()
     names = [n for n in tests if not sys.argv[1:] or any(a in n for a in sys.argv[1:])]
     names += [n + SECOND for n in names if n.startswith(ON_BOTH) and "CHIP" not in os.environ]
-    # The long ones first.
-    names.sort(key=lambda n: not n.startswith(("radio", "sends", "a_new", "random", "switching", "codes", "first", "scan", "open", "match", "garbage", "noise", "zeros", "text")))
+    # The long ones first, as long as each took the last time. JOBS says how many at once, for whoever has something else to do beside them.
+    took = pathlib.Path(__file__).with_name("__pycache__") / "times.json"
+    times = json.loads(took.read_text()) if took.exists() else {}
+    names.sort(key=lambda n: -times.get(n, 1_000))
     t0, bad, waiting, running = time.time(), 0, list(names), {}
     while waiting or running:
-        while waiting and len(running) < max(2, (os.cpu_count() or 4) - 2):
+        while waiting and len(running) < int(os.environ.get("JOBS") or max(2, (os.cpu_count() or 4) - 2)):
             n = waiting.pop(0)
             around = {**os.environ, "CHIP": "4829"} if n.endswith(SECOND) else None
             running[n] = subprocess.Popen([sys.executable, __file__, "--one", n.removesuffix(SECOND)], env=around, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -3778,8 +3793,12 @@ if __name__ == "__main__":
             p = running.pop(n)
             text, good = p.communicate()[0].strip(), p.returncode == 0
             bad += not good
+            if good and text and text.split()[-1] == "s":
+                times[n] = int(text.split()[-2])
             print(("ok    " if good else "FAIL  ") + n.replace("_", " ") + (f"  ({text})" if good and text else ""), flush=True)
             if not good:
                 print("      " + "\n      ".join(text.splitlines()[-4:]), flush=True)
     print(f"{len(names) - bad} of {len(names)} pass, {time.time() - t0:.0f} s")
+    took.parent.mkdir(exist_ok=True)
+    took.write_text(json.dumps(times))
     sys.exit(bool(bad))

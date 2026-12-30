@@ -21,13 +21,13 @@ import struct
 import sys
 
 from unicorn import UC_HOOK_BLOCK
-from unicorn.arm_const import UC_ARM_REG_R4, UC_ARM_REG_R5
+from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R12
 from unicorn.unicorn_py3 import unicorn as binding
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import screen_emu as base  # noqa: E402
 
-IMAGE = pathlib.Path(__file__).resolve().parents[1] / "build" / "beowulf.bin"
+IMAGE = pathlib.Path(__file__).resolve().parents[1] / os.environ.get("BUILD", "build") / "beowulf.bin"  # or build-two
 FACTORY = slice(0, 0x14_C000)          # nothing of ours belongs in here
 CALIBRATION = slice(0xF000, 0x10000)
 base.NOR_SIZE = 0x20_0000              # 2 MB, as in the radio
@@ -972,6 +972,18 @@ class Radio(base.Radio):
                 uc.emu_stop()
         self.uc.hook_add(base.UC_HOOK_CODE, rest, begin=addr, end=addr)
 
+    def crash(self):
+        """Was that an instruction that the processor doesn't know? A panic is one. As the ARMv7-M manual has it (B1.5.6), eight numbers go onto the stack, and it goes on where the third of its vectors says."""
+        uc, at = self.uc, self.uc.reg_read(base.UC_ARM_REG_PC) & ~1
+        if bytes(uc.mem_read(at, 2)) != b"\xfe\xde":
+            return False
+        print(f"a panic at {at:#010x}", file=sys.stderr)
+        sp = uc.reg_read(base.UC_ARM_REG_SP) - 32 & ~7
+        uc.mem_write(sp, struct.pack("<8I", *(uc.reg_read(r) for r in (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R12, UC_ARM_REG_LR)), at | 1, 1 << 24))
+        uc.reg_write(base.UC_ARM_REG_SP, sp)
+        self.pc = struct.unpack_from("<I", self.image, 12)[0] & ~1
+        return True
+
     def run_ms(self, ms):
         self.until = self.t_us + ms * 1000
         while self.t_us < self.until:
@@ -980,6 +992,8 @@ class Radio(base.Radio):
             try:
                 self.uc.emu_start(self.pc | 1, 0xFFFF_FFFF, count=500 if self.speaker else 100_000)
             except base.UcError as e:
+                if self.crash():
+                    continue
                 raise RuntimeError(f"stopped at {self.uc.reg_read(base.UC_ARM_REG_PC):#010x}: {e}") from None
             self.pc = self.uc.reg_read(base.UC_ARM_REG_PC)
             both = self.speaker and self.fm.loud and self.rf.regs[0x47] & 0x0F00 and self.fm.station()

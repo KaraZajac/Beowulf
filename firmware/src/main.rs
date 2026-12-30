@@ -31,7 +31,7 @@ use beowulf_core::kept::Kept;
 use beowulf_core::memory::Keeper;
 use beowulf_core::ui::{Digital, Key, Notice, Press, Screen, Status, Ui};
 use beowulf_core::words::{self, Lang};
-use cortex_m_rt::entry;
+use cortex_m_rt::{entry, exception};
 
 use drivers::fd6818b::Fd6818;
 use drivers::norflash::NorFlash;
@@ -491,7 +491,14 @@ unsafe extern "C" fn __aeabi_memmove8(d: *mut u8, s: *const u8, n: usize) {
     __aeabi_memmove(d, s, n)
 }
 
-/// A crash restarts the radio. Standing still could leave a transmitter on with nobody to switch it off; the restart switches it off.
+/// A crash restarts the radio. Standing still could leave a transmitter on with nobody to switch it off; the restart switches it off. A panic is an instruction that the processor doesn't know (`build.sh`), and that ends
+/// here, as does everything else that can't go on.
+#[exception(trampoline = false)]
+unsafe fn HardFault() -> ! {
+    cortex_m::peripheral::SCB::sys_reset()
+}
+
+/// Rust wants one, but nobody calls it.
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     cortex_m::peripheral::SCB::sys_reset()

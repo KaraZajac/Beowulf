@@ -9,4 +9,6 @@ rustflags = [
   "-C", "link-arg=--no-check-sections",
   # Who refers to whom, for tools/elf2bin.py: no part may need something out of another one.
   "-C", "link-arg=--emit-relocs",
+  # A panic is one instruction, without a word about where and why: nobody could read it. See build.sh.
+  "-C", "panic=immediate-abort", "-Z", "unstable-options",
 ]
