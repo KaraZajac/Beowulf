@@ -222,6 +222,12 @@ Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. 
 - **The squelch is slow.** With the chip's own delays (`0x4E` = `6F08`, which Baofeng leaves as they are) it opened on a clear weather station within 0.9 s in one of seven tries. So a scan went past
   everybody, and the battery saver, watching two channels and the storm alert missed them, too. Bits 13 to 11 are the wait before it opens: with 0 it takes 41 to 49 ms, with 1 mostly 47, with 2
   some 300 or never. Bits 10 and 9 are the wait before it closes: with 0 it flutters, 3 is right. **Beowulf 0.2.0 uses 0 and 3** (`4708`).
+- **Whoever asks it all the time shuts its squelch.** With some 200 reads a second over the cable, of any register, it closed on a clear weather station after 0.2 s and stayed shut, although strength and cleanness were good. With 50 a second it
+  stayed open. So a measurement has to take its time (2026-12-30).
+- **Between 630 and 840 MHz it's deaf.** The data sheet of the BK4819 has a gap there, too: 18 to 660 and 840 to 1,300 MHz. From 630 MHz on, strong broadcasts were gone at once, and at 770 MHz there was nothing by either way in, while a second
+  receiver beside it had steady signals 20 dB above the noise. **At 850 to 870 and at 940 MHz it hears,** digital voices, too. In between nobody has tried it: cell phones are there.
+- **Up there the way in for the lower bands is the better one** (GPIO5 in `0x33`). Everything's some 25 dB stronger than by the usual one for UHF. A steady signal at 940 MHz stood out by 8.5 dB instead of 3, one at 854 MHz by 3.4 instead of
+  0.2, and noise didn't open the squelch in 24 seconds at either. No factory has ever measured the transmitter there, so Beowulf only listens. (Measured on 2026-12-30.)
 - **Noise can be as strong as a voice, but it's never clean.** Noise alone: `0x65` 52 to 80, `0x63` 15 to 140. A station: 16 to 43, and 0 to 3.
 - **The factory's squelch levels do nothing in a noisy place.** They're limits for the strength (`0x78`, in the units of `0x67`), 85 to 107, close to what the radio reads without an antenna. With one,
   on Kara's desk, noise alone reads 116 to 212. So on this chip Beowulf's levels say how clean it has to be; the third is Baofeng's for all of them.

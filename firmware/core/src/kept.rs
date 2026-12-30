@@ -79,9 +79,31 @@ pub struct Vfo {
 }
 
 pub const STEPS: [u32; 8] = [2_500, 5_000, 6_250, 10_000, 12_500, 20_000, 25_000, 50_000];
-/// What the radio chip can tune to.
-pub const LOWEST: u32 = 18_000_000;
-pub const HIGHEST: u32 = 620_000_000;
+/// What the radio chip can tune to, from and to. Between 630 and 840 MHz it's deaf (docs/HARDWARE.md). Above that it only listens: without a table of the factory's it never transmits (`memory::drive`). Left out is
+/// what belongs to cell phones, up to 849 and from 869 to 894 MHz, as in every scanner that's sold in the US (47 CFR 15.121), and what airliners have beside it.
+const RANGES: [(u32, u32); 3] = [(18_000_000, 620_000_000), (851_000_000, 868_987_500), (896_000_000, 960_000_000)];
+pub const LOWEST: u32 = RANGES[0].0;
+pub const HIGHEST: u32 = RANGES[RANGES.len() - 1].1;
+
+/// This frequency, or where the chip doesn't go there, the next one up or down that it can tune to. Behind the last one it begins again at the other end.
+pub fn reach(hz: u32, up: bool) -> u32 {
+    let mut i = 0;
+    while i < RANGES.len() {
+        let (low, high) = RANGES[if up { i } else { RANGES.len() - 1 - i }];
+        if up && hz <= high {
+            return hz.max(low);
+        }
+        if !up && hz >= low {
+            return hz.min(high);
+        }
+        i += 1;
+    }
+    if up { LOWEST } else { HIGHEST }
+}
+
+pub fn tunes(hz: u32) -> bool {
+    reach(hz, true) == hz
+}
 
 impl Vfo {
     pub const NEW: Vfo = Vfo { hz: 146_520_000, shift: Shift::None, tone: 0, wide: true, power: Power::High, step: 1 };
@@ -241,9 +263,7 @@ impl Kept {
         let (mut k, mut b) = (Kept::NEW, *b);
         if b[0] == VERSION {
             k.carry(&mut b, true);
-            if k.vfo.hz < LOWEST {
-                k.vfo.hz = LOWEST;
-            }
+            k.vfo.hz = reach(k.vfo.hz, true);
         }
         k
     }

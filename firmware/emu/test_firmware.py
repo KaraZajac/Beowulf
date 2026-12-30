@@ -852,6 +852,41 @@ def test_frequency_mode():
     at(r, family(1), "back to family radio")
 
 
+def test_above_620_megahertz():
+    """At 800 and 900 the radio hears what's there, by the way in that's better for it. But the factory never measured its transmitter there, so it never sends, not even in an emergency, when everything else is open.
+    Nor does it go where cell phones are, or where the chip is deaf."""
+    hz = 851_012_500
+    r = owned(on_air=[Voice(hz, -80)])
+    r.tap("VM", *"851012")
+    at(r, hz, "typed")
+    until(r, lambda: r.speaker, 600)
+    same(r.rf.regs[0x33] & 0x78, 0x20, "the antenna's switches")
+    for typed in ("770000", "836500", "880000"):
+        r.tap(*typed)
+        at(r, hz, "what it can't hear, and what belongs to cell phones")
+    r.rf.voices.clear()
+    r.run_ms(500)
+    r.talk(500)
+    same(r.sent, [], "transmissions")
+    r.tap(*"435000")
+    at(r, 435_000_000, "typed")
+    same(r.rf.regs[0x33] & 0x78, 0x40, "the antenna's switches further down")
+    # In an emergency it goes to channel 1 by itself, and from there on everything is open.
+    call_for_help(r)
+    r.tap("MENU")
+    r.run_ms(300)
+    r.talk(1_000)
+    same([s.hz for s in r.sent], [family(1)], "a call for help")
+    for typed, hz in (("851012", 851_012_500), ("902500", 902_500_000)):
+        r.tap("VM", *typed)
+        r.run_ms(200)
+        if r.rf.freq_hz() != hz:
+            r.tap("VM", *typed)
+        at(r, hz, "typed in an emergency")
+        r.talk(1_000)
+    same([s.hz for s in r.sent], [family(1)], "transmissions")
+
+
 def test_turned_off_in_the_middle_of_a_scan():
     """Frequency mode comes back as it was before the scan, by the power switch and also when a computer takes over."""
     r = owned(memory=load_lists(calibrated()), zips=(98101,), group=1)

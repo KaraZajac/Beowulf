@@ -42,7 +42,7 @@ fn from_place_to_place() {
         b.ui.key(Key::Down, Press::Repeat, &mut b.chip);
     }
     assert_eq!(at(&mut b), (LOWEST, 0));
-    b.keys("620000");
+    b.keys("960000");
     b.keys("uu");
     assert_eq!(at(&mut b), (HIGHEST, 0));
 }
@@ -59,7 +59,12 @@ fn typing_where_to_listen() {
         ("432100", 432_100_000),
         ("1442m", 144_200_000),
         ("222100", 222_100_000),
+        // The chip is deaf there, and there are cell phones.
         ("7m", 222_100_000),
+        ("87m", 222_100_000),
+        ("836500", 222_100_000),
+        ("903100", 903_100_000),
+        ("222100", 222_100_000),
         ("999999", 222_100_000),
         ("000m", 222_100_000),
         ("14x", 222_100_000),

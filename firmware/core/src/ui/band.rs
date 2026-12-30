@@ -68,6 +68,12 @@ pub struct Band {
 
 room!(band, Band, ".extra1.room");
 
+/// Where the chip can't tune to, the last frequency before that. So a column there looks like its neighbor.
+#[cfg_attr(target_arch = "arm", link_section = ".extra1")]
+fn within_reach(hz: u32) -> u32 {
+    reach(hz.max(LOWEST), false)
+}
+
 impl Band {
     pub const NEW: Band = Band {
         from: 0,
@@ -98,7 +104,7 @@ impl Band {
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
     fn frequency(&self, look: u16) -> u32 {
-        (self.from as u32 * 1_000_000 + look as u32 * STEP).clamp(LOWEST, HIGHEST)
+        within_reach(self.from as u32 * 1_000_000 + look as u32 * STEP)
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
@@ -188,12 +194,21 @@ impl Band {
             }
         }
         let wide = self.looks();
-        let from = if up { self.from + wide } else { self.from.wrapping_sub(wide) };
-        if (from as u32 * 1_000_000) < HIGHEST && (from + wide) as u32 * 1_000_000 > LOWEST {
-            self.show(from);
-            self.follow = true;
-            self.go_to(COLUMNS as u8 / 2);
+        let mut from = self.from;
+        loop {
+            from = if up { from + wide } else { from.wrapping_sub(wide) };
+            let low = from as u32 * 1_000_000;
+            if low >= HIGHEST || low + wide as u32 * 1_000_000 <= LOWEST {
+                return;
+            }
+            // A piece where the chip can't tune to anything is passed.
+            if reach(low, true) < low + wide as u32 * 1_000_000 {
+                break;
+            }
         }
+        self.show(from);
+        self.follow = true;
+        self.go_to(COLUMNS as u8 / 2);
     }
 
     /// The first of the close looks.
@@ -337,7 +352,7 @@ impl Ui {
             }
         }
         let b = self.rooms.band();
-        let hears = if b.aim > 0 { b.first() + (b.aim as u32 - 1) * STEP } else { b.frequency(b.next) };
+        let hears = if b.aim > 0 { within_reach(b.first() + (b.aim as u32 - 1) * STEP) } else { b.frequency(b.next) };
         Some(Probe::Level(Tuning { hears, wide: true, am: is_am(hears), tone: Tone::None, squelch: 0 }))
     }
 

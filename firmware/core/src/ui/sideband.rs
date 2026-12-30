@@ -10,7 +10,7 @@ use super::extras::{room, Rooms};
 use super::*;
 use crate::extra_words::Say;
 use crate::keycaps::Cap;
-use crate::kept::{HIGHEST, LOWEST};
+use crate::kept::{reach, tunes, HIGHEST, LOWEST};
 use crate::morse::{Morse, LINE as LETTERS, TEXT};
 use crate::paint::{Canvas, W};
 
@@ -99,7 +99,7 @@ impl Ui {
                 let by = STEPS[s.step as usize & 3] as u32;
                 // Along the whole steps, wherever it was.
                 let hz = if go == Go::Up { (s.hz / by + 1) * by } else { (s.hz - 1) / by * by };
-                s.hz = hz.clamp(LOWEST, HIGHEST);
+                s.hz = reach(hz.clamp(LOWEST, HIGHEST), go == Go::Up);
             }
             Go::Lime => s.step = (s.step + 1) & 3,
             Go::Hash => s.morse = Morse::NEW,
@@ -209,7 +209,7 @@ impl Sideband {
     #[cfg_attr(target_arch = "arm", link_section = ".extra5")]
     fn dial(&mut self) {
         let hz = self.typed * ten_to(self.enough() - self.digits) * 1_000;
-        if hz >= LOWEST && hz <= HIGHEST {
+        if tunes(hz) {
             (self.hz, self.place) = (hz, 0);
         }
     }

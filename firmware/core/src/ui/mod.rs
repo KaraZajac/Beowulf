@@ -33,7 +33,7 @@ use crate::copying::{Answer, Probe};
 use crate::extra::{self, Part};
 use crate::family;
 use crate::letters;
-use crate::kept::{Kept, Vfo, HIGHEST, LIGHT, LIMITS, LOWEST, SQUELCH, STEPS};
+use crate::kept::{reach, tunes, Kept, Vfo, HIGHEST, LIGHT, LIMITS, LOWEST, SQUELCH, STEPS};
 use crate::lists::Zip;
 use crate::memory::Memory;
 use crate::rules::{self, is_music, shift_of, Permit, Power, Shift, Use, Why};
@@ -355,7 +355,7 @@ const EARLY: u32 = 30_000;
 const BARS: usize = 50;
 const LEFT: u32 = 24;
 /// Where a scan in frequency mode stays, in megahertz.
-const SCANS: [(u16, u16); 6] = [(87, 108), (108, 137), (137, 174), (200, 260), (350, 390), (400, 520)];
+const SCANS: [(u16, u16); 10] = [(87, 108), (108, 137), (137, 174), (200, 260), (350, 390), (400, 520), (851, 869), (896, 902), (902, 928), (928, 960)];
 /// A bit for each of the most channels a group can have.
 const OUT: usize = crate::channels::MINE as usize / 8 + 1;
 /// Loud enough to be somebody, in dBm: about where the squelch opens.
@@ -1593,7 +1593,7 @@ impl Ui {
         let step = if is_music(v.hz) { 100_000 } else { STEPS[v.step as usize % STEPS.len()] };
         // Onto the grid of the step first, then along it.
         let hz = if up { (v.hz / step + 1) * step } else { (v.hz - 1) / step * step };
-        if hz > HIGHEST { LOWEST } else if hz < LOWEST { HIGHEST } else { hz }
+        reach(hz, up)
     }
 
     /// Six digits are megahertz and kilohertz: 146520. Fewer are filled up with zeros.
@@ -1606,7 +1606,7 @@ impl Ui {
         let hz = if !whole && is_music(hz / 10) { hz / 10 } else { hz };
         self.digits = 0;
         self.code = 0;
-        if within(hz, LOWEST, HIGHEST) {
+        if tunes(hz) {
             self.dial(hz, self.kept.vfo, m);
         }
     }

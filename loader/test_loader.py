@@ -816,7 +816,7 @@ def test_channels_of_strange_files():
     same(row(rToneFreq="nonsense", DtcsCode="?")["Tone"], "", "no tone, whatever stands in the columns for one")
     for k, why in (({"Tone": "Tone"}, "rToneFreq is empty"), ({"Tone": "TSQL"}, "cToneFreq is empty"), ({"Tone": "DTCS"}, "DtcsCode is empty"), ({"Tone": "TSQL-R", "cToneFreq": "100"}, "TSQL-R"),
                    ({"Tone": "Cross", "CrossMode": "TSQL->Tone", "rToneFreq": "100"}, "TSQL->Tone"), ({"Tone": "Tone", "rToneFreq": "1"}, "isn't a tone"), ({"Tone": "DTCS", "DtcsCode": "24"}, "no radio has the digital code 24"),
-                   ({"Tone": "Tone", "rToneFreq": "loud"}, "isn't a number"), ({"Frequency": ""}, "a number is missing"), ({"Frequency": "927.5"}, "out of this radio's range"),
+                   ({"Tone": "Tone", "rToneFreq": "loud"}, "isn't a number"), ({"Frequency": ""}, "a number is missing"), ({"Frequency": "770"}, "out of this radio's range"), ({"Frequency": "860", "Duplex": "-", "Offset": "5"}, "out of this radio's range"),
                    ({"Frequency": "53.01", "Duplex": "-", "Offset": "0.5"}, "out of this radio's range"),
                    # Kilohertz where megahertz belong.
                    ({"Frequency": "442.1", "Duplex": "+", "Offset": "5000"}, "in megahertz"), ({"Frequency": "147.06", "Duplex": "+", "Offset": "600"}, "in megahertz"),

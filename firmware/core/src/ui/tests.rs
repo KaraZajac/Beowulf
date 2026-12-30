@@ -1211,6 +1211,42 @@ fn dialing_a_frequency() {
     assert_eq!(b.at(), (Group::Family, 7));
 }
 
+/// 800 and 900 megahertz, where the radio only listens. What belongs to cell phones isn't there, nor what the chip can't hear, whichever way one tries to get to it.
+#[test]
+fn above_620_megahertz() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.keys("7o");
+    for (typed, hz) in [("851012", 851_012_500), ("851025", 851_025_000), ("868987", 868_987_500), ("935012", 935_012_500), ("960000", 960_000_000)] {
+        b.keys(typed);
+        let t = b.ui.tuning();
+        assert_eq!((t.hears, t.am, t.tone), (hz, false, Tone::None), "{typed}");
+        b.check(&SILENCE);
+        b.talk(true);
+        assert_eq!((b.ui.permit(), b.ui.notice()), (None, Some(Notice::NoTalking(Why::OnlyListening(Use::Other)))), "{typed}");
+        b.talk(false);
+        b.wait(6_000, &SILENCE);
+    }
+    for typed in ["620001", "769000", "836500", "850900", "869012", "880000", "895987", "960001"] {
+        b.keys(typed);
+        assert_eq!(b.ui.tuning().hears, 960_000_000, "{typed}");
+    }
+    // The arrows jump over it, and a scan stays in its own band.
+    b.ui.kept.vfo.step = 4;
+    for (from, up, to) in [("620000", "u", 851_000_000), ("851000", "d", 620_000_000), ("868987", "u", 896_000_000), ("896000", "d", 868_987_500)] {
+        b.keys(from);
+        b.keys(up);
+        assert_eq!(b.ui.tuning().hears, to, "{from} {up}");
+    }
+    b.keys("868975");
+    let mut seen = vec![];
+    b.hold(Key::Up);
+    for _ in 0..40 {
+        b.wait(60, &SILENCE);
+        seen.push(b.ui.tuning().hears);
+    }
+    assert!(seen.iter().all(|h| (851_000_000..869_000_000).contains(h)) && seen.contains(&851_000_000), "{seen:?}");
+}
+
 /// Typed in frequency mode, an FM station takes away the line that says when somebody was last heard.
 #[test]
 fn from_a_frequency_to_music() {
@@ -3265,6 +3301,8 @@ fn emergency_without_lists() {
 fn receive(b: &mut Bench, air: &[(u32, i16)], questions: usize) {
     for n in 0..questions {
         let Some(Probe::Level(t)) = b.ui.probe(&mut b.chip) else { panic!("no question on {:?}", b.ui.screen) };
+        // (The last, narrow looks at a signal go a little to both sides of it.)
+        assert!(!t.wide || tunes(t.hears), "{} is asked for", t.hears);
         let flat = if t.wide { 10_500 } else { 4_000 };
         let level = air.iter().map(|&(hz, dbm)| dbm - (t.hears.abs_diff(hz).saturating_sub(flat) / 280).min(200) as i16).max().unwrap_or(-200);
         let level = level.max(-120 + (n * 7 % 5) as i16) + b.shift;
@@ -3505,6 +3543,23 @@ fn the_ends_of_the_picture() {
             b.keys("b");
             receive(&mut b, &[(hz, -20), (hz.abs_diff(3_000_000), 10)], 700 + zoom);
         }
+    }
+    // From piece to piece over all of it, both ways: every piece has something, and nobody asks for a frequency that isn't there.
+    for (hz, key, most) in [(619_000_000, "u", 896), (902_000_000, "d", 620)] {
+        b.hold(Key::Exit);
+        b.keys("b1");
+        b.keys("o");
+        b.ui.dial(hz, b.ui.kept.vfo, &mut b.chip);
+        see_the_band(&mut b);
+        let mut pieces = vec![];
+        for _ in 0..40 {
+            receive(&mut b, &[], 170);
+            let (from, to) = b.ui.rooms.band().piece();
+            pieces.push(from / 1_000_000);
+            assert!(reach(from, true) < to, "{from} to {to}");
+            b.keys(key);
+        }
+        assert!(if key == "u" { pieces.iter().any(|&p| p >= most) } else { pieces.iter().any(|&p| p < most) }, "{pieces:?}");
     }
     // Music comes from another chip. Then it's around the channel where calls come in meanwhile.
     b.hold(Key::Exit);

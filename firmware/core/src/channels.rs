@@ -5,7 +5,7 @@
 
 use crate::codes::{self, Tone};
 use crate::family;
-use crate::kept::{Kept, Vfo};
+use crate::kept::{tunes, Kept, Vfo};
 use crate::lists::{units, Air, List, Lists, Near, Spot, Zip, CALLS};
 use crate::memory::Memory;
 use crate::rules::{is_music, repeater_shift, shift_of, used_for, Power, Shift, Use};
@@ -225,7 +225,7 @@ fn frequency(b: &[u8]) -> Option<u32> {
     }
     // Up to 99,999,999 of them: 1 GHz, which still fits.
     let hz = hz * 10;
-    within(hz, 18_000_000, 620_000_000).then_some(hz)
+    tunes(hz).then_some(hz)
 }
 
 impl Mine {
@@ -900,8 +900,8 @@ mod tests {
             let c = get(&b, &mut m, Group::Mine, n);
             assert_eq!(c.is_some(), b.mine.has(n));
             if let Some(c) = c {
-                assert!((18_000_000..=620_000_000).contains(&c.hears));
-                assert!(c.talks == 0 || (18_000_000..=620_000_000).contains(&c.talks));
+                assert!(tunes(c.hears));
+                assert!(c.talks == 0 || tunes(c.talks));
             }
         }
     }

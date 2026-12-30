@@ -598,6 +598,11 @@ def tone_of(word):
     return "", None, False
 
 
+def tunes(hz):
+    """Can the radio tune to this? Above 620 MHz it only listens, and there are gaps (RANGES in firmware/core/src/kept.rs)."""
+    return any(a <= hz <= b for a, b in ((18_000_000, 620_000_000), (851_000_000, 868_987_500), (896_000_000, 960_000_000)))
+
+
 def from_row(row):
     """A line of a CHIRP file as the radio keeps it, 32 bytes. Raises ValueError with the reason if it can't be."""
     get = lambda name, usual="": (row.get(name) or "").strip() or usual
@@ -611,7 +616,7 @@ def from_row(row):
     hears = round(number(get("Frequency")) * 1_000_000)
     # On one frequency, or only to listen, everything goes that the radio can tune to and keeps in Mine by itself. Repeaters only where there are any.
     usual = any(a <= hears < b for a, b in ((108_000_000, 174_000_000), (200_000_000, 260_000_000), (350_000_000, 390_000_000), (400_000_000, 520_000_000)))
-    if not (usual or 18_000_000 <= hears <= 620_000_000 and get("Duplex").lower() in ("", "off")):
+    if not (usual or tunes(hears) and get("Duplex").lower() in ("", "off")):
         raise ValueError(f"{hears / 1e6:.4f} MHz is out of this radio's range")
     mode = get("Mode", "FM").upper()
     if mode not in ("FM", "NFM", "AM", "NAM", "AUTO"):
@@ -648,7 +653,7 @@ def from_row(row):
 def to_row(number, b):
     """A channel of the radio as a line of a CHIRP file, or None if the place is empty."""
     hears, talks = from_bcd(b[:4]), from_bcd(b[4:8])
-    if not hears or not 18e6 <= hears <= 620e6:
+    if not hears or not tunes(hears):
         return None
     if not talks or b[15] & 0x80:
         duplex, offset = "off", 0

@@ -401,9 +401,10 @@ const FD6818B: u16 = 0x4829;
 const FD6818: u16 = 0x4819;
 const DAC_GAIN: u16 = 15;
 
-/// The antenna's two paths part at 300 MHz.
+/// The antenna's two paths part at 300 MHz. From 840 MHz on, where the radio only listens, the lower one is the better way in: everything's some 25 dB stronger there, and stands out by up to 5 dB more (measured on a
+/// real radio, 2026-12-30).
 fn is_uhf(hz: u32) -> bool {
-    hz >= 300_000_000
+    hz.wrapping_sub(300_000_000) < 540_000_000
 }
 
 /// What the plain chip is told at the start, as Baofeng does it. Left out: the filters that listen for dialing tones, which nobody here needs. Its own idea: the
