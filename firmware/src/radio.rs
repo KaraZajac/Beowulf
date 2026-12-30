@@ -98,9 +98,11 @@ pub struct Radio<'a> {
     fields: [[u32; 4]; 2],
     /// The frequency where an ordinary voice was heard last, and no digital one since. Anywhere else the speaker waits when somebody begins.
     usual: u32,
-    /// The modem watches for Phase 2's beginnings, not Phase 1's, or has found one (`p25::two`).
+    /// The modem watches for Phase 2's beginnings, not Phase 1's, or has found one (`p25::two`). And where it waited for them last, in vain.
     #[cfg(feature = "two")]
     pub two: bool,
+    #[cfg(feature = "two")]
+    tried: u32,
 }
 
 impl<'a> Radio<'a> {
@@ -134,6 +136,8 @@ impl<'a> Radio<'a> {
             usual: 0,
             #[cfg(feature = "two")]
             two: false,
+            #[cfg(feature = "two")]
+            tried: 0,
         }
     }
 
@@ -474,6 +478,11 @@ impl<'a> Radio<'a> {
             if status & 1 != 0 && self.chip.begins(syst) {
                 #[cfg(feature = "lab")]
                 crate::lab::noticed();
+                // Phase 2 is here: the next time, too, it's worth the wait.
+                #[cfg(feature = "two")]
+                {
+                    self.tried = 0;
+                }
                 self.quiet(syst);
                 // Whatever else becomes of it. Two more frames begin before this is over, and one of them is noticed, most likely.
                 (self.usual, self.voice_count) = (0, -2 * HOLD);
@@ -539,14 +548,19 @@ impl<'a> Radio<'a> {
     }
 
     /// Somebody's voice would be let through now (`voice`), or there's nobody. Where it has waited for Phase 1's beginnings in vain, it waits a moment longer for Phase 2's: true then. Otherwise it's
-    /// Phase 1's that it waits for, again.
+    /// Phase 1's that it waits for, again. Only once on a frequency, unless Phase 2 was there: somebody who comes and goes would never be heard otherwise.
     #[cfg(feature = "two")]
     #[inline(never)]
     fn longer(&mut self, syst: &mut SYST, voice: bool) -> bool {
-        // A digital voice has no tone, so where one is wanted it isn't.
-        let wait = voice && !self.two && self.chip.watches && self.usual != self.tuning.hears && self.chip.wanted == 0;
-        if wait || self.two {
-            (self.two, self.voice_count) = (wait, -LONGER);
+        let hz = self.tuning.hears;
+        // A digital voice has no tone, so where one is wanted it isn't. Nor on the weather channels, and on the family channels (FRS and GMRS) it isn't allowed.
+        let fm = hz.wrapping_sub(162_400_000) <= 150_000 || hz.wrapping_sub(462_550_000) <= 175_000 || hz.wrapping_sub(467_550_000) <= 175_000;
+        let wait = voice && !self.two && self.chip.watches && self.usual != hz && self.chip.wanted == 0 && !fm && self.tried != hz;
+        if wait {
+            (self.voice_count, self.tried) = (-LONGER, hz);
+        }
+        if wait != self.two {
+            self.two = wait;
             self.chip.watch(syst, wait);
         }
         wait
