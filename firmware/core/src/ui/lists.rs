@@ -13,13 +13,20 @@ impl Ui {
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
     pub(super) fn lists_probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
+        // Radio sense, between two finds: it lies in here.
+        if self.screen == Screen::Scan {
+            return self.rover.probe();
+        }
         // The busy view: how strong is this one?
         let c = self.bar(self.next as u16, m)?;
         Some(Probe::Level(Tuning { hears: c.hears, wide: c.wide, am: c.am, tone: Tone::None, squelch: 1 }))
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
-    pub(super) fn lists_answer(&mut self, a: Answer, _: u32) {
+    pub(super) fn lists_answer(&mut self, a: Answer, ms: u32) {
+        if self.screen == Screen::Scan {
+            return self.rover.hear(a, ms, self.book.finds());
+        }
         let Answer::Level(dbm) = a else { return };
         let bars = self.bars();
         self.levels[self.next as usize % BARS] = dbm;

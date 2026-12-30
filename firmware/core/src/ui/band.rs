@@ -322,7 +322,7 @@ impl Ui {
         }
         if b.aim == MIDDLE {
             match self.rover.aimed() {
-                None => return self.rover.probe(),
+                None => return self.rover.closer(),
                 Some(found) => {
                     b.aim = 0;
                     if found != 0 {
@@ -342,13 +342,13 @@ impl Ui {
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
-    pub(super) fn band_answer(&mut self, a: Answer, ms: u32) {
+    pub(super) fn band_answer(&mut self, a: Answer, _: u32) {
         let b = self.rooms.band();
         let Answer::Level(dbm) = a else { return };
         if b.aim == MIDDLE {
             // Radio sense has a limit below which nobody counts, whatever the noise is. Here only that matters, so it gets to see a band where that's always the same.
             let over = dbm - LOWEST_LEVEL - b.floor as i16;
-            return self.rover.hear(Answer::Level(over + QUIET), ms, &[]);
+            return self.rover.closer_reads(over + QUIET);
         }
         let level = (dbm - LOWEST_LEVEL).clamp(0, 255) as u8;
         if b.aim == 0 {

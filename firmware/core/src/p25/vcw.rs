@@ -67,8 +67,9 @@ pub fn decode(heard: u64) -> [u16; 9] {
 /// The first word's six checks: a sign that's wrong in it shows. Over its eighteen heard bits, as `c0 >> 6` has them.
 static CHECKS: [u32; 6] = [0x2_93E0, 0x3_DA10, 0x1_ED08, 0x0_F684, 0x0_7B42, 0x2_AE41];
 
-/// Both answers to the open question, the nine numbers for each, and whether the first word is as it can be.
+/// Both answers to the open question, the nine numbers for each, and whether the first word is as it can be. With Phase 2's part (`two`).
 #[inline(never)]
+#[cfg_attr(all(target_arch = "arm", feature = "two"), link_section = ".extra13")]
 pub fn readings(heard: u64) -> ([u16; 9], [u16; 9], bool) {
     let (mut c0, mut c1, mut c2) = (0u32, 0u32, 0u32);
     let mut k = 0;

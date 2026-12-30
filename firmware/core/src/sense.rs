@@ -60,8 +60,9 @@ impl Rover {
         ear: Ear::NEW,
     };
 
+    /// What to measure next. Radio sense lies in the memory chip, in the part with the groups and lists, and the picture of the band has its own way to the middle of a signal (`closer`).
+    #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
     pub fn probe(&self) -> Option<Probe> {
-        let level = |hz, wide| Some(Probe::Level(Tuning { hears: hz, wide, am: is_am(hz), tone: Tone::None, squelch: 0 }));
         match self.stage {
             Stage::Sweep => level(self.hz, true),
             Stage::Middle(i) => level(self.first() + i as u32 * LOOK, false),
@@ -71,17 +72,18 @@ impl Rover {
     }
 
     /// The first of the looks for the middle.
+    #[inline(always)]
     fn first(&self) -> u32 {
         self.hz - (LOOKS as u32 / 2) * LOOK
     }
 
     /// The receiver's answer, and the milliseconds since the last one. It passes frequencies that are among its `finds` already, or right beside one.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
     pub fn hear(&mut self, a: Answer, ms: u32, finds: &[Vfo]) {
-        let known = |hz: u32| finds.iter().any(|f| f.hz.abs_diff(hz) <= 15_000);
         match (self.stage, a) {
             (Stage::Sweep, Answer::Level(dbm)) => {
                 let over = dbm as i32 * 16 - self.noise;
-                if over > OVER * 16 && dbm > LEAST && !known(self.hz) {
+                if over > OVER * 16 && dbm > LEAST && !known(finds, self.hz) {
                     self.stage = Stage::Middle(0);
                 } else {
                     // The noise is what most frequencies read, so one strong signal mustn't lift it much.
@@ -89,33 +91,7 @@ impl Rover {
                     self.go_on();
                 }
             }
-            (Stage::Middle(i), Answer::Level(dbm)) => {
-                self.levels[i as usize] = dbm;
-                if (i as usize) < LOOKS - 1 {
-                    self.stage = Stage::Middle(i + 1);
-                    return;
-                }
-                let top = self.levels.iter().copied().max().unwrap_or(0);
-                // The middle of the signal: where it would balance. What the noise adds would pull it to one side.
-                let low = (top - DEPTH).max((self.noise / 16) as i16 + 3);
-                let (mut all, mut sum) = (0, 0);
-                for (k, l) in self.levels.iter().enumerate() {
-                    let weight = (l - low).max(0) as u32;
-                    all += weight;
-                    sum += weight * k as u32;
-                }
-                let (one, other) = (self.levels[0], self.levels[LOOKS - 1]);
-                let edge = one.max(other) > top - 6;
-                let hz = nearest_step(self.first() + sum * LOOK / all.max(1), &BANDS[self.band as usize].2[1..]);
-                // Still strong at the edge: that's only the skirt of a signal next door. Or it's strong everywhere, and that's the noise here. Looking twice at every frequency would take for ever, so it
-                // gets used to that.
-                if edge || top <= LEAST || known(hz) {
-                    self.noise += (one.min(other) as i32 * 16 - self.noise).max(0) / 2;
-                    return self.go_on();
-                }
-                self.hz = hz;
-                (self.stage, self.ear) = (if is_am(hz) { Stage::Found } else { Stage::Tone }, Ear::NEW);
-            }
+            (Stage::Middle(i), Answer::Level(dbm)) => self.middle::<true>(i, dbm, finds),
             (Stage::Tone, a) => match self.ear.hear(a, ms, TONE) {
                 Some(true) => self.stage = Stage::Found,
                 Some(false) => self.go_on(),
@@ -125,8 +101,60 @@ impl Rover {
         }
     }
 
-    /// Somebody else has seen a signal here, over noise that reads `QUIET`: where's its middle? Then `probe` and `hear` until `aimed` says so.
-    #[cfg_attr(target_arch = "arm", link_section = ".extra")]
+    /// One more look beside a signal, and when all are there, where its middle is. Both parts that look for one have this: radio sense (`SENSE`) also passes what it has found already, and goes on
+    /// to the next frequency if there's no middle. For the picture of the band there's simply none then.
+    #[inline(always)]
+    fn middle<const SENSE: bool>(&mut self, i: u8, dbm: i16, finds: &[Vfo]) {
+        self.levels[i as usize] = dbm;
+        if (i as usize) < LOOKS - 1 {
+            self.stage = Stage::Middle(i + 1);
+            return;
+        }
+        let top = self.levels.iter().copied().max().unwrap_or(0);
+        // The middle of the signal: where it would balance. What the noise adds would pull it to one side.
+        let low = (top - DEPTH).max((self.noise / 16) as i16 + 3);
+        let (mut all, mut sum) = (0, 0);
+        for (k, l) in self.levels.iter().enumerate() {
+            let weight = (l - low).max(0) as u32;
+            all += weight;
+            sum += weight * k as u32;
+        }
+        let (one, other) = (self.levels[0], self.levels[LOOKS - 1]);
+        let edge = one.max(other) > top - 6;
+        let hz = nearest_step(self.first() + sum * LOOK / all.max(1), &BANDS[self.band as usize].2[1..]);
+        // Still strong at the edge: that's only the skirt of a signal next door. Or it's strong everywhere, and that's the noise here. Looking twice at every frequency would take for ever, so it
+        // gets used to that.
+        if edge || top <= LEAST || SENSE && known(finds, hz) {
+            if !SENSE {
+                self.stage = Stage::Sweep;
+                return;
+            }
+            self.noise += (one.min(other) as i32 * 16 - self.noise).max(0) / 2;
+            return self.go_on();
+        }
+        self.hz = hz;
+        (self.stage, self.ear) = (if is_am(hz) { Stage::Found } else { Stage::Tone }, Ear::NEW);
+    }
+
+    /// For the picture of the band, which aims at a signal (`aim`): the next look beside it, as `probe` has it.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
+    pub fn closer(&self) -> Option<Probe> {
+        match self.stage {
+            Stage::Middle(i) => level(self.first() + i as u32 * LOOK, false),
+            _ => None,
+        }
+    }
+
+    /// And what it reads there.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
+    pub fn closer_reads(&mut self, dbm: i16) {
+        if let Stage::Middle(i) = self.stage {
+            self.middle::<false>(i, dbm, &[]);
+        }
+    }
+
+    /// Somebody else has seen a signal here, over noise that reads `QUIET`: where's its middle? Then `closer` and `closer_reads` until `aimed` says so.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
     pub fn aim(&mut self, hz: u32) {
         // Everywhere else it's as careful as among boats and trains.
         self.band = BANDS.iter().position(|b| (b.0 as u32..b.1 as u32).contains(&(hz / 1_000_000))).unwrap_or(3) as u8;
@@ -134,7 +162,7 @@ impl Rover {
     }
 
     /// The frequency, 0 if there's no middle, and None as long as it's looking.
-    #[cfg_attr(target_arch = "arm", link_section = ".extra")]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra1")]
     pub fn aimed(&self) -> Option<u32> {
         match self.stage {
             Stage::Middle(_) => None,
@@ -160,6 +188,25 @@ impl Rover {
             self.hz = BANDS[self.band as usize].0 as u32 * 1_000_000;
         }
     }
+}
+
+/// To measure there, wide or narrow, AM where aircraft are.
+#[inline(always)]
+fn level(hz: u32, wide: bool) -> Option<Probe> {
+    Some(Probe::Level(Tuning { hears: hz, wide, am: is_am(hz), tone: Tone::None, squelch: 0 }))
+}
+
+/// Among the finds already, or right beside one.
+#[inline(always)]
+fn known(finds: &[Vfo], hz: u32) -> bool {
+    let mut i = 0;
+    while i < finds.len() {
+        if finds[i].hz.abs_diff(hz) <= 15_000 {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }
 
 /// How strong the seven weather channels are, compared with the strongest: four bits each, the first channel lowest, in steps of 2 dB up to 15.

@@ -7,7 +7,8 @@
 use crate::p25::voice::{cosine, mul, power, Voice, MOST};
 use crate::p25::{of, some, to};
 
-pub static TABLES: &[u8; 1_332] = include_bytes!("tables.bin");
+use super::{net, tables};
+
 const PITCH: usize = 0;
 const BANDS: usize = 60;
 const GAIN: usize = 76;
@@ -27,20 +28,20 @@ const LEVEL: i32 = -4_096;
 /// What the net sees, how many units it has, and their weights (`tools/p25_two_net.py`).
 pub const IN: usize = 33;
 const UNITS: usize = 16;
-pub static NET: &[u8; 608] = include_bytes!("net.bin");
 
 #[inline(always)]
 fn byte(i: usize) -> i32 {
-    of(TABLES, i) as i8 as i32
+    of(tables(), i) as i8 as i32
 }
 
 #[inline(always)]
 fn word(i: usize) -> i32 {
-    i16::from_le_bytes([of(TABLES, i), of(TABLES, i + 1)]) as i32
+    i16::from_le_bytes([of(tables(), i), of(tables(), i + 1)]) as i32
 }
 
 /// Two to the power of x / 2048, in 256ths, for x up to 6 × 2048.
 #[inline(never)]
+#[cfg_attr(target_arch = "arm", link_section = ".extra13")]
 fn exp2(x: i32) -> i32 {
     let n = x + 2_047 >> 11;
     (power(x - (n << 11)) >> 22) << n
@@ -48,6 +49,7 @@ fn exp2(x: i32) -> i32 {
 
 /// The eight sums that the first strengths stand for: what the coder's 3 + 4 numbers say, turned back (2048ths).
 #[inline(never)]
+#[cfg_attr(target_arch = "arm", link_section = ".extra13")]
 fn eight(b: &[u16; 9]) -> [i32; 8] {
     let mut g = [0i32; 8];
     let mut i = 0;
@@ -76,11 +78,12 @@ fn eight(b: &[u16; 9]) -> [i32; 8] {
 
 /// The strengths of `many` harmonics as the piece says them, without what comes from the one before, and without their mean (2048ths).
 #[inline(never)]
+#[cfg_attr(target_arch = "arm", link_section = ".extra13")]
 fn shape(b: &[u16; 9], many: usize, t: &mut [i32; MOST]) {
     let r = eight(b);
     let (mut at, mut sum, mut i) = (0, 0, 0);
     while i < 4 {
-        let long = of(TABLES, BLOCKS + 4 * (many - 9) + i) as usize;
+        let long = of(tables(), BLOCKS + 4 * (many - 9) + i) as usize;
         let mut c = [0i32; 6];
         c[0] = of(&r, 2 * i) + of(&r, 2 * i + 1) >> 1;
         c[1] = mul(of(&r, 2 * i) - of(&r, 2 * i + 1) << 2, DIAGONAL);
@@ -135,6 +138,7 @@ impl Half {
 
     /// The pitch as far as the heard bits let it be, and from it: how many harmonics, `voice.rs`'s height, and how far apart the harmonics are in 32nds of the bands (256ths).
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn sizes(&self, b0: u16) -> (i32, usize, usize, i32) {
         let g = 4 * (b0 as usize >> 3);
         let pitch = self.pitch.clamp(word(PITCH + g), word(PITCH + g + 2));
@@ -145,6 +149,7 @@ impl Half {
 
     /// What the last piece makes likely for `many` harmonics, without its mean (2048ths).
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn around(&self, many: usize, e: &mut [i32; MOST]) {
         let (lp, mut sum, mut l) = (self.many, 0, 1);
         let at = |k: usize| of(&self.prev, k.clamp(1, lp) - 1) as i32;
@@ -168,6 +173,7 @@ impl Half {
     /// What the net sees of a piece, as it would be if these were its numbers: the coder's first seven strengths, the coarse shape of what the last piece makes likely, the last piece's seven, the
     /// gains, the pitch and which bands are tones. In 256ths.
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     pub fn features(&self, b: &[u16; 9], x: &mut [i16; IN]) {
         let (_, many, _, _) = self.sizes(of(b, 0));
         let mut i = 0;
@@ -218,7 +224,7 @@ impl Half {
         x[22] = (self.gain / 32) as i16;
         x[23] = (of(b, 0) as i32 * 4 - 256) as i16;
         x[24] = (gain / 16) as i16;
-        let bands = of(TABLES, BANDS + (of(b, 1) as usize >> 1));
+        let bands = of(tables(), BANDS + (of(b, 1) as usize >> 1));
         i = 0;
         while i < 8 {
             *to(x, 25 + i) = if bands >> (7 - i) & 1 != 0 { 256 } else { -256 };
@@ -228,31 +234,34 @@ impl Half {
 
     /// How much a piece sounds like speech behind the last one, if these were its numbers.
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn likes(&self, b: &[u16; 9]) -> i32 {
         let mut x = [0i16; IN];
         self.features(b, &mut x);
         let (mut score, mut h) = (0, 0);
         while h < UNITS {
-            let at = UNITS * IN + 4 * h;
-            let mut sum = i32::from_le_bytes([of(NET, at), of(NET, at + 1), of(NET, at + 2), of(NET, at + 3)]);
+            let (w, at) = (net(), UNITS * IN + 4 * h);
+            let mut sum = i32::from_le_bytes([of(w, at), of(w, at + 1), of(w, at + 2), of(w, at + 3)]);
             let mut i = 0;
             while i < IN {
-                sum += of(NET, h * IN + i) as i8 as i32 * of(&x, i) as i32;
+                sum += of(w, h * IN + i) as i8 as i32 * of(&x, i) as i32;
                 i += 1;
             }
-            score += of(NET, UNITS * IN + 4 * UNITS + h) as i8 as i32 * sum.max(0);
+            score += of(w, UNITS * IN + 4 * UNITS + h) as i8 as i32 * sum.max(0);
             h += 1;
         }
         score
     }
 
     /// Which of the two answers to the open question it is: true for the first.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     pub fn first(&self, a: &[u16; 9], b: &[u16; 9]) -> bool {
         self.likes(a) >= self.likes(b)
     }
 
     /// A piece of voice: into `v` for the speaker, and remembered for the next one.
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     pub fn learn(&mut self, b: &[u16; 9], v: &mut Voice) {
         if of(b, 0) >= NO_VOICE {
             // Silence, a tone, or nothing that's heard: quiet, and the gain fades.
@@ -277,7 +286,7 @@ impl Half {
         }
         self.many = many;
         // Which groups of three harmonics are tones: the band that the middle one is in.
-        let bands = of(TABLES, BANDS + (of(b, 1) as usize >> 1)) as usize;
+        let bands = of(tables(), BANDS + (of(b, 1) as usize >> 1)) as usize;
         let (mut toned, mut k) = (0, 0);
         while k < 12 {
             let band = (((3 * k + 2).min(many) as i32 * apart) >> 8).min(7) as usize;

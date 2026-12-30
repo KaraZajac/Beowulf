@@ -1,10 +1,244 @@
 //! P25's Phase 2, which isn't finished: two calls take turns on one frequency, thirty milliseconds each, at 6,000 symbols a second. Only with `--features two`, so the program has no byte of it until it's done.
 //!
 //! The signs come from `signs.rs`, the same as for Phase 1, with the clock set to Phase 2's symbols: the real chip keeps its side through the short moments between two of them on the same side, and so the
-//! runs of its bits say the same as for Phase 1 (docs/P25.md).
+//! runs of its bits say the same as for Phase 1 (docs/P25.md). `slots.rs` finds the slots and takes the system's pattern off, `half.rs` makes a voice of what's heard, and `Two` puts it all together beside the
+//! program, as `Digital` does for Phase 1, with the same two interrupts (`src/digital.rs`).
 
 pub mod half;
 pub mod slots;
+
+use crate::p25::signs::{Signs, MICRO};
+use crate::p25::vcw::readings;
+use crate::p25::voice::{Voice, FADE, FRAME};
+use crate::p25::{of, to, Open, LOST, MIDDLE};
+use half::Half;
+use slots::{Said, Slots};
+
+/// The system that the version for tests knows, the one that `emu/p25_two.py` sends: WACN, system and NAC. Without such numbers the pattern over the slots can't be taken off (docs/P25.md).
+pub const TEST_SYSTEM: (u32, u16, u16) = (0xB_EE00, 0x1A4, 0x293);
+
+/// What's fetched from the memory chip when a Phase 2 voice begins, into the place of whatever was fetched last: the way in for the slow interrupt, all that's remembered while somebody talks, and the voice's
+/// tables and its net (`half.rs`). The program is behind it, in the same part.
+#[repr(C, align(4))]
+pub struct Kit {
+    pub work: fn(&mut Two, fn() -> usize),
+    pub two: Two,
+    tables: [u8; 1_332],
+    net: [u8; 608],
+}
+
+impl Kit {
+    pub const NEW: Kit = Kit { work: Two::work, two: Two::NEW, tables: *include_bytes!("tables.bin"), net: *include_bytes!("net.bin") };
+
+    /// Where it is on the radio, once it has been fetched.
+    #[cfg(target_arch = "arm")]
+    pub const HERE: *mut Kit = crate::extra::RUNS_AT as *mut Kit;
+}
+
+#[cfg(target_arch = "arm")]
+#[inline(always)]
+fn tables() -> &'static [u8; 1_332] {
+    unsafe { &*core::ptr::addr_of!((*Kit::HERE).tables) }
+}
+
+#[cfg(target_arch = "arm")]
+#[inline(always)]
+fn net() -> &'static [u8; 608] {
+    unsafe { &*core::ptr::addr_of!((*Kit::HERE).net) }
+}
+
+#[cfg(not(target_arch = "arm"))]
+static HERE: Kit = Kit::NEW;
+
+#[cfg(not(target_arch = "arm"))]
+fn tables() -> &'static [u8; 1_332] {
+    &HERE.tables
+}
+
+#[cfg(not(target_arch = "arm"))]
+fn net() -> &'static [u8; 608] {
+    &HERE.net
+}
+
+/// 20 milliseconds of what the modem says: there's never much to do at once, only a piece of voice at a time.
+const RING: usize = 32;
+/// The speaker's ring is as long as Phase 1's, because the same timer fetches from it.
+pub use crate::p25::SOUND;
+/// So much silence at a time, when nothing is to be said.
+const PAUSE: usize = 40;
+/// Pieces wait here to be said: a slot brings four at once, and a round has its last voice 90 milliseconds before the next one's first.
+const WAIT: usize = 10;
+
+pub struct Two {
+    /// What the quick interrupt has heard: each time a byte, and above it when that was, in microseconds. Only that interrupt writes in here and counts `came`.
+    ring: [u32; RING],
+    came: u8,
+    went: u8,
+    /// How far in the ring for the speaker, which it reads by itself, and how much was waiting for it at the last look.
+    to: u16,
+    pub had: u16,
+    pub sound: [u16; SOUND],
+    /// When the last byte came, and the same in the measure of `signs.rs`.
+    last: u32,
+    at: u32,
+    signs: Signs,
+    pub slots: Slots,
+    /// The pieces that wait, and the last one that was whole: a damaged one is said like that.
+    queue: [u64; WAIT],
+    first: u8,
+    waiting: u8,
+    whole: ([u16; 9], [u16; 9]),
+    half: Half,
+    voice: Voice,
+    /// For the program: so many pieces have been said, and slots have begun as they should; may they be heard?
+    pub pieces: u8,
+    pub heads: u8,
+    pub open: Open,
+}
+
+impl Two {
+    pub const NEW: Two = Two {
+        ring: [0; RING],
+        came: 0,
+        went: 0,
+        to: 0,
+        had: 0,
+        sound: [MIDDLE; SOUND],
+        last: 0,
+        at: 0,
+        signs: Signs::TWO,
+        slots: Slots::of(slots::seed(TEST_SYSTEM.0, TEST_SYSTEM.1, TEST_SYSTEM.2)),
+        queue: [0; WAIT],
+        first: 0,
+        waiting: 0,
+        whole: ([0; 9], [0; 9]),
+        half: Half::NEW,
+        voice: Voice::NEW,
+        pieces: 0,
+        heads: 0,
+        open: Open::Begins,
+    };
+
+    /// From the quick interrupt: a byte and when it was ready, in microseconds, or `LOST`. Whoever is too slow loses the oldest ones.
+    #[inline(always)]
+    pub fn put(&mut self, byte: u8, micros: u32) {
+        let v = if micros == LOST { LOST } else { micros << 8 | byte as u32 };
+        *to(&mut self.ring, self.came as usize % RING) = v;
+        unsafe { core::ptr::write_volatile(&mut self.came, self.came.wrapping_add(1)) };
+    }
+
+    /// Everything that has come since the last time. `played` says at which of its samples the speaker is. From the slow interrupt, through `Kit::work`.
+    #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+    pub fn work(&mut self, played: fn() -> usize) {
+        loop {
+            self.feed(played());
+            let waiting = unsafe { core::ptr::read_volatile(&self.came) }.wrapping_sub(self.went);
+            if waiting == 0 {
+                return;
+            }
+            let v = if waiting as usize >= RING {
+                // There has been no time for so long that the oldest ones are gone, or will be in a moment.
+                self.went = self.went.wrapping_add(waiting - RING as u8 / 2);
+                LOST
+            } else {
+                unsafe { core::ptr::read_volatile(&self.ring[self.went as usize % RING]) }
+            };
+            self.went = self.went.wrapping_add(1);
+            if v == LOST {
+                self.signs.lost();
+                continue;
+            }
+            // The microseconds go round every 16 seconds.
+            let micros = v >> 8;
+            self.at = self.at.wrapping_add((micros.wrapping_sub(self.last) & 0xFF_FFFF).wrapping_mul(MICRO));
+            self.last = micros;
+            self.signs.calm = self.slots.found();
+            self.signs.hear(v as u8, self.at);
+            while let Some(s) = self.signs.next() {
+                let said = self.slots.hear(s.below);
+                self.heads = self.heads.wrapping_add(self.slots.begun() as u8);
+                match said {
+                    Said::Voice => self.keep(),
+                    Said::Open(clear) => {
+                        self.open = if clear { Open::Clear } else { Open::Secret };
+                        self.keep();
+                    }
+                    Said::Over => {
+                        (self.open, self.waiting) = (Open::Begins, 0);
+                        self.half = Half::NEW;
+                    }
+                    Said::Nothing => {}
+                }
+            }
+        }
+    }
+
+    /// The pieces of a slot wait to be said, if everybody may hear them. Nobody may, as long as that isn't known.
+    #[inline(always)]
+    fn keep(&mut self) {
+        if self.open != Open::Clear {
+            return;
+        }
+        let mut i = 0;
+        while i < self.slots.many as usize && (self.waiting as usize) < WAIT {
+            *to(&mut self.queue, (self.first + self.waiting) as usize % WAIT) = of(&self.slots.said, i);
+            self.waiting += 1;
+            i += 1;
+        }
+    }
+
+    /// The next piece for the speaker, as soon as there's room for it, or silence when there's nothing to say.
+    #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+    fn feed(&mut self, played: usize) {
+        let ahead = self.ahead(played);
+        if self.waiting > 0 && ahead <= SOUND - FRAME {
+            let (h, o, whole) = readings(of(&self.queue, self.first as usize));
+            (self.first, self.waiting) = ((self.first + 1) % WAIT as u8, self.waiting - 1);
+            // A piece whose first word is damaged: the last one once more.
+            if whole {
+                self.whole = (h, o);
+            }
+            let (h, o) = self.whole;
+            let b = if self.half.first(&h, &o) { h } else { o };
+            self.half.learn(&b, &mut self.voice);
+            self.voice.speak();
+            self.say(0, FRAME);
+            self.pieces = self.pieces.wrapping_add(1);
+        } else if self.waiting == 0 && ahead < PAUSE {
+            // The last voice ends in it.
+            self.say(FRAME, PAUSE);
+            self.voice.over();
+        }
+    }
+
+    /// So many samples are waiting for the speaker. It goes round by itself, so if there seem to be more than there can be, it has overtaken us, and plays what's old.
+    #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+    fn ahead(&mut self, played: usize) -> usize {
+        let mut n = (self.to as usize + SOUND - played) % SOUND;
+        if n > self.had as usize {
+            (self.to, n) = (played as u16, 0);
+        }
+        self.had = n as u16;
+        n
+    }
+
+    /// Samples from the voice's block for the speaker. Behind its end is silence.
+    #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+    fn say(&mut self, from: usize, n: usize) {
+        let mut i = from;
+        while i < from + n {
+            let v = if i < FRAME + FADE { of(&self.voice.out, i) as i32 } else { 0 };
+            *to(&mut self.sound, self.to as usize) = (MIDDLE as i32 + (v * 75 >> 10)) as u16;
+            self.to = (self.to + 1) % SOUND as u16;
+            i += 1;
+        }
+        self.had += n as u16;
+    }
+}
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -31,9 +265,8 @@ pub(crate) mod tests {
     pub fn slots_of(file: &[u8]) -> (Vec<u64>, Vec<bool>, usize) {
         use super::slots::{seed, Said, Slots};
         let (bytes, _) = call_of(file);
-        let (mut s, mut slots) = (Signs::NEW, Slots::NEW);
-        slots.seed = seed(0xB_EE00, 0x1A4, 0x293);
-        s.rate(SYMBOL_TWO);
+        let (mut s, mut slots) = (Signs::TWO, Slots::NEW);
+        slots.seed = seed(TEST_SYSTEM.0, TEST_SYSTEM.1, TEST_SYSTEM.2);
         let (mut pieces, mut open, mut over) = (vec![], vec![], 0);
         for (i, &(b, at)) in bytes.iter().enumerate() {
             s.calm = i > 60;
@@ -64,8 +297,7 @@ pub(crate) mod tests {
     #[test]
     fn signs_at_phase_twos_speed() {
         let (bytes, sent) = call();
-        let mut s = Signs::NEW;
-        s.rate(SYMBOL_TWO);
+        let mut s = Signs::TWO;
         let mut got = vec![];
         for (i, &(b, at)) in bytes.iter().enumerate() {
             // As the program does once it has recognized a voice: from then on the clock follows only slowly.
@@ -80,3 +312,4 @@ pub(crate) mod tests {
         assert!(w < 0.002, "{:.2} percent of the signs are wrong", 100.0 * w);
     }
 }
+

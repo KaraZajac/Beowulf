@@ -22,6 +22,7 @@ beowulf-core = { path = "core" }
 [features]
 # For tests on a real radio, never for a release: a computer can look into the memory while the radio is at work (src/main.rs), and how busy digital voices keep it is written down there.
 lab = ["beowulf-core/lab"]
+two = ["beowulf-core/two"]
 
 [profile.release]
 opt-level = "z"

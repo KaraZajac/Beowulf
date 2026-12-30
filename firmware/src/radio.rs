@@ -94,6 +94,9 @@ pub struct Radio<'a> {
     fields: [[u32; 4]; 2],
     /// The frequency where an ordinary voice was heard last, and no digital one since. Anywhere else the speaker waits when somebody begins.
     usual: u32,
+    /// The modem watches for Phase 2's beginnings, not Phase 1's, or has found one (`p25::two`).
+    #[cfg(feature = "two")]
+    pub two: bool,
 }
 
 impl<'a> Radio<'a> {
@@ -125,6 +128,8 @@ impl<'a> Radio<'a> {
             group: 0,
             fields: [[0; 4]; 2],
             usual: 0,
+            #[cfg(feature = "two")]
+            two: false,
         }
     }
 
@@ -515,7 +520,7 @@ impl<'a> Radio<'a> {
         self.quiet(syst);
         let strong = self.chip.get_rssi(syst);
         self.chip.hurry(syst, self.tuning.hears);
-        digital::start(strong);
+        digital::start(strong, #[cfg(feature = "two")] self.two);
         #[cfg(feature = "lab")]
         crate::lab::followed();
         // `calls` can't be right yet, so `group` begins with forgetting who was called before.
@@ -527,11 +532,19 @@ impl<'a> Radio<'a> {
         if !digital::runs() || !self.signal {
             return Digital::None;
         }
+        #[cfg(feature = "two")]
+        if digital::two() {
+            return digital::phase_two().open;
+        }
         digital::kit().open
     }
 
     /// Which group it's for, if that has just been said, and it's certain. 0 if somebody else may be calling now.
     pub fn group(&mut self, m: &mut NorFlash) -> Option<u16> {
+        #[cfg(feature = "two")]
+        if digital::two() {
+            return None;
+        }
         if !digital::runs() || digital::kit().calls == self.calls {
             return None;
         }
@@ -562,7 +575,15 @@ impl<'a> Radio<'a> {
             return;
         }
         let (d, now) = (digital::kit(), uptime::now32());
-        let came = (d.pieces, d.frames.heads);
+        #[cfg(feature = "two")]
+        let (came, open, had) = if digital::two() {
+            let t = digital::phase_two();
+            ((t.pieces, t.heads), t.open, t.had)
+        } else {
+            ((d.pieces, d.frames.heads), d.open, d.had)
+        };
+        #[cfg(not(feature = "two"))]
+        let (came, open, had) = ((d.pieces, d.frames.heads), d.open, d.had);
         if came != self.came {
             (self.came, self.came_at) = (came, now);
         }
@@ -570,7 +591,7 @@ impl<'a> Radio<'a> {
         let nothing = self.came == (0, 0);
         self.signal = nothing || ago < FADES_AWAY;
         // Until all of it has been said: when it ends, some 40 milliseconds are still on their way to the speaker.
-        self.voice = self.signal && (d.open == Digital::Clear || d.had >= 80);
+        self.voice = self.signal && (open == Digital::Clear || had >= 80);
         self.speaker(self.voice);
         board::set_rx_led(self.gpioa, self.voice);
         if ago > if nothing { NEVER_WAS } else { GIVES_UP } {

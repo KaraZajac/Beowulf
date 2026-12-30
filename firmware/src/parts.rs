@@ -33,6 +33,12 @@ part!(AREA, 11, ".extra11.doors");
 #[link_section = ".extra10.doors"]
 static DIGITAL: beowulf_core::p25::Kit = beowulf_core::p25::Kit::NEW;
 
+/// Phase 2's digital voices: their program, too, and its way in at the beginning (`two::Kit`).
+#[cfg(feature = "two")]
+#[used]
+#[link_section = ".extra13.doors"]
+static TWO: beowulf_core::p25::two::Kit = beowulf_core::p25::two::Kit::NEW;
+
 /// And a table that stays in the memory chip.
 #[used]
 #[link_section = ".extra12.doors"]

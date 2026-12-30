@@ -69,6 +69,9 @@ pub enum Part {
     Area,
     /// Only a table, which nobody fetches as a whole (`p25::GROUP`).
     Group,
+    /// Phase 2's digital voices: their program, numbers, and room to work in (`p25::two::Kit`).
+    #[cfg(feature = "two")]
+    Two,
 }
 /// No part: what's in the working memory is something else.
 pub const NOBODY: u8 = 0xFF;
@@ -89,6 +92,8 @@ impl Part {
             Part::Digital => 10,
             Part::Area => 11,
             Part::Group => 12,
+            #[cfg(feature = "two")]
+            Part::Two => 13,
             _ => 0,
         }
     }

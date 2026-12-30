@@ -774,7 +774,15 @@ impl Ui {
     pub fn probe<M: Memory>(&mut self, m: &mut M) -> Option<Probe> {
         match self.screen {
             Screen::Extra => self.extra_probe(m),
-            Screen::Scan if self.wanders() => self.rover.probe(),
+            Screen::Scan if self.wanders() => {
+                // Radio sense lies in the part with the groups and lists.
+                if !self.borrow(Part::Lists, m) {
+                    self.tell(Notice::NoLists);
+                    return None;
+                }
+                self.part = Part::Lists;
+                self.extra_probe(m)
+            }
             Screen::Channel if self.reading < READ => {
                 Some(Probe::Level(Tuning { hears: channels::weather(self.reading), wide: true, am: false, tone: Tone::None, squelch: 1 }))
             }
@@ -796,7 +804,7 @@ impl Ui {
         self.outlook = 0;
         match (self.screen, a) {
             (Screen::Extra | Screen::Busy, a) => self.extra_answer(a, ms),
-            (Screen::Scan, a) => self.rover.hear(a, ms, self.book.finds()),
+            (Screen::Scan, a) if self.fetched == Part::Lists.number() as u8 => self.extra_answer(a, ms),
             (Screen::Channel, Answer::Level(dbm)) if self.reading < READ => {
                 self.levels[self.reading as usize] = dbm;
                 self.reading += 1;

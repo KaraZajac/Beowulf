@@ -107,6 +107,9 @@ for i in range(phnum):
 for i in range(shnum):
     if secname(i).startswith(".extra"):
         _, _, _, addr, off, size, *_ = struct.unpack_from("<10I", d, shoff + i * shentsize)
+        # One that only a version with more has (Phase 2's).
+        if size == 0:
+            continue
         assert addr == RUNS_AT and size <= ROOM, f"{secname(i)} at {addr:#x}, {size} bytes"
         parts[int(secname(i)[6:])] = d[off:off + size]
 sp, reset = struct.unpack_from("<II", image, 0)

@@ -11,6 +11,8 @@ use core::ptr::{addr_of_mut, read_volatile, write_volatile};
 
 use at32f421_pac as pac;
 use beowulf_core::p25::{Digital, Kit, LOST, MIDDLE, PULSE, SOUND};
+#[cfg(feature = "two")]
+use beowulf_core::p25::two;
 #[cfg(feature = "lab")]
 use crate::lab;
 use cortex_m::peripheral::NVIC;
@@ -73,6 +75,32 @@ pub fn strength() -> u16 {
 #[inline(always)]
 pub fn kit() -> &'static mut Digital {
     unsafe { &mut (*Kit::HERE).digital }
+}
+
+/// It's Phase 2 (`p25::two`), and its part is there instead of Phase 1's kit. Set before `start`.
+#[cfg(feature = "two")]
+static mut TWO: bool = false;
+
+#[cfg(feature = "two")]
+#[inline(always)]
+pub fn two() -> bool {
+    unsafe { read_volatile(&raw const TWO) }
+}
+
+#[cfg(feature = "two")]
+#[inline(always)]
+pub fn phase_two() -> &'static mut two::Two {
+    unsafe { &mut (*two::Kit::HERE).two }
+}
+
+/// A byte for whichever it is.
+#[inline(always)]
+fn hand(byte: u8, at: u32) {
+    #[cfg(feature = "two")]
+    if two() {
+        return phase_two().put(byte, at);
+    }
+    kit().put(byte, at);
 }
 
 // --- the wires to the chip ---
@@ -194,11 +222,10 @@ extern "C" fn TMR17() {
             #[cfg(feature = "lab")]
             lab::word(now, w, follows, follows || *odd || *before == NONE);
             if follows || *odd || *before == NONE {
-                let d = kit();
                 if !follows {
-                    d.put(0, LOST);
+                    hand(0, LOST);
                 }
-                d.put((w >> 8) as u8, now & 0xFF_FFFF);
+                hand((w >> 8) as u8, now & 0xFF_FFFF);
                 (*before, *odd, *last, gap) = (w >> 8, false, now, FIRST);
                 if w >> 8 == 0x00 || w >> 8 == 0xFF {
                     // Every so many bytes. Right after one there's time enough.
@@ -231,6 +258,13 @@ fn PendSV() {
     #[cfg(feature = "lab")]
     let began = get(0x4001_4824);
     if runs() {
+        #[cfg(feature = "two")]
+        if two() {
+            unsafe { ((*two::Kit::HERE).work)(phase_two(), played) };
+            #[cfg(feature = "lab")]
+            lab::worked(get(0x4001_4824) - began);
+            return;
+        }
         kit().work(played);
     }
     #[cfg(feature = "lab")]
@@ -269,14 +303,22 @@ static STARTS: [[u16; 2]; 19] = [
     [0x5203, 2],
 ];
 
-/// Both interrupts and the speaker's ring on. The chip has been set for it, and the kit is there. `strong` is how strong the signal was a moment ago.
+/// Both interrupts and the speaker's ring on. The chip has been set for it, and the kit is there. `strong` is how strong the signal was a moment ago. With Phase 2 it's Phase 2's part.
 #[inline(never)]
-pub fn start(strong: u16) {
+pub fn start(strong: u16, #[cfg(feature = "two")] phase_2: bool) {
     // The clocks of both timers, and of the converter, the serial port and the memory chip, which were on.
     set(0x4002_1018, 1 << 18 | 0x5A00);
     // From where to where.
     set(0x4002_0060, 0x4001_2C40);
-    set(0x4002_0064, kit().sound.as_ptr() as u32);
+    #[cfg(feature = "two")]
+    unsafe {
+        TWO = phase_2;
+    }
+    #[cfg(feature = "two")]
+    let sound = if phase_2 { phase_two().sound.as_ptr() } else { kit().sound.as_ptr() };
+    #[cfg(not(feature = "two"))]
+    let sound = kit().sound.as_ptr();
+    set(0x4002_0064, sound as u32);
     // The slow interrupt waits for everything else.
     set(0xE000_ED20, 0xFF << 16);
     for &[at, v] in &STARTS {

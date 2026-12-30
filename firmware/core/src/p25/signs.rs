@@ -58,6 +58,10 @@ pub struct Signs {
 }
 
 impl Signs {
+    /// For Phase 2.
+    #[cfg(feature = "two")]
+    pub const TWO: Signs = Signs { symbol: SYMBOL_TWO, ..Signs::NEW };
+
     pub const NEW: Signs = Signs { from: 0, until: 0, below: false, runs: [0; RUNS], k: 0, many: 0, left: 0, next: 0, said: 0, side: false, long: 0, middle: 0, sure: 0, calm: false, drift: 0, rest: 0, #[cfg(feature = "two")] symbol: SYMBOL };
 
     /// Which kind to listen for: Phase 1 (`SYMBOL`) or Phase 2 (`SYMBOL_TWO`). The clock is sought afresh, so only call it when nobody is heard.

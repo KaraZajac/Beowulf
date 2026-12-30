@@ -33,15 +33,18 @@ pub const NOBODY: u8 = 0xFF;
 const GONE: u8 = 3;
 
 /// The system's pattern, two bits for each symbol of a round: its register at the beginning, from the system's three numbers.
-pub fn seed(wacn: u32, system: u16, nac: u16) -> u64 {
+pub const fn seed(wacn: u32, system: u16, nac: u16) -> u64 {
+    const JUMPS: [u32; 6] = [0, 4, 9, 15, 20, 34];
     let v = (wacn as u64 & 0xF_FFFF) << 24 | (system as u64 & 0xFFF) << 12 | nac as u64 & 0xFFF;
     let (mut r, mut i) = (0u64, 0);
     while i < 44 {
         if v >> i & 1 != 0 {
-            for j in [0, 4, 9, 15, 20, 34] {
-                if i >= j {
-                    r ^= 1 << (i - j);
+            let mut k = 0;
+            while k < JUMPS.len() {
+                if i >= JUMPS[k] {
+                    r ^= 1 << (i - JUMPS[k]);
                 }
+                k += 1;
             }
         }
         i += 1;
@@ -90,13 +93,33 @@ pub struct Slots {
     /// The pieces of the last slot of the call that's followed.
     pub said: [u64; 4],
     pub many: u8,
+    /// A slot has just begun as it should.
+    begun: bool,
 }
 
 impl Slots {
-    pub const NEW: Slots = Slots { seed: 0, last: 0, at: NONE, edge: NONE, down: false, mask: 0, misses: 0, call: NOBODY, quiet: 0, kind: 0, pieces: [0; 4], says: [0; 3], said: [0; 4], many: 0 };
+    /// For the system with this register (`seed`).
+    pub const fn of(seed: u64) -> Slots {
+        Slots { seed, ..Slots::NEW }
+    }
+
+    pub const NEW: Slots = Slots { seed: 0, last: 0, at: NONE, edge: NONE, down: false, mask: 0, misses: 0, call: NOBODY, quiet: 0, kind: 0, pieces: [0; 4], says: [0; 3], said: [0; 4], many: 0, begun: false };
+
+    /// Where a round begins is known.
+    #[inline(always)]
+    pub fn found(&self) -> bool {
+        self.at != NONE
+    }
+
+    /// Whether a slot has begun as it should since the last sign: once, and then it says no again.
+    #[inline(always)]
+    pub fn begun(&mut self) -> bool {
+        core::mem::take(&mut self.begun)
+    }
 
     /// The signs that begin this slot, with the count and the one bit that nobody needs.
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn begins(&self, slot: u16, w: u32) -> u32 {
         if slot % 4 >= 2 {
             return ones(w ^ SYNC);
@@ -127,6 +150,7 @@ impl Slots {
 
     /// Where the pattern is at symbol `at` of a round, from its beginning (symbol 10).
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn place(&mut self, at: u16) {
         self.at = at;
         let mut r = self.seed;
@@ -140,6 +164,7 @@ impl Slots {
 
     /// One more sign. At the end of a slot of the call that's followed, its pieces are in `said`.
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     pub fn hear(&mut self, below: bool) -> Said {
         self.last = self.last << 1 | below as u32;
         let w = self.last & 0xF_FFFF;
@@ -161,6 +186,7 @@ impl Slots {
             // Is this slot's beginning as it should be?
             let wrong = self.begins(slot, if self.down { !w & 0xF_FFFF } else { w });
             self.misses = if wrong <= 4 { 0 } else { self.misses + 1 };
+            self.begun = wrong <= 4;
             (self.kind, self.pieces, self.says) = (0, [0; 4], [0; 3]);
             if self.misses >= 3 {
                 *self = Slots { seed: self.seed, ..Slots::NEW };
@@ -196,6 +222,7 @@ impl Slots {
 
     /// A slot is over: whose it was, what kind, and what it said.
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn over(&mut self, slot: u16) -> Said {
         // Slots 10 and 11 belong to the calls the other way round, and have no voice.
         let whose = if slot >= 10 { 11 - slot as u8 } else { slot as u8 & 1 };
@@ -233,6 +260,7 @@ impl Slots {
 
     /// Where do slots begin? First where the same 20 signs come, either way up: that's slot 2, 3, 6, 7, 10 or 11. Then, at the beginning of the next ones, which slot it is.
     #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn seek(&mut self, w: u32) -> Said {
         if self.edge == NONE {
             let wrong = ones(w ^ SYNC);
