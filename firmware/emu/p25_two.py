@@ -241,18 +241,57 @@ def heard_bytes(levels, db, seed=1):
     return np.packbits(np.array(out[:8 * n], np.uint8)), (np.floor(ready + r.uniform(2, 18, n)).astype(np.int64) * 39) & 0xFFFFFFFF
 
 
+def key(algorithm):
+    """The key's number: a call in the clear has none."""
+    return 0 if algorithm == CLEAR else 77
+
+
 def record(name, db=26, seed=11, many=126, algorithm=CLEAR):
     """For core/src/p25/two/: a call of 2.9 seconds on slot 0 of the system 0xBEE00, 0x1A4, 0x293, what the modem makes of it, and which symbols were below the middle. `P2B1`, how many bytes and how many
     symbols, then six bytes for each byte (itself, nothing, when it was fetched), then a bit for each symbol."""
     frames = speech((HERE / "moon2.p25").read_bytes())[:many]
-    lv = levels(rounds(Call(frames, late=True, algorithm=algorithm, key=77), Call([], at=9_999), many // 18 + 1))
+    lv = levels(rounds(Call(frames, late=True, algorithm=algorithm, key=key(algorithm)), Call([], at=9_999), many // 18 + 1))
     b, t = heard_bytes(lv, db, seed)
     body = b"P2B1" + struct.pack("<II", len(b), len(lv)) + b"".join(struct.pack("<BBI", x, 0, y) for x, y in zip(b, t)) + np.packbits(lv < 0).tobytes()
     (HERE / name).write_bytes(body)
     print(f"{name}: {len(lv) / BAUD:.2f} s, {len(b)} bytes from the modem, {len(body)} in the file")
 
 
+def chip(name, db=26, seed=11, many=72, algorithm=CLEAR):
+    """For emu/test_firmware.py: the same kind of call as a file for the emulated chip, as p25_signal.py makes them for Phase 1. Which symbols are below the middle (at its usual speed it misses some of
+    the weak ones), then each bit at double speed with how many looks after the last. p25_radio.py knows from the name that it's at 6,000 symbols a second."""
+    frames = speech((HERE / "moon2.p25").read_bytes())[:many]
+    lv = levels(rounds(Call(frames, late=True, algorithm=algorithm, key=key(algorithm)), Call([], at=9_999), many // 18 + 1))
+    out, at = S.modem(S.heard(np.concatenate([[3, -3] * 30, lv, [3, -3] * 20]), db, seed, turned), dead=DEAD)
+    r = np.random.default_rng(seed)
+    below = (lv < 0) ^ ((abs(lv) == 1) & (r.random(len(lv)) < .25))
+    gaps = np.diff([0] + at)
+    assert gaps[1:].max() < 128
+    body = struct.pack("<III", len(lv), len(out), int(gaps[0])) + np.packbits(below).tobytes() + bytes((o << 7 | (int(g) if i else 0)) for i, (o, g) in enumerate(zip(out, gaps)))
+    (HERE / name).write_bytes(body)
+    print(f"{name}: {len(lv) / BAUD:.2f} s, {len(body)} bytes")
+
+
+def hackrf(path, many=405, rate=2_000_000, up=250_000, rms=35):
+    """For a real radio: the whole sentence (8.1 s) on slot 0 of the system 0xBEE00, 0x1A4, 0x293, in the clear, the other slot idle, with a second of nothing before and after. Signed bytes, I and Q,
+    `rate` of them a second, the channel `up` hertz above where the HackRF is tuned, as loud as the Phase 2 signal of 2026-12-29: `hackrf_transfer -t PATH -f (channel - up) -s rate -x 0`."""
+    frames = speech((HERE / "moon2.p25").read_bytes())[:many]
+    z = turned(levels(rounds(Call(frames, late=True), Call([], at=9_999), many // 18 + 1)))
+    # Up to the HackRF's rate in the spectrum: nothing is above 12 kHz.
+    n, m = len(z), int(round(len(z) * rate / 240_000))
+    spectrum, wide, half = np.fft.fft(z), np.zeros(m, complex), len(z) // 2
+    wide[:half], wide[-half:] = spectrum[:half], spectrum[-half:]
+    w = np.fft.ifft(wide) * m / n * np.exp(2j * np.pi * up * np.arange(m) / rate)
+    w = np.concatenate([np.zeros(rate), w * rms / np.sqrt(np.mean(abs(w) ** 2)), np.zeros(rate)])
+    iq = np.empty(2 * len(w), np.int8)
+    iq[0::2], iq[1::2] = np.clip(np.round(w.real), -127, 127), np.clip(np.round(w.imag), -127, 127)
+    iq.tofile(path)
+    print(f"{path}: {len(w) / rate:.1f} s, {iq.nbytes} bytes")
+
+
 if __name__ == "__main__":
+    chip("p25-two.modem")
+    chip("p25-two-secret.modem", many=36, seed=12, algorithm=SECRET)
     record("p25-two.bytes")
     # Encrypted, and shorter.
     record("p25-two-secret.bytes", many=72, seed=12, algorithm=SECRET)

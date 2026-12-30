@@ -302,11 +302,13 @@ Beowulf's is, too.
 **Room for the program: 61,440 bytes.** Kestrel uses 61,288, Beowulf 0.5.0 61,340. On 2026-12-29 Kara wanted room for digital voices, and the settings, the first questions and the lists of groups and channels moved
 into the memory chip. The [digital voices](P25.md) took all of the 8 KB that were free then, and it was full again, **to the last ten bytes.** The large letters had gone there on 2026-12-27, and after them the extras. The English words are packed, two letters in a byte, and so are the fonts' widths.
 With the digital voices 8 bytes were left, and every repair became a puzzle. So on 2026-12-30 Kara wanted more of it out of the program: helpers that only parts need went into those, and the busy view's measuring to its screen.
-That made 1 KB, and nothing that the radio does has changed. What has to stay is whatever a radio with an empty memory chip needs: starting, the cable, and the talk button with its screen. CHIRP's language stays, too: while a computer works on the radio,
+That made 1 KB, and nothing that the radio does has changed. For Phase 2 of the digital voices (still only with `--features two`) radio sense's search went to the part with the lists, reading another language than English to the
+part with the languages, and the lookup of a digital call's group into the kit of the digital voices: 2 KB more. What has to stay is whatever a radio with an empty memory chip needs: starting, the cable, and the talk button with its screen. CHIRP's language stays, too: while a computer works on the radio,
 the stack needs the place of the parts.
 
-**What isn't needed all the time lies in the memory chip,** and is fetched into the working memory when somebody wants it, in some 15 ms. Of the 16 KB of working memory the program always remembers 3.5, 3 of them the
-words of a language. The stack goes 5.5 KB deep while the radio starts, and 4.7 at most once it runs (measured in the emulator, 2026-12-29). So 6 KB are free for one part at a time, its program and what it remembers.
+**What isn't needed all the time lies in the memory chip,** and is fetched into the working memory when somebody wants it, in some 15 ms. Of the 16 KB of working memory the program always remembers 3.25, 2.75 of them the
+words of a language (2,816 bytes; the longest, Español, takes 2,604). The stack goes 5.5 KB deep while the radio starts, and 4.7 at most once it runs (measured in the emulator, 2026-12-29). So 6.25 KB are free for one part at a time,
+its program and what it remembers. Until 2026-12-30 it was 6 KB, and the words had 256 bytes more: Phase 2 needed them.
 There are two kinds. The extras are opened from their list: the picture of the band together with who was on the air, "Match a radio" together with "Find a transmitter" and "A quiet channel", "My channels", "Messages", "SSB and Morse" together with
 "Share this channel", "Hide a radio" together with "Learn Morse", "License practice", and in one part together the animation, the list of the extras, "About", the languages and the call sign. The
 others are screens of the program itself: options and settings in one part, groups, channels and bars in the second, the first questions and places in the third. One more has no program in it, only what digital voices need beside theirs. All parts are compiled together with the firmware and carry its stamp: one

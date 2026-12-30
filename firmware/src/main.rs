@@ -303,7 +303,7 @@ fn main() -> ! {
                 }
             }
         } else if asked.is_none() && !radio.rests() && round % SQUELCH == 0 {
-            if radio.poll(syst) && ui.lends(&mut nor) {
+            if radio.poll(syst) && ui.lends(&mut nor, #[cfg(feature = "two")] radio.two) {
                 radio.hear_digital(syst);
             }
             status.audio = radio.hears_voice();

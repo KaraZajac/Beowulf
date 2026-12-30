@@ -9,11 +9,11 @@ import binascii, struct, sys
 path, out = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
 BASE, LIMIT = 0x08001000, 60 * 1024
 # Not a place, only a mark for what goes into the memory chip (extra.x). All of it runs at RUNS_AT, one part at a time.
-STORE, RUNS_AT, ROOM = 0x90000000, 0x20000E00, 6 * 1024
+STORE, RUNS_AT, ROOM = 0x90000000, 0x20000D00, 6_400
 # They have so much room in the chip.
 ALL = 24 * 4096
 # What belongs to the parts, as it stands in the names of their functions.
-MODULES = [b"2ui4band", b"2ui8matching", b"2ui6finder", b"2ui5quiet", b"two_", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse", b"2ui6keying", b"2ui4quiz", b"4exam", b"2ui5share", b"2qr", b"five_", b"2ui8settings", b"2ui5lists", b"2ui4area", b"ears_"]
+MODULES = [b"2ui4band", b"2ui8matching", b"2ui6finder", b"2ui5quiet", b"two_", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse", b"2ui6keying", b"2ui4quiz", b"4exam", b"2ui5share", b"2qr", b"five_", b"2ui8settings", b"2ui5lists", b"2ui4area", b"ears_", b"3two4half", b"3Two", b"3p255group"]
 
 
 def calls(b):

@@ -17,7 +17,7 @@ import sys
 import time
 
 import screen_emu
-from radio import (ANY_TONE, CALIBRATION, CRYSTAL, EXAMS, FACTORY, LANGUAGES, LISTS, APPS, PLAIN, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_apps, load_letters, load_lists, packet, parts, unpacked,
+from radio import (ANY_TONE, CALIBRATION, CRYSTAL, EXAMS, FACTORY, LANGUAGES, LISTS, APPS, PLAIN, ROOM, RUNS_AT, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_apps, load_letters, load_lists, packet, parts, unpacked,
                    write_channel)
 
 W, H = 160, 128
@@ -1595,7 +1595,7 @@ def test_a_computer_while_the_band_is_shown():
     r.cable.send(frame(b"R", 0, bytes(4)))
     r.run_ms(300)
     assert r.snap() != before, "the picture is still there"
-    same(bytes(r.uc.mem_read(0x2000_0D80, 0x80)), b"\xA5" * 0x80, "the end of that, where nothing is")
+    same(bytes(r.uc.mem_read(0x2000_0000 + RUNS_AT - 0x80, 0x80)), b"\xA5" * 0x80, "the end of that, where nothing is")
 
 
 def test_a_computer_takes_over():
@@ -2119,7 +2119,7 @@ def test_morse_is_written_down():
     clicks = len(r.sounds)
     r.run_ms(14_000)
     # Its text lies in the part's own piece of the working memory.
-    there = bytes(r.uc.mem_read(0x2000_0E00, 0x1800))
+    there = bytes(r.uc.mem_read(0x2000_0000 + RUNS_AT, ROOM))
     assert b"VVV DE W1XQZ BEACON " in there, "it hasn't read it"
     same((r.speaker, len(r.sounds)), (True, clicks), "the speaker is on all the time")
     # The arrows: a hundred hertz, without anything else changing but the frequency.
@@ -2478,6 +2478,40 @@ def test_a_digital_voice():
     same(r.sent, [], "transmissions")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     return f"heard after {first - t.at * 1000:.0f} ms, busy for {100 * sum(v for k, v in r.busy.items() if k) / 120e6 / (t.ends - t.at):.0f}% of the call, the stack used {r.stack_used()} bytes"
+
+
+def test_a_phase_two_voice():
+    """Phase 2 (`p25::two`): two calls take turns on one frequency. Where nobody has been heard yet, the modem waits for Phase 1's beginnings in vain and then for Phase 2's, and the call is in the
+    speaker by itself. Only a version with `--features two` has Phase 2, and it knows the numbers of the system that `p25_two.py` sends."""
+    if 13 not in parts():
+        return "skipped: this firmware has no Phase 2 (build.sh --features two)"
+    r, (t,) = digital_radio(("two", 1.2))
+    until(r, lambda: r.enabled, 1_500)
+    noticed = r.t_us / 1000 - t.at * 1000
+    r.run_ms(t.ends * 1000 + 300 - r.t_us / 1000)
+    assert not r.speaker, "the speaker is still on"
+    first, last, how = loud(r)
+    assert first is not None and how > 1_000, (first, last, how)
+    s = [a for a, v in r.said() if v]
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    same(r.sent, [], "transmissions")
+    return f"noticed after {noticed:.0f} ms, heard after {first - t.at * 1000:.0f} ms for {s[-1] - s[0]:.0f} ms, busy for {100 * sum(v for k, v in r.busy.items() if k) / 120e6 / (t.ends - t.at):.0f}% of the call, the stack used {r.stack_used()} bytes"
+
+
+def test_an_encrypted_phase_two_voice():
+    """Phase 2 again, but nobody but those it's for may hear it: nothing comes out of the speaker, and afterwards the radio listens as usual."""
+    if 13 not in parts():
+        return "skipped: this firmware has no Phase 2 (build.sh --features two)"
+    r, (t,) = digital_radio(("two-secret", 1.2))
+    until(r, lambda: r.enabled, 1_500)
+    since = r.t_us / 1000
+    r.run_ms(t.ends * 1000 - 60 - since)
+    assert r.enabled and not r.speaker
+    r.run_ms(1_500)
+    assert not r.enabled and r.rf.regs[CRYSTAL] == 0x4F88
+    same((loud(r)[0], [s for s in r.sounds if s[0] > since]), (None, []), "what came out of the speaker")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"noticed after {since - t.at * 1000:.0f} ms"
 
 
 def test_a_weak_digital_voice():

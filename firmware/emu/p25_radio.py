@@ -32,7 +32,8 @@ LATER = 35                  # so many microseconds after the good one; at a look
 
 
 class Talk(emu.Voice):
-    """A call, as p25_signal.py has written it down. Nothing of it is heard in the first `late` seconds, and it can't be made out from one moment to the other of `gap`, in seconds, too."""
+    """A call, as p25_signal.py has written it down, or p25_two.py for Phase 2 (`p25-two*`). Nothing of it is heard in the first `late` seconds, and it can't be made out from one moment to the other of `gap`,
+    in seconds, too."""
 
     def __init__(self, hz, dbm, at, name, late=0.0, gap=(0, 0)):
         super().__init__(hz, dbm, at=at)
@@ -44,8 +45,11 @@ class Talk(emu.Voice):
         self.bits = [x >> 7 for x in b]
         looks = list(itertools.accumulate([first] + [x & 127 for x in b[1:]]))
         self.times = [at * 1e6 + x / LOOKS * 1e6 for x in looks]                      # when each bit is ready, in microseconds
-        self.symbols = [(at + (LEAD + i + 1.5) / 4800) * 1e6 for i in range(n)]       # and at the usual speed
-        self.ends = at + (LEAD + n + 40) / 4800
+        # Phase 2 has 6,000 symbols a second, and the modem has to be set to that (0x72 is the speed times 10.32444).
+        baud = 6_000 if "two" in name else 4_800
+        self.speed = round(baud * 10.32444)
+        self.symbols = [(at + (LEAD + i + 1.5) / baud) * 1e6 for i in range(n)]       # and at the usual speed
+        self.ends = at + (LEAD + n + 40) / baud
 
     def on(self, now):
         return self.begins <= now < self.ends
@@ -76,7 +80,10 @@ class Quick(emu.Modem):
             # An open squelch keeps it busy, so that has to be held shut.
             right = right and r.get(emu.SECOND) == 0xFFFF and r.get(emu.LIMITS) == 0 and r.get(emu.DELAYS) == 0x4700 and r.get(emu.HELD) == 0xA000
         else:
-            right = right and r.get(emu.SECOND) == 49_557
+            # Phase 1's speed or Phase 2's. At the other one than the call's it hears only noise.
+            right = right and r.get(emu.SECOND) in (49_557, 61_947)
+            if v and r.get(emu.SECOND) != v.speed:
+                v = None
         if not right:
             return
         if v:
@@ -87,7 +94,7 @@ class Quick(emu.Modem):
                 i += 1
         else:
             # Noise. At the usual speed it could look like a beginning now and then; that's measured on a real radio, not here.
-            step = 84 if self.quick() else 208.3
+            step = 84 if self.quick() else 1e6 / (r.get(emu.SECOND) / 10.32444)
             t = since + step
             while t <= now:
                 yield self.rnd.getrandbits(1), t

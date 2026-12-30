@@ -1,4 +1,4 @@
-/* The parts of the program that lie in the memory chip (core/src/extra.rs), all for the same 6 KB of working memory. That's between what the
+/* The parts of the program that lie in the memory chip (core/src/extra.rs), all for the same 6.25 KB of working memory. That's between what the
  * program always remembers, which ends below it, and the stack, which never reaches down to it: emu/test_firmware.py measures that.
  * They have to be an OVERLAY: only then the linker doesn't let one part use another one's bridges into the program, which aren't there then. tools/elf2bin.py looks after
  * every jump all the same. Where they're loaded from, 0x90000000, isn't a place at all: elf2bin.py takes out what's there. */
@@ -16,7 +16,7 @@ SECTIONS
     .extra7 { KEEP(*(.extra7.doors)); *(.extra7 .extra7.*); . = ALIGN(4); }
     .extra8 { KEEP(*(.extra8.doors)); *(.extra8 .extra8.*); . = ALIGN(4); }
     .extra9 { KEEP(*(.extra9.doors)); *(.extra9 .extra9.*); . = ALIGN(4); }
-    .extra10 { KEEP(*(.extra10.doors)); . = ALIGN(4); }
+    .extra10 { KEEP(*(.extra10.doors)); *(.extra10 .extra10.*); . = ALIGN(4); }
     .extra11 { KEEP(*(.extra11.doors)); *(.extra11 .extra11.*); . = ALIGN(4); }
     .extra12 { KEEP(*(.extra12.doors)); . = ALIGN(4); }
     .extra13 { KEEP(*(.extra13.doors)); *(.extra13 .extra13.*); . = ALIGN(4); }
@@ -24,16 +24,16 @@ SECTIONS
 } INSERT AFTER .uninit;
 
 ASSERT(__ebss <= ORIGIN(EXTRA), "what the program remembers reaches into the place of the parts from the memory chip");
-ASSERT(SIZEOF(.extra0) <= 6K, "part 0 for the memory chip is too large");
-ASSERT(SIZEOF(.extra1) <= 6K, "part 1 for the memory chip is too large");
-ASSERT(SIZEOF(.extra2) <= 6K, "part 2 for the memory chip is too large");
-ASSERT(SIZEOF(.extra3) <= 6K, "part 3 for the memory chip is too large");
-ASSERT(SIZEOF(.extra4) <= 6K, "part 4 for the memory chip is too large");
-ASSERT(SIZEOF(.extra5) <= 6K, "part 5 for the memory chip is too large");
-ASSERT(SIZEOF(.extra6) <= 6K, "part 6 for the memory chip is too large");
-ASSERT(SIZEOF(.extra7) <= 6K, "part 7 for the memory chip is too large");
-ASSERT(SIZEOF(.extra8) <= 6K, "part 8 for the memory chip is too large");
-ASSERT(SIZEOF(.extra9) <= 6K, "part 9 for the memory chip is too large");
-ASSERT(SIZEOF(.extra10) <= 6K, "part 10 for the memory chip is too large");
-ASSERT(SIZEOF(.extra11) <= 6K, "part 11 for the memory chip is too large");
-ASSERT(SIZEOF(.extra13) <= 6K, "part 13 for the memory chip is too large");
+ASSERT(SIZEOF(.extra0) <= 6400, "part 0 for the memory chip is too large");
+ASSERT(SIZEOF(.extra1) <= 6400, "part 1 for the memory chip is too large");
+ASSERT(SIZEOF(.extra2) <= 6400, "part 2 for the memory chip is too large");
+ASSERT(SIZEOF(.extra3) <= 6400, "part 3 for the memory chip is too large");
+ASSERT(SIZEOF(.extra4) <= 6400, "part 4 for the memory chip is too large");
+ASSERT(SIZEOF(.extra5) <= 6400, "part 5 for the memory chip is too large");
+ASSERT(SIZEOF(.extra6) <= 6400, "part 6 for the memory chip is too large");
+ASSERT(SIZEOF(.extra7) <= 6400, "part 7 for the memory chip is too large");
+ASSERT(SIZEOF(.extra8) <= 6400, "part 8 for the memory chip is too large");
+ASSERT(SIZEOF(.extra9) <= 6400, "part 9 for the memory chip is too large");
+ASSERT(SIZEOF(.extra10) <= 6400, "part 10 for the memory chip is too large");
+ASSERT(SIZEOF(.extra11) <= 6400, "part 11 for the memory chip is too large");
+ASSERT(SIZEOF(.extra13) <= 6400, "part 13 for the memory chip is too large");

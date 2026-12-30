@@ -14,7 +14,6 @@ const BANDS: usize = 60;
 const GAIN: usize = 76;
 const P24: usize = 108;
 const P58: usize = 876;
-static HIGHER: [usize; 4] = [940, 1_004, 1_036, 1_040];
 const BLOCKS: usize = 1_044;
 const HALF_LOG: usize = 1_236;
 /// From this pitch on, the piece isn't a voice: silence, a tone, or nothing heard.
@@ -39,6 +38,18 @@ fn word(i: usize) -> i32 {
     i16::from_le_bytes([of(tables(), i), of(tables(), i + 1)]) as i32
 }
 
+/// The coder's first seven strengths, as its 3 + 4 numbers say them (64ths).
+#[inline(never)]
+#[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+fn seven(b: &[u16; 9], s: &mut [i32; 7]) {
+    let (p24, p58) = (P24 + 3 * (of(b, 3) as usize >> 1), P58 + 4 * (of(b, 4) as usize >> 3));
+    let mut i = 0;
+    while i < 7 {
+        *to(s, i) = byte(if i < 3 { p24 + i } else { p58 + i - 3 });
+        i += 1;
+    }
+}
+
 /// Two to the power of x / 2048, in 256ths, for x up to 6 × 2048.
 #[inline(never)]
 #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
@@ -51,29 +62,35 @@ fn exp2(x: i32) -> i32 {
 #[inline(never)]
 #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
 fn eight(b: &[u16; 9]) -> [i32; 8] {
+    let mut s = [0; 7];
+    seven(b, &mut s);
     let mut g = [0i32; 8];
     let mut i = 0;
-    while i < 3 {
-        *to(&mut g, 1 + i) = byte(P24 + 3 * (of(b, 3) as usize >> 1) + i) * 32;
-        i += 1;
-    }
-    i = 0;
-    while i < 4 {
-        *to(&mut g, 4 + i) = byte(P58 + 4 * (of(b, 4) as usize >> 3) + i) * 32;
+    while i < 7 {
+        *to(&mut g, 1 + i) = of(&s, i) * 32;
         i += 1;
     }
     let mut r = [0i32; 8];
     i = 0;
     while i < 8 {
-        let (mut s, mut m) = (0, 1);
-        while m < 8 {
-            s += mul(of(&g, m) << 3, cosine(((m * (2 * i + 1)) as u32) << 27));
-            m += 1;
-        }
-        *to(&mut r, i) = s;
+        *to(&mut r, i) = turns(&g, i, true);
         i += 1;
     }
     r
+}
+
+/// Over the eight: `x[k]` times the cosine of `(2i + 1)k`, k from 1 on, either for the `i`-th of eight sums from seven numbers (`back`), or the other way round, for the `i`-th of the seven from
+/// eight sums. Each times 8 / 2^32, or 4 / 2^32 the other way round.
+#[inline(never)]
+#[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+fn turns(x: &[i32; 8], i: usize, back: bool) -> i32 {
+    let (mut s, mut k) = (0, if back { 1 } else { 0 });
+    while k < 8 {
+        let (m, j) = if back { (k, i) } else { (i, k) };
+        s += mul(of(x, k) << (2 + back as u32), cosine(((m * (2 * j + 1)) as u32) << 27));
+        k += 1;
+    }
+    s
 }
 
 /// The strengths of `many` harmonics as the piece says them, without what comes from the one before, and without their mean (2048ths).
@@ -94,7 +111,14 @@ fn shape(b: &[u16; 9], many: usize, t: &mut [i32; MOST]) {
         };
         let mut k = 0;
         while k < 4 {
-            *to(&mut c, 2 + k) = byte(of(&HIGHER, i) + 4 * row + k) * 32;
+            // Where the higher coefficients of this block are.
+            let higher = match i {
+                0 => 940,
+                1 => 1_004,
+                2 => 1_036,
+                _ => 1_040,
+            };
+            *to(&mut c, 2 + k) = byte(higher + 4 * row + k) * 32;
             k += 1;
         }
         let turn = (1u32 << 30) / some(long) as u32;
@@ -136,38 +160,50 @@ pub struct Half {
 impl Half {
     pub const NEW: Half = Half { prev: [2_048; MOST], many: 30, gain: 0, pitch: -11_000, last: [0; 7] };
 
+    /// Somebody else, as `NEW`, but field by field: a copy of `NEW` would take a table's room in the program.
+    #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+    pub fn begin(&mut self) {
+        let mut i = 0;
+        while i < MOST {
+            *to(&mut self.prev, i) = 2_048;
+            i += 1;
+        }
+        (self.many, self.gain, self.pitch, self.last) = (30, 0, -11_000, [0; 7]);
+    }
+
     /// The pitch as far as the heard bits let it be, and from it: how many harmonics, `voice.rs`'s height, and how far apart the harmonics are in 32nds of the bands (256ths).
     #[inline(never)]
     #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn sizes(&self, b0: u16) -> (i32, usize, usize, i32) {
         let g = 4 * (b0 as usize >> 3);
-        let pitch = self.pitch.clamp(word(PITCH + g), word(PITCH + g + 2));
-        let many = ((exp2(-2_048 - pitch) + 128 >> 8) * 9_254 / 10_000).clamp(9, MOST as i32) as usize;
-        let height = (exp2(2_048 - pitch) - 9_984 >> 8).clamp(0, 207) as usize;
+        let pitch = self.pitch.max(word(PITCH + g)).min(word(PITCH + g + 2));
+        let many = ((exp2(-2_048 - pitch) + 128 >> 8) * 9_254 / 10_000).max(9).min(MOST as i32) as usize;
+        let height = (exp2(2_048 - pitch) - 9_984 >> 8).max(0).min(207) as usize;
         (pitch, many, height, exp2(pitch + 4 * 2_048))
     }
 
-    /// What the last piece makes likely for `many` harmonics, without its mean (2048ths).
+    /// What the last piece makes likely for harmonic `l` of `many`, counted from 1 (2048ths): its strengths, stretched to so many. Below the first and above the last they're as strong as those.
     #[inline(never)]
     #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
-    fn around(&self, many: usize, e: &mut [i32; MOST]) {
-        let (lp, mut sum, mut l) = (self.many, 0, 1);
-        let at = |k: usize| of(&self.prev, k.clamp(1, lp) - 1) as i32;
+    fn likely(&self, l: usize, many: usize) -> i32 {
+        let lp = self.many;
+        let x = (l * lp << 12) / some(many);
+        let (k, f) = (x >> 12, (x & 4_095) as i32);
+        let (a, b) = (of(&self.prev, k.max(1).min(lp) - 1) as i32, of(&self.prev, (k + 1).max(1).min(lp) - 1) as i32);
+        a + ((b - a) * f >> 12)
+    }
+
+    /// Their mean.
+    #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+    fn mean(&self, many: usize) -> i32 {
+        let (mut sum, mut l) = (0, 1);
         while l <= many {
-            let x = (l * lp << 12) / some(many);
-            let (k, f) = (x >> 12, (x & 4_095) as i32);
-            let (a, b) = (at(k.min(lp)), at((k + 1).min(lp)));
-            let v = a + ((b - a) * f >> 12);
-            *to(e, l - 1) = v;
-            sum += v;
+            sum += self.likely(l, many);
             l += 1;
         }
-        let mean = sum / some(many) as i32;
-        l = 0;
-        while l < many {
-            *to(e, l) -= mean;
-            l += 1;
-        }
+        sum / some(many) as i32
     }
 
     /// What the net sees of a piece, as it would be if these were its numbers: the coder's first seven strengths, the coarse shape of what the last piece makes likely, the last piece's seven, the
@@ -176,42 +212,37 @@ impl Half {
     #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     pub fn features(&self, b: &[u16; 9], x: &mut [i16; IN]) {
         let (_, many, _, _) = self.sizes(of(b, 0));
+        let mut s = [0; 7];
+        seven(b, &mut s);
         let mut i = 0;
-        while i < 3 {
-            *to(x, i) = (byte(P24 + 3 * (of(b, 3) as usize >> 1) + i) * 4) as i16;
+        while i < 7 {
+            *to(x, i) = (of(&s, i) * 4) as i16;
             i += 1;
         }
-        i = 0;
-        while i < 4 {
-            *to(x, 3 + i) = (byte(P58 + 4 * (of(b, 4) as usize >> 3) + i) * 4) as i16;
-            i += 1;
-        }
-        // Eight means across the harmonics, and of those the seven sums that the first strengths stand for.
-        let mut e = [0i32; MOST];
-        self.around(many, &mut e);
+        // Eight means across what the last piece makes likely, and of those the seven sums that the first strengths stand for.
+        let mean = self.mean(many);
         let mut means = [0i32; 8];
-        let up_to = |a8: usize| -> i32 {
-            let (k, f) = (a8 >> 3, (a8 & 7) as i32);
-            let (mut s, mut l) = (0, 0);
-            while l < k.min(many) {
-                s += of(&e, l);
-                l += 1;
-            }
-            if k < many { s + (of(&e, k) * f >> 3) } else { s }
-        };
+        // The sum up to an eighth of the way, in eighths of a harmonic: the one before is what's left from there on.
+        let mut before = 0;
         i = 0;
         while i < 8 {
-            *to(&mut means, i) = (up_to((i + 1) * many) - up_to(i * many)) * 8 / some(many) as i32;
+            let a8 = (i + 1) * many;
+            let (k, f) = (a8 >> 3, (a8 & 7) as i32);
+            let (mut sum, mut l) = (0, 0);
+            while l < k.min(many) {
+                sum += self.likely(l + 1, many) - mean;
+                l += 1;
+            }
+            if k < many {
+                sum += (self.likely(k + 1, many) - mean) * f >> 3;
+            }
+            *to(&mut means, i) = (sum - before) * 8 / some(many) as i32;
+            before = sum;
             i += 1;
         }
         let mut m = 1;
         while m < 8 {
-            let (mut s, mut i) = (0, 0);
-            while i < 8 {
-                s += mul(of(&means, i) << 2, cosine(((m * (2 * i + 1)) as u32) << 27));
-                i += 1;
-            }
-            *to(x, 6 + m) = (s / 64) as i16;
+            *to(x, 6 + m) = (turns(&means, m, false) / 64) as i16;
             m += 1;
         }
         i = 0;
@@ -273,15 +304,21 @@ impl Half {
         self.pitch = pitch;
         let mut t = [0i32; MOST];
         shape(b, many, &mut t);
-        let mut e = [0i32; MOST];
-        self.around(many, &mut e);
+        // What the last piece makes likely, one harmonic after the other: there's no room on the stack for all of them at once.
+        let mean = self.mean(many);
         self.gain = word(GAIN + 2 * (of(b, 2) as usize >> 1)) + (self.gain >> 1);
         let less = word(HALF_LOG + 2 * (many - 9));
         let mut l = 0;
         while l < many {
-            let x = of(&t, l) + (of(&e, l) * STAYS >> 11) + self.gain - less;
-            *to(&mut self.prev, l) = x.clamp(-32_768, 32_767) as i16;
-            *to(&mut v.last, l + 1) = (x + LEVEL).clamp(-32_768, 32_767) as i16;
+            let x = of(&t, l) + ((self.likely(l + 1, many) - mean) * STAYS >> 11) + self.gain - less;
+            *to(&mut v.last, l + 1) = (x + LEVEL).max(-32_768).min(32_767) as i16;
+            *to(&mut t, l) = x.max(-32_768).min(32_767);
+            l += 1;
+        }
+        // Only now: until here the last piece's were wanted.
+        l = 0;
+        while l < many {
+            *to(&mut self.prev, l) = of(&t, l) as i16;
             l += 1;
         }
         self.many = many;
@@ -294,14 +331,11 @@ impl Half {
             k += 1;
         }
         (v.height, v.many, v.toned) = (height, many, toned);
+        let mut s = [0; 7];
+        seven(b, &mut s);
         let mut i = 0;
-        while i < 3 {
-            *to(&mut self.last, i) = byte(P24 + 3 * (of(b, 3) as usize >> 1) + i) as i16;
-            i += 1;
-        }
-        i = 0;
-        while i < 4 {
-            *to(&mut self.last, 3 + i) = byte(P58 + 4 * (of(b, 4) as usize >> 3) + i) as i16;
+        while i < 7 {
+            *to(&mut self.last, i) = of(&s, i) as i16;
             i += 1;
         }
     }

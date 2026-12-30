@@ -28,10 +28,21 @@ part!(SETTINGS, 8, ".extra8.doors");
 part!(LISTS, 9, ".extra9.doors");
 part!(AREA, 11, ".extra11.doors");
 
-/// What digital voices need beside their program: numbers, and room to work in. No doors.
+/// What digital voices need beside their program: numbers, and room to work in. Behind them the way to `p25::group_in`, which only a digital voice needs.
+#[repr(C)]
+struct Digital(beowulf_core::p25::Kit, Group);
+type Group = fn(&[u8; beowulf_core::p25::GROUP.len()], &[u32; 4]) -> (u16, bool);
+
 #[used]
 #[link_section = ".extra10.doors"]
-static DIGITAL: beowulf_core::p25::Kit = beowulf_core::p25::Kit::NEW;
+static DIGITAL: Digital = Digital(beowulf_core::p25::Kit::NEW, beowulf_core::p25::group_in);
+
+/// Which group a digital voice calls (`p25::group_in`), while it's heard: its kit is there then.
+pub fn group(table: &[u8; beowulf_core::p25::GROUP.len()], field: &[u32; 4]) -> (u16, bool) {
+    let at = RUNS_AT + core::mem::size_of::<beowulf_core::p25::Kit>();
+    let group: Group = unsafe { core::mem::transmute(core::ptr::read_volatile(at as *const usize)) };
+    group(table, field)
+}
 
 /// Phase 2's digital voices: their program, too, and its way in at the beginning (`two::Kit`).
 #[cfg(feature = "two")]

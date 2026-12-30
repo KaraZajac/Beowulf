@@ -20,8 +20,9 @@ pub struct Lang {
     pub letters: Letters,
 }
 
-/// The room for the words of one in the working memory, with the widths of its letters behind them.
-pub const ROOM: usize = 3_072;
+/// The room for the words of one in the working memory, with the widths of its letters behind them. The longest, Español, takes 2,604 bytes (2026-12-30); `tongues.rs` won't make one that doesn't
+/// fit. 256 bytes less than before went to the parts from the memory chip, for Phase 2's digital voices.
+pub const ROOM: usize = 2_816;
 /// The first sector of the languages says which there are: `BEOT`, for which words of the program they were made (2 bytes), how many, and a spare byte. Then four bytes for each: its
 /// number, which it keeps for good, a spare byte, and where it is, in steps of 64 bytes. The loader finds their names behind that.
 pub const STEP: u32 = 64;

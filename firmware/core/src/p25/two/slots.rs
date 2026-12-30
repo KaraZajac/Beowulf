@@ -13,14 +13,13 @@ pub const ROUND: u16 = 12 * SLOT;
 const SYNC: u32 = 0x1_21DF;
 const PLACE: u32 = 0x2_1684;
 static PLACE_ROWS: [u32; 7] = [0x0_4689, 0x0_2BF3, 0x0_ADC4, 0x2_0AB5, 0x1_21DF, 0x2_0B8B, 0x0_3312];
-/// Where the signs of a slot's kind are. Four pieces of voice, or two and the rest of what says how it's encrypted.
-static KIND_AT: [u8; 4] = [20, 57, 142, 179];
+/// The signs of a slot's kind are at 20, 57, 142 and 179 (`hear`). Four pieces of voice, or two and the rest of what says how it's encrypted.
 pub const FOUR: u8 = 0b0000;
 pub const TWO: u8 = 0b0100;
-/// Where the pieces of voice begin, and what says how it's encrypted: from 94 on, 12 signs in a slot with four pieces, 84 in one with two.
-static PIECES: [u8; 4] = [21, 58, 106, 143];
-const SAYS: u8 = 94;
+/// The pieces of voice are at 21, 58, 106 and 143, 36 signs each (`hear`), and what says how it's encrypted from 94 on: 12 signs in a slot with four pieces, 84 in one with two.
+const SAYS: u16 = 94;
 /// A call in the clear says this there with two pieces, the first on top. (With four it's 0x800 in the first such slot of a round and nothing in the others.)
+#[cfg_attr(target_arch = "arm", link_section = ".extra13")]
 static CLEAR_TWO: [u32; 3] = [0x4960_8CE1, 0x2C13_6DE1, 0x37E9_1000];
 /// So many of the 84 may be wrong for the clear, and from so many on it's certainly not.
 const DOUBT: u32 = 12;
@@ -52,12 +51,21 @@ pub const fn seed(wacn: u32, system: u16, nac: u16) -> u64 {
     r
 }
 
-/// The register one bit further, and the bit that came out.
+/// Where the register's bits come back in.
+const TAPS: u64 = 1 << 40 | 1 << 35 | 1 << 29 | 1 << 24 | 1 << 10 | 1;
+
+/// The register two bits further, a symbol, and the first of the two bits that came out. The second one is in bit 42 before: the taps don't reach bit 43.
 #[inline(always)]
-fn step(r: u64) -> (u64, u32) {
-    let top = (r >> 43) as u32;
-    let r = r << 1 & (1 << 44) - 1;
-    (if top != 0 { r ^ (1 << 40 | 1 << 35 | 1 << 29 | 1 << 24 | 1 << 10 | 1) } else { r }, top)
+fn twice(r: u64) -> (u64, u32) {
+    let (a, b) = ((r >> 43) as u32 & 1, (r >> 42) as u32 & 1);
+    let mut n = r << 2 & (1 << 44) - 1;
+    if a != 0 {
+        n ^= TAPS << 1;
+    }
+    if b != 0 {
+        n ^= TAPS;
+    }
+    (n, a)
 }
 
 /// What a slot has said, once it's over.
@@ -70,6 +78,8 @@ pub enum Said {
     Open(bool),
     /// The call is over, or nothing is heard any more.
     Over,
+    /// Only between `sign` and `hear`: this slot is over.
+    Slot(u8),
 }
 
 pub struct Slots {
@@ -86,12 +96,10 @@ pub struct Slots {
     misses: u8,
     pub call: u8,
     quiet: u8,
-    /// This slot so far: its kind, its pieces, and the 84 signs from 94 on.
+    /// This slot so far: its kind, its pieces, and the 84 signs from 94 on. Once it's over, `many` of its pieces are the call's, until the next slot begins.
     kind: u8,
-    pieces: [u64; 4],
+    pub pieces: [u64; 4],
     says: [u32; 3],
-    /// The pieces of the last slot of the call that's followed.
-    pub said: [u64; 4],
     pub many: u8,
     /// A slot has just begun as it should.
     begun: bool,
@@ -103,7 +111,13 @@ impl Slots {
         Slots { seed, ..Slots::NEW }
     }
 
-    pub const NEW: Slots = Slots { seed: 0, last: 0, at: NONE, edge: NONE, down: false, mask: 0, misses: 0, call: NOBODY, quiet: 0, kind: 0, pieces: [0; 4], says: [0; 3], said: [0; 4], many: 0, begun: false };
+    pub const NEW: Slots = Slots { seed: 0, last: 0, at: NONE, edge: NONE, down: false, mask: 0, misses: 0, call: NOBODY, quiet: 0, kind: 0, pieces: [0; 4], says: [0; 3], many: 0, begun: false };
+
+    /// Nothing is known any more but the system.
+    #[inline(always)]
+    fn restart(&mut self) {
+        (self.last, self.at, self.edge, self.down, self.mask, self.misses, self.call, self.quiet) = (0, NONE, NONE, false, 0, 0, NOBODY, 0);
+    }
 
     /// Where a round begins is known.
     #[inline(always)]
@@ -119,7 +133,6 @@ impl Slots {
 
     /// The signs that begin this slot, with the count and the one bit that nobody needs.
     #[inline(never)]
-    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn begins(&self, slot: u16, w: u32) -> u32 {
         if slot % 4 >= 2 {
             return ones(w ^ SYNC);
@@ -150,22 +163,29 @@ impl Slots {
 
     /// Where the pattern is at symbol `at` of a round, from its beginning (symbol 10).
     #[inline(never)]
-    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn place(&mut self, at: u16) {
         self.at = at;
         let mut r = self.seed;
-        let mut n = 2 * (at as u32).wrapping_sub(10) % (2 * ROUND as u32);
+        let mut n = (at + ROUND - 10) % ROUND;
         while n > 0 {
-            r = step(r).0;
+            r = twice(r).0;
             n -= 1;
         }
         self.mask = r;
     }
 
-    /// One more sign. At the end of a slot of the call that's followed, its pieces are in `said`.
-    #[inline(never)]
-    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+    /// One more sign. At the end of a slot of the call that's followed, its pieces are in `pieces`. On the radio this is in the part with the rest of Phase 2, and only `sign` in the program.
+    #[inline(always)]
     pub fn hear(&mut self, below: bool) -> Said {
+        match self.sign(below) {
+            Said::Slot(slot) => self.over(slot),
+            said => said,
+        }
+    }
+
+    /// The sign's place: the pattern, the kind, the pieces and what says whether it's encrypted. `Slot` when one is over.
+    #[inline(never)]
+    fn sign(&mut self, below: bool) -> Said {
         self.last = self.last << 1 | below as u32;
         let w = self.last & 0xF_FFFF;
         if self.at == NONE {
@@ -177,8 +197,7 @@ impl Slots {
         if at == 10 {
             self.mask = self.seed;
         }
-        let (r, a) = step(self.mask);
-        let (r, _) = step(r);
+        let (r, a) = twice(self.mask);
         self.mask = r;
         self.at = (at + 1) % ROUND;
         let sign = below ^ self.down;
@@ -187,9 +206,9 @@ impl Slots {
             let wrong = self.begins(slot, if self.down { !w & 0xF_FFFF } else { w });
             self.misses = if wrong <= 4 { 0 } else { self.misses + 1 };
             self.begun = wrong <= 4;
-            (self.kind, self.pieces, self.says) = (0, [0; 4], [0; 3]);
+            (self.kind, self.pieces, self.says, self.many) = (0, [0; 4], [0; 3], 0);
             if self.misses >= 3 {
-                *self = Slots { seed: self.seed, ..Slots::NEW };
+                self.restart();
                 return Said::Over;
             }
             return Said::Nothing;
@@ -197,35 +216,39 @@ impl Slots {
         if p < 20 {
             return Said::Nothing;
         }
-        if KIND_AT.contains(&(p as u8)) {
+        if matches!(p, 20 | 57 | 142 | 179) {
             self.kind = self.kind << 1 | sign as u8;
         } else {
-            let x = (sign as u32 ^ a) as u64;
-            let mut j = 0;
-            while j < 4 {
-                let from = of(&PIECES, j) as u16;
-                if p >= from && p < from + 36 {
-                    *to(&mut self.pieces, j) |= x << (p - from);
-                }
-                j += 1;
+            let x = sign as u32 ^ a;
+            // The first sign comes to the lowest bit.
+            let j = match p {
+                21..=56 => 0,
+                58..=93 => 1,
+                106..=141 => 2,
+                143..=178 => 3,
+                _ => 4,
+            };
+            if j < 4 {
+                let piece = to(&mut self.pieces, j);
+                *piece = *piece >> 1 | (x as u64) << 35;
             }
-            if p >= SAYS as u16 {
-                let k = (p - SAYS as u16 - (p > 142) as u16) as usize;
-                *to(&mut self.says, k / 32) |= (x as u32) << (31 - k % 32);
+            if p >= SAYS {
+                let k = (p - SAYS - (p > 142) as u16) as usize;
+                *to(&mut self.says, k / 32) |= x << (31 - k % 32);
             }
         }
         if p < SLOT - 1 {
             return Said::Nothing;
         }
-        self.over(slot)
+        Said::Slot(slot as u8)
     }
 
     /// A slot is over: whose it was, what kind, and what it said.
     #[inline(never)]
     #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
-    fn over(&mut self, slot: u16) -> Said {
+    fn over(&mut self, slot: u8) -> Said {
         // Slots 10 and 11 belong to the calls the other way round, and have no voice.
-        let whose = if slot >= 10 { 11 - slot as u8 } else { slot as u8 & 1 };
+        let whose = if slot >= 10 { 11 - slot } else { slot & 1 };
         let voice = slot < 10 && (self.kind == FOUR || self.kind == TWO);
         if self.call == NOBODY && voice {
             self.call = whose;
@@ -245,22 +268,23 @@ impl Slots {
         if self.seed == 0 {
             return Said::Nothing;
         }
-        if self.kind == TWO {
+        // The last of a round's voice slots has two pieces and says whether it's in the clear, the others four. That's known from where it is: its four signs alone could be wrong, and a slot with
+        // four would say that it's encrypted then.
+        if slot >= 8 {
             // All 84 say whether it's in the clear.
             let wrong = ones(of(&self.says, 0) ^ of(&CLEAR_TWO, 0)) + ones(of(&self.says, 1) ^ of(&CLEAR_TWO, 1)) + ones((of(&self.says, 2) ^ of(&CLEAR_TWO, 2)) & 0xFFFF_F000);
-            (self.said, self.many) = (self.pieces, 2);
+            self.many = 2;
             if wrong <= DOUBT || wrong >= NEVER {
                 return Said::Open(wrong <= DOUBT);
             }
             return Said::Voice;
         }
-        (self.said, self.many) = (self.pieces, 4);
+        self.many = 4;
         Said::Voice
     }
 
     /// Where do slots begin? First where the same 20 signs come, either way up: that's slot 2, 3, 6, 7, 10 or 11. Then, at the beginning of the next ones, which slot it is.
     #[inline(never)]
-    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn seek(&mut self, w: u32) -> Said {
         if self.edge == NONE {
             let wrong = ones(w ^ SYNC);

@@ -260,7 +260,7 @@ fn PendSV() {
     if runs() {
         #[cfg(feature = "two")]
         if two() {
-            unsafe { ((*two::Kit::HERE).work)(phase_two(), played) };
+            unsafe { ((*two::Kit::HERE).work)(phase_two(), (*pac::Dma1::ptr()).c5dtcnt().as_ptr()) };
             #[cfg(feature = "lab")]
             lab::worked(get(0x4001_4824) - began);
             return;
@@ -280,7 +280,7 @@ fn played() -> usize {
 
 /// Registers, counted in fours from 0x40000000, and what goes into them. Timer 1 much as Baofeng's firmware has it when it speaks: 24,000 pulses a second, half as many as there, out of its fourth channel,
 /// and every third time the next value is fetched from the ring, round and round, two bytes at a time. Timer 17 counts microseconds, and calls when it gets to the number in its first channel.
-static STARTS: [[u16; 2]; 19] = [
+static STARTS: [[u16; 2]; 18] = [
     [0x4B00, 0],
     [0x4B0B, PULSE - 1],
     [0x4B0A, 0],
@@ -294,7 +294,6 @@ static STARTS: [[u16; 2]; 19] = [
     [0x4B03, 0x0100],
     [0x4B11, 0x8000],
     [0x4B00, 1],
-    [0x8017, SOUND as u16],
     [0x8016, 0x25B1],
     [0x520A, 119],
     [0x520B, 0xFFFF],
@@ -321,6 +320,11 @@ pub fn start(strong: u16, #[cfg(feature = "two")] phase_2: bool) {
     set(0x4002_0064, sound as u32);
     // The slow interrupt waits for everything else.
     set(0xE000_ED20, 0xFF << 16);
+    // How long the ring is. Its channel is off, as long as nobody has switched it on (`STARTS`).
+    #[cfg(feature = "two")]
+    set(0x4002_005C, if phase_2 { two::SOUND } else { SOUND } as u32);
+    #[cfg(not(feature = "two"))]
+    set(0x4002_005C, SOUND as u32);
     for &[at, v] in &STARTS {
         set(0x4000_0000 + 4 * at as usize, v as u32);
     }

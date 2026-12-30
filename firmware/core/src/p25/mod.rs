@@ -57,20 +57,22 @@ const TABLES: usize = 884;
 pub static GROUP: &[u8; 605] = include_bytes!("group.bin");
 
 /// Which group is called, or 0 if nobody can tell, and is it certain? One or two wrong signs show by which checks they break, and are put right. With two, it could still be another one now and then.
-#[inline(never)]
 pub fn group<M: Memory>(m: &mut M, field: &[u32; 4]) -> (u16, bool) {
     let mut b = [0; GROUP.len()];
     if !extra::look_up(m, Part::Group, &mut b) {
         return (0, false);
     }
-    let turns = |i: usize| {
-        let at = |k: usize| of(&b, 5 * i + k) as u32;
-        ((at(0) << 8 | at(1)) as u16, at(2) << 16 | at(3) << 8 | at(4))
-    };
+    group_in(&b, field)
+}
+
+/// The same with the table, `b`, as `extra::look_up` gives it. On the radio this is in the kit (`Kit`): nobody asks it while there's no digital voice.
+#[inline(never)]
+#[cfg_attr(target_arch = "arm", link_section = ".extra10")]
+pub fn group_in(b: &[u8; GROUP.len()], field: &[u32; 4]) -> (u16, bool) {
     let (mut group, mut bad, mut i) = (0, 0, 0);
     while i < 120 {
         if of(field, i / 32) << (i % 32) >> 31 != 0 {
-            let (g, c) = turns(i);
+            let (g, c) = turns(b, i);
             group ^= g;
             bad ^= c;
         }
@@ -78,11 +80,11 @@ pub fn group<M: Memory>(m: &mut M, field: &[u32; 4]) -> (u16, bool) {
     }
     // Which pair explains it? The 121st is none: together with it, the other one is the only one, and with itself, everything is right.
     while i > 0 {
-        let (g, c) = turns(i);
+        let (g, c) = turns(b, i);
         let mut k = i + 1;
         while k > 0 {
             k -= 1;
-            let (h, d) = turns(k);
+            let (h, d) = turns(b, k);
             if c ^ d == bad {
                 return (group ^ g ^ h, i == 120);
             }
@@ -90,6 +92,13 @@ pub fn group<M: Memory>(m: &mut M, field: &[u32; 4]) -> (u16, bool) {
         i -= 1;
     }
     (0, false)
+}
+
+/// The bits of the group's number that sign `i` turns, and which checks.
+#[inline(always)]
+fn turns(b: &[u8; GROUP.len()], i: usize) -> (u16, u32) {
+    let at = |k: usize| of(b, 5 * i + k) as u32;
+    ((at(0) << 8 | at(1)) as u16, at(2) << 16 | at(3) << 8 | at(4))
 }
 
 /// What's fetched from the memory chip, and all that's remembered while somebody talks.

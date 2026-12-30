@@ -640,7 +640,7 @@ def load_lists(memory):
 WORDS, LETTERS, END, LANGUAGES, EXAMS, APPS = 0xB_0000, 0xB_D000, 0xC_0000, 0x16_0000, 0x1B_0000, 0x1E_8000
 
 
-RUNS_AT, ROOM = 0xE00, 6 * 1024  # where the parts run in the working memory
+RUNS_AT, ROOM = 0xD00, 6_400  # where the parts run in the working memory
 STACK = 0x4000 - RUNS_AT - ROOM  # so much is left for the stack above them
 
 
@@ -1174,9 +1174,10 @@ class Radio(base.Radio):
         return bytes(self.nor.mem)
 
     def fetched(self):
-        """Which part from the memory chip is in the working memory, by its number. What it remembers is at its end, and changes."""
+        """Which part from the memory chip is in the working memory, by its number. What it remembers is at its end, and changes, or at its beginning, as Phase 2's does (`p25::two::Kit`): one half
+        of it is as it was."""
         there = bytes(self.uc.mem_read(base.RAM_BASE + RUNS_AT, ROOM))
-        return next((n for n, (_, p) in parts().items() if there.startswith(p[:len(p) // 2])), None)
+        return next((n for n, (_, p) in parts().items() if there.startswith(p[:len(p) // 2]) or there[len(p) // 2:len(p)] == p[len(p) // 2:]), None)
 
     def stack_used(self):
         """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. Below it is the place of what's fetched from the memory chip: if one of those is there,

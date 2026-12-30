@@ -11,7 +11,7 @@
 //!
 //! The order of the bits, the scrambler and the nine numbers are those of OP25's `p25p2_vf.cc` (GPL-3.0). The matrices below were worked out from its codes and are checked in `tests`.
 
-use super::{of, to};
+use super::of;
 
 /// For each of the 36 heard symbols, in the order they come, which word its sign belongs to (0 = `c0`, 1 = `c1`, 2 = `c2`) and which bit of that word. From OP25's interleaving, the odd halves dropped.
 static WHERE: [u8; 36] = [
@@ -21,9 +21,19 @@ static WHERE: [u8; 36] = [
 ];
 
 /// `c0`'s twelve bits from its eighteen heard ones (bits 6 to 23): row `i` is which of them, lowest first, together make bit `11 - i`. Over the field of two: a parity.
-static D0: [u32; 12] = [2745, 3859, 3526, 1763, 2366, 1183, 2048, 1024, 512, 256, 128, 64];
+const D0: [u32; 12] = [2745, 3859, 3526, 1763, 2366, 1183, 2048, 1024, 512, 256, 128, 64];
 /// `c1`'s twelve bits from its eleven heard ones (bits 0 to 10), the same way. Of the two answers that fit, it's the one whose last bit is zero.
-static D1: [u16; 12] = [591, 1896, 1972, 986, 493, 697, 1811, 1478, 1763, 318, 1183, 0];
+const D1: [u32; 12] = [591, 1896, 1972, 986, 493, 697, 1811, 1478, 1763, 318, 1183, 0];
+/// Both in one table: `c1`'s from bit 18 on, above `c0`'s.
+static ROWS: [u32; 12] = {
+    let mut r = [0; 12];
+    let mut i = 0;
+    while i < 12 {
+        r[i] = D0[i] | D1[i] << 18;
+        i += 1;
+    }
+    r
+};
 
 /// The scrambler laid over `c1`: 23 bits from `c0`'s twelve, by the same rule a transmitter uses (OP25). Only the low eleven are wanted, where `c1` is heard.
 #[inline(always)]
@@ -58,8 +68,8 @@ pub fn decode(heard: u64) -> [u16; 9] {
         }
         k += 1;
     }
-    let u0 = bits_from(&D0, c0 >> 6);
-    let u1 = bits_from16(&D1, (c1 ^ scrambler(u0)) & 0x7FF);
+    let u0 = parities(&ROWS, c0 >> 6);
+    let u1 = parities(&ROWS, ((c1 ^ scrambler(u0)) & 0x7FF) << 18);
     let u2 = c2 as u16;
     unpack(u0, u1, u2, 0)
 }
@@ -67,14 +77,13 @@ pub fn decode(heard: u64) -> [u16; 9] {
 /// The first word's six checks: a sign that's wrong in it shows. Over its eighteen heard bits, as `c0 >> 6` has them.
 static CHECKS: [u32; 6] = [0x2_93E0, 0x3_DA10, 0x1_ED08, 0x0_F684, 0x0_7B42, 0x2_AE41];
 
-/// Both answers to the open question, the nine numbers for each, and whether the first word is as it can be. With Phase 2's part (`two`).
+/// Both answers to the open question, the nine numbers for each, and whether the first word is as it can be.
 #[inline(never)]
-#[cfg_attr(all(target_arch = "arm", feature = "two"), link_section = ".extra13")]
 pub fn readings(heard: u64) -> ([u16; 9], [u16; 9], bool) {
     let (mut c0, mut c1, mut c2) = (0u32, 0u32, 0u32);
-    let mut k = 0;
+    let (mut h, mut k) = (heard, 0);
     while k < 36 {
-        if heard >> k & 1 != 0 {
+        if h & 1 != 0 {
             let w = of(&WHERE, k);
             let one = 1u32 << (w & 31);
             match w >> 5 {
@@ -83,37 +92,28 @@ pub fn readings(heard: u64) -> ([u16; 9], [u16; 9], bool) {
                 _ => c2 |= one,
             }
         }
+        h >>= 1;
         k += 1;
     }
-    let mut whole = true;
-    k = 0;
-    while k < 6 {
-        whole &= super::frames::ones(c0 >> 6 & of(&CHECKS, k)) & 1 == 0;
-        k += 1;
-    }
-    let u0 = bits_from(&D0, c0 >> 6);
-    let u1 = bits_from16(&D1, (c1 ^ scrambler(u0)) & 0x7FF);
-    (unpack(u0, u1, c2 as u16, 0), unpack(u0, u1 ^ 0xC75, c2 as u16, 0), whole)
+    let whole = parities(&CHECKS, c0 >> 6) == 0;
+    let u0 = parities(&ROWS, c0 >> 6);
+    let u1 = parities(&ROWS, ((c1 ^ scrambler(u0)) & 0x7FF) << 18);
+    (three(u0, u1, c2 as u16), three(u0, u1 ^ 0xC75, c2 as u16), whole)
 }
 
-/// A twelve-bit value, each bit the parity of a row of the matrix over the heard bits.
-#[inline(always)]
-fn bits_from(rows: &[u32; 12], heard: u32) -> u16 {
-    let mut u = 0u16;
-    let mut i = 0;
-    while i < 12 {
-        u |= (((of(rows, i) & heard).count_ones() & 1) as u16) << (11 - i);
-        i += 1;
-    }
-    u
+/// The nine numbers from the three words that are heard: `unpack` only once in the program.
+#[inline(never)]
+fn three(u0: u16, u1: u16, u2: u16) -> [u16; 9] {
+    unpack(u0, u1, u2, 0)
 }
 
-#[inline(always)]
-fn bits_from16(rows: &[u16; 12], heard: u32) -> u16 {
+/// A bit for each row of a matrix, the first on top: the parity of the heard bits that the row picks. For the twelve bits of a word, and for the six checks.
+#[inline(never)]
+fn parities(rows: &[u32], heard: u32) -> u16 {
     let mut u = 0u16;
     let mut i = 0;
-    while i < 12 {
-        u |= (((of(rows, i) as u32 & heard).count_ones() & 1) as u16) << (11 - i);
+    while i < rows.len() {
+        u = u << 1 | ((of(rows, i) & heard).count_ones() & 1) as u16;
         i += 1;
     }
     u
@@ -122,8 +122,7 @@ fn bits_from16(rows: &[u16; 12], heard: u32) -> u16 {
 /// The nine numbers of the frame from the four words, as OP25's `unpack_b`.
 #[inline(always)]
 fn unpack(u0: u16, u1: u16, u2: u16, u3: u16) -> [u16; 9] {
-    let (u0, u1, u2, u3) = (u0 as u32, u1 as u32, u2 as u32, u3 as u32);
-    let b = [
+    [
         (u0 >> 5 & 0x78) + (u3 >> 9 & 0x7),
         (u0 >> 3 & 0x1e) + (u3 >> 13 & 0x1),
         (u0 << 1 & 0x1e) + (u3 >> 12 & 0x1),
@@ -133,14 +132,7 @@ fn unpack(u0: u16, u1: u16, u2: u16, u3: u16) -> [u16; 9] {
         (u2 >> 3 & 0x0e) + (u3 >> 3 & 0x1),
         (u2 & 0x0e) + (u3 >> 2 & 0x1),
         (u2 << 2 & 0x04) + (u3 & 0x3),
-    ];
-    let mut out = [0u16; 9];
-    let mut i = 0;
-    while i < 9 {
-        *to(&mut out, i) = of(&b, i) as u16;
-        i += 1;
-    }
-    out
+    ]
 }
 
 #[cfg(test)]

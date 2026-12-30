@@ -30,7 +30,7 @@ What everything goes through:
   calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there. Only `core/src/ui/edit.rs` erases a sector with channels, and
   only when the whole new one is in a place of our own, with a mark: whenever the power goes, it's all of a change or nothing of it. Messages have their place at `0x1A0000`.
   A computer at the cable may write channels, lists, languages, the large letters, the license questions and the apps, and nothing else (`may_erase` in `core/src/cable.rs`).
-- **What's fetched from the memory chip:** whatever isn't needed all the time lies in the memory chip, in parts of up to 6 KB, and one of them at a time is fetched into the working memory when somebody wants it
+- **What's fetched from the memory chip:** whatever isn't needed all the time lies in the memory chip, in parts of up to 6,400 bytes, and one of them at a time is fetched into the working memory when somebody wants it
   (`core/src/extra.rs`, `core/src/ui/extras.rs`, `extra.x`). That takes some 15 ms. They're compiled together with everything else, and call the rest like any other function does. The program calls a part
   through the table it begins with, its doors. Every function of a part says `link_section = ".extra1"`, or whatever its number is; closures and tables can't say that, so there are none. What a part
   remembers is in it, too (`room!`), and new whenever it's fetched. `./build.sh` asks the linker who refers to whom, and refuses a part that needs something out of another one: both run at the same place,

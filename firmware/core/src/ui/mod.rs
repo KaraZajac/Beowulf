@@ -1426,12 +1426,16 @@ impl Ui {
         true
     }
 
-    /// A digital voice wants the place in the working memory. It gets it unless the screen itself lives there: true if what it needs is there now.
-    pub fn lends<M: Memory>(&mut self, m: &mut M) -> bool {
+    /// A digital voice wants the place in the working memory. It gets it unless the screen itself lives there: true if what it needs is there now. Phase 2 needs its own part (`two`).
+    pub fn lends<M: Memory>(&mut self, m: &mut M, #[cfg(feature = "two")] two: bool) -> bool {
         if self.screen.house().is_some() || matches!(self.screen, Screen::Extra | Screen::Start | Screen::Cable | Screen::Talking) {
             return false;
         }
         self.fetched = extra::NOBODY;
+        #[cfg(feature = "two")]
+        if two {
+            return extra::fetch(m, Part::Two);
+        }
         extra::fetch(m, Part::Digital)
     }
 

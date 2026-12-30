@@ -1,6 +1,6 @@
 //! Parts of the program that lie in the memory chip and are only fetched when somebody wants them.
 //!
-//! The processor has room for 60 KB of program. It can't run anything straight from the memory chip, but from its working memory: 6 KB of that nobody needs while the radio runs. So there's
+//! The processor has room for 60 KB of program. It can't run anything straight from the memory chip, but from its working memory: 6.25 KB of that nobody needs while the radio runs. So there's
 //! one part there at a time, with what it remembers. Some parts are the extras, and others are screens of the program itself, like the settings, that nobody needs all day (`Screen::house`).
 //! All of them are compiled together with everything else, for that place, and call the rest of the program like any other function does. `tools/elf2bin.py` takes them out of the finished
 //! program and makes `apps.pack` of them: a table of contents, and then one behind the other. It carries the stamp of the very program they were made with. So the radio only runs a part
@@ -18,8 +18,8 @@ pub const APPS: u32 = 0x1E_8000;
 pub const APPS_END: u32 = 0x20_0000;
 /// Where they run, and how much room they have there. The stack never gets down to its end, and what the program always remembers ends below it. `memory.x` has the same numbers. Only while a computer works on the radio the
 /// stack is deeper: nothing is fetched then (`src/cable.rs`).
-pub const RUNS_AT: usize = 0x2000_0E00;
-pub const ROOM: usize = 6 * 1024;
+pub const RUNS_AT: usize = 0x2000_0D00;
+pub const ROOM: usize = 6_400;
 
 /// What there is. Some are so small that they share a part with others: see `number`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -142,6 +142,7 @@ pub fn there<M: Memory>(m: &mut M) -> u32 {
 
 /// A copy of one that isn't a program, only a table. False: it isn't there.
 #[cfg(target_arch = "arm")]
+#[inline(never)]
 pub fn look_up<M: Memory>(m: &mut M, part: Part, b: &mut [u8]) -> bool {
     let there = find(m, part.number());
     if let Some([from, ..]) = there {

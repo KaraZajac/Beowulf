@@ -514,6 +514,12 @@ static WATCH: [[u8; 3]; 14] = [
 ];
 /// Where in there it begins to look for the next one.
 const AGAIN: usize = 11;
+/// The same for Phase 2 (`p25::two`): 6,000 symbols a second, and the first sixteen of the twenty that begin six of its twelve slots. Behind them come four that are always below the middle (`begins`).
+#[cfg(feature = "two")]
+static WATCH_TWO: [[u8; 3]; 14] = [
+    set(0x59, 0), set(0x58, 0), set(REG_TONE_GAIN, 0x00E0), set(0x72, 61_947), set(0x5A, 0x121D), set(0x5B, 0x121D), set(0x5C, 0x5625), set(0x5D, 0x0700), set(0x5E, 0x3201), set(REG_WORK_MODE, 0x3002), set(0x58, 0x00C9),
+    set(0x59, 0x4000), set(REG_CALLED, 0), set(0x59, 0x1000),
+];
 /// As fast as the modem gets, a call for every byte, packets as long as they can be. The squelch shut, and the narrowest filter. Before a packet, the chip looks for sixteen bits that it knows, and it begins that
 /// with nothing but zeros. So with fifteen zeros and a one it's always there at once (docs/HARDWARE.md).
 static HURRY: [[u8; 3]; 16] = [
@@ -538,7 +544,7 @@ pub struct Fd6818 {
     cts_mod_depth: u8,
     dcs_mod_depth: u8,
     /// The bit of REG_STATUS that says the wanted tone is there: CTCSS and the two kinds of DCS each have their own. 0: no tone is wanted.
-    wanted: u16,
+    pub wanted: u16,
     current_wide: bool,
     am: bool,
     /// REG_42 and REG_2A as they were before AM was switched on.
@@ -549,8 +555,10 @@ pub struct Fd6818 {
     pub asleep: bool,
     /// The modem is on.
     pub modem: bool,
-    /// It is, too, but only to notice digital voices.
+    /// It is, too, but only to notice digital voices. Phase 2's beginnings, not Phase 1's.
     pub watches: bool,
+    #[cfg(feature = "two")]
+    two: bool,
     /// It runs twice as fast as it should.
     quick: bool,
     /// The way from the receiver to the sound that it had before SSB took it over (`Radio::sideband`), or 0.
@@ -576,6 +584,8 @@ impl Fd6818 {
             asleep: false,
             modem: false,
             watches: false,
+            #[cfg(feature = "two")]
+            two: false,
             quick: false,
             usual_way: 0,
         }
@@ -1227,8 +1237,14 @@ impl Fd6818 {
         }
     }
 
-    /// Beside everything else: does somebody begin the way digital voices do (P25)? The modem at their speed, and it knows the first sixteen of their symbols, either way up.
-    pub fn watch(&mut self, syst: &mut SYST) {
+    /// Beside everything else: does somebody begin the way digital voices do (P25)? The modem at their speed, and it knows the first sixteen of their symbols, either way up. Phase 2's with `two`.
+    pub fn watch(&mut self, syst: &mut SYST, #[cfg(feature = "two")] two: bool) {
+        #[cfg(feature = "two")]
+        {
+            self.tell(syst, if two { &WATCH_TWO } else { &WATCH });
+            self.two = two;
+        }
+        #[cfg(not(feature = "two"))]
         self.tell(syst, &WATCH);
         self.watches = true;
     }
@@ -1242,6 +1258,10 @@ impl Fd6818 {
         let w = self.read_reg(syst, REG_WORD) as u8;
         // And again from the beginning.
         self.tell(syst, &WATCH[AGAIN..]);
+        #[cfg(feature = "two")]
+        if self.two {
+            return w >> 4 == 0xF || w >> 4 == 0;
+        }
         w == 0x5F || w == 0xA0
     }
 

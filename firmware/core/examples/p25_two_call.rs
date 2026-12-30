@@ -18,7 +18,7 @@ fn main() {
         s.hear(r[0], u32::from_le_bytes(r[2..6].try_into().unwrap()));
         while let Some(x) = s.next() {
             if let Said::Voice | Said::Open(_) = slots.hear(x.below) {
-                for &p in &slots.said[..slots.many as usize] {
+                for &p in &slots.pieces[..slots.many as usize] {
                     let (h, o, whole) = readings(p);
                     // A piece whose first word is damaged: the last one once more.
                     let (h, o) = if whole { (h, o) } else { damaged += 1; last.unwrap_or((h, o)) };

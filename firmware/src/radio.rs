@@ -5,7 +5,8 @@
 use at32f421_pac as pac;
 use beowulf_core::codes::{self, Tone};
 use beowulf_core::copying::{Answer, Probe};
-use beowulf_core::p25;
+use beowulf_core::extra::{self, Part};
+use beowulf_core::p25::GROUP;
 use beowulf_core::rules::Permit;
 use beowulf_core::ui::finder::{BEEP, UNCLEAN, VOICE};
 use beowulf_core::ui::keying::{AIR, DOWN};
@@ -34,6 +35,9 @@ const CLOSE: i8 = 10;
 /// For how many polls the speaker stays shut although somebody is there. After a tail, or it would open again on the rest of it. And when somebody begins who may be a digital voice (P25): what that sounds
 /// like nobody needs to hear, and within this time one of its frames begins, wherever in it the radio has come in. They're at most 180 ms apart.
 const HOLD: i8 = 20;
+/// And when it isn't Phase 1, for so many more, the modem looks for Phase 2's beginnings: they're at most 90 ms apart.
+#[cfg(feature = "two")]
+const LONGER: i8 = 12;
 /// How long the chip needs to know how strong a signal is, in milliseconds: narrow channels take longer (Kestrel).
 const SETTLE: u32 = 12;
 const SETTLE_WIDE: u32 = 4;
@@ -340,6 +344,10 @@ impl<'a> Radio<'a> {
         }
         self.chip.listen(syst, &t);
         (self.sending, self.digital, self.signal, self.signal_count) = (false, false, false, 0);
+        #[cfg(feature = "two")]
+        {
+            self.two = false;
+        }
         // With an open squelch everything is heard at once.
         self.voice_count = if t.squelch == 0 { 0 } else { -HOLD };
         board::set_tx_led(self.gpioa, false);
@@ -472,7 +480,7 @@ impl<'a> Radio<'a> {
                 return true;
             }
         } else if self.chip.plain() && !self.chip.modem && !self.tuning.am {
-            self.chip.watch(syst);
+            self.chip.watch(syst, #[cfg(feature = "two")] self.two);
         }
         if (self.voice || self.voice_count < 0) && Fd6818::tail_in(status) {
             self.quiet(syst);
@@ -493,6 +501,9 @@ impl<'a> Radio<'a> {
         // At 0 the squelch never closes, whatever the chip thinks: it also listens for noise, and that would shut it.
         let voice = (signal || self.tuning.squelch == 0) && self.chip.tone_in(status);
         if voice == self.voice {
+            // Nobody any more: Phase 1's beginnings again.
+            #[cfg(feature = "two")]
+            self.longer(syst, false);
             // Where nobody has been heard with an ordinary voice, it will wait for as long as it's been quiet now, up to the whole time. Short gaps aren't quiet, or somebody who comes and goes all the time would never be
             // heard. With a tone it stays shut by itself: a digital voice has none.
             if voice || self.usual == self.tuning.hears || !self.chip.watches || self.tuning.tone != Tone::None {
@@ -502,7 +513,7 @@ impl<'a> Radio<'a> {
             }
         } else {
             self.voice_count += 1;
-            if self.voice_count >= if voice { OPEN } else { CLOSE } {
+            if self.voice_count >= if voice { OPEN } else { CLOSE } && !self.longer(syst, voice) {
                 self.voice = voice;
                 self.voice_count = 0;
                 self.usual = self.tuning.hears;
@@ -527,6 +538,26 @@ impl<'a> Radio<'a> {
         (self.digital, self.signal, self.came, self.calls, self.came_at) = (true, true, (0, 0), u8::MAX, uptime::now32());
     }
 
+    /// Somebody's voice would be let through now (`voice`), or there's nobody. Where it has waited for Phase 1's beginnings in vain, it waits a moment longer for Phase 2's: true then. Otherwise it's
+    /// Phase 1's that it waits for, again.
+    #[cfg(feature = "two")]
+    #[inline(never)]
+    fn longer(&mut self, syst: &mut SYST, voice: bool) -> bool {
+        // A digital voice has no tone, so where one is wanted it isn't.
+        let wait = voice && !self.two && self.chip.watches && self.usual != self.tuning.hears && self.chip.wanted == 0;
+        if wait || self.two {
+            (self.two, self.voice_count) = (wait, -LONGER);
+            self.chip.watch(syst, wait);
+        }
+        wait
+    }
+
+    #[cfg(not(feature = "two"))]
+    #[inline(always)]
+    fn longer(&mut self, _: &mut SYST, _: bool) -> bool {
+        false
+    }
+
     /// Is a digital voice heard?
     pub fn digital(&self) -> Digital {
         if !digital::runs() || !self.signal {
@@ -539,7 +570,8 @@ impl<'a> Radio<'a> {
         digital::kit().open
     }
 
-    /// Which group it's for, if that has just been said, and it's certain. 0 if somebody else may be calling now.
+    /// Which group it's for, if that has just been said, and it's certain. 0 if somebody else may be calling now. On its own, so that the table is only on the stack for so long.
+    #[inline(never)]
     pub fn group(&mut self, m: &mut NorFlash) -> Option<u16> {
         #[cfg(feature = "two")]
         if digital::two() {
@@ -556,14 +588,19 @@ impl<'a> Radio<'a> {
         let now = digital::kit().frames.field;
         let [a, b] = self.fields;
         self.fields = [now, a];
-        let (mut g, mut sure) = p25::group(m, &now);
+        // The table that says it lies in the memory chip, for both.
+        let mut table = [0; GROUP.len()];
+        if !extra::look_up(m, Part::Group, &mut table) {
+            return None;
+        }
+        let (mut g, mut sure) = crate::parts::group(&table, &now);
         if g == 0 {
             // It's said again and again. So the last three have a vote on each sign.
             let mut most = now;
             for i in 0..4 {
                 most[i] = now[i] & (a[i] | b[i]) | a[i] & b[i];
             }
-            (g, sure) = p25::group(m, &most);
+            (g, sure) = crate::parts::group(&table, &most);
         }
         sure |= core::mem::replace(&mut self.group, g) == g;
         (g != 0 && sure).then_some(g)
