@@ -60,7 +60,8 @@ static mut WORDS: [u8; words::ROOM] = [0; words::ROOM];
 fn speak(ui: &mut Ui, m: &mut NorFlash, number: u8) {
     // Nobody holds words of the one before: texts are put together while they're painted, and the interface lets go of them here.
     ui.speak(Lang::START);
-    ui.speak(Lang::read(m, number, unsafe { &mut *core::ptr::addr_of_mut!(WORDS) }));
+    let lang = parts::words(ui, m, number, unsafe { &mut *core::ptr::addr_of_mut!(WORDS) });
+    ui.speak(lang);
 }
 
 fn delay_ms(ms: u32) {

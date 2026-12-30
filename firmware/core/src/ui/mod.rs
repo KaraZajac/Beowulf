@@ -1402,6 +1402,22 @@ impl Ui {
         true
     }
 
+    /// Something of the program's own wants this part, for a moment: it's fetched unless it's there. False if it can't be had, or if an extra has the place.
+    pub fn borrow<M: Memory>(&mut self, part: Part, m: &mut M) -> bool {
+        if self.fetched == part.number() as u8 {
+            return true;
+        }
+        if self.screen == Screen::Extra {
+            return false;
+        }
+        self.fetched = extra::NOBODY;
+        if !extra::fetch(m, part) {
+            return false;
+        }
+        self.fetched = part.number() as u8;
+        true
+    }
+
     /// A digital voice wants the place in the working memory. It gets it unless the screen itself lives there: true if what it needs is there now.
     pub fn lends<M: Memory>(&mut self, m: &mut M) -> bool {
         if self.screen.house().is_some() || matches!(self.screen, Screen::Extra | Screen::Start | Screen::Cable | Screen::Talking) {

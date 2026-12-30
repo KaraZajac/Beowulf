@@ -2,7 +2,9 @@
 
 use beowulf_core::extra::RUNS_AT;
 use beowulf_core::ui::extras::Doors;
+use beowulf_core::extra::Part;
 use beowulf_core::ui::{Status, Ui};
+use beowulf_core::words::{self, Lang};
 use cortex_m::peripheral::SYST;
 
 use crate::drivers::norflash::NorFlash;
@@ -18,7 +20,6 @@ macro_rules! part {
     };
 }
 
-part!(SMALL, 0, ".extra0.doors");
 part!(BAND, 1, ".extra1.doors");
 part!(EDIT, 3, ".extra3.doors");
 
@@ -38,11 +39,22 @@ static DIGITAL: beowulf_core::p25::Kit = beowulf_core::p25::Kit::NEW;
 static GROUP: [u8; beowulf_core::p25::GROUP.len()] = *beowulf_core::p25::GROUP;
 
 type Round = fn(&mut Radio, &mut SYST, &mut Ui, &Status, &mut NorFlash);
+type Read = fn(&mut NorFlash, u8, &'static mut [u8; words::ROOM]) -> Lang;
 type Hear = fn(&mut Radio, &mut SYST, u32) -> i16;
 
 /// Four of them have a sixth door, for what they do with the radio chip.
 #[repr(C)]
 struct AndOne<F>(Doors, F);
+
+/// The part with the list of the extras and the languages also has the way to the words of another one.
+#[used]
+#[link_section = ".extra0.doors"]
+static SMALL: AndOne<Read> = AndOne(Doors::of::<St7735<'static>, NorFlash<'static>>(0), read);
+
+#[link_section = ".extra0"]
+fn read(m: &mut NorFlash, number: u8, room: &'static mut [u8; words::ROOM]) -> Lang {
+    Lang::read(m, number, room)
+}
 
 #[used]
 #[link_section = ".extra2.doors"]
@@ -83,6 +95,15 @@ fn sixth() -> usize {
 pub fn modem(radio: &mut Radio, syst: &mut SYST, ui: &mut Ui, st: &Status, m: &mut NorFlash) {
     let round: Round = unsafe { core::mem::transmute(sixth()) };
     round(radio, syst, ui, st, m)
+}
+
+/// The words of another language than English, if the part with the languages can be had. Otherwise English, from the program.
+pub fn words(ui: &mut Ui, m: &mut NorFlash, number: u8, room: &'static mut [u8; words::ROOM]) -> Lang {
+    if number == 0 || !ui.borrow(Part::Tongues, m) {
+        return Lang::english(room);
+    }
+    let read: Read = unsafe { core::mem::transmute(sixth()) };
+    read(m, number, room)
 }
 
 /// Only when the part itself has asked for it: how strong it is, after whatever this part does with the receiver.

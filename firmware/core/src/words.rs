@@ -51,7 +51,16 @@ impl Lang {
         &b[from..to]
     }
 
-    /// Puts the language with this number into `room`. English for 0, and if it isn't there, or was made for other words than this program's.
+    /// English, from the words in the program: every radio has them, also one whose memory chip is empty.
+    #[inline(never)]
+    pub fn english(room: &'static mut [u8; ROOM]) -> Lang {
+        let n = PACKED.iter().fold(0, |n, &b| unpack(b, room, n));
+        Lang { words: &room[..n], letters: Letters::NONE }
+    }
+
+    /// Puts the language with this number into `room`. English for 0, and if it isn't there, or was made for other words than this program's. On the radio this lies in the memory chip, with the
+    /// list of the languages: without that there are no others anyway.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
     pub fn read<M: Memory>(m: &mut M, number: u8, room: &'static mut [u8; ROOM]) -> Lang {
         match load(m, number, room) {
             Some((n, mut letters)) => {
@@ -59,10 +68,7 @@ impl Lang {
                 letters.widths = widths;
                 Lang { words, letters }
             }
-            None => {
-                let n = PACKED.iter().fold(0, |n, &b| unpack(b, room, n));
-                Lang { words: &room[..n], letters: Letters::NONE }
-            }
+            None => Lang::english(room),
         }
     }
 }
@@ -83,6 +89,7 @@ pub fn language<M: Memory>(m: &mut M, i: u8) -> (u8, u32) {
 }
 
 /// A language from the memory chip: how many bytes of words it has.
+#[cfg_attr(target_arch = "arm", link_section = ".extra0")]
 fn load<M: Memory>(m: &mut M, number: u8, room: &mut [u8; ROOM]) -> Option<(usize, Letters)> {
     let mut i = 0;
     let at = loop {
