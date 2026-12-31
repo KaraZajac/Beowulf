@@ -25,8 +25,8 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   website gets a new version once it has passed every test, `install/test_whole.py` included.
 
 - `site/` is the website, beowulf.karazajac.io ([how a new version gets on it](site/README.md)). A push to `main` doesn't put it online: the server has a command of its own for that, which builds it from `main`
-  and makes its ten other languages, too. Usually another session runs it; on 2026-12-30 this one did, because Kara asked for the new version. A sentence that's new or changed stands in the other languages in English until it's translated, the next morning at the
-  earliest. So change several at once rather than one by one.
+  and makes its ten other languages, too. Usually another session runs it; on 2026-12-30 this one did, because Kara asked for the new version. A sentence that's new or changed stands in the other
+  languages in English until somebody translates it, and nothing does that by itself. So change several at once rather than one by one.
 
 ## What only Kara decides
 
