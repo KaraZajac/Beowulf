@@ -157,6 +157,16 @@ const PARTS = [
     await example(p, "What's on the air?");
     check(`${on}: radio sense finds somebody`, await says(p, /“/, 60));
     await shot(p, on + '-sense');
+    await example(p, 'Hear a digital voice');
+    check(`${on}: a scan finds a digital voice`, await says(p, /in P25/, 20));
+    await wait(p, 900);
+    await shot(p, on + '-digital');
+    // It has gone past the encrypted one, and stays where it stopped.
+    check(`${on}: and stays with it`, /in P25/.test(await bubble(p)), await bubble(p));
+    await example(p, 'An encrypted call');
+    check(`${on}: an encrypted one stays quiet`, await says(p, /An encrypted call/, 20));
+    await wait(p, 900);
+    await shot(p, on + '-secret');
   },
   async (p, on) => {
     await example(p, 'Listen to two channels');

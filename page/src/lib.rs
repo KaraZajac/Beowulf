@@ -116,6 +116,9 @@ enum Kind {
     /// Rescue teams, and what they say to somebody who called them.
     Rescue,
     Help,
+    /// Digital voices (P25): one that everybody may hear, and one that's encrypted.
+    Digital,
+    Secret,
 }
 
 impl Station {
@@ -127,6 +130,7 @@ impl Station {
             Kind::Tower | Kind::Approach => (9_000 + h % 14_000, 2_500 + h % 2_500),
             Kind::Pilots | Kind::Ground => (24_000 + h % 40_000, 2_500 + h % 2_000),
             Kind::Family => (9_000 + h % 13_000, 3_000 + h % 3_500),
+            Kind::Digital | Kind::Secret => (24_000, 20_000),
             _ => (16_000 + h % 30_000, 3_500 + h % 5_500),
         };
         Station { hz, dbm, tone, kind, every, lasts, shift: h % 60_000 }
@@ -181,6 +185,8 @@ struct Page {
     plays: (u32, u32),
     /// Until when the weather station sends its alarm.
     alarm: u32,
+    /// The last moment without a digital voice.
+    before: u32,
     /// Short texts: when the one that's going out is through, or 0. What the friend is about to send, and when. How often they've written, and when they last did.
     through: u32,
     mail: Vec<(u32, Frame)>,
@@ -232,6 +238,10 @@ fn beacon() -> (Vec<(u32, u32)>, u32) {
     (keys, t + 1_500)
 }
 
+/// How long it takes until a digital voice has said whether everybody may hear it, and which group this one calls.
+const OPENS: u32 = 500;
+const CALLED: u16 = 1234;
+
 const PATIENCE_OPEN: i8 = 2;
 const PATIENCE_CLOSE: i8 = 10;
 
@@ -274,6 +284,7 @@ impl Page {
             music: vec![],
             plays: (0, 0),
             alarm: 0,
+            before: 0,
             through: 0,
             mail: vec![],
             wrote: (0, 0),
@@ -323,6 +334,8 @@ impl Page {
             (157_100_000, -97, Tone::None, Kind::Rescue),
             (154_280_000, -89, Tone::Ctcss(1567), Kind::Rescue),
             (155_340_000, -93, Tone::Ctcss(1567), Kind::Rescue),
+            (860_550_000, -84, Tone::None, Kind::Secret),
+            (860_625_000, -79, Tone::None, Kind::Digital),
         ] {
             self.air.push(Station::new(hz, dbm, tone, kind));
         }
@@ -367,7 +380,9 @@ impl Page {
     }
 
     fn loudest(&self, hz: u32) -> Option<Station> {
-        self.air.iter().chain(&self.friend).filter(|s| s.hz.abs_diff(hz) <= 6_000 && s.talks(self.now)).max_by_key(|s| s.dbm).copied()
+        // A digital voice only makes sense where its frequency is right.
+        let fits = |s: &Station| s.hz.abs_diff(hz) <= if matches!(s.kind, Kind::Digital | Kind::Secret) { 2_000 } else { 6_000 };
+        self.air.iter().chain(&self.friend).filter(|s| fits(s) && s.talks(self.now)).max_by_key(|s| s.dbm).copied()
     }
 
     /// The chip's reading: somebody, or noise. A filter is flat to so far beside the middle, then it falls.
@@ -472,7 +487,7 @@ impl Page {
         }
     }
 
-    /// One round of `firmware/src/main.rs`. Nobody on this page talks in a digital voice (P25), so what the firmware does for those isn't in here, and `Status::digital` is always `None`.
+    /// One round of `firmware/src/main.rs`.
     fn step(&mut self) {
         self.now = self.now.wrapping_add(ROUND);
         self.ui.tick(ROUND, &self.status, &mut self.chip);
@@ -532,7 +547,7 @@ impl Page {
             self.mail.clear();
         }
         if elsewhere {
-            (self.count, self.signals) = (0, 0);
+            (self.count, self.signals, self.before) = (0, 0, self.now);
             // The other chip's station stays where it is.
             self.status = Status { music: self.status.music, dbm: if self.status.music { self.status.dbm } else { NOTHING.dbm }, ..NOTHING };
         }
@@ -568,9 +583,23 @@ impl Page {
             let alarm = who.is_some_and(|s| s.kind == Kind::Weather) && self.now < self.alarm;
             let looks = t.tone == Tone::Ctcss(beowulf_core::codes::ALARM);
             let audio = (signal || t.squelch == 0) && if looks { alarm } else { t.tone == Tone::None || who.is_some_and(|s| s.tone == t.tone) };
-            self.count = if audio == self.status.audio { 0 } else { self.count + 1 };
-            if self.count >= if audio { PATIENCE_OPEN } else { PATIENCE_CLOSE } {
-                (self.status.audio, self.count) = (audio, 0);
+            // A digital voice: what it is shows at once, and whether everybody may hear it a moment later. Until then nothing is in the speaker, and after its last word nothing any more.
+            let was = self.status.digital;
+            let kind = who.filter(|_| signal).map(|s| s.kind).filter(|k| matches!(k, Kind::Digital | Kind::Secret));
+            self.before = if kind.is_none() { self.now } else { self.before };
+            (self.status.digital, self.status.group) = match kind {
+                None => (Digital::None, 0),
+                Some(_) if self.now - self.before < OPENS => (Digital::Begins, 0),
+                Some(Kind::Secret) => (Digital::Secret, 0),
+                Some(_) => (Digital::Clear, CALLED),
+            };
+            if (was, self.status.digital) != (Digital::None, Digital::None) {
+                (self.status.audio, self.count) = (self.status.digital == Digital::Clear, 0);
+            } else {
+                self.count = if audio == self.status.audio { 0 } else { self.count + 1 };
+                if self.count >= if audio { PATIENCE_OPEN } else { PATIENCE_CLOSE } {
+                    (self.status.audio, self.count) = (audio, 0);
+                }
             }
             if self.status.somebody() && !looks {
                 self.dark = self.light();
@@ -824,7 +853,7 @@ pub extern "C" fn screen() -> *const u32 {
     page().map_or(std::ptr::null(), |p| p.lcd.dots.as_ptr())
 }
 
-/// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on, 32 the alarm, 64 everything is unlocked for an emergency); who is heard, which transmission of theirs, on how many hertz,
+/// 16 numbers: the lights (1 green, 2 red, 4 display, 8 flashlight, 16 turned on, 32 the alarm, 64 everything is unlocked for an emergency); who is heard, or who's encrypted, which transmission of theirs, on how many hertz,
 /// with which tone; what the radio sends on, its power (0 to 2) and tone; the ZIP code; the nearest repeater's hertz; 1 if talking on family radio is
 /// switched on, 2 if the storm alert is, 4 with a ham license, and 8 if the owner has said who they are, for short texts; the letter of the touch tone it sends, or 0; 1 if the friend has just written;
 /// 1 while the beacon with its Morse can be heard, 2 while somebody turns around with the radio to find a transmitter, 4 while they walk towards it; how many times something was saved; whether a notice is on the screen that talking is off.
@@ -835,7 +864,8 @@ pub extern "C" fn info() -> *const i32 {
     let lights = [p.status.audio, p.sending, lit, p.on && p.ui.lamp(), p.on, p.on && p.ui.alarms(), p.ui.kept.owner.anywhere];
     p.info[0] = lights.iter().rev().fold(0, |n, &on| n << 1 | on as i32);
     if !p.status.audio {
-        p.info[1] = 0;
+        // Who's encrypted isn't heard, but the page says what the padlock means.
+        p.info[1] = if p.status.digital == Digital::Secret { Kind::Secret as i32 } else { 0 };
         if p.status.music {
             (p.info[1], p.info[2]) = (Kind::Music as i32, (p.now / 9_000 + p.plays.0 / 200_000) as i32);
         }

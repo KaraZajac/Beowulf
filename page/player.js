@@ -33,7 +33,10 @@ const VOICES=[null,
  [say("The same ham, without the repeater"),HAMS],
  [say("A rescue team"),[say("Team two, we're at the trail sign."),say("Copy. Bring the stretcher and two blankets."),say("I can hear somebody calling, north of the creek."),
   say("Found them. Cold, but fine."),say("We need one more rope up here.")]],
- [say("They heard you"),[say("We hear you. Stay where you are, and keep the light on."),say("Help is on its way. Is anybody hurt?"),say("Good that you called. How many of you are there?")]]];
+ [say("They heard you"),[say("We hear you. Stay where you are, and keep the light on."),say("Help is on its way. Is anybody hurt?"),say("Good that you called. How many of you are there?")]],
+ [say("A fire department, in P25"),[say("Engine four, we're at the school. It was only burned toast."),say("Engine two can go home. Thanks, everybody."),say("Ladder one. The cat is down from the tree.")]]];
+// The next one of those kinds says nothing that anybody else could hear.
+const SECRET=VOICES.length;
 
 const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
 const toText=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
@@ -78,6 +81,9 @@ const EXAMPLES={
  // Who has switched talking on already sees it asked all the same.
  talk:[say("Talk for the first time"),x=>[...HOME,['5'],...x.info()[10]&1?[['menu'],['down'],['down'],['menu',90,900],['exit',90,900]]:[],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
  heard:[say("What's on the air?"),()=>[...HOME,['band'],['0']]],
+ // From 860.5 MHz on: the scan goes past an encrypted call and stops at one that everybody may hear. Then the encrypted one alone.
+ digital:[say("Hear a digital voice"),()=>[...HOME,['vfo'],...'860500'.split('').map(d=>[d,90,260]),[()=>{},0,900],['up',HOLD]]],
+ secret:[say("An encrypted call"),()=>[...HOME,['vfo'],...'860550'.split('').map(d=>[d,90,260])]],
  // The seventh line of the groups, over the end of the first page, and then through all of its channels.
  hunt:[say("Find a transmitter"),x=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(5,['down',90,260]),['menu',90,1100],[()=>x.core.hide(),0,100]]],
  learn:[say("Learn Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(7,['down',90,220]),['menu',90,1100]]],
@@ -129,6 +135,7 @@ async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,
     :say("{mhz} MHz, low power, {code}. Nothing is really sent.",{mhz,code});
    tell(speaks?say("You're on the air, hands-free"):say("You're on the air"),
     i[11]?say("Touch tone {key}.",{key:String.fromCharCode(i[11])})+' '+on:speaks?say("“Both my hands are full, and I can still talk.”")+' '+on:on,'out')}
+  else if(i[1]===SECRET)tell(say("An encrypted call"),say("Only their own radios can play it. This one stays quiet and shows a padlock, and a scan goes on."),'quiet');
   else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,say("“{words}”",{words:all[Math.abs(i[2])%all.length]}),'in')}
   else if(i[12])tell(say("Your friend writes back"),say("Their radio has confirmed your message by itself. Both need “Messages” open, on the same channel."),'in');
   else if(i[13]&2)tell(say("Somebody has hidden a transmitter"),say("You hold the radio to your chest and turn around once. Where the signal is weakest, it's behind you."),'in');

@@ -9,7 +9,7 @@ first ham who reads that asks about GPS, digital voice and the receiver, and is 
 
 ## The chart
 
-It's on [the page to press it on](../page/README.md), under the radio: price against built-in repeaters, and 23 features side by side with the factory firmware and five
+It's on [the page to press it on](../page/README.md), under the radio: price against built-in repeaters, and 26 features side by side with the factory firmware and five
 other handhelds. The boxes are `RADIOS` and `FEATURES` in `page/beside.js`; Beowulf's numbers come from the lists when the page is built. This file says where the
 others come from.
 
