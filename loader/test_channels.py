@@ -102,3 +102,18 @@ for _ in range(4):
         checked += 1
     os.unlink(path)
 print(f"{checked} channels, both ways: the same as CHIRP's")
+
+# The mark of the watch list lies in four bytes of a channel that CHIRP doesn't know (MARKED in firmware/core/src/memory.rs). It stays there, unless that very channel is changed.
+marked = bytearray(image)
+for i in range(0, 1000, 7):
+    marked[i * 32 + 16] = 0xFE
+whole = r._mmap.get_packed()
+r._mmap = memmap.MemoryMapBytes(bytes(marked) + whole[32_000:])
+r.process_mmap()
+one = r.get_memory(first + 14)
+one.name = "changed"
+r.set_memory(one)
+after = r._mmap.get_packed()[:32_000]
+lost = [i for i in range(1000) if after[i * 32 + 16:i * 32 + 20] != marked[i * 32 + 16:i * 32 + 20]]
+assert lost == [14] and all(after[i * 32:i * 32 + 32] == marked[i * 32:i * 32 + 32] for i in range(1000) if i != 14), lost
+print("the marks of the watch list stay, but for a channel that's changed in CHIRP")

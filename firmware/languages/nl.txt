@@ -18,9 +18,9 @@ CallingSeventy | 20 | Calling 70 cm            | Oproep 70 cm
 CallingOne     | 20 | Calling 1.25 m           | Oproep 1.25 m
 Weather        | 20 | Weather #                | Weer #
 AirEmergency   | 20 | Air emergency            | Noodkanaal lucht
-AirToAir       | 20 | Plane to plane           | Tussen vliegtuigen
+AirToAir       | 20 | Plane to plane           | Piloten onderling
 Helicopters    | 20 | Helicopters              | Helikopters
-SmallAirfields | 20 | Small airfields          | Kleine vliegvelden
+SmallAirfields | 20 | Small airfields          | Vliegveldjes
 Boats          | 20 | Boats #                  | Boten #
 CoastGuard     | 20 | Coast Guard              | Kustwacht
 SpaceStation   | 20 | Space station            | Ruimtestation
@@ -131,7 +131,8 @@ OptLicense     | 11 | License                  | Licentie
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Radio kopiëren
 OptExtras      | 14 | Extras                   | Extra's
-OptBoth        | 11 | Watch two                | 2 kanalen
+OptWatch       | 11 | Watch it                 | Volgen
+OptBoth        | 11 | Watch list               | Volglijst
 OptDirect      | 14 | Hear directly            | Direct horen
 OptKeep        | 18 | Keep in Mine             | Bewaar in Eigen
 OptEdit        | 14 | Change it                | Wijzigen
@@ -173,8 +174,8 @@ Elsewhere      | 21 | Somewhere new?           | Ergens anders?
 Elsewhere1     | 22 | The weather stations     | De weerzenders zijn
 Elsewhere2     | 22 | aren't the usual ones.   | niet de gewone.
 BackAgain      | 21 | Back again?              | Weer terug?
-Both1          | 22 | First go to the other    | Ga eerst naar het
-Both2          | 22 | channel and back.        | andere kanaal en terug
+Both1          | 22 | Mark channels first:     | Kies eerst kanalen:
+Both2          | 22 | green key, "Watch it"    | groen, "Volgen"
 Full           | 21 | No room left             | Geen plaats meer
 Full1          | 22 | Mine is full.            | Eigen is vol.
 Open           |  7 | Open                     | Open
@@ -184,6 +185,7 @@ Mid            |  8 | medium                   | midden
 High           |  8 | high                     | hoog
 On             |  8 | on                       | aan
 Off            |  8 | off                      | uit
+ListFull       |  8 | full                     | vol
 HearsAll       | 22 | Hears everybody          | Hoort iedereen
 SameNumber     | 22 | Same on most brands      | Bij de meeste gelijk
 OtherNumber    | 22 | Differs by brand         | Verschilt per merk
@@ -193,6 +195,7 @@ SquelchMid     | 22 | Weak ones drop out       | Zwakke vallen weg
 SquelchHigh    | 22 | Only strong signals      | Alleen sterke
 KeyChannel     |  8 | Channel                  | Kanaal
 KeyOptions     |  8 | Options                  | Opties
+Watching       | 17 | Watching #               | Volgt # kanalen
 KeyBack        |  7 | Back                     | Terug
 KeyOpen        |  8 | Open                     | Openen
 KeyChoose      |  8 | Choose                   | Kiezen

@@ -82,7 +82,7 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
   compared with the same screen painted at once; three radios that text each other while up to two thirds of it get lost; six people who press anything at any time, 48,000 steps; a power cut at every moment of saving; every ZIP code, and what's near 1,000 of them,
   against a plain calculation.
 - **In the emulated radio:** it listens before it paints; twelve keys a second, and none is lost; every channel and all 121 codes; every transmission's frequency, width, power and
-  tone; the two-minute limit, a stuck button, an empty battery, a missing power table; the battery saver, two channels in turn, talking hands-free, and the
+  tone; the two-minute limit, a stuck button, an empty battery, a missing power table; the battery saver, two channels in turn and the watch list, talking hands-free, and the
   loudest noise there is without it; the emergency mode, its light and alarm as Morse code, and that it's gone after turning off; FM stations, and calls that interrupt them; a weather station's alarm, and beeps that are none; touch tones, as a repeater's decoder hears them; short texts, also while somebody types, damaged ones, and what's left of the modem afterwards; a beacon's Morse, which has to turn up as text; the first start in four places, with
   the lists of the whole country; scanning, the busy view, frequency mode; finding out what another radio is set to; stations that are in no list; a drive
   to another city; random keys; noise, zeros and

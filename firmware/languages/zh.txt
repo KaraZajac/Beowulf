@@ -131,7 +131,8 @@ OptLicense     |  6 | License                  | 执照
 OptSquelch     |  6 | Squelch                  | 静噪
 OptMatch       |  8 | Match a radio            | 自动对频
 OptExtras      |  8 | Extras                   | 附加功能
-OptBoth        |  6 | Watch two                | 双频守候
+OptWatch       |  6 | Watch it                 | 守候
+OptBoth        |  6 | Watch list               | 守候列表
 OptDirect      |  8 | Hear directly            | 直接收听
 OptKeep        | 10 | Keep in Mine             | 存到我的
 OptEdit        |  8 | Change it                | 修改
@@ -173,8 +174,8 @@ Elsewhere      | 12 | Somewhere new?           | 到了新地方？
 Elsewhere1     | 13 | The weather stations     | 这里的天气台
 Elsewhere2     | 13 | aren't the usual ones.   | 和平常不同。
 BackAgain      | 12 | Back again?              | 又回来了？
-Both1          | 13 | First go to the other    | 请先转到另一个
-Both2          | 13 | channel and back.        | 频道再回来。
+Both1          | 13 | Mark channels first:     | 请先选频道：
+Both2          | 13 | green key, "Watch it"    | 绿键，“守候”
 Full           | 12 | No room left             | 没有空位了
 Full1          | 13 | Mine is full.            | “我的”已满。
 Open           |  4 | Open                     | 常开
@@ -184,6 +185,7 @@ Mid            |  5 | medium                   | 中
 High           |  5 | high                     | 高
 On             |  5 | on                       | 开
 Off            |  5 | off                      | 关
+ListFull       |  5 | full                     | 已满
 HearsAll       | 13 | Hears everybody          | 听到所有人
 SameNumber     | 13 | Same on most brands      | 多数品牌相同
 OtherNumber    | 13 | Differs by brand         | 因品牌而异
@@ -193,6 +195,7 @@ SquelchMid     | 13 | Weak ones drop out       | 滤掉弱信号
 SquelchHigh    | 13 | Only strong signals      | 只听强信号
 KeyChannel     |  4 | Channel                  | 频道
 KeyOptions     |  4 | Options                  | 选项
+Watching       | 10 | Watching #               | 守候 # 个频道
 KeyBack        |  4 | Back                     | 返回
 KeyOpen        |  4 | Open                     | 打开
 KeyChoose      |  4 | Choose                   | 选择

@@ -147,6 +147,7 @@ impl Ui {
                 self.kept.last = Place::FIRST;
             }
         }
+        self.settles_on(self.kept.here());
         // The shift and the tone of a repeater there mean nothing here. But what one of the owner's channels is set to is theirs, wherever they are.
         if self.mends == 0 {
             self.dial(self.kept.vfo.hz, usual, m);

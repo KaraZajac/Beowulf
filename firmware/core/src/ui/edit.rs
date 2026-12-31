@@ -5,11 +5,11 @@
 //! as they'll be are written to a place of our own, `COPY`, and read again. Then a mark is set, `MARK_AT`, and from there on the change counts: they're copied over the old ones, and the mark
 //! goes away. A radio that finds the mark when it's turned on finishes the work (`finish_at_start`). So it's always all of a change or nothing of it.
 
-use super::draw::{at, bar, fill, line, pages, put, put_in, sum, BAR, DIM, MARK, SOFT, TITLE};
+use super::draw::{at, bar, fill, line, pages, put, put_in, sum, BAR, DIM, MARK, PAPER, SOFT, TITLE};
 use super::extras::{room, Rooms};
 use super::typist::{typist, AGAIN};
 use super::*;
-use crate::channels::record;
+use crate::channels::{marked, record, MARKS};
 use crate::extra_words::Say;
 use crate::font::font;
 use crate::fonts::BODY;
@@ -28,6 +28,8 @@ const PER_SECTOR: u16 = (SECTOR / RECORD) as u16;
 
 /// `Ui::extra_row` when one comes from the channel itself, and goes back there.
 pub(super) const STRAIGHT: u8 = 0xFF;
+/// And when only the mark of the watch list has to be written anew, on the channel `Ui::value`.
+pub(super) const REMARK: u8 = 0xFE;
 
 typist!(Naming, 12, true, ".extra3");
 
@@ -51,6 +53,7 @@ pub enum Job {
     /// What frequency mode is set to.
     Tune,
     Scan,
+    Mark,
     Move,
     Delete,
 }
@@ -149,6 +152,8 @@ impl Ui {
         if self.mends != 0 {
             // From frequency mode, where the channel got its new values.
             (e.n, e.job, e.view) = (self.mends, Job::Tune, View::Work);
+        } else if self.extra_row == REMARK {
+            (e.n, e.job, e.view) = (self.value, Job::Mark, View::Work);
         } else if self.extra_row == STRAIGHT {
             (e.n, e.view) = (n, View::Menu);
         }
@@ -303,7 +308,10 @@ impl Ui {
             self.kept.last = if before == 0 { Place::FIRST } else { mine(before) };
         }
         self.look_again(m);
+        // The watch list has other numbers now.
+        self.settles_on(self.kept.here());
         match job {
+            Job::Mark => self.back(),
             Job::Tune => {
                 self.mends = 0;
                 self.pick = mine(n);
@@ -402,6 +410,8 @@ impl Ui {
                 b[15] = b[15] & !0x40 | new[15] & 0x40;
             }
             Job::Scan => b[15] ^= 4,
+            // All of its bits are used up. Now it has new ones.
+            Job::Mark => (b[16], b[17], b[18], b[19]) = (0xFE | (marked([b[16], b[17], b[18], b[19]]) as u8), 0xFF, 0xFF, 0xFF),
             _ => {}
         }
         b
@@ -496,6 +506,14 @@ impl Ui {
                             t.fit(&BODY, 138 - BODY.width(hz.text()));
                         }
                         line(c, y, 18, row == mark, 0, t.text(), hz.text());
+                        // Somebody on the watch list has an edge, like the marked ones elsewhere.
+                        let mut j = 0;
+                        while j < MARKS {
+                            if n != 0 && self.book.mark(j) == n {
+                                fill(c, 0, y, 3, 18, if row == mark { PAPER } else { SOFT });
+                            }
+                            j += 1;
+                        }
                     }
                     i += 1;
                 }

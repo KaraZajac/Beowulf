@@ -277,6 +277,7 @@ enum Row {
     Saver,
     Voice,
     Storm,
+    Watch,
     Both,
     Direct,
     Language,
@@ -433,10 +434,13 @@ pub struct Ui {
     texting: bool,
     /// Where it is: the weather channel it's reading. `check` is when to read them again.
     reading: u8,
-    /// The scan has stopped on somebody, or watching two stays with this one for a moment.
+    /// The scan has stopped on somebody, or watching several stays with this one for a moment.
     stopped: bool,
-    /// The radio listens to the other channel right now, because it watches both.
+    /// The radio listens to another channel right now, because it watches several: to the one in `there`.
     other: bool,
+    /// The watch list: whose turn it is, and which turn the channel on the screen has. 0 is `base`, and then come the marked ones.
+    turn: u8,
+    first: u8,
     /// A call has interrupted the music.
     guest: bool,
     alarm: bool,
@@ -483,7 +487,7 @@ pub struct Ui {
     code: u32,
     /// When this screen began.
     since: u32,
-    /// The scan, and watching two: since when it has been quiet or on this channel.
+    /// The scan, and watching several: since when it has been quiet or on this channel.
     hopped: u32,
     /// The storm alert: the weather station it's looking at right now, in hertz, or 0.
     outlook: u32,
@@ -508,9 +512,11 @@ pub struct Ui {
     /// The words on the screen.
     lang: Lang,
     book: Book,
-    /// The channel the radio is on: the one at `on()`. And the one the blue key goes to.
+    /// The channel the radio is on: the one at `on()`. And the one the blue key goes to, or while it watches a list the one whose turn it is.
     here: Channel,
     there: Channel,
+    /// The channel that the owner has chosen. It's watched with those of the list, also while one of them is on the screen.
+    base: Place,
     /// What the notice says, if that's the screen.
     notice: Notice,
     /// The chosen channel of the list.
@@ -568,7 +574,10 @@ impl Ui {
             book: Book::new(),
             here: Channel::first(&kept),
             there: Channel::first(&kept),
+            base: Place::FIRST,
             other: false,
+            turn: 0,
+            first: 0,
             screen: Screen::Start,
             notice: Notice::Empty,
             came: Screen::Channel,
@@ -663,7 +672,7 @@ impl Ui {
             Some(c) => self.here = c,
             None => p = Place::FIRST,
         }
-        self.kept.group = p.group;
+        (self.kept.group, self.base) = (p.group, p);
         if let Some(at) = self.kept.at.get_mut(p.group as usize) {
             *at = p.n;
         }
@@ -867,14 +876,15 @@ impl Ui {
             // The other chip does it all.
             return true;
         }
-        // Two channels get a turn each, the first one with the time it takes to wake up.
-        let round = NAP + if self.both() { 2 * HOP + 20 } else { AWAKE };
+        // Every channel it watches gets a turn, the first one with the time it takes to wake up.
+        let round = NAP + if self.both() { (self.book.marks().max(1) as u32 + 1) * HOP + 20 } else { AWAKE };
         self.saves() && (self.calm() - CALM) % round < NAP
     }
 
-    /// Two channels in turn, unless one of them is never quiet.
+    /// Several channels in turn: those of the watch list and the one the owner has chosen. If nobody is on the list it's this one and the last. Not where somebody is never quiet.
     fn both(&self) -> bool {
-        self.kept.both && !self.alarm && self.screen == Screen::Channel && self.has_other() && !self.here.never_quiet() && !self.there.never_quiet()
+        let others = self.book.marks() > 0 || self.has_other() && !self.there.never_quiet();
+        self.kept.both && !self.alarm && self.screen == Screen::Channel && others && !self.here.never_quiet()
     }
 
     /// Is there another channel the blue key goes to?
@@ -882,19 +892,54 @@ impl Ui {
         self.kept.last != self.kept.here() && self.book.exists(self.kept.last, self.kept.owner.gmrs)
     }
 
-    /// Whoever talks first on one of the two gets the screen, and the talk button answers there.
+    /// Whoever talks first on one of them gets the screen, and the talk button answers there.
     fn watch<M: Memory>(&mut self, st: &Status, m: &mut M) {
         if self.naps() {
             // Awake again, it begins with this one.
-            (self.other, self.stopped, self.hopped) = (false, false, self.now);
+            (self.other, self.stopped, self.hopped, self.turn) = (false, false, self.now, self.first);
         } else if st.audio {
             if self.other {
-                self.swap(m);
+                self.swap(self.whose_turn(), m);
             }
             self.stay();
         } else if self.now.wrapping_sub(self.hopped) >= self.waits(st, if st.signal { CODE_WAIT } else { HOP }) {
-            (self.other, self.stopped, self.hopped) = (!self.other, false, self.now);
+            (self.other, self.stopped, self.hopped) = (self.next_turn(m), false, self.now);
         }
+    }
+
+    /// Where the channel is that has its turn.
+    fn whose_turn(&self) -> Place {
+        if self.book.marks() == 0 {
+            return self.kept.last;
+        }
+        match self.turn {
+            0 => self.base,
+            i => Place { group: Group::Mine, n: self.book.mark(i - 1) },
+        }
+    }
+
+    /// The next one's turn. True: that's another one than the one on the screen, and it's in `there` now.
+    fn next_turn<M: Memory>(&mut self, m: &mut M) -> bool {
+        let many = self.book.marks();
+        if many == 0 {
+            return !self.other;
+        }
+        for _ in 0..many {
+            self.turn = if self.turn < many { self.turn + 1 } else { 0 };
+            if self.turn == self.first {
+                break;
+            }
+            let p = self.whose_turn();
+            // The one that the owner has chosen may be on the list, too, or the same as somebody there. Once is enough.
+            if self.turn > 0 && p == self.base {
+                continue;
+            }
+            if let Some(c) = self.book.at(m, p, &self.kept).filter(|c| !c.never_quiet() && (c.hears, c.wants) != (self.here.hears, self.here.wants)) {
+                self.there = c;
+                return true;
+            }
+        }
+        false
     }
 
     /// How long it stays on a channel where nothing is in the speaker, if that's usual for one.
@@ -908,14 +953,14 @@ impl Ui {
         }
     }
 
-    /// To the channel the blue key goes to. Both are worth coming back to.
-    fn swap<M: Memory>(&mut self, m: &mut M) {
+    /// To another channel. Both are worth coming back to.
+    fn swap<M: Memory>(&mut self, p: Place, m: &mut M) {
         self.meant();
-        self.tune(self.kept.last, m);
+        self.tune(p, m);
         self.meant();
     }
 
-    /// Watching two, it stays with this one for a moment: somebody may answer.
+    /// Watching several, it stays with this one for a moment: somebody may answer.
     fn stay(&mut self) {
         (self.other, self.stopped, self.hopped, self.outlook) = (false, true, self.now, 0);
     }
@@ -1031,7 +1076,7 @@ impl Ui {
         self.typing.stop();
         if self.music() != 0 && self.has_other() {
             // Nobody talks to a music station.
-            self.swap(m);
+            self.swap(self.kept.last, m);
             self.guest = true;
         }
         if self.direct {
@@ -1121,7 +1166,7 @@ impl Ui {
             let called = self.now.wrapping_sub(self.hopped) >= CRACKLE && self.now.wrapping_sub(self.touched) >= GRACE;
             if if self.guest { self.calm() >= BACK } else { st.audio && called } {
                 let back = self.guest;
-                self.swap(m);
+                self.swap(self.kept.last, m);
                 self.guest = !back;
             } else if !st.audio {
                 self.hopped = self.now;
@@ -1449,11 +1494,11 @@ impl Ui {
         }
     }
 
-    /// Watching two channels, on or off.
+    /// Watching several channels, on or off.
     fn watch_both<M: Memory>(&mut self, m: &mut M) {
         self.look_again(m);
         self.kept.both = !self.kept.both;
-        if self.kept.both && !self.has_other() {
+        if self.kept.both && !self.has_other() && self.book.marks() == 0 {
             self.tell(Notice::OnlyOne);
         }
         self.look_again(m);
@@ -1572,7 +1617,7 @@ impl Ui {
             }
             (Key::Ab, Press::Tap) => {
                 if self.book.exists(self.kept.last, gmrs) {
-                    self.swap(m);
+                    self.swap(self.kept.last, m);
                 }
             }
             (Key::Ab, Press::Hold) => self.watch_both(m),
@@ -1985,9 +2030,20 @@ impl Ui {
             self.mends = 0;
         }
         self.here = c;
+        if self.other {
+            // Somebody on the watch list has begun to talk.
+            self.first = self.turn;
+        } else {
+            self.settles_on(p);
+        }
         (self.guest, self.direct) = (false, false);
         self.stay();
         self.look_there(m);
+    }
+
+    /// The owner has chosen this channel, or the list has changed: from here on it goes round anew.
+    fn settles_on(&mut self, p: Place) {
+        (self.base, self.turn, self.first) = (p, 0, 0);
     }
 
     fn look_there<M: Memory>(&mut self, m: &mut M) {

@@ -32,6 +32,7 @@ perfectly. What exactly was tried on it we don't know.
 - **The storm alert,** and **the emergency mode:** until they've worked on a real radio, nobody should rely on them. Every Wednesday between 11 and noon the weather stations test their alarm.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
 - A call while the battery saver sleeps, and on the second of two channels. And one that has to stop the music.
+- **The watch list** (since 2026-12-30, in no release yet): only in the emulator so far.
 - A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
@@ -70,6 +71,7 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 10. `BAND 0`, the group "Heard", for five minutes: what does it find? And `BAND 7` near a railroad, an arrow held.
 11. Leave it alone for ten seconds, then talk to it from another radio: how much of the first word is missing? Hold `3`: the battery saver off, and once more.
 12. Two channels: `BAND 1 5`, `1 2`, hold the blue key. The bottom line says "Channel 5". Talk on 5 from another radio: it shows that within a second.
+    The watch list: on three channels green key, "Watch it". Hold the blue key: "Watching 3". Talk on each of them from another radio, also after half a minute without a key.
 13. With an ordinary walkie-talkie: green key, "Match a radio", and hold down talk on the other one right beside it.
 14. FM radio: `BAND 5`. Are the stations right, without a hum or a whistle? A call from another radio on the channel beside the blue key has to stop the music, and then it comes back.
 15. The storm alert: hold the green key, "Storm alert" on. The channel must stay quiet, without a click every four seconds. On a Wednesday between 11 and noon: does the radio go to the weather station?

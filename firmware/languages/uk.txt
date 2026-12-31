@@ -131,7 +131,8 @@ OptLicense     | 11 | License                  | Ліцензія
 OptSquelch     | 11 | Squelch                  | Шумодав
 OptMatch       | 14 | Match a radio            | Як інша рація
 OptExtras      | 14 | Extras                   | Додатково
-OptBoth        | 11 | Watch two                | Два канали
+OptWatch       | 11 | Watch it                 | Стежити
+OptBoth        | 11 | Watch list               | Стеження
 OptDirect      | 14 | Hear directly            | Без репітера
 OptKeep        | 18 | Keep in Mine             | Зберегти в Мої
 OptEdit        | 14 | Change it                | Змінити
@@ -173,8 +174,8 @@ Elsewhere      | 21 | Somewhere new?           | Нове місце?
 Elsewhere1     | 22 | The weather stations     | Станції погоди тут
 Elsewhere2     | 22 | aren't the usual ones.   | не ті, що завжди.
 BackAgain      | 21 | Back again?              | Знову тут?
-Both1          | 22 | First go to the other    | Спершу перейдіть на
-Both2          | 22 | channel and back.        | інший канал і назад.
+Both1          | 22 | Mark channels first:     | Позначте канали:
+Both2          | 22 | green key, "Watch it"    | зелена, "Стежити"
 Full           | 21 | No room left             | Немає місця
 Full1          | 22 | Mine is full.            | Мої заповнено.
 Open           |  7 | Open                     | Відкр.
@@ -184,6 +185,7 @@ Mid            |  8 | medium                   | середня
 High           |  8 | high                     | висока
 On             |  8 | on                       | так
 Off            |  8 | off                      | ні
+ListFull       |  8 | full                     | повний
 HearsAll       | 22 | Hears everybody          | Чути всіх
 SameNumber     | 22 | Same on most brands      | Майже всюди однаковий
 OtherNumber    | 22 | Differs by brand         | Залежить від марки
@@ -193,6 +195,7 @@ SquelchMid     | 22 | Weak ones drop out       | Слабкі відсікає
 SquelchHigh    | 22 | Only strong signals      | Лише сильні сигнали
 KeyChannel     |  8 | Channel                  | Канал
 KeyOptions     |  8 | Options                  | Меню
+Watching       | 17 | Watching #               | Стежить за #
 KeyBack        |  7 | Back                     | Назад
 KeyOpen        |  8 | Open                     | Увійти
 KeyChoose      |  8 | Choose                   | Вибрати

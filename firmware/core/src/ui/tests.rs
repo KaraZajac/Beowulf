@@ -1,5 +1,5 @@
 use super::*;
-use crate::channels::{write_mine, Name};
+use crate::channels::{write_mine, Name, MARKS};
 use crate::family;
 use crate::font;
 use crate::kept::Uses;
@@ -130,6 +130,14 @@ impl Bench {
         for _ in 0..seconds * 10 {
             self.wait(100, &SPEECH);
         }
+    }
+    /// The green key on a line of the options.
+    fn option(&mut self, row: Row) {
+        self.keys("m");
+        let (rows, n) = self.ui.rows();
+        let at = rows[..n as usize].iter().position(|&r| r == row).expect("no such line");
+        self.keys(&"d".repeat(at));
+        self.keys("m");
     }
     /// Opens an extra from the options of the channel.
     fn open(&mut self, part: Part) {
@@ -452,7 +460,8 @@ fn half_a_number_is_forgotten() {
 #[test]
 fn choosing_the_squelch() {
     let mut b = bench(USED);
-    b.keys("muuuum0");
+    b.option(Row::Squelch);
+    b.keys("0");
     assert_eq!((b.ui.tuning().squelch, b.ui.kept.squelch), (0, 3));
     b.keys("x");
     assert_eq!(b.ui.tuning().squelch, 3);
@@ -1305,7 +1314,7 @@ fn keeping_a_channel() {
     // An aircraft channel keeps its name and stays silent.
     b.keys("b4");
     let air = b.ui.here;
-    b.keys("mdddm");
+    b.option(Row::Keep);
     let Some(Notice::Kept(n)) = b.ui.notice() else { panic!("{:?}", b.ui.screen) };
     b.keys("xb9");
     b.keys(&format!("{n:03}"));
@@ -1933,7 +1942,7 @@ fn radio_sense() {
     b.keys("1");
     assert_eq!(b.ui.tuning().hears, 146_595_000);
     b.check(&SILENCE);
-    b.keys("mdddm");
+    b.option(Row::Keep);
     assert_eq!(b.ui.notice(), Some(Notice::Kept(2)));
     // One that no list knows: the shift is the band's, the tone is the one that was heard.
     b.keys("xb0");
@@ -2189,6 +2198,290 @@ fn the_battery_saver() {
     b.check(&SILENCE);
     b.keys("x");
     assert!(!b.ui.kept.saver && !nap(&mut b, 12_000, &SILENCE).contains(&true));
+}
+
+/// Which of the owner's channels are on the watch list.
+fn listed(b: &Bench) -> Vec<u16> {
+    (0..b.ui.book.marks()).map(|i| b.ui.book.mark(i)).collect()
+}
+
+/// The owner's channels 1 to `n`, every 100 kHz from 146 MHz on, with these on the watch list. The radio is on the first one.
+fn listener(n: u16, marks: &[u16]) -> Bench {
+    let mut b = bench(USED);
+    for i in 1..=n {
+        write_mine(&mut b.chip.bytes, i, &format!("Number {i}"), 146_000_000 + i as u32 * 100_000, None, (0, 0), 0, 4);
+        if marks.contains(&i) {
+            b.chip.bytes[(i as usize - 1) * 32 + 16] = 0xFE;
+        }
+    }
+    b.ui.settle(&mut b.chip);
+    b.keys("b9");
+    b.keys("001");
+    b.wait(WAIT, &SILENCE);
+    assert_eq!(b.at(), (Group::Mine, 1));
+    b
+}
+
+/// What it listens to, a hundred times a second.
+fn rounds(b: &mut Bench, ms: u32, st: &Status) -> Vec<u32> {
+    (0..ms / 10)
+        .map(|_| {
+            b.wait(10, st);
+            b.check(st);
+            b.ui.tuning().hears
+        })
+        .collect()
+}
+
+/// One after the other, without the time each one takes.
+fn turns(all: &[u32]) -> Vec<u32> {
+    let mut t = all.to_vec();
+    t.dedup();
+    t
+}
+
+#[test]
+fn the_watch_list() {
+    let mhz = |n: u32| 146_000_000 + n * 100_000;
+    let mut b = listener(9, &[2, 3, 5, 7, 8, 9]);
+    assert_eq!(listed(&b), [2, 3, 5, 7, 8, 9]);
+    b.hold(Key::Ab);
+    assert!(b.ui.kept.both && b.ui.notice().is_none());
+    // Two seconds on this one, and then everybody's turn, a tenth of a second each, always in the same order. The screen stays as it is.
+    assert!(rounds(&mut b, 1_900, &SILENCE).iter().all(|&hz| hz == mhz(1)));
+    let all = rounds(&mut b, 7_000, &SILENCE);
+    let t = turns(&all);
+    let round: Vec<u32> = [1, 2, 3, 5, 7, 8, 9].map(mhz).to_vec();
+    let from = round.iter().position(|&hz| hz == t[0]).unwrap();
+    assert!((65..=72).contains(&t.len()) && t.iter().enumerate().all(|(i, &hz)| hz == round[(from + i) % 7]), "{t:?}");
+    assert_eq!(b.at(), (Group::Mine, 1));
+    // Somebody talks on 7: it stays there, shows it, and the talk button answers there.
+    while b.ui.tuning().hears != mhz(7) {
+        b.wait(10, &SILENCE);
+    }
+    assert!(rounds(&mut b, 5_000, &SPEECH).iter().all(|&hz| hz == mhz(7)));
+    assert_eq!((b.at(), b.ui.kept.last), ((Group::Mine, 7), Place { group: Group::Mine, n: 1 }));
+    // Two seconds for an answer. Then everybody has a turn again, and so has the channel that the owner had chosen, which isn't on the list.
+    assert!(rounds(&mut b, 1_900, &SILENCE).iter().all(|&hz| hz == mhz(7)));
+    let t = turns(&rounds(&mut b, 2_000, &SILENCE));
+    assert!(round.iter().all(|hz| t.contains(hz)) && t.windows(7).all(|w| w.iter().collect::<std::collections::HashSet<_>>().len() == 7), "{t:?}");
+    // The next one, and the first is still not forgotten.
+    while b.ui.tuning().hears != mhz(3) {
+        b.wait(10, &SILENCE);
+    }
+    b.speech(3);
+    b.wait(2_100, &SILENCE);
+    assert_eq!((b.at().1, b.ui.kept.last.n), (3, 7));
+    assert!(rounds(&mut b, 1_000, &SILENCE).contains(&mhz(1)));
+    // The blue key still goes to the last one, and that's the owner's choice now. It's on the list, so nobody has two turns.
+    b.keys("a");
+    assert_eq!(b.at().1, 7);
+    b.wait(2_100, &SILENCE);
+    let t = turns(&rounds(&mut b, 3_000, &SILENCE));
+    assert!(!t.contains(&mhz(1)) && t.windows(6).all(|w| w.iter().collect::<std::collections::HashSet<_>>().len() == 6), "{t:?}");
+    // A finger in the middle of somebody else's turn does what it does to the channel on the screen.
+    while b.ui.tuning().hears == mhz(7) {
+        b.wait(10, &SILENCE);
+    }
+    b.keys("u");
+    assert_eq!((b.at().1, b.ui.tuning().hears), (8, mhz(8)));
+    // Off with the same key, and with the red one like everything else.
+    b.hold(Key::Ab);
+    assert!(!b.ui.kept.both && turns(&rounds(&mut b, 3_000, &SILENCE)) == [mhz(8)]);
+    b.hold(Key::Ab);
+    b.hold(Key::Exit);
+    assert!(!b.ui.kept.both);
+}
+
+/// With the battery saver everybody has a turn each time the receiver wakes up, whoever is on the screen, and nobody waits longer than a second.
+#[test]
+fn the_watch_list_and_the_battery_saver() {
+    let mhz = |n: u32| 146_000_000 + n * 100_000;
+    for (marks, on) in [(&[2u16, 3, 4, 5, 6, 7][..], 1u32), (&[1, 3, 4, 5, 6, 7], 1), (&[2, 3, 4, 5, 6, 7], 5), (&[4], 1), (&[2, 3, 4, 5, 6, 7, 8, 9], 1)] {
+        let mut b = listener(9, marks);
+        b.hold(Key::Ab);
+        if on != 1 {
+            // Somebody has talked there.
+            b.wait(2_100, &SILENCE);
+            while b.ui.tuning().hears != mhz(on) {
+                b.wait(10, &SILENCE);
+            }
+            b.speech(1);
+        }
+        b.wait(CALM + 3_000, &SILENCE);
+        assert_eq!(b.at().1 as u32, on);
+        // When each one was listened to, in steps of ten milliseconds: at least 90 of them in a row.
+        let mut last: std::collections::HashMap<u32, i32> = Default::default();
+        let (mut now, mut run, mut longest, mut asleep) = (0u32, 0, 0, 0);
+        let everybody: std::collections::HashSet<u32> = marks.iter().map(|&n| mhz(n as u32)).chain([mhz(1)]).collect();
+        for t in 0..3_000 {
+            b.wait(10, &SILENCE);
+            let hz = if b.ui.naps() { 0 } else { b.ui.tuning().hears };
+            asleep += (hz == 0) as i32;
+            run = if hz == now { run + 1 } else { 1 };
+            now = hz;
+            if hz != 0 && run == 9 {
+                assert!(everybody.contains(&hz), "{hz}");
+                longest = longest.max(last.insert(hz, t).map_or(0, |was| t - was));
+            }
+        }
+        let round = NAP as i32 / 10 + 10 * (marks.len() as i32 + 1) + 2;
+        assert!(last.len() == everybody.len() && longest <= round + 12, "{marks:?} on {on}: {} of {}, {longest} of {round}", last.len(), everybody.len());
+        assert!((asleep - 3_000 * 30 / round).abs() < 60, "{marks:?}: asleep {asleep} of 3000");
+    }
+}
+
+#[test]
+fn putting_channels_on_the_watch_list() {
+    let mut b = bench(USED);
+    // Nobody is on it, and there's no other channel yet: it says what to do.
+    b.hold(Key::Ab);
+    assert_eq!(b.ui.notice(), Some(Notice::OnlyOne));
+    b.check(&SILENCE);
+    b.hold(Key::Ab);
+    // One of the owner's own: only its mark changes, and nothing is erased.
+    b.keys("b9");
+    b.keys("x007");
+    b.wait(WAIT, &SILENCE);
+    assert_eq!(b.at(), (Group::Mine, 7));
+    let (before, erased) = (b.chip.bytes.clone(), b.chip.erased);
+    b.option(Row::Watch);
+    b.check(&SILENCE);
+    assert_eq!((listed(&b), b.ui.screen, b.ui.value), (vec![7], Screen::Options, 7));
+    let changed: Vec<usize> = (0..before.len()).filter(|&i| before[i] != b.chip.bytes[i]).collect();
+    assert_eq!((changed, b.chip.erased), (vec![6 * 32 + 16], erased));
+    // The same line takes it off again.
+    b.keys("m");
+    assert_eq!(listed(&b), []);
+    b.keys("mx");
+    assert_eq!((listed(&b), b.ui.screen), (vec![7], Screen::Channel));
+    // The radio is turned off and on.
+    let kept = Kept::read(&b.ui.kept.write());
+    b.ui = Ui::start(kept, &mut b.chip);
+    b.ui.settle(&mut b.chip);
+    b.keys("x");
+    assert_eq!(listed(&b), [7]);
+    // A repeater from the lists is kept as one of the owner's own, because in the next town the lists have others. The radio stays where it is.
+    b.hold(Key::Band);
+    b.keys("98101m");
+    b.wait(WAIT, &SILENCE);
+    b.hold(Key::Exit);
+    b.keys("b24");
+    b.wait(WAIT, &SILENCE);
+    let (at, h) = (b.at(), b.ui.here);
+    assert!(at == (Group::Ham, 4) && h.near.is_some(), "{at:?}");
+    let many = b.ui.book.mine();
+    b.option(Row::Watch);
+    b.check(&SILENCE);
+    let n = listed(&b)[0];
+    let c = b.ui.book.at(&mut b.chip, Place { group: Group::Mine, n }, &b.ui.kept).unwrap();
+    assert_eq!((listed(&b), b.at(), b.ui.book.mine()), (vec![2, 7], at, many + 1));
+    assert_eq!((c.hears, c.talks, c.wants, c.sends), (h.hears, h.talks, h.wants, h.sends));
+    // It knows that this is the one, takes it off, and puts it on again without a second copy.
+    assert_eq!(b.ui.value, 2);
+    b.keys("m");
+    b.check(&SILENCE);
+    assert_eq!((listed(&b), b.ui.value), (vec![7], 0));
+    b.keys("mx");
+    assert_eq!((listed(&b), b.ui.book.mine()), (vec![2, 7], many + 1));
+    // On the repeater itself its copy has no turn of its own: that would be the same twice.
+    b.hold(Key::Ab);
+    b.wait(2_100, &SILENCE);
+    let t = turns(&rounds(&mut b, 2_000, &SILENCE));
+    assert!(t.windows(2).all(|w| w[0] != w[1]) && t.iter().all(|&hz| hz == h.hears || hz == 155_700_000) && b.at() == at, "{t:?}");
+    b.hold(Key::Ab);
+    // A family channel has no name of its own. As one of the owner's it gets one, which says the same in every language.
+    b.keys("b1");
+    b.keys("x15");
+    b.wait(WAIT, &SILENCE);
+    b.option(Row::Watch);
+    let c = b.ui.book.at(&mut b.chip, Place { group: Group::Mine, n: 3 }, &b.ui.kept).unwrap();
+    assert_eq!((listed(&b), c.hears, c.name), (vec![2, 3, 7], family::hears(15), Name::Own(*b"FRS 15          ")));
+    // Somebody who never stops talking can't be on it.
+    b.keys("x*");
+    b.keys("m");
+    let (rows, n) = b.ui.rows();
+    assert!(!rows[..n as usize].contains(&Row::Watch) && rows[..n as usize].contains(&Row::Both));
+}
+
+#[test]
+fn a_full_watch_list() {
+    let mut b = listener(12, &[2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(listed(&b).len(), MARKS as usize);
+    // There's no room, the line says so, and the green key does nothing.
+    let before = b.chip.bytes.clone();
+    b.option(Row::Watch);
+    b.check(&SILENCE);
+    assert!(b.ui.screen == Screen::Options && b.chip.bytes == before && listed(&b).len() == 8);
+    b.keys("x");
+    // One of them can still be taken off, and then there's room for this one.
+    b.keys("u");
+    b.option(Row::Watch);
+    b.keys("x");
+    assert_eq!((b.at().1, listed(&b)), (2, vec![3, 4, 5, 6, 7, 8, 9]));
+    b.keys("d");
+    b.option(Row::Watch);
+    b.check(&SILENCE);
+    assert_eq!(listed(&b), [1, 3, 4, 5, 6, 7, 8, 9]);
+    // More marks than there's room for, from a computer: the first eight count.
+    let b = listener(12, &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert_eq!(listed(&b), [1, 2, 3, 4, 5, 6, 7, 8]);
+}
+
+/// The mark has 32 changes. After those the channel is written anew, and it goes on.
+#[test]
+fn a_mark_that_has_changed_often() {
+    let mut b = listener(3, &[]);
+    b.keys("m");
+    let (rows, n) = b.ui.rows();
+    let at = rows[..n as usize].iter().position(|&r| r == Row::Watch).unwrap();
+    b.keys(&"d".repeat(at));
+    let others = b.chip.bytes[32..32_768].to_vec();
+    for k in 1..=100u32 {
+        let erased = b.chip.erased;
+        b.keys("m");
+        // Once in a while the display says that it's saving, and comes back to this line by itself.
+        for _ in 0..20 {
+            b.check(&SILENCE);
+            b.wait(20, &SILENCE);
+            b.ui.probe(&mut b.chip);
+        }
+        assert_eq!((listed(&b) == [1], b.ui.screen, b.ui.row as usize), (k % 2 == 1, Screen::Options, at), "change {k}");
+        assert_eq!(b.chip.erased > erased, k > 32 && (k - 33) % 32 == 0, "change {k}");
+    }
+    assert_eq!(b.chip.bytes[32..32_768], others[..]);
+}
+
+/// What else happens to the owner's channels: the marks go along.
+#[test]
+fn the_watch_list_follows_its_channels() {
+    let work = |b: &mut Bench| {
+        for _ in 0..30 {
+            b.check(&SILENCE);
+            b.wait(20, &SILENCE);
+            b.ui.probe(&mut b.chip);
+        }
+    };
+    let mut b = listener(6, &[2, 5]);
+    b.hold(Key::Ab);
+    b.open(Part::Edit);
+    b.check(&SILENCE);
+    // The second one goes down two lines.
+    b.keys("dmdddmddm");
+    work(&mut b);
+    assert_eq!(listed(&b), [4, 5]);
+    let c = b.ui.book.at(&mut b.chip, Place { group: Group::Mine, n: 4 }, &b.ui.kept).unwrap();
+    assert_eq!(c.hears, 146_200_000);
+    // The one before them is deleted: numbers stay with their channels.
+    b.keys("uuumddddmm");
+    work(&mut b);
+    assert_eq!(listed(&b), [4, 5]);
+    // And one on the list. Behind these six there are three more.
+    b.keys("ddmddddmm");
+    work(&mut b);
+    assert_eq!((listed(&b), b.ui.book.mine()), (vec![5], 9 - 2));
+    b.hold(Key::Exit);
+    b.check(&SILENCE);
 }
 
 #[test]

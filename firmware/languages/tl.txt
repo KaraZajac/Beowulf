@@ -20,7 +20,7 @@ Weather        | 20 | Weather #                | Panahon #
 AirEmergency   | 20 | Air emergency            | Emergency sa ere
 AirToAir       | 20 | Plane to plane           | Eroplano-eroplano
 Helicopters    | 20 | Helicopters              | Mga helikopter
-SmallAirfields | 20 | Small airfields          | Maliit na paliparan
+SmallAirfields | 20 | Small airfields          | Munting paliparan
 Boats          | 20 | Boats #                  | Bangka #
 CoastGuard     | 20 | Coast Guard              | Coast Guard
 SpaceStation   | 20 | Space station            | Space station
@@ -131,7 +131,8 @@ OptLicense     | 11 | License                  | License
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Gayahin radyo
 OptExtras      | 14 | Extras                   | Dagdag
-OptBoth        | 11 | Watch two                | 2 channel
+OptWatch       | 11 | Watch it                 | Bantayan
+OptBoth        | 11 | Watch list               | Watch list
 OptDirect      | 14 | Hear directly            | Dinig direkta
 OptKeep        | 18 | Keep in Mine             | Itabi sa Akin
 OptEdit        | 14 | Change it                | Baguhin
@@ -173,8 +174,8 @@ Elsewhere      | 21 | Somewhere new?           | Bagong lugar?
 Elsewhere1     | 22 | The weather stations     | Iba ang mga istasyon
 Elsewhere2     | 22 | aren't the usual ones.   | ng panahon dito.
 BackAgain      | 21 | Back again?              | Bumalik ka?
-Both1          | 22 | First go to the other    | Pumunta muna sa isa
-Both2          | 22 | channel and back.        | at bumalik.
+Both1          | 22 | Mark channels first:     | Pumili ng channel:
+Both2          | 22 | green key, "Watch it"    | berde, "Bantayan"
 Full           | 21 | No room left             | Wala nang lugar
 Full1          | 22 | Mine is full.            | Puno na ang Akin.
 Open           |  7 | Open                     | Bukas
@@ -184,6 +185,7 @@ Mid            |  8 | medium                   | gitna
 High           |  8 | high                     | mataas
 On             |  8 | on                       | oo
 Off            |  8 | off                      | hindi
+ListFull       |  8 | full                     | puno
 HearsAll       | 22 | Hears everybody          | Dinig ang lahat
 SameNumber     | 22 | Same on most brands      | Pareho sa karamihan
 OtherNumber    | 22 | Differs by brand         | Iba-iba sa tatak
@@ -193,6 +195,7 @@ SquelchMid     | 22 | Weak ones drop out       | Tanggal ang mahihina
 SquelchHigh    | 22 | Only strong signals      | Malalakas lamang
 KeyChannel     |  8 | Channel                  | Channel
 KeyOptions     |  8 | Options                  | Options
+Watching       | 17 | Watching #               | Binabantayan #
 KeyBack        |  7 | Back                     | Balik
 KeyOpen        |  8 | Open                     | Buksan
 KeyChoose      |  8 | Choose                   | Pumili

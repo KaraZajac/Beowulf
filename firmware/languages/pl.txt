@@ -17,7 +17,7 @@ CallingTwo     | 20 | Calling 2 m              | Wywoławczy 2 m
 CallingSeventy | 20 | Calling 70 cm            | Wywoławczy 70 cm
 CallingOne     | 20 | Calling 1.25 m           | Wywoławczy 1.25 m
 Weather        | 20 | Weather #                | Pogoda #
-AirEmergency   | 20 | Air emergency            | Lotniczy ratunkowy
+AirEmergency   | 20 | Air emergency            | Lotniczy alarmowy
 AirToAir       | 20 | Plane to plane           | Między samolotami
 Helicopters    | 20 | Helicopters              | Helikoptery
 SmallAirfields | 20 | Small airfields          | Małe lotniska
@@ -131,7 +131,8 @@ OptLicense     | 11 | License                  | Licencja
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Kopiuj radio
 OptExtras      | 14 | Extras                   | Dodatki
-OptBoth        | 11 | Watch two                | Dwa kanały
+OptWatch       | 11 | Watch it                 | Obserwuj
+OptBoth        | 11 | Watch list               | Obserwowane
 OptDirect      | 14 | Hear directly            | Słuchaj wprost
 OptKeep        | 18 | Keep in Mine             | Zapisz w Moje
 OptEdit        | 14 | Change it                | Zmień
@@ -173,8 +174,8 @@ Elsewhere      | 21 | Somewhere new?           | Inne miejsce?
 Elsewhere1     | 22 | The weather stations     | Stacje pogodowe są
 Elsewhere2     | 22 | aren't the usual ones.   | inne niż zwykle.
 BackAgain      | 21 | Back again?              | Z powrotem?
-Both1          | 22 | First go to the other    | Najpierw idź na drugi
-Both2          | 22 | channel and back.        | kanał i wróć.
+Both1          | 22 | Mark channels first:     | Najpierw kanały:
+Both2          | 22 | green key, "Watch it"    | zielony, "Obserwuj"
 Full           | 21 | No room left             | Brak miejsca
 Full1          | 22 | Mine is full.            | Moje jest pełne.
 Open           |  7 | Open                     | Otwarte
@@ -184,6 +185,7 @@ Mid            |  8 | medium                   | średnia
 High           |  8 | high                     | wysoka
 On             |  8 | on                       | tak
 Off            |  8 | off                      | nie
+ListFull       |  8 | full                     | pełna
 HearsAll       | 22 | Hears everybody          | Słyszy wszystkich
 SameNumber     | 22 | Same on most brands      | Zwykle taki sam
 OtherNumber    | 22 | Differs by brand         | Zależy od marki
@@ -193,6 +195,7 @@ SquelchMid     | 22 | Weak ones drop out       | Odcina słabe
 SquelchHigh    | 22 | Only strong signals      | Tylko silne sygnały
 KeyChannel     |  8 | Channel                  | Kanał
 KeyOptions     |  8 | Options                  | Opcje
+Watching       | 17 | Watching #               | Obserwuje #
 KeyBack        |  7 | Back                     | Wstecz
 KeyOpen        |  8 | Open                     | Otwórz
 KeyChoose      |  8 | Choose                   | Wybierz

@@ -4,14 +4,14 @@
 
 use beowulf_core::cable::may_erase;
 use beowulf_core::font::{small, LARGE_AT, LARGE_END};
-use beowulf_core::memory::{Memory, CHANNELS_END, END, OURS, SECTOR};
+use beowulf_core::memory::{is_mark, Memory, CHANNELS_END, END, OURS, SECTOR};
 use beowulf_core::rules::Power;
 
 use crate::drivers::fd6818b::{Fd6818, SquelchCal};
 use crate::drivers::norflash::NorFlash;
 
 /// All writes in the whole program go through here or through `Open` below. None of these can change the factory's part: settings, calibration, font and
-/// voice prompts. Of the channels, a blank place may get a new one, and `ui/edit.rs` erases their sectors to change them, when it has a copy.
+/// voice prompts. Of the channels, a blank place may get a new one, one that's there its mark for the watch list, and `ui/edit.rs` erases their sectors to change them, when it has a copy.
 impl Memory for NorFlash<'_> {
     fn clear_out(&mut self) {
         crate::digital::halt();
@@ -28,7 +28,7 @@ impl Memory for NorFlash<'_> {
             self.read_bytes(at, &mut b);
             b == [0xFF; 32]
         };
-        if ours || channel {
+        if ours || is_mark(at, data.len()) || channel {
             self.write_bytes(at, data);
         }
     }

@@ -131,7 +131,8 @@ OptLicense     | 11 | License                  | Licença
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Parear rádio
 OptExtras      | 14 | Extras                   | Extras
-OptBoth        | 11 | Watch two                | Dois canais
+OptWatch       | 11 | Watch it                 | Vigiar
+OptBoth        | 11 | Watch list               | Vigiados
 OptDirect      | 14 | Hear directly            | Sem repetidora
 OptKeep        | 18 | Keep in Mine             | Salvar em Meus
 OptEdit        | 14 | Change it                | Mudar
@@ -173,8 +174,8 @@ Elsewhere      | 21 | Somewhere new?           | Outro lugar?
 Elsewhere1     | 22 | The weather stations     | As emissoras do tempo
 Elsewhere2     | 22 | aren't the usual ones.   | não são as de sempre.
 BackAgain      | 21 | Back again?              | De volta?
-Both1          | 22 | First go to the other    | Primeiro vá ao outro
-Both2          | 22 | channel and back.        | canal e volte.
+Both1          | 22 | Mark channels first:     | Marque canais antes:
+Both2          | 22 | green key, "Watch it"    | verde, "Vigiar"
 Full           | 21 | No room left             | Sem espaço
 Full1          | 22 | Mine is full.            | Meus está cheio.
 Open           |  7 | Open                     | Aberto
@@ -184,6 +185,7 @@ Mid            |  8 | medium                   | média
 High           |  8 | high                     | alta
 On             |  8 | on                       | sim
 Off            |  8 | off                      | não
+ListFull       |  8 | full                     | cheia
 HearsAll       | 22 | Hears everybody          | Ouve todos
 SameNumber     | 22 | Same on most brands      | Igual em quase todos
 OtherNumber    | 22 | Differs by brand         | Varia com a marca
@@ -193,6 +195,7 @@ SquelchMid     | 22 | Weak ones drop out       | Corta os fracos
 SquelchHigh    | 22 | Only strong signals      | Só sinais fortes
 KeyChannel     |  8 | Channel                  | Canal
 KeyOptions     |  8 | Options                  | Opções
+Watching       | 17 | Watching #               | Vigiando #
 KeyBack        |  7 | Back                     | Voltar
 KeyOpen        |  8 | Open                     | Abrir
 KeyChoose      |  8 | Choose                   | Escolher

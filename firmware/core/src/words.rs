@@ -340,7 +340,9 @@ words! {
     OptSquelch   BODY  80  "Squelch";
     OptMatch     BODY 100  "Match a radio";
     OptExtras    BODY 100  "Extras";
-    OptBoth      BODY  80  "Watch two";
+    /// Whether this channel is on the watch list, and whether the radio goes through that list.
+    OptWatch     BODY  80  "Watch it";
+    OptBoth      BODY  80  "Watch list";
     OptDirect    BODY 100  "Hear directly";
     OptKeep      BODY 130  "Keep in Mine";
     OptEdit      BODY 100  "Change it";
@@ -388,8 +390,9 @@ words! {
     Elsewhere1   BODY 156  "The weather stations";
     Elsewhere2   BODY 156  "aren't the usual ones.";
     BackAgain    HEAD 150  "Back again?";
-    Both1        BODY 156  "First go to the other";
-    Both2        BODY 156  "channel and back.";
+    /// Nobody is on the watch list yet.
+    Both1        BODY 156  "Mark channels first:";
+    Both2        BODY 156  "green key, \"Watch it\"";
     Full         HEAD 150  "No room left";
     Full1        BODY 156  "Mine is full.";
     Blank        BODY  21  "";
@@ -402,6 +405,8 @@ words! {
     High         BODY  60  "high";
     On           BODY  60  "on";
     Off          BODY  60  "off";
+    /// There's no room for it on the watch list.
+    ListFull     BODY  60  "full";
     // choosing a number
     HearsAll     BODY 156  "Hears everybody";
     SameNumber   BODY 156  "Same on most brands";
@@ -413,6 +418,8 @@ words! {
     // beside the key pictures at the bottom
     KeyChannel   BODY  56  "Channel";
     KeyOptions   BODY  56  "Options";
+    /// Beside the blue key: so many are on the watch list.
+    Watching     BODY 120  "Watching #";
     KeyBack      BODY  49  "Back";
     KeyOpen      BODY  56  "Open";
     KeyChoose    BODY  56  "Choose";

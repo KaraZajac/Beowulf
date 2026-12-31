@@ -131,7 +131,8 @@ OptLicense     |  6 | License                  | 免許
 OptSquelch     |  6 | Squelch                  | スケルチ
 OptMatch       |  8 | Match a radio            | 相手に合わせる
 OptExtras      |  8 | Extras                   | 追加機能
-OptBoth        |  6 | Watch two                | 2波待受
+OptWatch       |  6 | Watch it                 | 待受する
+OptBoth        |  6 | Watch list               | 待受リスト
 OptDirect      |  8 | Hear directly            | 直接受信
 OptKeep        | 10 | Keep in Mine             | マイCHに保存
 OptEdit        |  8 | Change it                | 変更
@@ -173,8 +174,8 @@ Elsewhere      | 12 | Somewhere new?           | 移動しましたか？
 Elsewhere1     | 13 | The weather stations     | 天気放送局がいつもと
 Elsewhere2     | 13 | aren't the usual ones.   | 違います。
 BackAgain      | 12 | Back again?              | 戻りましたか？
-Both1          | 13 | First go to the other    | 先に別のチャンネルへ
-Both2          | 13 | channel and back.        | 行って戻ってください。
+Both1          | 13 | Mark channels first:     | 先にチャンネルを選択:
+Both2          | 13 | green key, "Watch it"    | 緑キー、「待受する」
 Full           | 12 | No room left             | 空きがありません
 Full1          | 13 | Mine is full.            | マイCHが一杯です。
 Open           |  4 | Open                     | 開放
@@ -184,6 +185,7 @@ Mid            |  5 | medium                   | 中
 High           |  5 | high                     | 高
 On             |  5 | on                       | オン
 Off            |  5 | off                      | オフ
+ListFull       |  5 | full                     | 一杯
 HearsAll       | 13 | Hears everybody          | 全員の声が聞こえる
 SameNumber     | 13 | Same on most brands      | 多くの機種と同じ番号
 OtherNumber    | 13 | Differs by brand         | 番号は機種で異なる
@@ -193,6 +195,7 @@ SquelchMid     | 13 | Weak ones drop out       | 弱い信号は除外
 SquelchHigh    | 13 | Only strong signals      | 強い信号だけ受信
 KeyChannel     |  4 | Channel                  | CH
 KeyOptions     |  4 | Options                  | メニュー
+Watching       | 10 | Watching #               | 待受中 #
 KeyBack        |  4 | Back                     | 戻る
 KeyOpen        |  4 | Open                     | 開く
 KeyChoose      |  4 | Choose                   | 選択

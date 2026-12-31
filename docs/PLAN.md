@@ -94,7 +94,7 @@ it can hear. A station sends its alarm, 1,050 Hz, for ten seconds before a warni
 the station and says so. It doesn't look while somebody talks, or within two seconds after that. **And not during a scan, while all channels are shown at once, or in an extra that has the receiver
 for itself,** like messages, the picture of the band or SSB. In the others, like the practice for the license, it does. Every Wednesday between 11 and noon the stations test their alarm.
 
-**An open squelch** (0 in the settings) means noise all the time, for whoever wants to hear the weakest ones. Music, scans, two channels in turn and hands-free have to know
+**An open squelch** (0 in the settings) means noise all the time, for whoever wants to hear the weakest ones. Music, scans, the watch list and hands-free have to know
 when it's quiet, so for them it's 1.
 
 **Radio sense** has two halves.
@@ -119,9 +119,9 @@ Tap and hold for every key are in the [picture](../design/keys.png). The idea: f
 | Green, `MENU` | what you can do here | settings |
 | Red, `EXIT` | back | everything back to normal |
 | Orange, `VFO/MR` | frequency mode and back | on a repeater's channel: hears the others directly, without the repeater |
-| Blue, `A/B` | last channel | watch both, this one and the last |
+| Blue, `A/B` | last channel | the watch list: up to eight channels and this one, in turn. If nobody is on it, this one and the last |
 | Up, down | next channel | scan the group |
-| 1 to 9, 0 | channel number; in frequency mode, type | what's printed on the key in blue: step, power, battery saver, hands-free, width, backlight, watch two, beep, talk limit, squelch |
+| 1 to 9, 0 | channel number; in frequency mode, type | what's printed on the key in blue: step, power, battery saver, hands-free, width, backlight, watch list, beep, talk limit, squelch |
 | `*` | weather; in a scan, leave this channel out | key lock |
 | `#` | near me: the channels of this group as a list, nearest first; each is heard while you choose | scan |
 | Side key 1: orange, above the talk button | Busy view | open the squelch |
@@ -138,8 +138,13 @@ without it. Holding orange again, the red key or another channel ends it, and so
 so nobody talks over it by accident. Shift, tone and width, each for itself, go along with the arrows and with a scan if the owner has set them by hand, and only give way to a repeater from the lists. Typing a frequency begins anew. A scan that's
 called off puts everything back as it was.
 
-**Watch two:** the radio listens to both channels in turn, a tenth of a second each. The bottom line names the other one beside the blue key. Whoever talks gets the
-screen, so the talk button answers them, and it waits two seconds for more. Weather stations never stop talking, so they can't be one of the two.
+**The watch list** (a listener's wish, and Kara's on 2026-12-30: a small scan list beside the big one) has room for eight channels. "Watch it" in a channel's options puts it on the list or takes it off, and holding the blue key goes
+through the list: a tenth of a second for each, and for the channel that was chosen before that, too, whether it's marked or not. Whoever talks gets the screen, so the talk button answers them, and it waits two seconds
+for more. With nobody on the list it's this channel and the last one, as before. The bottom line says how many are watched, or names the other one. The big list is "Mine", with a scan. Watching goes on beside the battery
+saver and the storm alert, which a scan doesn't: the receiver sleeps 0.3 seconds, and then everybody has a turn, so with six channels on it a call is heard after half a second to 1.1. Weather and FM stations never stop talking, so they can't be on it.
+
+- **Only the owner's own channels are on it.** Any other one is kept in "Mine" first, because the lists have others in the next town, and a family channel gets a name there, "FRS 15". If the same one is there already, that's the one.
+- **The mark lies in the channel itself,** in four bytes that the factory leaves blank ([below](#inside-the-radio)). So it goes along when the channel is moved, and it's gone with it. CHIRP leaves it alone, unless that very channel is changed there.
 
 **Hands-free:** a voice switches the transmitter on, 1.5 seconds of silence switch it off. Off unless the owner chooses one of three sensitivities, and only where talking is
 allowed anyway. While it's ready, the screen says "Speak" instead of "Quiet". It never talks into somebody else's words. The talk limit ends an endless noise, and so does
@@ -164,7 +169,7 @@ starts it. Holding the key would be too easy to do by accident (Kara, 2026-12-27
 **What the rules say:** a ham in distress may use any means there is, and so may one who helps where lives are in danger and nothing else works (47 CFR 97.403 and 97.405). On
 GMRS any of its channels may be used in an emergency (95.1731). For everybody else nothing is written down. That's why it asks, and why it's over when the radio is turned off.
 
-"Everything back to normal" stops scanning and frequency mode, turns an open squelch, watching two and hands-free off, and returns to the last
+"Everything back to normal" stops scanning and frequency mode, turns an open squelch, the watch list and hands-free off, and returns to the last
 channel of the last group. A radio that jumps between channels or starts to talk by itself is quiet again after this one key. It doesn't delete anything.
 
 ### The screens
@@ -186,7 +191,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | License practice | the ninth: the official questions of the ham exams. Since 0.5.0 one chooses which exam it's for (Kara, 2026-12-28): Technician, General or Extra, 397 of 409, 418 of 423 and 571 of 599 questions. The others need a drawing. Behind each exam stands how far one is, and below them how many right answers it takes and from when to when its questions are asked: Technician until June 2030, General until June 2027, Extra until June 2028. Keys 1 to 4 answer, the arrows go on to answers that are further down. What one knew doesn't come up again, and what one didn't comes back after three others, for each exam by itself. Lime begins an exam as it really is: one question of each group, 35 of them, and 26 right ones pass, for Extra 37 of 50. In English only, because the exams are |
 | A quiet channel | the tenth: listens to the 22 family channels for a minute, a moment each, over and over, with a bar for how often somebody was on each of them, and suggests the one with the least going on. Among equals it's never 1, where every radio begins, nor 8 to 14, which allow only little power. For a ham on a ham channel it's the 22 usual frequencies in the 2-meter band where radios talk directly, never 146.520, where everybody calls. Green goes there, lime does it once more. It can't know who comes later |
 | Share this channel | the eleventh: a QR code for the camera of any phone, with the frequency and what else has to be set on another radio. Plain text, so it takes no app and no internet, and always in English |
-| Options here | the green key: code, power, licenses, squelch, hear directly, match a radio, keep in Mine, change it |
+| Options here | the green key: code, power, licenses, squelch, watch it, watch list, hear directly, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed |
 | Scan | 90 ms a channel; stops when someone talks, goes on two seconds after |
@@ -304,7 +309,7 @@ into the memory chip. The [digital voices](P25.md) took all of the 8 KB that wer
 With the digital voices 8 bytes were left, and every repair became a puzzle. So on 2026-12-30 Kara wanted more of it out of the program: helpers that only parts need went into those, and the busy view's measuring to its screen.
 That made 1 KB, and nothing that the radio does has changed. For Phase 2 of the digital voices radio sense's search went to the part with the lists, reading another language than English to the
 part with the languages, and the lookup of a digital call's group into the kit of the digital voices: 2 KB more. Then the program as a whole was made smaller without moving anything, by building it for size
-(`firmware/build.sh` says how): 3.8 KB. The check that recognizes digital voices took some of that again. In 0.6.0 2 KB are free, and without Phase 2 it would be 4.8. What has to stay is whatever a radio with an empty memory chip needs: starting, the cable, and the talk button with its screen. CHIRP's language stays, too: while a computer works on the radio,
+(`firmware/build.sh` says how): 3.8 KB. The check that recognizes digital voices took some of that again. In 0.6.0 2 KB are free, and without Phase 2 it would be 4.8. The watch list took 620 bytes of them. What has to stay is whatever a radio with an empty memory chip needs: starting, the cable, and the talk button with its screen. CHIRP's language stays, too: while a computer works on the radio,
 the stack needs the place of the parts.
 
 **What isn't needed all the time lies in the memory chip,** and is fetched into the working memory when somebody wants it, in some 15 ms. Of the 16 KB of working memory the program always remembers 3.25, 2.75 of them the
@@ -320,7 +325,7 @@ that are there, so a radio could do without some of them. They take 64 of the 96
 
 | From | Size | Use |
 |---|---|---|
-| `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", "My channels", the loader or CHIRP |
+| `0x000000` | 64 KB | as from the factory: channels, settings, **calibration, never written**. Channels change when the owner changes them: with "Keep in Mine", "My channels", the loader or CHIRP. "Watch it" clears one bit in bytes 16 to 19 of a channel, and an odd number of cleared ones means that it's on the watch list. That takes no erasing, and after 32 changes the channel is written anew |
 | `0x010000` | 640 KB | the lists, 593 KB of them; before, the factory's Chinese font and empty space |
 | `0x0B0000` | 48 KB | free since the parts have moved |
 | `0x0BC000` | 4 KB | the parts' English words |

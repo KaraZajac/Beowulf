@@ -131,7 +131,8 @@ OptLicense     | 11 | License                  | Izin
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Samakan radio
 OptExtras      | 14 | Extras                   | Ekstra
-OptBoth        | 11 | Watch two                | Dua kanal
+OptWatch       | 11 | Watch it                 | Pantau
+OptBoth        | 11 | Watch list               | Pantauan
 OptDirect      | 14 | Hear directly            | Langsung
 OptKeep        | 18 | Keep in Mine             | Simpan di Milikku
 OptEdit        | 14 | Change it                | Ubah
@@ -173,8 +174,8 @@ Elsewhere      | 21 | Somewhere new?           | Tempat baru?
 Elsewhere1     | 22 | The weather stations     | Stasiun cuacanya bukan
 Elsewhere2     | 22 | aren't the usual ones.   | yang biasa.
 BackAgain      | 21 | Back again?              | Kembali lagi?
-Both1          | 22 | First go to the other    | Pergi dulu ke kanal
-Both2          | 22 | channel and back.        | lain, lalu kembali.
+Both1          | 22 | Mark channels first:     | Tandai kanal dulu:
+Both2          | 22 | green key, "Watch it"    | hijau, "Pantau"
 Full           | 21 | No room left             | Tidak ada ruang
 Full1          | 22 | Mine is full.            | Milikku penuh.
 Open           |  7 | Open                     | Terbuka
@@ -184,6 +185,7 @@ Mid            |  8 | medium                   | sedang
 High           |  8 | high                     | tinggi
 On             |  8 | on                       | ya
 Off            |  8 | off                      | tidak
+ListFull       |  8 | full                     | penuh
 HearsAll       | 22 | Hears everybody          | Mendengar semua
 SameNumber     | 22 | Same on most brands      | Sama di banyak merek
 OtherNumber    | 22 | Differs by brand         | Beda tiap merek
@@ -193,6 +195,7 @@ SquelchMid     | 22 | Weak ones drop out       | Buang yang lemah
 SquelchHigh    | 22 | Only strong signals      | Hanya sinyal kuat
 KeyChannel     |  8 | Channel                  | Kanal
 KeyOptions     |  8 | Options                  | Opsi
+Watching       | 17 | Watching #               | Memantau #
 KeyBack        |  7 | Back                     | Kembali
 KeyOpen        |  8 | Open                     | Buka
 KeyChoose      |  8 | Choose                   | Pilih

@@ -287,14 +287,17 @@ impl Ui {
         if fresh {
             fill(c, 5, 72, 150, 1, LINE);
         }
+        let list = if self.both() { self.book.marks() as u32 } else { 0 };
         let both = self.both() || self.guards();
-        if self.shown.new(KEYS, if both { self.kept.last.key() as u32 } else { 0 }) {
+        if self.shown.new(KEYS, if both { self.kept.last.key() as u32 | list << 16 } else { 0 }) {
             if scan {
                 self.keys(c, Cap::Menu, Word::KeyStay, Cap::Exit, Word::KeyStop);
             } else if both {
-                // The other channel it watches. The blue key goes there.
+                // The other channel it watches, where the blue key goes, or how many are on its list.
                 let mut t = Line::new();
-                if self.kept.last.group == Group::Vfo {
+                if list > 0 {
+                    t.word(Word::Watching, self.lang, list);
+                } else if self.kept.last.group == Group::Vfo {
                     t.frequency(self.there.hears);
                 } else {
                     self.name_of(&mut t, self.kept.last, &self.there);

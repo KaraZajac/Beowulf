@@ -7,7 +7,7 @@ use crate::codes::{self, Tone};
 use crate::family;
 use crate::kept::{tunes, Kept, Vfo};
 use crate::lists::{units, Air, List, Lists, Near, Spot, Zip, CALLS};
-use crate::memory::Memory;
+use crate::memory::{Memory, MARKED};
 use crate::rules::{is_music, repeater_shift, shift_of, used_for, Power, Shift, Use};
 use crate::within;
 use crate::words::Word;
@@ -207,11 +207,22 @@ fn road(n: u16) -> u32 {
 /// The owner's channels, as the factory firmware keeps them: 32 bytes each from the start of the memory chip.
 pub const MINE: u16 = 1_000;
 const RECORD: u32 = 32;
+/// The watch list has room for so many of them. Each one takes a tenth of a second when it's its turn.
+pub const MARKS: u8 = 8;
+
+/// Is that somebody on the watch list? See `MARKED`.
+#[inline(always)]
+pub(crate) fn marked(b: [u8; 4]) -> bool {
+    u32::from_le_bytes(b).count_ones() & 1 != 0
+}
 
 /// Which of them are in use.
 pub struct Mine {
-    used: [u8; (MINE as usize).div_ceil(8)],
+    /// How many are on the watch list, and their numbers, the lowest first.
+    marks: u8,
+    watched: [u16; MARKS as usize],
     pub count: u16,
+    used: [u8; (MINE as usize).div_ceil(8)],
 }
 
 /// Four bytes of two decimal digits each, the lowest first, in units of 10 Hz. None: blank, or not a frequency this radio tunes to.
@@ -229,7 +240,7 @@ fn frequency(b: &[u8]) -> Option<u32> {
 }
 
 impl Mine {
-    pub const NONE: Mine = Mine { used: [0; (MINE as usize).div_ceil(8)], count: 0 };
+    pub const NONE: Mine = Mine { marks: 0, watched: [0; MARKS as usize], count: 0, used: [0; (MINE as usize).div_ceil(8)] };
 
     /// Looks through all of them once.
     pub fn look<M: Memory>(m: &mut M) -> Mine {
@@ -240,6 +251,11 @@ impl Mine {
             if frequency(&b).is_some() {
                 out.used[i / 8] |= 1 << (i % 8);
                 out.count += 1;
+                m.read(i as u32 * RECORD + MARKED, &mut b);
+                if let Some(to) = out.watched.get_mut(out.marks as usize).filter(|_| marked(b)) {
+                    *to = i as u16 + 1;
+                    out.marks += 1;
+                }
             }
         }
         out
@@ -449,6 +465,30 @@ impl Book {
     /// Finds the owner's own channels.
     pub fn look_for_mine<M: Memory>(&mut self, m: &mut M) {
         self.mine = Mine::look(m);
+    }
+
+    /// How many channels are on the watch list.
+    pub fn marks(&self) -> u8 {
+        self.mine.marks
+    }
+
+    /// The number of one of them, counted from 0. Behind the last one it's 0.
+    pub fn mark(&self, i: u8) -> u16 {
+        self.mine.watched.get(i as usize).copied().unwrap_or(0)
+    }
+
+    /// Puts one of the owner's channels on the watch list, or takes it off. False: that has been done too often, and now it has to be written anew.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
+    pub fn turn_mark<M: Memory>(&mut self, m: &mut M, n: u16) -> bool {
+        let at = (n as u32 - 1) * RECORD + MARKED;
+        let mut b = [0; 4];
+        m.read(at, &mut b);
+        let v = u32::from_le_bytes(b);
+        if v != 0 {
+            m.write(at, &(v & (v - 1)).to_le_bytes());
+            self.look_for_mine(m);
+        }
+        v != 0
     }
 
     pub fn mine(&self) -> u16 {

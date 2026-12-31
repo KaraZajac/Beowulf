@@ -1041,6 +1041,102 @@ def test_the_battery_saver():
     return f"asleep {share:.0%} of the time, hears a voice after {late:.0f} ms"
 
 
+def on_the_list(*marks, many=9, memory=None):
+    """A memory chip with the owner's channels 1 to `many`, every 100 kHz from 146.1 MHz on, some of them on the watch list."""
+    m = memory or calibrated()
+    for n in range(1, many + 1):
+        hz = 146_000_000 + n * 100_000
+        write_channel(m, n, f"Number {n}", hz, hz)
+        if n in marks:
+            m[(n - 1) * 32 + 16] = 0xFE
+    return m
+
+
+def listed(memory):
+    """The numbers of the channels on the watch list, worked out here a second time: an odd number of blank bits is gone."""
+    return [n for n in range(1, 1_001) if memory[(n - 1) * 32] != 0xFF and sum(bin(b).count("1") for b in memory[(n - 1) * 32 + 16:(n - 1) * 32 + 20]) % 2]
+
+
+def test_the_watch_list():
+    """Hold the blue key, and the channels on the list and the one that was chosen take turns. Whoever talks gets the screen, and the talk button answers there."""
+    mhz = lambda n: 146_000_000 + n * 100_000
+    talks = [Voice(mhz(7), -85, every=1_000, lasts=2, at=16.0), Voice(mhz(3), -85, every=1_000, lasts=2, at=31.3), Voice(mhz(1), -85, every=1_000, lasts=2, at=46.7), Voice(mhz(6), -85)]
+    r = owned(on_air=talks, memory=on_the_list(2, 3, 5, 7, 8, 9), group=8, at=(1, 1, 1, 1, 1, 16, 7, 1, 1))
+    r.run_ms(2_500)
+    at(r, mhz(1), "the channel that was chosen")
+    r.hold("AB")
+    r.run_ms(2_200)
+    r.rf.tuned.clear()
+    r.run_ms(3_500)
+    turns, order = r.rf.tuned[:], [mhz(n) for n in (1, 2, 3, 5, 7, 8, 9)]
+    first = order.index(turns[0])
+    assert 30 <= len(turns) <= 36 and turns == [order[(first + i) % 7] for i in range(len(turns))], turns
+    # The battery saver is at work each time.
+    late = []
+    for n, t in ((7, 16.0), (3, 31.3), (1, 46.7)):
+        before = asleep(r)
+        until(r, lambda: r.t_us > t * 1e6, 20_000)
+        assert asleep(r) - before > 500, "the battery saver never came"
+        late.append(until(r, lambda: r.speaker, 1_250))
+        at(r, mhz(n), "the channel with the voice")
+        r.run_ms(2_500)
+        r.talk(300, after_ms=100)
+        same(r.sent[-1].hz, mhz(n), "where the answer goes")
+    # Off, and it stays where it is.
+    r.hold("AB")
+    r.run_ms(500)
+    r.rf.tuned.clear()
+    r.run_ms(1_000)
+    same(r.rf.tuned, [], "where it goes when it's switched off")
+    return f"hears a voice after {min(late):.0f} to {max(late):.0f} ms"
+
+
+def test_the_watch_list_in_the_memory_chip():
+    """A mark is one bit in a channel's own record. Nothing else of the factory's part changes, nothing is erased for it, and it's still there tomorrow. When its 32 bits are used up the channel is written anew."""
+    r = owned(memory=on_the_list(4, many=6), group=8, at=(1, 1, 1, 1, 1, 16, 7, 1, 2))
+    r.run_ms(1_000)
+    before = bytes(r.nor.mem[:0x14_C000])
+    # The second line of an own channel's options.
+    r.tap("MENU", "DOWN", "MENU", after_ms=150)
+    now = bytes(r.nor.mem[:0x14_C000])
+    same([i for i in range(len(now)) if now[i] != before[i]], [32 + 16], "the bytes that have changed")
+    same(listed(now), [2, 4], "the list")
+    # A tenth of a second for each press, up to the last bit but one.
+    for k in range(30):
+        r.tap("MENU", after_ms=60)
+        same(listed(r.nor.mem), [4] if k % 2 == 0 else [2, 4], f"the list after {k + 2} changes")
+    r.tap("MENU", after_ms=60)
+    same((bytes(r.nor.mem[32 + 16:32 + 20]), listed(r.nor.mem)), (bytes(4), [4]), "its bits, all used up")
+    r.tap("MENU", after_ms=1_500)
+    now = bytes(r.nor.mem[:0x14_C000])
+    same((now[32 + 16:32 + 20], listed(now)), (b"\xfe\xff\xff\xff", [2, 4]), "its new ones")
+    same([i for i in range(len(now)) if now[i] != before[i]], [32 + 16], "the bytes that have changed since the beginning")
+    # Off and on again: the list is there, and the radio goes through it.
+    r.tap("EXIT")
+    r.hold("AB", after_ms=4_000)
+    r = started(nor=r.turn_off())
+    r.run_ms(3_000)
+    r.rf.tuned.clear()
+    r.run_ms(1_500)
+    same(set(r.rf.tuned), {146_200_000, 146_400_000}, "where it listens the next day")
+
+
+def test_a_repeater_on_the_watch_list():
+    """The lists have others in the next town. So one that's put on the watch list is kept among the owner's own channels, with its shift and its tone."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), group=1, at=(1, 4))
+    r.run_ms(2_000)
+    hears = round(r.mhz * 1e6)
+    r.tap("MENU", "DOWN", "DOWN", "DOWN", "MENU", after_ms=200)
+    m = r.nor.mem
+    same(listed(m), [1], "the list")
+    same(int(bytes(reversed(m[:4])).hex()) * 10, hears, "the channel that was kept")
+    r.tap("EXIT", "BAND", "9")
+    r.run_ms(500)
+    at(r, hears, "the same one, among the owner's own")
+    r.talk(300, after_ms=100)
+    same((r.sent[-1].hz - hears) in (5_000_000, -5_000_000, 600_000, -600_000), True, "it talks to the repeater")
+
+
 def test_watching_two_channels():
     """Hold the blue key: this channel and the last one in turn. Whoever talks gets the screen, and the talk button answers there."""
     talks = [Voice(family(3), -85, every=20, lasts=2), Voice(family(12), -85, every=33, lasts=2)]
@@ -2730,6 +2826,27 @@ def test_watching_two_and_a_digital_voice():
     assert asleep(r) > 1_000, "the battery saver never came"
 
 
+def test_the_watch_list_and_a_digital_voice():
+    """Four channels take turns, and on one of them somebody calls in P25, with the battery saver at work. The radio finds that out in the middle of the round, and stays."""
+    r, (t,) = digital_radio(("clear", 24.0))
+    # The first three ham channels, each in the fourth line of its options. Then the nearest repeater.
+    for _ in range(3):
+        r.tap("MENU", "DOWN", "DOWN", "DOWN", "MENU", "EXIT", "UP", after_ms=150)
+    same(len(listed(r.nor.mem)), 3, "how many are on the list")
+    r.hold("AB")
+    assert r.t_us < 12e6, "that took too long"
+    r.run_ms(t.at * 1000 - r.t_us / 1000)
+    assert asleep(r) > 500, "the battery saver never came"
+    late = until(r, lambda: r.enabled and loud(r, t.at * 1000)[0], 2_300)
+    # At its double speed the chip is 8,700 hertz lower, on purpose.
+    assert abs(r.rf.freq_hz() - CALLS) < 9_000, f"it's at {r.rf.freq_hz()}"
+    r.run_ms(t.ends * 1000 + 300 - r.t_us / 1000)
+    assert loud(r, t.at * 1000)[1] > t.ends * 1000 - 200, "it went on too early"
+    r.run_ms(3_000)
+    assert len(set(r.rf.tuned[-8:])) >= 4, "it doesn't go on after the call"
+    return f"in the speaker after {late:.0f} ms"
+
+
 def test_watching_two_and_ordinary_voices():
     """Where nobody has been heard yet the speaker waits a moment, and the radio stays that long, also with somebody who flutters. And whoever answers the owner is heard at once, wherever it was looking when the talk button
     was pressed."""
@@ -3072,7 +3189,9 @@ def test_a_key_at_the_beginning_of_a_digital_voice():
     until(r, lambda: r.enabled, 900)
     for _ in range(3):
         r.tap("SIDE2")
-        assert r.enabled and r.rf.regs[CRYSTAL] == 0x4F08, "a beep has ended it"
+        # Between the check and the program for the voice it's off for 14 milliseconds, with or without a key.
+        until(r, lambda: r.enabled, 20)
+        assert r.rf.regs[CRYSTAL] == 0x4F08, "a beep has ended it"
     until(r, lambda: loud(r)[0], 700)
 
 

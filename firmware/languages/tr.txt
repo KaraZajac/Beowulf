@@ -131,7 +131,8 @@ OptLicense     | 11 | License                  | Lisans
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Telsiz kopyala
 OptExtras      | 14 | Extras                   | Ekstralar
-OptBoth        | 11 | Watch two                | İki kanal
+OptWatch       | 11 | Watch it                 | İzle
+OptBoth        | 11 | Watch list               | İzleme
 OptDirect      | 14 | Hear directly            | Doğrudan dinle
 OptKeep        | 18 | Keep in Mine             | Benim'e kaydet
 OptEdit        | 14 | Change it                | Değiştir
@@ -173,8 +174,8 @@ Elsewhere      | 21 | Somewhere new?           | Yeni bir yer mi?
 Elsewhere1     | 22 | The weather stations     | Hava istasyonları
 Elsewhere2     | 22 | aren't the usual ones.   | alışılmış değil.
 BackAgain      | 21 | Back again?              | Geri mi döndün?
-Both1          | 22 | First go to the other    | Önce öteki kanala
-Both2          | 22 | channel and back.        | git, sonra dön.
+Both1          | 22 | Mark channels first:     | Önce kanal seç:
+Both2          | 22 | green key, "Watch it"    | yeşil, "İzle"
 Full           | 21 | No room left             | Yer kalmadı
 Full1          | 22 | Mine is full.            | Benim dolu.
 Open           |  7 | Open                     | Açık
@@ -184,6 +185,7 @@ Mid            |  8 | medium                   | orta
 High           |  8 | high                     | yüksek
 On             |  8 | on                       | açık
 Off            |  8 | off                      | kapalı
+ListFull       |  8 | full                     | dolu
 HearsAll       | 22 | Hears everybody          | Herkesi duyar
 SameNumber     | 22 | Same on most brands      | Çoğu markada aynı
 OtherNumber    | 22 | Differs by brand         | Markaya göre değişir
@@ -193,6 +195,7 @@ SquelchMid     | 22 | Weak ones drop out       | Zayıfları keser
 SquelchHigh    | 22 | Only strong signals      | Yalnız güçlüler
 KeyChannel     |  8 | Channel                  | Kanal
 KeyOptions     |  8 | Options                  | Menü
+Watching       | 17 | Watching #               | İzlenen: #
 KeyBack        |  7 | Back                     | Geri
 KeyOpen        |  8 | Open                     | Aç
 KeyChoose      |  8 | Choose                   | Seç

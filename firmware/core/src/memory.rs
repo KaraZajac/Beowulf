@@ -22,6 +22,15 @@ pub const OURS: u32 = 0x14_C000;
 pub const CHANNELS: u32 = 32_000;
 /// The end of those sectors. Behind the last channel there's something of the factory's, which has to be put back.
 pub const CHANNELS_END: u32 = CHANNELS.next_multiple_of(SECTOR);
+/// Where one of them says whether it's on the watch list: in four bytes that the factory leaves blank, and CHIRP does, too. Every change clears one of their bits, because the memory chip can do that
+/// without erasing anything, and an odd number of cleared ones means that it's on it. After 32 changes it has to be written anew (`ui/edit.rs`).
+pub const MARKED: u32 = 16;
+
+/// The one thing about a channel that may change without a copy of its whole sector: its mark.
+#[inline(always)]
+pub fn is_mark(at: u32, long: usize) -> bool {
+    long == 4 && at % 32 == MARKED && at < CHANNELS
+}
 pub const END: u32 = 0x20_0000;
 
 /// What one record holds.
@@ -235,7 +244,7 @@ impl Memory for Chip {
         let end = at as usize + data.len();
         let channel = data.len() == 32 && at % 32 == 0 && end <= CHANNELS_END as usize && self.bytes[at as usize..end].iter().all(|&b| b == 0xFF);
         // A computer may write what it's allowed to and nothing else, as in the firmware (`Open` in src/memory.rs).
-        let fine = if self.cable { crate::cable::may_erase(at) && crate::cable::may_erase(end as u32 - 1) } else { channel || at >= OURS && end <= END as usize };
+        let fine = if self.cable { crate::cable::may_erase(at) && crate::cable::may_erase(end as u32 - 1) } else { channel || is_mark(at, data.len()) || at >= OURS && end <= END as usize };
         assert!(fine, "writes outside its own part: {at:#x}");
         for (i, &d) in data.iter().enumerate() {
             if self.dead {

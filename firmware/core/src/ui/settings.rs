@@ -3,6 +3,7 @@
 
 use super::draw::{at, bar, fill, line, pages, put, put_in, sum, ticked, DETAIL, DIM, MARK, NUMBER, PAPER, SOFT, TITLE};
 use super::*;
+use crate::channels::{MARKS, MINE};
 use crate::fonts::BODY;
 use crate::keycaps::Cap;
 use crate::paint::{Canvas, W};
@@ -106,9 +107,9 @@ impl Ui {
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
-    pub(super) fn draw_settings<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, _: &mut M, fresh: bool) {
+    pub(super) fn draw_settings<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
         match self.screen {
-            Screen::Options | Screen::Settings => self.draw_options(c, fresh),
+            Screen::Options | Screen::Settings => self.draw_options(c, m, fresh),
             Screen::Licenses => self.draw_licenses(c, fresh),
             Screen::FamilyTalk if fresh => self.draw_family_talk(c),
             Screen::FamilyTalk => {}
@@ -140,7 +141,7 @@ impl Ui {
         #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
         static KINDS: [u8; 11] = [F, H, L, L, P, L, L, L, M, V, C];
         #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
-        static ALL: [(Row, u8); 26] = [
+        static ALL: [(Row, u8); 27] = [
             (Row::Code, F),
             (Row::Shift, V),
             (Row::Tone, V),
@@ -150,6 +151,7 @@ impl Ui {
             (Row::Talking, F),
             (Row::License, F | H),
             (Row::Squelch, F | H | L | M | V | P | C),
+            (Row::Watch, F | H | L | M | V | C),
             (Row::Both, F | H | L | M | V | C),
             (Row::Direct, F | H | M | V | C),
             (Row::Extras, F | H | L | M | V | P | C),
@@ -180,6 +182,8 @@ impl Ui {
                 Row::Language => self.languages != 0,
                 Row::Direct => self.direct || self.relayed(),
                 Row::Storm => place == S || group == Group::Weather,
+                // Somebody who never stops talking would keep the radio for good. And a channel that's being changed isn't one yet.
+                Row::Watch => !self.here.never_quiet() && self.mends == 0,
                 _ => true,
             };
             if places & place != 0 && choice && n < ROWS {
@@ -271,14 +275,30 @@ impl Ui {
             // Back into its place.
             Row::Keep if self.mends != 0 => self.wants = Some(Part::Edit),
             Row::Keep => {
-                // The owner's channels have names of 12 letters.
-                let mut name = Line::new();
-                match self.here.name {
-                    Name::Own(_) | Name::Word(..) => self.name(&mut name),
-                    Name::Number => {}
+                let n = self.keep_here(m);
+                self.tell(if n == 0 { Notice::Full } else { Notice::Kept(n) });
+            }
+            Row::Watch => {
+                let mut n = self.watched(m);
+                if n == 0 && self.book.marks() >= MARKS {
+                    // That's what the line says.
+                    return;
                 }
-                let n = self.book.keep(m, &self.here, name.letters(12));
-                self.tell(n.map_or(Notice::Full, Notice::Kept));
+                if n == 0 {
+                    n = self.same_as_here(m);
+                }
+                if n == 0 {
+                    // Only the owner's own channels stay what they are: the lists have others in the next town.
+                    n = self.keep_here(m);
+                }
+                if n == 0 {
+                    self.tell(Notice::Full);
+                } else if !self.book.turn_mark(m, n) {
+                    (self.value, self.extra_row) = (n, edit::REMARK);
+                    self.wants = Some(Part::Edit);
+                }
+                self.settles_on(self.kept.here());
+                self.repaint();
             }
             Row::Edit if k.group == Group::Mine => {
                 self.extra_row = edit::STRAIGHT;
@@ -316,6 +336,71 @@ impl Ui {
         self.look_again(m);
     }
 
+    /// Puts this channel among the owner's own. Its number there, or 0 if there's no room.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
+    fn keep_here<M: Memory>(&mut self, m: &mut M) -> u16 {
+        // Those have names of 12 letters.
+        let mut name = Line::new();
+        match self.here.name {
+            Name::Own(_) | Name::Word(..) => self.name(&mut name),
+            // A family channel. Nobody is called "Channel 3" outside of that group.
+            Name::Number if self.kept.group == Group::Family => {
+                let n = self.kept.at[0] as u32;
+                let relay = n > family::CHANNELS as u32;
+                name.add(b"FRS ").number(if relay { n - 8 } else { n }, 1);
+                if relay {
+                    name.add(b"R");
+                }
+            }
+            Name::Number => {}
+        }
+        match self.book.keep(m, &self.here, name.letters(12)) {
+            Some(n) => n,
+            None => 0,
+        }
+    }
+
+    /// Is this one of the owner's channels the one that the radio is on, or one that's the same?
+    #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
+    fn is_here<M: Memory>(&self, m: &mut M, n: u16) -> bool {
+        let p = Place { group: Group::Mine, n };
+        if self.kept.group == Group::Mine || !self.book.exists(p, true) {
+            return p == self.kept.here();
+        }
+        let h = &self.here;
+        match self.book.at(m, p, &self.kept) {
+            Some(c) => (c.hears, c.talks, c.wants, c.sends) == (h.hears, h.talks, h.wants, h.sends),
+            None => false,
+        }
+    }
+
+    /// The number of the channel on the watch list that's this one, or 0.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
+    fn watched<M: Memory>(&self, m: &mut M) -> u16 {
+        let mut i = 0;
+        while i < self.book.marks() {
+            let n = self.book.mark(i);
+            if self.is_here(m, n) {
+                return n;
+            }
+            i += 1;
+        }
+        0
+    }
+
+    /// The same among all of the owner's channels.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
+    fn same_as_here<M: Memory>(&self, m: &mut M) -> u16 {
+        let mut n = 1;
+        while n <= MINE {
+            if self.is_here(m, n) {
+                return n;
+            }
+            n += 1;
+        }
+        0
+    }
+
     /// On a screen where a number is chosen: the highest one, and the largest that can be typed. Tones are typed as they're written, 770 for
     /// 77.0.
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
@@ -342,9 +427,11 @@ impl Ui {
 
     /// The options of a channel, or the settings, five lines a page.
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
-    fn draw_options<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
+    fn draw_options<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
         if fresh {
             self.keys(c, Cap::Menu, Word::KeyChange, Cap::Exit, Word::KeyBack);
+            // Is it on the watch list? Asked only once: for that the memory chip has to be read.
+            self.value = self.watched(m);
         }
         let (rows, n) = self.rows();
         let page = self.row / 5;
@@ -414,6 +501,8 @@ impl Ui {
                 }
                 Row::Edit => (Word::OptEdit, Word::Blank),
                 Row::Both => (Word::OptBoth, Ui::on_or_off(kept.both)),
+                Row::Watch if self.value != 0 => (Word::OptWatch, Word::On),
+                Row::Watch => (Word::OptWatch, if self.book.marks() < MARKS { Word::Off } else { Word::ListFull }),
                 Row::Direct => (Word::OptDirect, Word::Blank),
                 Row::Places => (Word::Places, if kept.zip().is_some() { PLACES[kept.place as usize % 5] } else { Word::Nothing }),
                 Row::Light => {
