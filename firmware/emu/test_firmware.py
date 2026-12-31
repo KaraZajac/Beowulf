@@ -244,6 +244,68 @@ def test_a_voice_beside_its_channel():
     return f"an answer is heard after {late - 50:.0f} ms"
 
 
+def test_a_filter_for_noise():
+    """On a wide channel a real radio crackled with stations that had noise around them, however strong they were: the chip's wide filter lets in too much of it (measured on 2026-12-31). So whoever is heard like that
+    gets a narrower one, until it's clean again. A strong one never notices. With nobody there it's the usual one, because the squelch goes by the noise. Narrow channels have nothing to do with it."""
+    wide, medium, narrow = 0x3028, 0x1028, 0x4048
+    r, _ = digital_radio()
+    written = []
+
+    class Told(type(r.rf.regs)):
+        def __setitem__(self, a, v):
+            if a == 0x43:
+                written.append(v)
+            super().__setitem__(a, v)
+    r.rf.regs.__class__ = Told
+
+    def says(dbm):
+        r.rf.voices = [Voice(CALLS, dbm)]
+        until(r, lambda: r.speaker, 2_000)
+        same(r.rf.regs[0x43], wide, "when the speaker opens")
+        r.run_ms(300)
+        assert r.speaker, "it isn't heard any more"
+        return r.rf.regs[0x43]
+
+    def gone():
+        r.rf.voices = []
+        until(r, lambda: not r.speaker, 1_500)
+        r.run_ms(20)
+        same(r.rf.regs[0x43], wide, "with nobody there")
+    gone()
+    written.clear()
+    same(says(-70), wide, "a strong one")
+    r.run_ms(1_500)
+    assert medium not in written, "a strong one got the narrower filter for a moment"
+    gone()
+    same(says(-104), medium, "one with noise around it")
+    # It comes closer, and goes away again. In between, where the noise wavers, nothing goes back and forth.
+    r.rf.voices = [Voice(CALLS, -70)]
+    r.run_ms(300)
+    same(r.rf.regs[0x43], wide, "once it's clean")
+    asked, dice = r.rf.read, random.Random(1)
+    written.clear()
+    r.rf.read = lambda a: (dice.randrange(17, 34) if r.rf.regs[0x43] == wide else dice.randrange(11, 17)) if a == 0x65 else asked(a)
+    r.run_ms(3_000)
+    assert len(written) <= 1, f"it goes back and forth: {[hex(x) for x in written]}"
+    r.rf.read = asked
+    r.rf.voices = [Voice(CALLS, -104)]
+    r.run_ms(300)
+    same(r.rf.regs[0x43], medium, "once there's noise again")
+    # Whoever answers transmits as ever.
+    r.key = "PTT"
+    until(r, lambda: r.rf.sending, 1_500)
+    same((r.rf.regs[0x43], r.rf.sending.wide), (wide, True), "while the owner talks")
+    r.key = None
+    r.run_ms(900)
+    same(r.rf.regs[0x43], medium, "and afterwards")
+    gone()
+    r = started()
+    r.rf.voices = [Voice(r.rf.freq_hz(), -104)]
+    until(r, lambda: r.speaker, 1_500)
+    r.run_ms(600)
+    same(r.rf.regs[0x43], narrow, "on a narrow channel")
+
+
 def test_the_meter_stands_still():
     """A weak station's strength wavers all the time. Where it stood between two steps of the meter, that was painted four times a second, and every change of the screen can be heard a little."""
     r = started()
@@ -2414,8 +2476,8 @@ def find_a_transmitter(chip, floor=-128):
     r.tap("EXIT", "EXIT", "EXIT")
     r.run_ms(700)
     at(r, 146_520_000, "where it was")
-    # Somebody talks there now. Then their voice is on its way to the speaker, and the frequency control follows them.
-    talks = (0x47, 0x73) if r.rf.regs[0x47] & 0x0F00 else ()
+    # Somebody talks there now. Then their voice is on its way to the speaker, and the filter and the frequency control follow them.
+    talks = (0x43, 0x47, 0x73) if r.rf.regs[0x47] & 0x0F00 else ()
     same({hex(x): (hex(before.get(x, WAKES_UP.get(x, 0))), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, WAKES_UP.get(x, 0)) and x not in talks}, {}, "what's different afterwards")
     same(r.sent, [], "nothing was sent")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
@@ -3158,8 +3220,13 @@ def test_a_digital_voice_while_the_settings_are_open():
     r.run_ms(500)
     r.sounds.clear()
     r.rf.voices.append(p25_radio.Talk(CALLS, -70, at=r.t_us / 1e6, name="p25-clear.modem", gap=(.27, .29)))
-    r.run_ms(1_200)
-    assert not r.enabled, "it's heard after all"
+    # It's looked at again and again, but never for longer than that takes.
+    longest = now = 0
+    for _ in range(120):
+        r.run_ms(10)
+        now = now + 10 if r.enabled else 0
+        longest = max(longest, now)
+    assert 50 < longest < 200, f"it's heard after all, for {longest} ms"
     same(r.sounds, [], "what was in the speaker, from when to when")
 
 

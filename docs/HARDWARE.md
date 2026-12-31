@@ -279,7 +279,7 @@ the cable. In Baofeng's V0.22 and in Beowulf every register on the way from the 
   | a softener in the processor, and 8 dB less at 3 kHz | -22 dB, and -27 after the first third of a second | 89 % |
 
   The softener would look at `0x6F` 25 times a second, learn how loud the hiss is, and turn the volume (`0x48`) down by 12 dB, step by step, once nobody has spoken for 0.16 seconds. Three loud looks in a row are a voice again, and the first
-  one already opens it halfway: a single one is a crackle. Under the words the hiss stays, but for the treble. What `0x75` has to say for less treble nobody has measured.
+  one already opens it halfway: a single one is a crackle. Under the words the hiss stays, but for the treble.
 - **A station beside its channel crackles between two words.** With a weak one (-96 dBm) noise and crackles (`0x65`, `0x63`) were 22 and 0 in the middle, 34 and 2 when it was 2 kHz beside it, 42 and 11 at 3 kHz. With the chip's frequency control on
   they were 24 and 0 to 2 everywhere. Weaker still, 2.5 kHz beside the channel, the squelch was open 9 percent of the time without it, and always with it.
 - **The frequency control is `0x73`.** Bit 4 switches it off. Bit 0 makes it quick: a quarter of a second for 2 kHz, or half of one if it may not go so far. Without it, and that's how the chip wakes up (`4682`) and how Baofeng leaves it, it goes some 100 Hz further in a second. Bits 13 to
@@ -287,6 +287,32 @@ the cable. In Baofeng's V0.22 and in Beowulf every register on the way from the 
   station 12.5 or 15 kHz away doesn't pull it over. One 8 kHz away does. It keeps what it has even while it's off, and only forgets when the receiver begins anew (`0x30`).
 - **So Beowulf switches it on while an ordinary voice is in the speaker,** quickly and up to 3 kHz (`5E81`), and lets the receiver begin anew when they're gone. Before, it was always off on this board, because of a hint in somebody else's
   modification, and on the board with the B always on, as in Kestrel.
+- **How wide it listens stands in `0x43`.** Bits 14 to 12 are the usual filter and 11 to 9 the one for weak stations. The chip changes over by itself, at some -91 dBm of its own count. What a strong carrier loses beside the middle:
+
+  | | 3 kHz | 4 kHz | 5 kHz | 6 kHz | 7 kHz |
+  |---|---|---|---|---|---|
+  | wide channel, `3028`, as Baofeng has it | 0 | 0 | 0 | 0 | 21 dB |
+  | `1028` | 0 | 4 | 9 | 14 | 20 dB |
+  | `0028`. `3028` has the same number for weak stations | 0 | 2 | 6 | 12 | 20 dB |
+  | narrow channel, `4048`, as Baofeng has it | 0 | 24 dB | | | |
+
+- **With noise around a station the wide one crackles, however strong the station is.** The same carrier at -81 dBm, once with noise 11 dB below it (in 12 kHz) and then with more and more, and how loud the gaps came in (`0x6F`, 36 looks each):
+
+  | The noise below the station | `3028` | `1028` |
+  |---|---|---|
+  | 11 dB | 68 dB | 67 dB |
+  | 8 dB | 71 dB, and a third of the time 80 | 70 dB |
+  | 6 dB | 81 dB | 71 dB |
+  | 4 dB | 83 dB | 75 dB |
+
+  A weak station in clean surroundings gains 1 to 3 dB, and a strong one nothing. Worked out with these filters, the recognizer understood 46 percent of a voice's words with the wide one where the noise is 4 dB below it, and 78 to 82 with the two narrower
+  ones. With a strong station it's 98, and 96 to 97.
+- **So Beowulf takes `1028` on a wide channel as soon as it hears noise,** and goes by what the chip says about that (`0x65`), eight times a second: from 32 on, and back below 11. A loud voice of a strong station reads 15 to 28 with the wide filter, and its
+  pauses 17. With the other one it's 7 to 16, and 8. With nobody there it's always `3028`: the squelch opens below 50, and nobody reads 61 with it, but only 57 with the other one. Narrow channels stay as they are: `2448` was a little less noisy, but the
+  recognizer understood fewer words.
+- **More amplification doesn't help.** With the first amplifier (`0x13`, bits 7 to 5) at 9 dB less than the most it can, at 4 dB less as Baofeng has it, or at the most, there was as much noise, as long as the filter stayed the same. With more of it the chip
+  takes a weak station for a strong one, and changes over to the wide filter: 60 instead of 29.
+- **Less treble** is a smaller number in `0x75`: with `E000` instead of `F50B` 1 kHz is 5 dB louder, 2 kHz 3, and 3 kHz 1. That would be some 2 dB less hiss against a voice. Beowulf leaves it.
 - **The modem that waits for digital voices changes nothing about that:** noise, crackles and loudness are the same with it and without it. At the edge of the squelch it flutters as much with Baofeng's delay as with ours, and only within 3 dB.
 
 What the chip has in its registers right after a reset, before anybody has told it anything (those that move by themselves are left out):

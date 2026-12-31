@@ -469,7 +469,9 @@ class Chip(base.Rf):
             return 50, 255
         if over < 10:
             return (62 + k, 40 + 5 * k) if self.hears(36_000) else (48, 17 + k)
-        return max(16, round(50 - (over - 10) * 1.6)), max(3 * (k == 0), 18 - round(over))
+        noise = max(16, round(50 - (over - 10) * 1.6))
+        # A narrower filter lets in less of it: 40 is 16 then, and 17, a strong station, 8 (measured on 2026-12-31).
+        return noise if self.regs.get(WIDTH) != 0x1028 else 8 + (noise - 16) * 3 // 8, max(3 * (k == 0), 18 - round(over))
 
     def am(self):
         """Is it set for AM? The plain one shows it only by its gain as long as nobody talks."""

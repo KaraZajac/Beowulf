@@ -40,6 +40,11 @@ pub const STATE_TX_TONE: u16 = 0xC3FA; // 1 1 0000 1 11111 1010
 
 const BANDWIDTH_WIDE: u16 = 0x3028;
 const BANDWIDTH_NARROW: u16 = 0x4048;
+/// Between the two, for a wide station with noise around it: 3.7 kHz to each side, and not 6.5. The plain chip changes over to a narrower filter by itself, but only by how strong somebody is, below -91 dBm by its
+/// own count. Whoever is stronger, but only 4 to 8 dB above the noise, crackles with the wide one all the time, and with this one hardly ever (docs/HARDWARE.md).
+const PLAIN_MEDIUM: u16 = 0x1028;
+/// From so much noise on (`REG_NOISE`) the wide one isn't good enough any more, and below so much it is again. A loud voice reads up to 28 with the wide one and 16 with the other, and its pauses 17 and 8.
+const NOISY: [u16; 2] = [32, 11];
 /// The BK4829's stock AM preset (as other firmwares on it use): RF filter
 /// 3.5 kHz, 3.0 kHz on weak signals, +6 dB after the demodulator. The FM
 /// wide filter (7 kHz) let in noise around AM's 3 kHz audio.
@@ -554,6 +559,8 @@ pub struct Fd6818 {
     /// The bit of REG_STATUS that says the wanted tone is there: CTCSS and the two kinds of DCS each have their own. 0: no tone is wanted.
     pub wanted: u16,
     current_wide: bool,
+    /// `PLAIN_MEDIUM` is on.
+    medium: bool,
     am: bool,
     /// REG_42 and REG_2A as they were before AM was switched on.
     fm_42_2a: (u16, u16),
@@ -586,6 +593,7 @@ impl Fd6818 {
             wanted: 0,
             squelch_cal: SquelchCal::DEFAULT,
             current_wide: true,
+            medium: false,
             am: false,
             fm_42_2a: (0, 0),
             band_uhf: true,
@@ -850,6 +858,10 @@ impl Fd6818 {
         if self.plain() {
             let follows = matches!(s, Sound::Voice) && !self.am && self.usual_way == 0;
             self.write_reg(syst, REG_AFC_DISABLE, if follows { PLAIN_FOLLOWS } else { PLAIN_STAYS });
+            if !follows {
+                // What noise the usual filter lets in is what the squelch goes by.
+                self.filter(syst, false);
+            }
         }
     }
 
@@ -1198,6 +1210,22 @@ impl Fd6818 {
         };
         self.write_reg(syst, REG_BANDWIDTH, value);
         self.current_wide = wide;
+        self.medium = false;
+    }
+
+    /// While an ordinary voice is in the speaker: the filter that fits the noise around it.
+    pub fn fits(&mut self, syst: &mut SYST) {
+        if self.current_wide && self.plain() && !self.am && !self.modem && self.usual_way == 0 {
+            let noise = self.read_reg(syst, REG_NOISE) & 0x7F;
+            self.filter(syst, noise >= NOISY[self.medium as usize]);
+        }
+    }
+
+    fn filter(&mut self, syst: &mut SYST, medium: bool) {
+        if medium != self.medium {
+            self.medium = medium;
+            self.write_reg(syst, REG_BANDWIDTH, if medium { PLAIN_MEDIUM } else { BANDWIDTH_WIDE });
+        }
     }
 
     const STATE_PREFIX_NARROW: u16 = 0x0000;

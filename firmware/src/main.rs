@@ -344,7 +344,7 @@ fn main() -> ! {
             }
             // Eight times a second is plenty for the meter, and every change of the screen can be heard a little. So a weak station doesn't make it flicker between two of its steps: they're 3 dB wide.
             if round % SIGNAL == 0 && music == 0 {
-                let dbm = radio.dbm(syst);
+                let dbm = radio.meter(syst);
                 if dbm.abs_diff(status.dbm) > 2 {
                     status.dbm = dbm;
                 }

@@ -768,6 +768,14 @@ impl<'a> Radio<'a> {
         (raw & 0x01FF) as i16 / 2 + fix as i16 - 160
     }
 
+    /// The same for the meter, and the filter follows whoever is in the speaker.
+    pub fn meter(&mut self, syst: &mut SYST) -> i16 {
+        if self.speaks() && !digital::runs() {
+            self.chip.fits(syst);
+        }
+        self.dbm(syst)
+    }
+
     /// Is this a radio chip that Beowulf knows? No other one gets to transmit.
     pub fn known(&self) -> bool {
         self.chip.known()
