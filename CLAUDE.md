@@ -19,12 +19,14 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - **The program has some room again:** 2 of its 60 KB are free. Digital voices (P25, [docs/P25.md](docs/P25.md)) had filled it to the last ten bytes, and since 2026-12-30 it's built for size as a whole (`firmware/build.sh`). A check that can't fail costs some ten bytes each: `of`, `to` and `some` in `firmware/core/src/p25/mod.rs` leave them out on the radio and look in the tests. What isn't needed all the time is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in
   `firmware/README.md`): the animation, all of the extras, and now also the settings, the first questions and the lists of groups and channels, which Kara wanted out of the program to make room for them.
   The parts are a file of their own, `apps.pack` at `0x1E8000`, which both loaders write. Besides English there are fifteen languages. No voice.
-- **The website and its installer have 0.5.0** (online since 2026-12-28) until the session that looks after them takes 0.6.0. It still says that no firmware can add digital voice (`site/src/pages/compare.astro`, `features.astro`,
-  `src/radio/beside.js`): since 0.6.0 that's no longer so. The questions of the license exams have a file and a place of their own in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write.
+- **The website and its installer have 0.6.0** since 2026-12-30. The front page, `/features/#digital` and the chart say what it does with digital voices and on 800 and 900 MHz, and the radio there acts it out with two made-up stations
+  (`digital` and `secret` in `page/player.js`). The questions of the license exams have a file and a place of their own in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write.
 - [The plain chip's modem](docs/HARDWARE.md#the-modem) and [its SSB](docs/HARDWARE.md#ssb-and-morse) work on both radios since 0.4.0: a text went from one to the other, and its receipt back. Nobody has measured either. The installer on the
   website gets a new version once it has passed every test, `install/test_whole.py` included.
 
-- `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
+- `site/` is the website, beowulf.karazajac.io ([how a new version gets on it](site/README.md)). A push to `main` doesn't put it online: the server has a command of its own for that, which builds it from `main`
+  and makes its ten other languages, too. Usually another session runs it; on 2026-12-30 this one did, because Kara asked for the new version. A sentence that's new or changed stands in the other languages in English until it's translated, the next morning at the
+  earliest. So change several at once rather than one by one.
 
 ## What only Kara decides
 
