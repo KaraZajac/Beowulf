@@ -268,6 +268,18 @@ the cable. In Baofeng's V0.22 and in Beowulf every register on the way from the 
   `0x29`, and not bit 5 of `0x4B` either, change anything about it. For what the microphone hears the same number stands in `0x29`, and it's 64. Nobody has tried that yet.
 - **Its expander does what the UV-K5's firmwares say.** With bit 3 of `0x31`, and 1:2 in `0x28` from 86 dB down, a sound of 81 dB gets 5 dB softer and one of 64 dB 22, 26 at the most. What's louder than that point gets louder, by 5 dB at the most.
   Pauses get very quiet like that, and so does the first moment of each word.
+- **Both only matter where the gaps are soft.** A weak station's own hiss is louder than 57 dB in every gap: 64 to 67 dB at -88 dBm, and 70 to 82 at -96, crackles included (its own meter, a bare carrier). There the chip never turned anything down,
+  so `6B00` changes nothing for a weak station that's right on its frequency.
+- **What could be done about that hiss** was only worked out so far (2026-12-31): a computed receiver that crackles as often as the real one at -96 dBm, eight voices of a speech program, and a recognizer that writes down what it understands.
+
+  | A weak station | Hiss in the gaps, against the words | Words understood |
+  |---|---|---|
+  | as it is | -13 dB | 91 % |
+  | the chip's expander, 1:2 from 76 dB | -22 dB | 75 % |
+  | a softener in the processor, and 8 dB less at 3 kHz | -22 dB, and -27 after the first third of a second | 89 % |
+
+  The softener would look at `0x6F` 25 times a second, learn how loud the hiss is, and turn the volume (`0x48`) down by 12 dB, step by step, once nobody has spoken for 0.16 seconds. Three loud looks in a row are a voice again, and the first
+  one already opens it halfway: a single one is a crackle. Under the words the hiss stays, but for the treble. What `0x75` has to say for less treble nobody has measured.
 - **A station beside its channel crackles between two words.** With a weak one (-96 dBm) noise and crackles (`0x65`, `0x63`) were 22 and 0 in the middle, 34 and 2 when it was 2 kHz beside it, 42 and 11 at 3 kHz. With the chip's frequency control on
   they were 24 and 0 to 2 everywhere. Weaker still, 2.5 kHz beside the channel, the squelch was open 9 percent of the time without it, and always with it.
 - **The frequency control is `0x73`.** Bit 4 switches it off. Bit 0 makes it quick: a quarter of a second for 2 kHz, or half of one if it may not go so far. Without it, and that's how the chip wakes up (`4682`) and how Baofeng leaves it, it goes some 100 Hz further in a second. Bits 13 to
