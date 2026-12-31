@@ -228,6 +228,10 @@ Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. 
   some 300 or never. Bits 10 and 9 are the wait before it closes: with 0 it flutters, 3 is right. **Beowulf 0.2.0 uses 0 and 3** (`4708`).
 - **Whoever asks it all the time shuts its squelch.** With some 200 reads a second over the cable, of any register, it closed on a clear weather station after 0.2 s and stayed shut, although strength and cleanness were good. With 50 a second it
   stayed open. So a measurement has to take its time (2026-12-30).
+- **Bit 11 of `0x0C` is the tone of 55 Hz that some radios end with,** as on Kestrel's chip. With that tone from a HackRF it was there at every one of 192 looks. In 3,080 others it never was, with bare carriers from -64 down to
+  -100 dBm, with speech that pauses, and with a tone of 100 Hz that jumps by a third of a turn. So noise doesn't set it, and Beowulf doesn't go silent between two words because of it. Baofeng's firmware for this board (V0.13, V0.14 and V0.22 in
+  the emulator) never looks at it on a channel without a tone, only at bit 12. (Measured on 2026-12-30.)
+- **How loud the received sound is** stands in the lower seven bits of `0x6F`, in decibels, also while the speaker is off. So a pause can be measured over the cable.
 - **Between 630 and 840 MHz it's deaf.** The data sheet of the BK4819 has a gap there, too: 18 to 660 and 840 to 1,300 MHz. From 630 MHz on, strong broadcasts were gone at once, and at 770 MHz there was nothing by either way in, while a second
   receiver beside it had steady signals 20 dB above the noise. **At 850 to 870 and at 940 MHz it hears,** digital voices, too. In between nobody has tried it: cell phones are there.
 - **Up there the way in for the lower bands is the better one** (GPIO5 in `0x33`). Everything's some 25 dB stronger than by the usual one for UHF. A steady signal at 940 MHz stood out by 8.5 dB instead of 3, one at 854 MHz by 3.4 instead of

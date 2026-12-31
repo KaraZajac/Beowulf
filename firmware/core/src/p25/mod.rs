@@ -346,8 +346,7 @@ impl Digital {
     fn say(&mut self, from: usize, n: usize) {
         let mut i = from;
         while i < from + n {
-            let v = if i < self.voice.out.len() { of(&self.voice.out, i) as i32 } else { 0 };
-            *to(&mut self.sound, self.to as usize) = (MIDDLE as i32 + (v * 75 >> 10)) as u16;
+            *to(&mut self.sound, self.to as usize) = self.voice.pulse(i);
             self.to = (self.to + 1) % SOUND as u16;
             i += 1;
         }

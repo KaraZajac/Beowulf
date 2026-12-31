@@ -28,7 +28,7 @@ const SQUELCH: u32 = 2;
 const PICTURE: u32 = 6;
 const SIGNAL: u32 = 24;
 const BATTERY: u32 = 50;
-const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false, digital: Digital::None, group: 0 };
+const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false, digital: Digital::None, group: 0, network: 0 };
 
 const KEYS: [Key; 11] = [Key::Star, Key::Hash, Key::Menu, Key::Exit, Key::Up, Key::Down, Key::Vfo, Key::Ab, Key::Band, Key::Side1, Key::Side2];
 const NO_KEY: u32 = 255;
@@ -238,9 +238,10 @@ fn beacon() -> (Vec<(u32, u32)>, u32) {
     (keys, t + 1_500)
 }
 
-/// How long it takes until a digital voice has said whether everybody may hear it, and which group this one calls.
+/// How long it takes until a digital voice has said whether everybody may hear it, which group this one calls, and the number of its network.
 const OPENS: u32 = 500;
 const CALLED: u16 = 1234;
+const NETWORK: u16 = 0x293;
 
 const PATIENCE_OPEN: i8 = 2;
 const PATIENCE_CLOSE: i8 = 10;
@@ -587,11 +588,11 @@ impl Page {
             let was = self.status.digital;
             let kind = who.filter(|_| signal).map(|s| s.kind).filter(|k| matches!(k, Kind::Digital | Kind::Secret));
             self.before = if kind.is_none() { self.now } else { self.before };
-            (self.status.digital, self.status.group) = match kind {
-                None => (Digital::None, 0),
-                Some(_) if self.now - self.before < OPENS => (Digital::Begins, 0),
-                Some(Kind::Secret) => (Digital::Secret, 0),
-                Some(_) => (Digital::Clear, CALLED),
+            (self.status.digital, self.status.group, self.status.network) = match kind {
+                None => (Digital::None, 0, 0),
+                Some(_) if self.now - self.before < OPENS => (Digital::Begins, 0, 0),
+                Some(Kind::Secret) => (Digital::Secret, 0, NETWORK),
+                Some(_) => (Digital::Clear, CALLED, NETWORK),
             };
             if (was, self.status.digital) != (Digital::None, Digital::None) {
                 (self.status.audio, self.count) = (self.status.digital == Digital::Clear, 0);

@@ -139,6 +139,11 @@ def call(frames, net=0x293, group=1234, source=567890, algorithm=CLEAR, key=0, s
     return out + spread(head(net, END) + [0] * 28)
 
 
+def tail(seconds, seed=9):
+    """What some repeaters go on with after the last word: symbols as fast as ever, and no frame that says what they are. A listener heard them rattle at the end of every call (2026-12-30)."""
+    return [int(x) for x in np.random.default_rng(seed).integers(0, 2, int(seconds * 4_800) * 2)]
+
+
 def control(frames, net=0x293, seed=1):
     """A channel that only tells other radios where to go: short frames without a voice, one after the other, of one to three blocks each. What's in the blocks is nothing but chance here."""
     rnd, out = np.random.default_rng(seed), []
@@ -244,3 +249,4 @@ if __name__ == "__main__":
     # One that's hard to hear: six signs in a hundred are wrong.
     record(call(frames[210:210 + 9 * 12]), 14, "p25-weak.modem", seed=514)
     record(call(frames[99:99 + 9 * 12], net=0x1A7, group=4321, source=765432), 24, "p25-simulcast.modem", how=simulcast)
+    record(call(frames[36:36 + 9 * 4]) + tail(2), 22, "p25-tail.modem")

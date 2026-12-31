@@ -1312,6 +1312,8 @@ impl Fd6818 {
             delay::ms(syst, 1);
         }
         self.look(syst);
+        #[cfg(feature = "lab")]
+        crate::lab::fresh(|r| self.read_reg(syst, r));
         self.tell(syst, if self.plain() { &PLAIN_START } else { &START });
         self.scramble_off(syst);
     }

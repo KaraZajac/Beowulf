@@ -322,8 +322,8 @@ impl Ui {
         let ago = self.heard.ago(self.logged(self.on()), self.now).unwrap_or(u32::MAX - 1);
         let near = self.here.near;
         let music = self.here.is_music();
-        let group = if st.digital == Digital::None { 0 } else { st.group };
-        if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13 ^ (music as u32) << 31 ^ (group as u32) << 7) {
+        let (group, network) = if st.digital == Digital::None { (0, 0) } else { (st.group, st.network) };
+        if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13 ^ (music as u32) << 31 ^ (group as u32) << 7 ^ (network as u32) << 18) {
             // With music it says nothing here: somebody always plays.
             let words = if near.is_some() { [Word::Now, Word::Minutes, Word::Hours, Word::NotYet] } else { [Word::HeardNow, Word::HeardMinutes, Word::HeardHours, Word::NothingYet] };
             let mut t = Line::new();
@@ -336,7 +336,13 @@ impl Ui {
                 _ => t.word(words[3], self.lang, 0),
             };
             let mut far = Line::new();
-            if let Some(n) = near {
+            if network != 0 {
+                // Everybody writes it with three digits of sixteen kinds.
+                far.add(b"NAC ");
+                for i in [8, 4, 0] {
+                    far.add(&[b"0123456789ABCDEF"[(network >> i) as usize & 15]]);
+                }
+            } else if let Some(n) = near {
                 far.distance(&n, self.lang);
             }
             let from = 156 - BODY.width(far.text());

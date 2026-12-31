@@ -615,3 +615,33 @@ fn one_or_two_wrong_signs_in_the_group() {
     }
     assert!(right > 1_000, "{right} of 1,080");
 }
+
+/// A soft station is made as loud as others, a loud one hardly louder, and nothing is ever cut off. Beside an ordinary voice, digital ones were too quiet.
+#[test]
+fn soft_voices_get_louder() {
+    use super::voice::{Voice, FRAME};
+    // The same vowel as strong as it was sent, four times weaker, and four times stronger: a strength is the logarithm of it, 2,048 for twice as much.
+    let mean = |more: i16| {
+        let mut v = Voice::NEW;
+        (v.toned, v.height, v.many) = (0xFFF, 88, 30);
+        v.last = core::array::from_fn(|l| if l == 0 { 0 } else { 21_600 - 250 * l as i16 + more });
+        let (mut sums, mut widest) = ((0i64, 0i64), 0);
+        for piece in 0..150 {
+            v.speak();
+            for i in 0..FRAME {
+                let p = v.pulse(i) as i32 - MIDDLE as i32;
+                widest = widest.max(p.abs());
+                if piece >= 100 {
+                    sums = (sums.0 + v.out[i].unsigned_abs() as i64, sums.1 + p.abs() as i64);
+                }
+            }
+        }
+        assert!(widest < MIDDLE as i32, "cut off: {widest}");
+        // Both of 32,768.
+        (sums.0 / (50 * FRAME as i64), sums.1 * 1_024 / 75 / (50 * FRAME as i64))
+    };
+    let (soft, usual, strong) = (mean(-4_096), mean(0), mean(3_000));
+    assert!(soft.0 * 3 < usual.0 && usual.0 * 2 < strong.0, "{soft:?} {usual:?} {strong:?}");
+    // Between the softest and the loudest one there's little left of that, and a usual one is twice as loud as it was, at least.
+    assert!(strong.1 < soft.1 * 2 && usual.1 > usual.0 * 2 && soft.1 > soft.0 * 5, "{soft:?} {usual:?} {strong:?}");
+}

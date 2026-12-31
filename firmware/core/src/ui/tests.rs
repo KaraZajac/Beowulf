@@ -19,7 +19,7 @@ mod share;
 mod sideband;
 mod texts;
 
-const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false, digital: Digital::None, group: 0 };
+const SILENCE: Status = Status { audio: false, signal: false, dbm: -125, battery: 3, flat: false, voice: 0, music: false, digital: Digital::None, group: 0, network: 0 };
 const SPEECH: Status = Status { audio: true, signal: true, dbm: -80, voice: 9, ..SILENCE };
 const EVERYTHING: Owner = Owner { gmrs: true, ham: true, family_talk: true, anywhere: false };
 
@@ -2238,6 +2238,28 @@ fn turns(all: &[u32]) -> Vec<u32> {
     let mut t = all.to_vec();
     t.dedup();
     t
+}
+
+/// Who's called in a digital voice stands on the left, and the number of the network (NAC) on the right, where the distance is otherwise.
+#[test]
+fn a_digital_voice_on_the_screen() {
+    let mut b = bench(USED);
+    b.hold(Key::Band);
+    b.keys("98101m");
+    b.wait(WAIT, &SILENCE);
+    b.hold(Key::Exit);
+    b.keys("b24");
+    b.wait(WAIT, &SILENCE);
+    assert!(b.ui.here.near.is_some());
+    let call = Status { digital: Digital::Clear, group: 65_535, network: 0xF7E, ..SPEECH };
+    let mut seen = vec![];
+    for st in [SPEECH, Status { network: 0, ..call }, call, Status { network: 0x293, ..call }, Status { group: 1, ..call }, Status { digital: Digital::Secret, audio: false, group: 0, ..call }, SPEECH] {
+        b.wait(20, &st);
+        b.check(&st);
+        seen.push(b.p.dots.clone());
+    }
+    // Each one says something else, and afterwards it's as it was.
+    assert!((1..6).all(|i| (0..i).all(|k| seen[i] != seen[k])) && seen[6] == seen[0]);
 }
 
 #[test]

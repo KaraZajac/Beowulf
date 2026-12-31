@@ -132,9 +132,10 @@ pub struct Status {
     pub voice: u8,
     /// The station the other chip plays is there. The strength is that station's then.
     pub music: bool,
-    /// A digital voice, and which group it's for, if that's known.
+    /// A digital voice, which group it's for, and the number of its network (NAC). 0: that isn't known.
     pub digital: Digital,
     pub group: u16,
+    pub network: u16,
 }
 
 /// What's known about a digital voice.

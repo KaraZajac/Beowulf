@@ -10,7 +10,7 @@ pub mod slots;
 
 use crate::p25::signs::{Signs, MICRO};
 use crate::p25::vcw::words;
-use crate::p25::voice::{Voice, FADE, FRAME};
+use crate::p25::voice::{Voice, FRAME};
 use crate::p25::{of, to, Open, LOST, MIDDLE};
 use half::{Half, NO_VOICE};
 use slots::{Said, Slots};
@@ -228,8 +228,7 @@ impl Two {
     fn say(&mut self, from: usize, n: usize) {
         let mut i = from;
         while i < from + n {
-            let v = if i < FRAME + FADE { of(&self.voice.out, i) as i32 } else { 0 };
-            *to(&mut self.sound, self.to as usize) = (MIDDLE as i32 + (v * 75 >> 10)) as u16;
+            *to(&mut self.sound, self.to as usize) = self.voice.pulse(i);
             self.to = (self.to + 1) % SOUND as u16;
             i += 1;
         }

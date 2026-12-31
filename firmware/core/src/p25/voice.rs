@@ -8,12 +8,19 @@
 //! Between two frames it remembers 130 bytes, and the 49 samples in which the two overlap.
 
 use super::guess::row;
-use super::{of, some, tables, to};
+use super::{MIDDLE, of, some, tables, to};
 
 /// A frame is 160 samples long. Its tones fade in before that and out after it: 209.
 pub const FRAME: usize = 160;
 pub const FADE: usize = 49;
 const BLOCK: usize = FRAME + FADE;
+/// How loud a voice is in the mean if somebody speaks as usual, how loud it should be, of 32,768, and how much louder it may be made for that at most, in 256ths. As it was sent, a digital voice is as loud
+/// as Baofeng's own recorded voices, which come out of the same pin. Beside an ordinary voice that was too quiet (a listener, 2026-12-30).
+const USUAL: i32 = 3_800;
+const WANTED: i32 = 13_000;
+const MOST_LOUDER: i32 = 8 * 256;
+/// From here on it bends.
+const BENDS: i32 = 21_000;
 /// So many harmonics at most, and so many bytes say how many bits each of their strengths gets.
 pub const MOST: usize = 56;
 /// One, for the logarithms.
@@ -109,15 +116,18 @@ pub struct Voice {
     pub last: [i16; MOST + 1],
     /// The samples: `FRAME` are ready after a frame.
     pub out: [i16; BLOCK],
+    /// How loud this voice is in the mean, of 32,768, and how much louder it gets for that, in 256ths.
+    level: i32,
+    louder: i32,
 }
 
 impl Voice {
-    pub const NEW: Voice = Voice { chance: 1, angle: 0, turn: 0, height: 88, many: 30, toned: 0, last: [0; MOST + 1], out: [0; BLOCK] };
+    pub const NEW: Voice = Voice { chance: 1, angle: 0, turn: 0, height: 88, many: 30, toned: 0, last: [0; MOST + 1], out: [0; BLOCK], level: USUAL, louder: WANTED * 256 / USUAL };
 
     /// Somebody else: nothing follows from what was before.
     #[inline(always)]
     pub fn begin(&mut self) {
-        (self.height, self.many, self.last) = (88, 30, [0; MOST + 1]);
+        (self.height, self.many, self.last, self.level) = (88, 30, [0; MOST + 1], USUAL);
     }
 
     /// Nothing more comes, and what was left has been heard.
@@ -232,6 +242,29 @@ impl Voice {
             }
             l += 1;
         }
+        // It follows a louder voice at once and a softer one slowly, and it doesn't take a pause for a voice.
+        let (mut sum, mut i) = (0, 0);
+        while i < FRAME {
+            sum += (of(&self.out, i) as i32).abs();
+            i += 1;
+        }
+        let more = sum / FRAME as i32 - self.level;
+        if more > 0 {
+            self.level += more >> 2;
+        } else if more > -(self.level - (self.level >> 3)) {
+            self.level += more >> 5;
+        }
+        self.louder = (WANTED * 256 / self.level.max(1)).clamp(256, MOST_LOUDER);
+    }
+
+    /// One of the samples as the speaker wants it: how wide its pulse is. Behind the last one is silence.
+    #[inline(never)]
+    pub fn pulse(&self, i: usize) -> u16 {
+        let v = if i < BLOCK { of(&self.out, i) as i32 * self.louder >> 8 } else { 0 };
+        // The loudest ones get less and less of it, so nothing is cut off.
+        let over = (v.abs() - BENDS).max(0);
+        let v = v.clamp(-BENDS, BENDS) + (over / 3).min(32_767 - BENDS) * v.signum();
+        (MIDDLE as i32 + (v * 75 >> 10)) as u16
     }
 }
 

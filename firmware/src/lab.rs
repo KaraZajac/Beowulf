@@ -34,6 +34,13 @@ pub fn begin() {
     unsafe { LAB.write([0; 36]) };
 }
 
+/// What the radio chip says right after its reset, before anybody has told it anything: all of its registers, two in a word, in the recorder's place. A computer reads them right after the start.
+pub fn fresh(mut ask: impl FnMut(u8) -> u16) {
+    for i in 0..128 {
+        unsafe { (TAPE as *mut u16).add(i).write_volatile(ask(i as u8)) };
+    }
+}
+
 /// From the computer, and from the interrupts.
 pub fn set(i: usize, v: u32) {
     lab()[i % 36] = v;

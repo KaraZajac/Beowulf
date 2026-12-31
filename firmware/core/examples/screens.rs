@@ -1,8 +1,8 @@
 //! Saves the screens as PNG files: cargo run --features picture --example screens -- FOLDER [LANGUAGE ...]
 use beowulf_core::{channels::write_mine, codes, copying::{Answer, Probe}, exam, kept::Kept, letters::LANGUAGES, memory::Chip, picture::Picture, tongues, ui::*};
 
-const QUIET: Status = Status { audio: false, signal: false, dbm: -118, battery: 4, flat: false, voice: 0, music: false, digital: Digital::None, group: 0 };
-const VOICE: Status = Status { audio: true, signal: true, dbm: -79, battery: 3, flat: false, voice: 13, music: false, digital: Digital::None, group: 0 };
+const QUIET: Status = Status { audio: false, signal: false, dbm: -118, battery: 4, flat: false, voice: 0, music: false, digital: Digital::None, group: 0, network: 0 };
+const VOICE: Status = Status { audio: true, signal: true, dbm: -79, battery: 3, flat: false, voice: 13, music: false, digital: Digital::None, group: 0, network: 0 };
 
 /// A radio on the table: `press` its keys, `save` what it shows.
 struct Radio {

@@ -50,7 +50,7 @@ const PICTURE: u32 = 6;
 const SIGNAL: u32 = 24;
 const BATTERY: u32 = 50;
 /// Before anything is known about a channel. The signal is below the first step of the meter.
-const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 4, flat: false, voice: 0, music: false, digital: Digital::None, group: 0 };
+const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 4, flat: false, voice: 0, music: false, digital: Digital::None, group: 0, network: 0 };
 
 /// The words of the language the owner chose.
 static mut WORDS: [u8; words::ROOM] = [0; words::ROOM];
@@ -186,6 +186,11 @@ fn main() -> ! {
                         lab::set(frame[6] as usize, u32::from_be_bytes([frame[7], frame[8], frame[9], frame[10]]));
                         data = 2;
                     }
+                    #[cfg(feature = "lab")]
+                    if what == GAUGE && frame[3] == 253 {
+                        radio.put(syst, frame[6], u16::from_be_bytes([frame[7], frame[8]]));
+                        data = 2;
+                    }
                     if what == GAUGE && data == 0 {
                         let v = if frame[3] < 128 { radio.register(syst, frame[3]) } else { radio.battery() };
                         frame[6..8].copy_from_slice(&v.to_be_bytes());
@@ -315,9 +320,16 @@ fn main() -> ! {
             status.signal = radio.hears_signal();
             status.digital = radio.digital();
             if status.digital == Digital::None {
-                status.group = 0;
-            } else if let Some(g) = radio.group(&mut nor) {
-                status.group = g;
+                (status.group, status.network) = (0, 0);
+            } else {
+                if let Some(g) = radio.group(&mut nor) {
+                    status.group = g;
+                }
+                // As long as its repeater is there, it says whose that is.
+                let network = radio.network();
+                if network != 0 {
+                    status.network = network;
+                }
             }
             if status.somebody() {
                 dark = light(&ui);

@@ -2611,6 +2611,24 @@ def test_a_digital_voice():
     return f"heard after {first - t.at * 1000:.0f} ms, busy for {100 * sum(v for k, v in r.busy.items() if k) / 120e6 / (t.ends - t.at):.0f}% of the call, the stack used {r.stack_used()} bytes"
 
 
+def test_a_repeaters_tail():
+    """After the last word the repeater sends for two more seconds, and nothing in it says that it's P25. In the speaker that rattled at full volume. Now it stays silent for as long as it's there, and
+    the screen goes on saying what it is. An ordinary voice on the same frequency afterwards is heard all the same."""
+    r, (t,) = digital_radio(("tail", 1.2), others=[Voice(CALLS, -80, at=6.0, every=99, lasts=3)])
+    until(r, lambda: loud(r)[0], 1_800)
+    # The voice is over 2 seconds before the signal is. Until then, and half a second behind its end, only the digital way into the speaker may be open.
+    rattled, spoke = 0, 0
+    while r.t_us < (t.ends + .5) * 1e6:
+        r.run_ms(10)
+        rattled += r.speaker and not r.enabled
+        spoke += r.speaker and r.t_us > (t.ends - 1.8) * 1e6
+    same((rattled, spoke), (0, 0), "hundredths of a second in the speaker, rattling and after the last word")
+    r.run_ms(6_000 - r.t_us / 1000)
+    late = until(r, lambda: r.speaker, 1_000)
+    assert not r.enabled and r.rf.voice(), "that's no ordinary voice"
+    return f"silent for two seconds, and an ordinary voice after {late:.0f} ms"
+
+
 def test_a_phase_two_voice():
     """Phase 2 (`p25::two`): two calls take turns on one frequency. Where nobody has been heard yet, the modem waits for Phase 1's beginnings in vain and then for Phase 2's, and the call is in the
     speaker by itself. It knows the numbers of the system that `p25_two.py` sends, and of no other yet."""

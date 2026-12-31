@@ -40,6 +40,8 @@ const CRACKLE: u32 = 6_000;
 const AGAIN: u32 = 20_000;
 /// After so long without a voice, somebody who begins is looked at again, wherever that is: 30 seconds.
 const LONG_AGO: u32 = 300_000;
+/// So many times in a row it has to say "ordinary" where a digital voice was heard last.
+const AGREED: u8 = 3;
 /// How long the check for a digital voice may take, in tenths of a millisecond: it says something after 160 ms at the latest, if anything comes at all (`p25/check.rs`).
 const CHECKED: u32 = 2_200;
 /// How long the chip needs to know how strong a signal is, in milliseconds: narrow channels take longer (Kestrel).
@@ -104,6 +106,10 @@ pub struct Radio<'a> {
     fields: [[u32; 4]; 2],
     /// The frequency where an ordinary voice was heard last, and no digital one since. Anywhere else it's found out first which one it is (`check`).
     usual: u32,
+    /// The frequency where a digital voice was heard last, and no ordinary one since. What comes there without any frames is the tail of its repeater, and in the speaker that would rattle. So it takes more
+    /// before somebody there counts as an ordinary voice: the check has to say so several times in a row (`agreed`).
+    rattles: u32,
+    agreed: u8,
     /// When a voice was in the speaker last.
     heard_at: u32,
     /// The modem watches for Phase 2's beginnings, not Phase 1's, or it's Phase 2 that's there (`p25::two`).
@@ -141,6 +147,8 @@ impl<'a> Radio<'a> {
             group: 0,
             fields: [[0; 4]; 2],
             usual: 0,
+            rattles: 0,
+            agreed: 0,
             heard_at: 0,
             #[cfg(feature = "two")]
             two: false,
@@ -545,6 +553,9 @@ impl<'a> Radio<'a> {
     /// Whoever begins there next has an ordinary voice, and is heard at once.
     fn ordinary(&mut self, hz: u32) {
         (self.usual, self.heard_at) = (hz, uptime::now32());
+        if self.rattles == hz {
+            self.rattles = 0;
+        }
     }
 
     /// May somebody who begins now be a digital voice? Not where none is allowed, on the weather channels and on the family channels (FRS and GMRS), nor where a tone is wanted: it has none. With an open squelch everything is
@@ -567,7 +578,7 @@ impl<'a> Radio<'a> {
         #[cfg(feature = "lab")]
         crate::lab::hurried(uptime::now32().wrapping_sub(began));
         digital::check(strong);
-        (self.digital, self.came_at, self.voice_count) = (true, uptime::now32(), 0);
+        (self.digital, self.came_at, self.voice_count, self.agreed) = (true, uptime::now32(), 0, 0);
     }
 
     /// After the check, at its usual speed again. Somebody is there all the same.
@@ -605,13 +616,26 @@ impl<'a> Radio<'a> {
     /// Is a digital voice heard?
     pub fn digital(&self) -> Digital {
         if !digital::runs() || digital::checks() || !self.signal {
-            return Digital::None;
+            // Between two looks at a repeater's tail.
+            return if self.signal && !self.voice && self.rattles == self.tuning.hears { Digital::Begins } else { Digital::None };
         }
         #[cfg(feature = "two")]
         if digital::two() {
             return digital::phase_two().open;
         }
         digital::kit().open
+    }
+
+    /// The number of its network (NAC), or 0 if that isn't certain yet.
+    pub fn network(&self) -> u16 {
+        #[cfg(feature = "two")]
+        if digital::two() {
+            return 0;
+        }
+        if !digital::runs() || digital::checks() || !digital::kit().frames.sure {
+            return 0;
+        }
+        digital::kit().frames.net
     }
 
     /// Which group it's for, if that has just been said, and it's certain. 0 if somebody else may be calling now. On its own, so that the table is only on the stack for so long.
@@ -661,6 +685,13 @@ impl<'a> Radio<'a> {
             #[cfg(feature = "lab")]
             crate::lab::checked(is as u32);
             if is == Is::Ordinary {
+                self.agreed += 1;
+                if self.rattles == self.tuning.hears && self.agreed < AGREED {
+                    digital::halt();
+                    digital::check(digital::strength());
+                    self.came_at = now;
+                    return false;
+                }
                 self.ordinary(self.tuning.hears);
                 // If it's a digital voice after all, its next beginning shows it: the chip watches for Phase 1's, and Phase 2 is hardly ever missed here.
                 #[cfg(feature = "two")]
@@ -699,9 +730,12 @@ impl<'a> Radio<'a> {
         self.voice = self.signal && (open == Digital::Clear || had >= 80);
         self.speaker(self.voice);
         board::set_rx_led(self.gpioa, self.voice);
+        if !nothing {
+            self.rattles = self.tuning.hears;
+        }
         if ago > if nothing { NEVER_WAS } else { GIVES_UP } {
-            if nothing {
-                // It only looked like one.
+            if self.rattles != self.tuning.hears {
+                // It only looked like one. Right after a real one it's still its repeater, and stays silent for as long as that's there.
                 self.ordinary(self.tuning.hears);
             }
             digital::halt();
@@ -731,6 +765,12 @@ impl<'a> Radio<'a> {
 
     pub fn register(&mut self, syst: &mut SYST, r: u8) -> u16 {
         self.chip.read_reg(syst, r)
+    }
+
+    /// For a computer that tries something while the chip is at work.
+    #[cfg(feature = "lab")]
+    pub fn put(&mut self, syst: &mut SYST, r: u8, v: u16) {
+        self.chip.tell(syst, &[[r, (v >> 8) as u8, v as u8]]);
     }
 
     pub fn battery(&mut self) -> u16 {
