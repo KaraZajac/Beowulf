@@ -27,7 +27,7 @@ from unicorn.unicorn_py3 import unicorn as binding
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import screen_emu as base  # noqa: E402
 
-IMAGE = pathlib.Path(__file__).resolve().parents[1] / os.environ.get("BUILD", "build") / "beowulf.bin"  # or build-two
+IMAGE = pathlib.Path(__file__).resolve().parents[1] / os.environ.get("BUILD", "build") / "beowulf.bin"  # or build-one
 FACTORY = slice(0, 0x14_C000)          # nothing of ours belongs in here
 CALIBRATION = slice(0xF000, 0x10000)
 base.NOR_SIZE = 0x20_0000              # 2 MB, as in the radio

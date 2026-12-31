@@ -2517,9 +2517,9 @@ def test_a_digital_voice():
 
 def test_a_phase_two_voice():
     """Phase 2 (`p25::two`): two calls take turns on one frequency. Where nobody has been heard yet, the modem waits for Phase 1's beginnings in vain and then for Phase 2's, and the call is in the
-    speaker by itself. Only a version with `--features two` has Phase 2, and it knows the numbers of the system that `p25_two.py` sends."""
+    speaker by itself. It knows the numbers of the system that `p25_two.py` sends, and of no other yet."""
     if 13 not in parts():
-        return "skipped: this firmware has no Phase 2 (build.sh --features two)"
+        return "skipped: this firmware has no Phase 2 (build.sh --no-default-features)"
     r, (t,) = digital_radio(("two", 1.2))
     until(r, lambda: r.enabled, 1_500)
     noticed = r.t_us / 1000 - t.at * 1000
@@ -2536,7 +2536,7 @@ def test_a_phase_two_voice():
 def test_an_encrypted_phase_two_voice():
     """Phase 2 again, but nobody but those it's for may hear it: nothing comes out of the speaker, and afterwards the radio listens as usual."""
     if 13 not in parts():
-        return "skipped: this firmware has no Phase 2 (build.sh --features two)"
+        return "skipped: this firmware has no Phase 2 (build.sh --no-default-features)"
     r, (t,) = digital_radio(("two-secret", 1.2))
     until(r, lambda: r.enabled, 1_500)
     since = r.t_us / 1000

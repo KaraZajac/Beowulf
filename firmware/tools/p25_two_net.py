@@ -2,7 +2,7 @@
 """Trains the small net of Phase 2's voice (core/src/p25/two/half.rs). Half the bits leave one question open in each piece, which of two words is the second, and sometimes a sign that was heard is the wrong one. The net says
 how much a reading sounds like speech behind the last piece. Needs numpy.
 
-    cargo build --release -p beowulf-core --features two --example p25_two_features     # what the radio's own code sees
+    cargo build --release -p beowulf-core --example p25_two_features                    # what the radio's own code sees
     python3 tools/p25_two_net.py EXAMPLE CODER dev-clean.tar.gz                         # writes core/src/p25/two/net.bin, in some minutes
     python3 tools/p25_two_net.py EXAMPLE FOLDER                                         # the same with people coded before
 

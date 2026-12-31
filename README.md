@@ -30,8 +30,8 @@ whole United States are inside, so that takes no computer, no phone and no inter
 - **Channels in ten groups:** family radio, ham, weather, aircraft, FM radio, boats, trains, emergency, your own, and whatever it hears by itself.
 - **It finds who's talking:** a scan, all channels at once as bars, and a search through the bands that needs no list. Hold down talk on a friend's radio beside it, and it reads that one's channel and
   code.
-- **It hears digital voices:** P25, which many police and fire departments and some hams use, the classic kind and that of systems with several towers. No wire has to be soldered for it. Encrypted calls stay silent,
-  and P25's newer Phase 2 isn't in it yet. [How that's possible](docs/P25.md)
+- **It hears digital voices:** P25, which many police and fire departments and some hams use, the classic kind and that of systems with several towers. No wire has to be soldered for it. Encrypted calls stay silent.
+  The newer Phase 2 is in it as a beginning: so far it only opens our own test signal, and a real system stays silent, with a padlock on the screen. [How all that's possible](docs/P25.md)
 - **It listens on 800 and 900 MHz, too,** where many of those systems are: 851 to 869 and 896 to 960 MHz. It never transmits there.
 - **It listens along:** a storm alert, music until a call comes in, two channels in turn. There's hands-free talking, too, touch tones, and a battery saver.
 - **It knows the rules** of the United States. Talking is off at first, and the radio says which license a channel takes.

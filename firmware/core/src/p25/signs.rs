@@ -12,7 +12,7 @@ use super::{of, some, to};
 pub const MICRO: u32 = 39;
 pub const SAMPLE: i32 = 768;
 pub const SYMBOL: i32 = 8_125;
-/// Phase 2 sends 6,000 symbols a second, so one is shorter. The modem looks just as often: only the clock changes. Nothing uses that yet, so it's only there with `--features two`.
+/// Phase 2 sends 6,000 symbols a second, so one is shorter. The modem looks just as often: only the clock changes.
 #[cfg(feature = "two")]
 pub const SYMBOL_TWO: i32 = 6_500;
 /// A byte has eight bits, so at most eight runs end in it.

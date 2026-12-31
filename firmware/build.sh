@@ -4,12 +4,12 @@
 # build/languages.pack, all languages with their letters, and build/exams.pack, the questions of the license exams. They belong together: a radio doesn't take what was made for another version, and speaks
 # English in small letters.
 #   ./build.sh --features lab     the version for tests on a real radio goes to build-lab. A computer can look into its memory, and it can't do everything, so it never belongs in a release: those are made of build.
-#   ./build.sh --features two     the one with Phase 2 of the digital voices, which isn't finished, goes to build-two.
+#   ./build.sh --no-default-features     the one without Phase 2 of the digital voices (docs/P25.md) goes to build-one: 2.7 KB more room, and nothing else is different.
 set -euo pipefail
 cd "$(dirname "$0")"
 RUST=1.100.1
 OUT=build
-[[ " $* " != *two* ]] || OUT=build-two
+[[ " $* " != *no-default-features* ]] || OUT=build-one
 [[ " $* " != *lab* ]] || OUT=build-lab
 export RUSTUP_HOME="$PWD/.toolchain/rustup" CARGO_HOME="$PWD/.toolchain/cargo" CARGO_TARGET_DIR="$PWD/.toolchain/target${OUT#build}"
 if [ ! -d "$RUSTUP_HOME/toolchains/$RUST-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library" ]; then

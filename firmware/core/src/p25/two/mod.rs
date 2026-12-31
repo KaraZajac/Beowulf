@@ -1,4 +1,5 @@
-//! P25's Phase 2, which isn't finished: two calls take turns on one frequency, thirty milliseconds each, at 6,000 symbols a second. Only with `--features two`, so the program has no byte of it until it's done.
+//! P25's Phase 2: two calls take turns on one frequency, thirty milliseconds each, at 6,000 symbols a second. It isn't finished: it only knows the numbers of one system, our own for tests (`TEST_SYSTEM`), and a real one
+//! stays closed without its own. In every version since 0.6.0 (Kara, 2026-12-30), unless it's built without the feature `two`.
 //!
 //! The signs come from `signs.rs`, the same as for Phase 1, with the clock set to Phase 2's symbols: the real chip keeps its side through the short moments between two of them on the same side, and so the
 //! runs of its bits say the same as for Phase 1 (docs/P25.md). `slots.rs` finds the slots and takes the system's pattern off, `half.rs` makes a voice of what's heard, and `Two` puts it all together beside the

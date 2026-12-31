@@ -9,7 +9,7 @@ description = "Beowulf's screens and keys in a web page"
 crate-type = ["cdylib"]
 
 [dependencies]
-beowulf-core = { path = "../firmware/core", features = ["letters"] }
+beowulf-core = { path = "../firmware/core", default-features = false, features = ["letters"] }
 
 [profile.release]
 opt-level = "s"

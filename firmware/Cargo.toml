@@ -17,11 +17,13 @@ bench = false
 cortex-m = "0.7"
 cortex-m-rt = { version = "0.7", features = ["device"] }
 at32f421-pac = { path = "at32f421-pac", features = ["rt"] }
-beowulf-core = { path = "core" }
+beowulf-core = { path = "core", default-features = false }
 
 [features]
+default = ["two"]
 # For tests on a real radio, never for a release: a computer can look into the memory while the radio is at work (src/main.rs), and how busy digital voices keep it is written down there.
 lab = ["beowulf-core/lab"]
+# P25's Phase 2, in every version since 0.6.0. Without it: ./build.sh --no-default-features
 two = ["beowulf-core/two"]
 
 [profile.release]
