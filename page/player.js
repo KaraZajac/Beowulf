@@ -106,7 +106,7 @@ const EXAMPLES={
  language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(4,['up']),['menu'],['down'],['down'],['menu'],['exit']]]};
 
 // Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists`, `words` and `exams` are the files for its memory chip. The page hears of what's on the
-// air by `says(who, what, kind)` (in, out, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
+// air by `says(who, what, kind)` (in, out, secret, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
 // `voices` whether the friend's radio or the owner's voice is on. `listens()` says whether the computer's own keys are for the radio right now. What the radio remembers lies in the
 // browser's storage under names that begin with `keeps`. `tongue` is the number of the language that the radio goes back to after the example with another one.
 async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
@@ -135,7 +135,7 @@ async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,
     :say("{mhz} MHz, low power, {code}. Nothing is really sent.",{mhz,code});
    tell(speaks?say("You're on the air, hands-free"):say("You're on the air"),
     i[11]?say("Touch tone {key}.",{key:String.fromCharCode(i[11])})+' '+on:speaks?say("“Both my hands are full, and I can still talk.”")+' '+on:on,'out')}
-  else if(i[1]===SECRET)tell(say("An encrypted call"),say("Only their own radios can play it. This one stays quiet and shows a padlock, and a scan goes on."),'quiet');
+  else if(i[1]===SECRET)tell(say("An encrypted call"),say("Only their own radios can play it. This one stays quiet and shows a padlock, and a scan goes on."),'secret');
   else if(i[1]){const[who,all]=VOICES[i[1]];tell(who,say("“{words}”",{words:all[Math.abs(i[2])%all.length]}),'in')}
   else if(i[12])tell(say("Your friend writes back"),say("Their radio has confirmed your message by itself. Both need “Messages” open, on the same channel."),'in');
   else if(i[13]&2)tell(say("Somebody has hidden a transmitter"),say("You hold the radio to your chest and turn around once. Where the signal is weakest, it's behind you."),'in');
