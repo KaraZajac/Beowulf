@@ -202,7 +202,7 @@ impl Ui {
         self.at_home(m);
         // The meter would come and go with the receiver, or show the other channel's noise. So it waits until somebody is there.
         let mut seen = if st.audio { *st } else { self.heard_here(st) };
-        if self.music() == 0 && (self.other || self.outlook != 0 || !st.signal && (self.both() || self.saves())) {
+        if self.music() == 0 && (self.other || self.outlook != 0 || !st.signal && st.digital == Digital::None && (self.both() || self.saves())) {
             (seen.audio, seen.signal, seen.dbm, seen.digital) = (false, false, -125, Digital::None);
         }
         let st = &seen;
@@ -325,7 +325,8 @@ impl Ui {
         let (group, network) = if st.digital == Digital::None { (0, 0) } else { (st.group, st.network) };
         if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13 ^ (music as u32) << 31 ^ (group as u32) << 7 ^ (network as u32) << 18) {
             // With music it says nothing here: somebody always plays.
-            let words = if near.is_some() { [Word::Now, Word::Minutes, Word::Hours, Word::NotYet] } else { [Word::HeardNow, Word::HeardMinutes, Word::HeardHours, Word::NothingYet] };
+            // The short ones where something stands on the right.
+            let words = if near.is_some() || network != 0 { [Word::Now, Word::Minutes, Word::Hours, Word::NotYet] } else { [Word::HeardNow, Word::HeardMinutes, Word::HeardHours, Word::NothingYet] };
             let mut t = Line::new();
             match ago {
                 _ if music => &mut t,

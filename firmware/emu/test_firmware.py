@@ -2414,7 +2414,9 @@ def find_a_transmitter(chip, floor=-128):
     r.tap("EXIT", "EXIT", "EXIT")
     r.run_ms(700)
     at(r, 146_520_000, "where it was")
-    same({hex(x): (hex(before.get(x, WAKES_UP.get(x, 0))), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, WAKES_UP.get(x, 0)) and x not in (0x47,)}, {}, "what's different afterwards")
+    # Somebody talks there now. Then their voice is on its way to the speaker, and the frequency control follows them.
+    talks = (0x47, 0x73) if r.rf.regs[0x47] & 0x0F00 else ()
+    same({hex(x): (hex(before.get(x, WAKES_UP.get(x, 0))), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, WAKES_UP.get(x, 0)) and x not in talks}, {}, "what's different afterwards")
     same(r.sent, [], "nothing was sent")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     return f"{', '.join(map(str, numbers))} at {', '.join(map(str, steps))} dBm, the stack used {r.stack_used()} bytes"
@@ -2672,16 +2674,22 @@ def test_a_digital_voice():
 
 def test_a_repeaters_tail():
     """After the last word the repeater sends for two more seconds, and nothing in it says that it's P25. In the speaker that rattled at full volume. Now it stays silent for as long as it's there, and
-    the screen goes on saying what it is. An ordinary voice on the same frequency afterwards is heard all the same."""
+    the screen goes on saying what it is, without a blink. An ordinary voice on the same frequency afterwards is heard all the same."""
     r, (t,) = digital_radio(("tail", 1.2), others=[Voice(CALLS, -80, at=6.0, every=99, lasts=3)])
     until(r, lambda: loud(r)[0], 1_800)
     # The voice is over 2 seconds before the signal is. Until then, and half a second behind its end, only the digital way into the speaker may be open.
-    rattled, spoke = 0, 0
+    rattled, spoke, said, away = 0, 0, [], 0
     while r.t_us < (t.ends + .5) * 1e6:
         r.run_ms(10)
         rattled += r.speaker and not r.enabled
         spoke += r.speaker and r.t_us > (t.ends - 1.8) * 1e6
+        # What stands at the right end of the line with the meter: P25 in green, then in white, then that it's quiet. But when it's just been started it uses the first gap to look for the weather station.
+        word = [r.lcd.fb[y * 160 + x] for y in range(78, 92) for x in range(118, 158)]
+        away = r.t_us if abs(r.rf.freq_hz() - CALLS) > 20_000 else away
+        if said[-1:] != [word] and r.t_us - away > 200_000:
+            said.append(word)
     same((rattled, spoke), (0, 0), "hundredths of a second in the speaker, rattling and after the last word")
+    same(len(said), 3, "words on the screen, one after the other")
     r.run_ms(6_000 - r.t_us / 1000)
     late = until(r, lambda: r.speaker, 1_000)
     assert not r.enabled and r.rf.voice(), "that's no ordinary voice"

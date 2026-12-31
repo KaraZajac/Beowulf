@@ -40,6 +40,8 @@ const CRACKLE: u32 = 6_000;
 const AGAIN: u32 = 20_000;
 /// After so long without a voice, somebody who begins is looked at again, wherever that is: 30 seconds.
 const LONG_AGO: u32 = 300_000;
+/// So much weaker it may get before its repeater counts as gone, in half decibels.
+const STAYS: u16 = 12;
 /// So many times in a row it has to say "ordinary" where a digital voice was heard last.
 const AGREED: u8 = 3;
 /// How long the check for a digital voice may take, in tenths of a millisecond: it says something after 160 ms at the latest, if anything comes at all (`p25/check.rs`).
@@ -99,6 +101,8 @@ pub struct Radio<'a> {
     digital: bool,
     came_at: u32,
     came: (u8, u8),
+    /// How strong it was then. A repeater that's as strong after the last word is still there.
+    strong: u16,
     /// When somebody was gone at once.
     crackled: u32,
     calls: u8,
@@ -142,6 +146,7 @@ impl<'a> Radio<'a> {
             digital: false,
             came_at: 0,
             came: (0, 0),
+            strong: 0,
             crackled: 0u32.wrapping_sub(AGAIN),
             calls: 0,
             group: 0,
@@ -158,6 +163,11 @@ impl<'a> Radio<'a> {
     /// Is it listening, and to this? With the modem on if there may be texts, and only then. After each text the modem is off, and so it begins anew: the speaker was silent for the text.
     pub fn listens_to(&self, t: &Tuning, texts: bool) -> bool {
         self.asked.is_none() && !self.chip.asleep && self.tuning == *t && texts == self.chip.modem && self.digital == digital::runs()
+    }
+
+    /// Did somebody here just end who had a digital voice?
+    pub fn was_digital(&self, t: &Tuning) -> bool {
+        self.digital && self.tuning == *t
     }
 
     /// The battery saver: the receiver sleeps until there's something to do. `listen` wakes it, too.
@@ -726,13 +736,13 @@ impl<'a> Radio<'a> {
         #[cfg(not(feature = "two"))]
         let (came, open, had) = ((d.pieces, d.frames.heads), d.open, d.had);
         if came != self.came {
-            (self.came, self.came_at) = (came, now);
+            (self.came, self.came_at, self.strong) = (came, now, digital::strength() & 0x1FF);
         }
         let ago = now.wrapping_sub(self.came_at);
         let nothing = self.came == (0, 0);
-        self.signal = nothing || ago < FADES_AWAY;
+        self.signal = nothing || ago < if digital::strength() & 0x1FF > self.strong.saturating_sub(STAYS) { GIVES_UP } else { FADES_AWAY };
         // Until all of it has been said: when it ends, some 40 milliseconds are still on their way to the speaker.
-        self.voice = self.signal && (open == Digital::Clear || had >= 80);
+        self.voice = ago < FADES_AWAY && (open == Digital::Clear || had >= 80);
         self.speaker(self.voice);
         board::set_rx_led(self.gpioa, self.voice);
         if !nothing {

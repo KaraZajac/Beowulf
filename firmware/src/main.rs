@@ -49,6 +49,8 @@ const SQUELCH: u32 = 2;
 const PICTURE: u32 = 6;
 const SIGNAL: u32 = 24;
 const BATTERY: u32 = 50;
+/// For so many looks of 10 milliseconds a digital voice may be gone until the screen says so.
+const BLINK: u8 = 12;
 /// Before anything is known about a channel. The signal is below the first step of the meter.
 const NOTHING: Status = Status { audio: false, signal: false, dbm: -125, battery: 4, flat: false, voice: 0, music: false, digital: Digital::None, group: 0, network: 0 };
 
@@ -119,7 +121,7 @@ fn main() -> ! {
     let mut dark = light(&ui);
     let mut round: u32 = 0;
     // When the last question was answered.
-    let mut told = last;
+    let (mut told, mut blinks) = (last, 0);
     loop {
         watchdog::feed(&dp.wdt);
         if board::read_power_key(&dp.gpiob) {
@@ -281,8 +283,9 @@ fn main() -> ! {
                 elsewhere |= !radio.rests();
                 radio.rest(syst);
             } else if !radio.is_sending() && !radio.listens_to(&wanted, ui.texts()) {
+                // After a digital voice it only listens to the same channel anew, and that's nobody's business.
+                elsewhere |= !radio.was_digital(&wanted);
                 radio.listen(syst, wanted);
-                elsewhere = true;
             }
         }
         if ui.texts() {
@@ -318,7 +321,12 @@ fn main() -> ! {
             }
             status.audio = radio.hears_voice();
             status.signal = radio.hears_signal();
-            status.digital = radio.digital();
+            // Between two looks at a repeater's tail nobody seems to be there for a moment.
+            let digital = radio.digital();
+            blinks = if digital == Digital::None && status.digital != digital { blinks + 1 } else { 0 };
+            if blinks == 0 || blinks > BLINK {
+                status.digital = digital;
+            }
             if status.digital == Digital::None {
                 (status.group, status.network) = (0, 0);
             } else {
