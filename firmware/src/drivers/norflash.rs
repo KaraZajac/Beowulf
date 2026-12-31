@@ -50,6 +50,10 @@ impl<'a> NorFlash<'a> {
             *b = self.transfer_byte(0x00);
         }
         board::set_norflash_cs(self.gpioa, true);
+        if buf.len() > 2_048 {
+            // A part of the program takes a dozen milliseconds, and then it's checked and the display wiped. A quick finger is gone by then.
+            keys::look();
+        }
     }
 
     pub fn read_status(&mut self) -> u8 {

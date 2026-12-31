@@ -261,7 +261,7 @@ fn main() -> ! {
         // The keys and the time may have moved to another channel: follow, and forget what was heard on the old one.
         // Unless somebody has a question for the receiver first.
         let asked = if radio.is_sending() && !ui.hides() { None } else { ui.probe(&mut nor) };
-        // Music, but a call goes first, whatever is on the screen. So does what an extra puts into the speaker by itself, and that comes right after this.
+        // Music, but a call goes first, whatever is on the screen. So does what an app puts into the speaker by itself, and that comes right after this.
         let music = if radio.is_sending() || status.audio || matches!(asked, Some(Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_))) { 0 } else { ui.music() };
         if radio.play(syst, music) {
             status.music = false;
@@ -315,7 +315,7 @@ fn main() -> ! {
                 }
             }
         } else if asked.is_none() && !radio.rests() && round % SQUELCH == 0 {
-            if radio.poll(syst) {
+            if radio.poll(syst, ui.wonders()) {
                 let room = ui.lends(&mut nor, #[cfg(feature = "two")] radio.two);
                 radio.hear_digital(syst, room);
             }
@@ -328,7 +328,7 @@ fn main() -> ! {
                 status.digital = digital;
             }
             if status.digital == Digital::None {
-                (status.group, status.network) = (0, 0);
+                (status.group, status.network) = (0, radio.under);
             } else {
                 if let Some(g) = radio.group(&mut nor) {
                     status.group = g;

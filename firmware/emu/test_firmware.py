@@ -11,6 +11,7 @@ import math
 import os
 import pathlib
 import random
+import re
 import struct
 import subprocess
 import sys
@@ -164,6 +165,9 @@ def test_quick_fingers():
     quick(*"446000")
     at(r, 446_000_000, "typed")
     quick("MENU", "DOWN", "DOWN", "EXIT", "VM", "VM", "BAND", "1", "UP", "UP", "MENU", "DOWN", "DOWN", "DOWN", "EXIT", "UP")
+    # When it's quiet it listens to the weather channels for a moment, to know where it is.
+    r.run_ms(300)
+    until(r, lambda: not 162_400_000 <= r.rf.freq_hz() <= 162_550_000, 400)
     at(r, family(4), "through the options and three channels up")
     quick("BAND", "DOWN", "MENU", "#", "DOWN", "DOWN", "UP", "MENU")
     second = r.mhz
@@ -1730,14 +1734,23 @@ ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, ha
 SMALL, BAND, MATCH, EDIT, TEXTING, SIDEBAND, KEYING, EXAM, SETTINGS = range(9)  # the numbers of the parts
 
 
-def extras(r):
-    """The orange key. The mark is at the picture of the band then, and every test counts from there. Above it is what's for somebody's first radio."""
-    r.tap("VM", *["DOWN"] * 3)
+# The apps, in the order of their list. The drawings of their pictures are in the same.
+NAMES = re.findall(r"^(\w+) [0-9A-F]{6}$", (pathlib.Path(__file__).parents[1] / "core/src/ui/icons.txt").read_text(), re.M)
+
+
+def mark(r, name):
+    """The orange key, and down to that app."""
+    r.tap("VM", *["DOWN"] * NAMES.index(name))
+
+
+def app(r, name, *then, **k):
+    """And into it. `then` are the keys after that."""
+    mark(r, name)
+    r.tap("MENU", *then, **k)
 
 
 def see_the_band(r):
-    extras(r)
-    r.tap("MENU")
+    app(r, "band")
 
 
 def test_the_picture_of_the_band():
@@ -1775,7 +1788,7 @@ def test_the_picture_of_the_band():
     see_the_band(r)
     r.run_ms(400)
     r.tap("EXIT")
-    same(r.fetched(), SMALL, "the list of the extras")
+    same(r.fetched(), SMALL, "the list of the apps")
     at(r, 146_960_000, "red: nothing has changed")
     r.tap("EXIT", "EXIT", "SIDE1", "SIDE1")
     see_the_band(r)
@@ -1889,13 +1902,11 @@ def test_a_computer_while_the_band_is_shown():
 def test_a_computer_takes_over():
     """Whatever the radio is doing when a computer begins to work with it: nothing goes out any more, the radio chip transmits nothing, not even without its output stage, and the speaker is off."""
     def learning(r):
-        extras(r)
-        r.tap(*["DOWN"] * 7, "MENU")
+        app(r, "learn")
         r.run_ms(1_000)
 
     def hidden(r):
-        extras(r)
-        r.tap(*["DOWN"] * 6, "MENU", "MENU")
+        app(r, "hide", "MENU")
         r.run_ms(3_000)
         assert r.rf.sending, "it isn't on the air"
 
@@ -1952,14 +1963,13 @@ def test_wild_keys_in_the_band():
     return wild_keys(r, 7, 50, lambda r, _: see_the_band(r))
 
 
-def test_wild_keys_in_the_other_extras():
+def test_wild_keys_in_the_other_apps():
     memory = own_channels(load_lists(calibrated()))
     r = owned(memory=memory, zips=(98101,), on_air=[Voice(146_520_000, -84, every=5, lasts=2), Voice(family(1), -80, every=3, lasts=1)])
     before = bytes(r.nor.mem)
 
     def opens(r, n):
-        extras(r)
-        r.tap(*["DOWN"] * (n % 3))
+        mark(r, ("band", "calls", "edit")[n % 3])
         if n % 3:
             r.tap("MENU")
     said = wild_keys(r, 8, 120, opens)
@@ -1989,8 +1999,7 @@ def test_my_channels():
         assert all(now[b] == (before[b] if b >= 32_000 else 255) for b in range(0x14_C000) if b not in used), f"{what}: something else has changed"
     r.tap("BAND", "9")
     r.run_ms(500)
-    extras(r)
-    r.tap("DOWN", "DOWN", "MENU")
+    app(r, "edit")
     same(r.fetched(), EDIT, "what's open")
     # The third one gets another name: "Cabin" without its last three letters, and then an n and a P.
     r.tap("DOWN", "DOWN", "MENU", "MENU", "BAND", "BAND", "BAND", "6", "6")
@@ -2039,8 +2048,7 @@ def test_a_long_way_through_a_thousand_channels():
     r.nor.ERASE = 400_000
     r.tap("BAND", "9")
     r.run_ms(500)
-    extras(r)
-    r.tap("DOWN", "DOWN", "MENU")
+    app(r, "edit")
     same(r.fetched(), EDIT, "what's open")
     r.hungry = 0
     r.tap("MENU", "DOWN", "DOWN", "DOWN", "MENU", "UP", "MENU")
@@ -2058,8 +2066,7 @@ def test_the_power_goes_while_channels_are_changed():
     old = bytes(whole.nor.mem[:0x8000])
     whole.tap("BAND", "9")
     whole.run_ms(500)
-    extras(whole)
-    whole.tap("DOWN", "DOWN", "MENU", "DOWN", "DOWN", "DOWN", "DOWN", "MENU", "UP", "UP", "MENU", "DOWN")
+    app(whole, "edit", "DOWN", "DOWN", "DOWN", "DOWN", "MENU", "UP", "UP", "MENU", "DOWN")
     # The fifth channel, the last one of its sector, changes places with the next one, in the next sector.
     whole.press("MENU", ms=60, after_ms=0)
     states, last = [], None
@@ -2091,8 +2098,7 @@ def test_who_was_on_the_air():
     r.run_ms(6_000)
     frequency(r, *"146580")
     r.run_ms(14_500 - r.t_us / 1000)
-    extras(r)
-    r.tap("DOWN", "MENU")
+    app(r, "calls")
     same(r.fetched(), BAND, "which part it's in")
     r.run_ms(300)
     at(r, 146_580_000, "it goes on hearing its channel")
@@ -2121,9 +2127,8 @@ def said_who(memory, name=b"KJ7XQZ", family=0):
 
 
 def messages(r):
-    """From a ham channel: the fourth of the extras."""
-    extras(r)
-    r.tap("DOWN", "DOWN", "DOWN", "MENU")
+    """From a ham channel."""
+    app(r, "texts")
     r.run_ms(300)
 
 
@@ -2357,8 +2362,7 @@ def test_texts_on_family_channels():
     r.run_ms(400)
     r.talk(500)
     voice = r.sent.pop()
-    extras(r)
-    r.tap("DOWN", "DOWN", "DOWN", "MENU")
+    app(r, "texts")
     r.run_ms(300)
     same(r.fetched(), TEXTING, "there")
     r.tap("MENU")
@@ -2399,8 +2403,7 @@ def test_morse_is_written_down():
     """A beacon, sent by hand, on the second of the places. It's in the speaker all the time, and on the display letter by letter. Afterwards the radio chip is as it was before."""
     r = owned(group=1)
     before = {0x3D: 0x2AAB, **r.rf.regs}
-    extras(r)
-    r.tap("DOWN", "DOWN", "DOWN", "DOWN", "MENU")
+    app(r, "sideband")
     r.run_ms(300)
     same((r.fetched(), r.speaker, r.rf.regs[0x47], r.rf.regs[0x3D], r.rf.regs[0x73] >> 4 & 1), (SIDEBAND, True, 0x6540, 0, 1), "how it listens")
     at(r, 144_200_000, "the first place")
@@ -2429,8 +2432,7 @@ def test_morse_is_written_down():
     same((r.speaker, r.sent), (False, []), "quiet again, and nothing was sent")
     # From an aircraft channel, which is AM, straight to its own channel with the talk button.
     r.tap("BAND", "2", "1")
-    extras(r)
-    r.tap("DOWN", "DOWN", "DOWN", "DOWN", "MENU")
+    app(r, "sideband")
     r.run_ms(300)
     r.talk(600)
     same([(s.hz, [x for x, _ in s.sounds]) for s in r.sent], [(146_520_000, ["voice"])], "talking right out of it")
@@ -2450,8 +2452,7 @@ def test_ssb_beside_an_fm_station():
         r.tap("UP")
         r.run_ms(200)
     until(r, lambda: music(r) == 90_300_000, 600)
-    extras(r)
-    r.tap(*["DOWN"] * 4, "MENU")
+    app(r, "sideband")
     r.run_ms(400)
     same((r.fetched(), r.fm.on), (SIDEBAND, False), "what's open, and the station")
     for _ in range(100):
@@ -2459,6 +2460,72 @@ def test_ssb_beside_an_fm_station():
         assert r.speaker and r.rf.regs[0x47] == 0x6540, "it's silent"
     r.hold("EXIT")
     until(r, lambda: music(r) == 90_300_000, 900)
+
+
+def test_the_tone_of_whoever_talks():
+    """Frequency mode, and three people on one frequency: with a tone, with a digital code, and without. The radio finds out which it is while they talk, says so until the next one begins, and offers it in
+    the options: green, and it's sent. The voice is in the speaker all the time."""
+    air = [Voice(146_580_000, -80, tone=1035, at=6, every=600, lasts=3), Voice(146_580_000, -80, tone="023", at=16, every=600, lasts=3), Voice(146_580_000, -80, at=26, every=600, lasts=3),
+           Voice(146_580_000, -80, tone=1318, at=36, every=600, lasts=0.4)]
+    r = owned(group=1, on_air=air)
+    frequency(r, *"146580")
+    r.run_ms(2_600)
+    corner = lambda: [r.snap()[160 * y + 130:160 * y + 157] for y in range(96, 109)]
+    plain, found = corner(), []
+    for k, v in enumerate(air[:3]):
+        until(r, lambda: r.speaker, 20_000)
+        r.run_ms(200)
+        same(corner() == plain, True, "nothing is known about the next one yet")
+        r.run_ms(2_400)
+        assert r.speaker, "the voice is gone"
+        found.append(corner() != plain)
+        same(r.rf.regs[0x51] & 0x9000, 0x9000, "the chip looks for the end of a transmission again")
+        until(r, lambda: not r.speaker, 3_000)
+        r.run_ms(700)
+        same(corner() != plain, found[-1], "it stays there afterwards")
+        r.tap("MENU", "DOWN", "MENU")   # the options: the second line is the tone
+        r.tap("MENU", after_ms=400)
+        r.tap("EXIT", after_ms=300)
+        n = len(r.sent)
+        r.talk(200)
+        same([s.tone for s in r.sent[n:]], [(1035, "023", None)[k]], "what is sent now")
+        # None again, for the next one.
+        r.tap("MENU", "DOWN", "MENU", "0", after_ms=80)
+        r.run_ms(1_200)
+        r.tap("MENU", "EXIT", after_ms=150)
+        r.run_ms(500)
+    same(found, [True, True, False], "what the screen has said")
+    # Gone before anybody could know.
+    until(r, lambda: r.speaker, 12_000)
+    until(r, lambda: not r.speaker, 2_000)
+    r.run_ms(500)
+    same((corner() == plain, r.rf.regs[0x51] & 0x9000), (True, 0x9000), "too short to say")
+    # On a channel of a group nobody asks.
+    r.hold("EXIT")
+    r.tap("BAND", "1", "5")
+    r.run_ms(1_200)
+    r.rf.voices.append(Voice(family(5), -80, tone=1000, at=r.t_us / 1e6 + 0.3))
+    written = []
+    until(r, lambda: written.append(r.rf.regs[0x51]) or r.speaker, 3_000)
+    for _ in range(60):
+        r.run_ms(10)
+        written.append(r.rf.regs[0x51])
+    assert 0x0300 not in written and 0x0033 not in written, "the chip looks for tones there"
+
+
+def test_the_tone_of_whoever_talks_on_the_FD6818B():
+    """The other board has another chip, and it's told in another way."""
+    r = owned(group=1, chip=WITH_B, on_air=[Voice(146_580_000, -80, tone=1035, at=6, every=600, lasts=4)])
+    frequency(r, *"146580")
+    until(r, lambda: r.speaker, 20_000)
+    r.run_ms(2_600)
+    r.tap("MENU", "DOWN", "MENU")
+    r.tap("MENU", after_ms=400)
+    r.tap("EXIT", after_ms=300)
+    until(r, lambda: not r.speaker, 5_000)
+    r.run_ms(500)
+    r.talk(200)
+    same([s.tone for s in r.sent], [1035], "what is sent")
 
 
 def test_frequency_mode_leaves_the_memory_chip_alone():
@@ -2484,8 +2551,7 @@ def find_a_transmitter(chip, floor=-128):
     r = owned(group=1, chip=chip, on_air=[Hidden(146_520_000, -50, walk=walk)])
     r.rf.floor = floor
     before = dict(r.rf.regs)
-    extras(r)
-    r.tap(*["DOWN"] * 5, "MENU")
+    app(r, "finder")
     r.run_ms(300)
     same(r.fetched(), MATCH, "the part that finds transmitters")
     begins.append(r.t_us / 1e6)
@@ -2553,8 +2619,7 @@ def hide_a_radio(chip):
     r.talk(300, after_ms=900)  # the microphone's sensitivity is only set by the first word
     r.sent.clear()
     before = dict(r.rf.regs)
-    extras(r)
-    r.tap(*["DOWN"] * 6, "MENU")
+    app(r, "hide")
     r.run_ms(300)
     same(r.fetched(), KEYING, "the part for Morse")
     r.tap("DOWN", "MENU")  # every 15 seconds
@@ -2584,8 +2649,7 @@ def hide_a_radio(chip):
     r.run_ms(700)
     same({hex(x): (hex(before.get(x, WAKES_UP.get(x, 0))), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, WAKES_UP.get(x, 0))}, {}, "what's different afterwards")
     # The talk button in the middle of it is for talking: the microphone, and no tone any more.
-    extras(r)
-    r.tap(*["DOWN"] * 6, "MENU", "MENU")
+    app(r, "hide", "MENU")
     r.run_ms(3_000)
     assert r.rf.sending and r.lights == (False, False), "it's hidden, and it shines"
     r.key = "PTT"
@@ -2612,8 +2676,7 @@ def test_a_hidden_radio_with_an_empty_battery():
     flat = 128 * 16
     r = owned(memory=said_who(calibrated()), group=1)
     r.rf.floor = -98
-    extras(r)
-    r.tap(*["DOWN"] * 6, "MENU", "DOWN", "MENU")
+    app(r, "hide", "DOWN", "MENU")
     r.run_ms(16_000)
     same(len(r.sent), 1, "transmissions")
     r.battery_adc = flat
@@ -2624,8 +2687,7 @@ def test_a_hidden_radio_with_an_empty_battery():
     r.run_ms(3_000)
     same(len(r.sent), before, "transmissions with an empty battery")
     r = owned(memory=said_who(calibrated()), group=1, battery_adc=flat)
-    extras(r)
-    r.tap(*["DOWN"] * 6, "MENU", "MENU")
+    app(r, "hide", "MENU")
     r.run_ms(3_000)
     same(r.sent, [], "transmissions with an empty battery")
 
@@ -2642,8 +2704,7 @@ def test_learn_morse_beside_an_fm_station():
         r.run_ms(200)
     until(r, lambda: music(r) == 90_300_000, 600)
     r.run_ms(4_500)  # by then it has written down which station is on, and that takes a moment
-    extras(r)
-    r.tap(*["DOWN"] * 7)
+    mark(r, "learn")
     r.sounds.clear()
     r.tap("MENU")
     r.run_ms(7_200)
@@ -2665,9 +2726,9 @@ def test_learn_morse():
     """The first two letters, in the speaker, and then questions. Nothing goes on the air. How far one has got is there the next day."""
     r = owned(memory=said_who(calibrated()), group=1)
     before = dict(r.rf.regs)
-    extras(r)
+    mark(r, "learn")
     r.sounds.clear()
-    r.tap(*["DOWN"] * 7, "MENU")
+    r.tap("MENU")
     r.run_ms(7_500)
 
     def heard():
@@ -3439,8 +3500,7 @@ def test_wild_keys_with_morse():
 
     def opens(r, n):
         r.tap("BAND", "2", "1")
-        extras(r)
-        r.tap(*["DOWN"] * (6 + n % 2), "MENU")
+        app(r, ("hide", "learn")[n % 2])
     return wild_keys(r, 13, 60, opens, [*ANY_KEY, "MENU", "MENU", "1", "2", "3", "4"], itself=("nothing", "700 Hz"))
 
 
@@ -3463,9 +3523,9 @@ def practice(n, questions):
     memory = load_letters(said_who(calibrated()))
     r = owned(memory=memory, group=1, on_air=[Voice(146_520_000, -80, at=8, every=600, lasts=3)])
     before = bytes(r.nor.mem)
-    extras(r)
+    mark(r, "exam")
     r.hungry = 0
-    r.tap(*["DOWN"] * 8, "MENU")
+    r.tap("MENU")
     r.run_ms(600)
     same(r.fetched(), EXAM, "the part for the exams")
     begins, which = r.hungry, r.snap()
@@ -3485,7 +3545,7 @@ def practice(n, questions):
     assert len(pictures) > 21, f"{len(pictures)} different pictures"
     some = known(r.nor.mem, n)
     assert 1 <= some <= guesses * 3 / 4, f"{some} of {guesses} were right by accident"
-    assert r.speaker or any(a > 8_000 for a, _ in r.sounds), "nobody was heard meanwhile"
+    until(r, lambda: r.speaker or any(a > 8_000 for a, _ in r.sounds), 9_000)
     # Only those places have changed, and for the other exams nothing counts.
     now = bytes(r.nor.mem)
     changed = {i // 4096 for i in range(0, 0x20_0000, 64) if now[i:i + 64] != before[i:i + 64]} - {0x14C, 0x14D, 0x14E, 0x14F}
@@ -3494,8 +3554,7 @@ def practice(n, questions):
     same(now[CHOICES + 2:CHOICES + 5], bytes([n, 255, 255]), "which exam was chosen")
     r = Radio(nor=r.turn_off())
     r.run_ms(2_300)
-    extras(r)
-    r.tap(*["DOWN"] * 8, "MENU")
+    app(r, "exam")
     r.run_ms(400)
     # The mark is at the same exam.
     r.tap("MENU", after_ms=150)
@@ -3565,8 +3624,7 @@ def test_wild_keys_in_the_exam():
 
     def opens(r, n):
         r.tap("BAND", "2", "1")
-        extras(r)
-        r.tap(*["DOWN"] * 8, "MENU")
+        app(r, "exam")
         r.tap(*["DOWN"] * (n % 3), "MENU")
     return wild_keys(r, 14, 60, opens, [*ANY_KEY, "1", "2", "3", "4", "MENU", "MENU", "BAND", "UP", "DOWN"])
 
@@ -3576,8 +3634,7 @@ def test_a_quiet_channel():
     busy = [Voice(family(n), -75, at=n / 7, every=2.0 + n % 5 / 10, lasts=0.25 if n == 17 else 0.9, half=5_000) for n in range(1, 23)]
     r = owned(on_air=busy)
     r.tap("5")
-    extras(r)
-    r.tap(*["DOWN"] * 9, "MENU")
+    app(r, "quiet")
     r.run_ms(300)
     same(r.fetched(), MATCH, "the part for it")
     r.rf.tuned.clear()
@@ -3623,8 +3680,7 @@ def test_share_this_channel():
         r.hold("EXIT")
         r.tap(*keys)
         r.run_ms(1_200)
-        extras(r)
-        r.tap(*["DOWN"] * 10, "MENU")
+        app(r, "share")
         r.run_ms(300)
         said.append(read_qr(r))
     same(said, ["FRS/GMRS channel 5, code 12\n462.6625 MHz FM\nTone 100.0 Hz", "146.520 MHz FM"], "what the codes say")
@@ -3634,13 +3690,12 @@ def test_share_this_channel():
     return f"the stack used {r.stack_used()} bytes"
 
 
-def test_wild_keys_in_the_last_extras():
+def test_wild_keys_in_the_last_apps():
     r = owned(memory=load_letters(load_lists(said_who(calibrated()))), zips=(98101,), group=1, on_air=[Voice(family(3), -70, every=2, lasts=1)])
 
     def opens(r, n):
         r.tap("BAND", "12"[n % 2], "1")
-        extras(r)
-        r.tap(*["DOWN"] * (9 + n // 2 % 2), "MENU")
+        app(r, ("quiet", "share")[n // 2 % 2])
     return wild_keys(r, 15, 60, opens, [*ANY_KEY, "MENU", "BAND"])
 
 
@@ -3648,8 +3703,7 @@ def test_wild_keys_in_the_finder():
     r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Hidden(146_520_000, -50, walk=lambda now: -110 + now * 7 % 110)])
 
     def opens(r, _):
-        extras(r)
-        r.tap(*["DOWN"] * 5, "MENU")
+        app(r, "finder")
     return wild_keys(r, 12, 60, opens, [*ANY_KEY, "BAND", "BAND", "MENU", "UP", "DOWN"])
 
 
@@ -3657,8 +3711,7 @@ def test_wild_keys_in_ssb():
     r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Key(144_200_000, -90, at=2, text="CQ CQ DE W1XQZ " * 20)])
 
     def opens(r, _):
-        extras(r)
-        r.tap("DOWN", "DOWN", "DOWN", "DOWN", "MENU")
+        app(r, "sideband")
     return wild_keys(r, 11, 60, opens, [*ANY_KEY, "MENU", "MENU", "UP", "DOWN"])
 
 
@@ -3666,8 +3719,7 @@ STEPS, DONE = 14, 0x1A_A000  # the part with the first steps, and where it's wri
 
 
 def first_steps(r):
-    extras(r)
-    r.tap("UP", "UP", "UP", "MENU")
+    app(r, "steps")
     same(r.fetched(), STEPS, "what's there")
 
 
@@ -3729,7 +3781,7 @@ def test_wild_keys_in_the_first_steps():
     return wild_keys(r, 21, 60, opens, [*ANY_KEY, "MENU", "MENU", "MENU", "DOWN"])
 
 
-PHRASES = 15  # the part with what one says, and how it's spelled
+PHRASES, LINGO = 15, 16  # the part with what one says, and how it's spelled; and the one with what hams say
 
 
 def test_what_do_i_say():
@@ -3743,11 +3795,10 @@ def test_what_do_i_say():
     r.tap("BAND", "2", "1")
     r.run_ms(1_200)
     channel = r.snap()
-    for lines, what in ((2, "what one says"), (1, "how it's spelled")):
-        extras(r)
-        r.tap(*["UP"] * lines, "MENU", after_ms=200)
+    for name, what in (("phrases", "what one says"), ("spell", "how it's spelled")):
+        app(r, name, after_ms=200)
         same(r.fetched(), PHRASES, what)
-        if lines == 2:
+        if name == "phrases":
             r.tap("MENU", after_ms=200)
         low, high = 16, 72
         page, whole = light(low, high), r.snap()
@@ -3764,7 +3815,7 @@ def test_what_do_i_say():
         r.run_ms(600)
         same((r.rf.sending, r.fetched(), r.snap() == whole), (None, PHRASES, True), "afterwards")
         # And back again, one screen after the other.
-        r.tap(*["EXIT"] * (2 + lines), after_ms=150)
+        r.tap(*["EXIT"] * (4 if name == "phrases" else 3), after_ms=150)
         same(r.snap() == channel, True, f"back on the channel, from {what}")
     r.talk(700)
     same([(s.hz, s.tone) for s in r.sent], [(146_520_000, None)] * 3, "what was sent")
@@ -3773,12 +3824,39 @@ def test_what_do_i_say():
     return f"the stack used {r.stack_used()} bytes"
 
 
+def test_ham_lingo():
+    """Somebody has heard "QSL" and wants to know what that is: orange, "Ham lingo", 7 goes to P and once more to Q. The voice goes on meanwhile. In another language it's explained in that."""
+    pages = []
+    for lang in (0, 3):
+        r = owned(memory=load_letters(load_lists(calibrated())), zips=(98101,), group=1, lang=lang, on_air=[Voice(146_520_000, -80)])
+        # What stands there, and which frequency. The edge on the left is green while somebody talks, and below it says who was heard.
+        name = lambda: [r.snap()[160 * y + 4:160 * y + 160] for y in range(14, 70)]
+        channel = name()
+        app(r, "lingo", after_ms=200)
+        same(r.fetched(), LINGO, "what's there")
+        first = r.snap()
+        r.tap("7", "7", *["DOWN"] * 7, after_ms=80)
+        assert r.snap() != first and r.speaker, "it stays where it is, or it's quiet"
+        r.tap("MENU", after_ms=200)
+        pages.append(r.snap())
+        before = r.nor_bytes
+        r.run_ms(1_000)
+        assert r.nor_bytes - before < 50, f"{r.nor_bytes - before} bytes are read while the page is on the screen"
+        same(pages[-1] == r.snap(), True, "nothing moves")
+        r.tap("MENU", "UP", after_ms=200)
+        same(pages[-1] == r.snap(), True, "on to the next one, and back")
+        r.tap("EXIT", "EXIT", "EXIT", after_ms=200)
+        same(name() == channel, True, "back on the channel")
+        assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    assert pages[0] != pages[1], "the same in both languages"
+    return f"the stack used {r.stack_used()} bytes"
+
+
 def test_wild_keys_in_what_do_i_say():
     r = owned(memory=load_letters(load_lists(said_who(calibrated()))), zips=(98101,), group=1, on_air=[Voice(146_520_000, -84, every=5, lasts=2), Voice(family(1), -80, every=3, lasts=1)])
 
     def opens(r, n):
-        extras(r)
-        r.tap(*["UP"] * (1 + n % 2), "MENU")
+        app(r, ("spell", "phrases", "lingo")[n % 3])
     return wild_keys(r, 22, 60, opens, [*ANY_KEY, "MENU", "MENU", "BAND", "UP", "DOWN"])
 
 

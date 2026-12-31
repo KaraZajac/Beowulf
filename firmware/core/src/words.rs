@@ -27,7 +27,7 @@ pub const ROOM: usize = 2_816;
 /// number, which it keeps for good, a spare byte, and where it is, in steps of 64 bytes. The loader finds their names behind that.
 pub const STEP: u32 = 64;
 /// How each of them begins, all in two bytes: a checksum of what the radio takes to its working memory, and of the rest of this, its length in steps of 64 bytes, how much of it goes to the working
-/// memory, and how much of that is words. Then how wide its letters are for text, headings and names, a byte each and a spare one (`Letters::wide`), and where the words of the extras and
+/// memory, and how much of that is words. Then how wide its letters are for text, headings and names, a byte each and a spare one (`Letters::wide`), and where the words of the apps and
 /// those three kinds of letters are.
 pub const HEAD: usize = 20;
 /// Behind that its own name, as a picture for the list: how wide it is, and then eleven rows of twelve bytes. The words come at last.
@@ -162,8 +162,8 @@ static PACKED: [u8; PAIRED.1] = {
     }
     b
 };
-/// Which English words a language was made for: those of the program and those of the extras.
-pub const VERSION: u16 = checksum(ENGLISH.as_bytes()) ^ checksum(crate::extra_words::ENGLISH.as_bytes()).rotate_left(1);
+/// Which English words a language was made for: those of the program and those of the apps.
+pub const VERSION: u16 = checksum(ENGLISH.as_bytes()) ^ checksum(crate::extra_words::ENGLISH.as_bytes()).rotate_left(1) ^ checksum(crate::lingo::MEANINGS.as_bytes()).rotate_left(2);
 
 /// One byte of the packed words: a letter, or a pair of what may be pairs again. The next free place in the room.
 fn unpack(b: u8, room: &mut [u8; ROOM], n: usize) -> usize {
@@ -297,30 +297,14 @@ words! {
     NoLists1     BODY 156  "Load them from";
     NoLists2     BODY 156  "a computer.";
     // switching talking on
-    TalkTitle    BODY 120  "Talk on Family";
-    TalkLine1    BODY 156  "The FCC allows only";
-    TalkLine2    BODY 156  "approved radios here.";
-    TalkLine3    BODY 156  "This one isn't. GMRS";
-    TalkLine4    BODY 156  "also needs a license.";
     // licenses
     Licenses     BODY  84  "Licenses";
-    WhichHave    HEAD 150  "Which do you have?";
     Gmrs         BODY 100  "GMRS";
-    NoneEmpty    BODY 156  "None? Tick nothing.";
     Both         BODY  60  "both";
     NoLicense    BODY  60  "none";
     // the first questions
     SetUp        BODY  84  "Set up";
-    WhatFor      HEAD 150  "What's it for?";
-    UseFamily    BODY 120  "Family & friends";
-    UseHam       BODY 120  "Ham radio";
     Frequency    HEAD  84  "Frequency";
-    UseListen    BODY 120  "Just listening";
-    WhereAre     HEAD 150  "Where are you?";
-    TypeZip      BODY 156  "Type your ZIP code";
-    NoZip        BODY 156  "No such ZIP code";
-    FoundZip     BODY 156  "Found it";
-    NearZip      BODY 156  "The nearest one";
     NearBy       BODY  70  "Near";
     Repeaters    BODY 110  "Repeaters";
     Airports     BODY 110  "Airports";
@@ -339,7 +323,7 @@ words! {
     OptLicense   BODY  80  "License";
     OptSquelch   BODY  80  "Squelch";
     OptMatch     BODY 100  "Match a radio";
-    OptExtras    BODY 100  "Extras";
+    OptApps      BODY 100  "Apps";
     /// Whether this channel is on the watch list, and what that's called.
     OptWatch     BODY  80  "Watch it";
     OptBoth      BODY  80  "Watch list";
@@ -409,13 +393,6 @@ words! {
     /// There's no room for it on the watch list.
     ListFull     BODY  60  "full";
     // choosing a number
-    HearsAll     BODY 156  "Hears everybody";
-    SameNumber   BODY 156  "Same on most brands";
-    OtherNumber  BODY 156  "Differs by brand";
-    SquelchOpen  BODY 156  "Always open: noise";
-    SquelchLow   BODY 156  "Hears weak signals";
-    SquelchMid   BODY 156  "Weak ones drop out";
-    SquelchHigh  BODY 156  "Only strong signals";
     // beside the key pictures at the bottom
     KeyChannel   BODY  56  "Channel";
     KeyOptions   BODY  56  "Options";
@@ -612,7 +589,7 @@ impl Line {
         self
     }
 
-    /// A word of an extra, straight from the memory chip: up to the first zero.
+    /// A word of an app, straight from the memory chip: up to the first zero.
     pub fn extra(&mut self, b: &[u8]) -> &mut Self {
         self.add(&b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())])
     }

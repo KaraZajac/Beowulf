@@ -1,4 +1,4 @@
-//! The extras: what lies in the memory chip and is fetched when somebody opens it. This file has the way from the program into them, and the first one, the list of the others.
+//! The apps: what lies in the memory chip and is fetched when somebody opens it. This file has the way from the program into them, and the first one, the list of the others.
 //!
 //! The program calls a part by its doors, five functions in this order: `open`, `key`, `probe`, `answer` and `draw`. `probe` is called in every round, some 200 times a second, so
 //! it's also where a part sees time pass.
@@ -41,6 +41,8 @@ pub struct Rooms {
     #[cfg(not(target_arch = "arm"))]
     pub(super) phrases: phrases::Phrases,
     #[cfg(not(target_arch = "arm"))]
+    pub(super) lingo: lingo::Lingo,
+    #[cfg(not(target_arch = "arm"))]
     pub(super) menu: Menu,
 }
 
@@ -74,6 +76,8 @@ impl Rooms {
         steps: steps::Steps::NEW,
         #[cfg(not(target_arch = "arm"))]
         phrases: phrases::Phrases::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        lingo: lingo::Lingo::NEW,
         #[cfg(not(target_arch = "arm"))]
         menu: Menu::NEW,
     };
@@ -135,6 +139,7 @@ impl Doors {
             11 => doors!(area_open area_key area_probe area_answer draw_area),
             14 => doors!(steps_open steps_key steps_probe steps_answer draw_steps),
             15 => doors!(phrases_open phrases_key phrases_probe phrases_answer draw_phrases),
+            16 => doors!(lingo_open lingo_key lingo_probe lingo_answer draw_lingo),
             _ => panic!(),
         }
     }
@@ -188,6 +193,7 @@ impl Ui {
             9 => self.lists_open(m),
             14 => self.steps_open(m),
             15 => self.phrases_open(m),
+            16 => self.lingo_open(m),
             _ => self.area_open(m),
         }
     }
@@ -205,6 +211,7 @@ impl Ui {
             9 => self.lists_key(go, m),
             14 => self.steps_key(go, m),
             15 => self.phrases_key(go, m),
+            16 => self.lingo_key(go, m),
             _ => self.area_key(go, m),
         }
     }
@@ -222,6 +229,7 @@ impl Ui {
             9 => self.lists_probe(m),
             14 => self.steps_probe(m),
             15 => self.phrases_probe(m),
+            16 => self.lingo_probe(m),
             _ => self.area_probe(m),
         }
     }
@@ -239,6 +247,7 @@ impl Ui {
             9 => self.lists_answer(a, ms),
             14 => self.steps_answer(a, ms),
             15 => self.phrases_answer(a, ms),
+            16 => self.lingo_answer(a, ms),
             _ => self.area_answer(a, ms),
         }
     }
@@ -256,6 +265,7 @@ impl Ui {
             9 => self.draw_lists(c, st, m, fresh),
             14 => self.draw_steps(c, st, m, fresh),
             15 => self.draw_phrases(c, st, m, fresh),
+            16 => self.draw_lingo(c, st, m, fresh),
             _ => self.draw_area(c, st, m, fresh),
         }
     }
@@ -408,14 +418,18 @@ impl Ui {
     }
 }
 
-// --- the small ones: the animation, the list of the extras, what there is to say about the radio, the languages, and what short texts ask (`asks.rs`) ---
+// --- the small ones: the animation, the list of the apps, what there is to say about the radio, the languages, and what short texts ask (`asks.rs`) ---
 
-/// The list: what stands in each line, and what it opens. The first ones are for whoever has their first radio. New ones are added at the end, because there are examples and tests that count from the top.
+/// The list: what stands in each line, and what it opens. The first ones are for whoever has their first radio, and for whoever wants to become a ham. `icons.txt` has their pictures, in the same order.
+/// `APPS` in `page/player.js` and in `emu/test_firmware.py` counts from the top.
 #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-static LIST: [(Say, Part); 14] = [
+static LIST: [(Say, Part); super::icons::MANY] = [
     (Say::Steps, Part::Steps),
     (Say::What, Part::Phrases),
+    (Say::Lingo, Part::Lingo),
     (Say::Spelling, Part::Spell),
+    (Say::Learn, Part::Learn),
+    (Say::Exam, Part::Exam),
     (Say::SeeBand, Part::Band),
     (Say::WhoWas, Part::Calls),
     (Say::MyChannels, Part::Edit),
@@ -423,8 +437,6 @@ static LIST: [(Say, Part); 14] = [
     (Say::Sideband, Part::Sideband),
     (Say::Finder, Part::Finder),
     (Say::Hide, Part::Hide),
-    (Say::Learn, Part::Learn),
-    (Say::Exam, Part::Exam),
     (Say::QuietOne, Part::Quiet),
     (Say::Share, Part::Share),
 ];
@@ -444,19 +456,26 @@ impl Menu {
 room!(menu, Menu, ".extra0.room");
 
 impl Ui {
-    /// The n-th one that's in the memory chip. `there` has a bit for each part.
+    /// The n-th one that's in the memory chip: its place in the list. `there` has a bit for each part.
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-    pub(super) fn other(n: u8, there: u32) -> Option<(Say, Part)> {
-        let mut left = n;
-        for &(say, part) in &LIST {
-            if there >> part.number() & 1 != 0 {
+    pub(super) fn other(n: u8, there: u32) -> Option<usize> {
+        let (mut left, mut i) = (n, 0);
+        while i < LIST.len() {
+            if there >> LIST[i].1.number() & 1 != 0 {
                 if left == 0 {
-                    return Some((say, part));
+                    return Some(i);
                 }
                 left -= 1;
             }
+            i += 1;
         }
         None
+    }
+
+    /// The part behind the n-th line, for tests and pictures.
+    #[cfg(any(test, feature = "picture"))]
+    pub fn app(n: u8, there: u32) -> Option<Part> {
+        Ui::other(n, there).map(|i| LIST[i].1)
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
@@ -507,7 +526,8 @@ impl Ui {
             (Part::List, Go::Ok) => {
                 self.extra_row = self.row;
                 self.value = asks::WHO;
-                let Some((_, part)) = Ui::other(self.row, self.rooms.menu().there) else { return };
+                let Some(i) = Ui::other(self.row, self.rooms.menu().there) else { return };
+                let part = LIST[i].1;
                 if part == Part::Edit {
                     // Only "Keep in Mine" puts a channel back that's in frequency mode right now. Whoever comes this way wants to see the list.
                     self.mends = 0;
@@ -581,16 +601,17 @@ impl Ui {
         let Menu { there, many } = *self.rooms.menu();
         let page = self.row / PAGE;
         if self.shown.new(TITLE, page as u32) {
-            bar(c, Line::new().say(Say::Extras, m).text(), pages(page as u32, many.div_ceil(PAGE) as u32).text());
+            bar(c, Line::new().say(Say::Apps, m).text(), pages(page as u32, many.div_ceil(PAGE) as u32).text());
         }
         for i in 0..PAGE {
             let (n, chosen) = (page * PAGE + i, self.row % PAGE == i);
             if self.shown.new(1 + i as usize, (n as u32) << 1 | chosen as u32) {
-                let mut t = Line::new();
-                if let Some((what, _)) = Ui::other(n, there) {
-                    t.say(what, m);
+                let (y, paper) = (16 + i as i16 * 19, if chosen { MARK } else { PAPER });
+                line(c, y, 18, chosen, 0, b"", b"");
+                if let Some(i) = Ui::other(n, there) {
+                    super::icons::draw(c, i, 5, y + 1, paper);
+                    put(c, Line::new().say(LIST[i].0, m).text(), at(5 + super::icons::WIDE + 5, y + 14).ink(if chosen { PAPER } else { INK }).on(paper));
                 }
-                line(c, 16 + i as i16 * 19, 18, chosen, 0, t.text(), b"");
             }
         }
     }

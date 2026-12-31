@@ -92,28 +92,12 @@ Empty2         | 13 | with CHIRP.              | 넣어 주세요.
 NoLists        | 12 | No lists yet             | 아직 목록 없음
 NoLists1       | 13 | Load them from           | 컴퓨터에서
 NoLists2       | 13 | a computer.              | 넣어 주세요.
-TalkTitle      | 10 | Talk on Family           | 가족 채널 송신
-TalkLine1      | 13 | The FCC allows only      | 여기서 FCC는 승인된
-TalkLine2      | 13 | approved radios here.    | 무전기만 허용합니다.
-TalkLine3      | 13 | This one isn't. GMRS     | 이 무전기는 미승인입니다.
-TalkLine4      | 13 | also needs a license.    | GMRS는 면허도 필요.
 Licenses       |  7 | Licenses                 | 면허
-WhichHave      | 12 | Which do you have?       | 어떤 면허가 있나요?
 Gmrs           |  8 | GMRS                     | GMRS
-NoneEmpty      | 13 | None? Tick nothing.      | 없으면 비워 두세요.
 Both           |  5 | both                     | 둘 다
 NoLicense      |  5 | none                     | 없음
 SetUp          |  7 | Set up                   | 처음 설정
-WhatFor        | 12 | What's it for?           | 어디에 쓰나요?
-UseFamily      | 10 | Family & friends         | 가족과 친구
-UseHam         | 10 | Ham radio                | 아마추어 무선
 Frequency      |  7 | Frequency                | 주파수
-UseListen      | 10 | Just listening           | 듣기만
-WhereAre       | 12 | Where are you?           | 어디에 계세요?
-TypeZip        | 13 | Type your ZIP code       | ZIP 코드 입력
-NoZip          | 13 | No such ZIP code         | 없는 ZIP 코드입니다
-FoundZip       | 13 | Found it                 | 찾았습니다
-NearZip        | 13 | The nearest one          | 가장 가까운 곳
 NearBy         |  5 | Near                     | 근처
 Repeaters      |  9 | Repeaters                | 중계기
 Airports       |  9 | Airports                 | 공항
@@ -130,7 +114,7 @@ OptTalking     |  6 | Talking                  | 송신
 OptLicense     |  6 | License                  | 면허
 OptSquelch     |  6 | Squelch                  | 스켈치
 OptMatch       |  8 | Match a radio            | 상대에 맞추기
-OptExtras      |  8 | Extras                   | 추가 기능
+OptApps        |  8 | Apps                     | 앱
 OptWatch       |  6 | Watch it                 | 대기에 넣기
 OptBoth        |  6 | Watch list               | 대기 목록
 OptDirect      |  8 | Hear directly            | 직접 듣기
@@ -187,13 +171,6 @@ High           |  5 | high                     | 높음
 On             |  5 | on                       | 켬
 Off            |  5 | off                      | 끔
 ListFull       |  5 | full                     | 찼음
-HearsAll       | 13 | Hears everybody          | 모두 들립니다
-SameNumber     | 13 | Same on most brands      | 대부분 같은 번호
-OtherNumber    | 13 | Differs by brand         | 제조사마다 다름
-SquelchOpen    | 13 | Always open: noise       | 항상 열림: 잡음
-SquelchLow     | 13 | Hears weak signals       | 약한 신호도 수신
-SquelchMid     | 13 | Weak ones drop out       | 약한 신호는 제외
-SquelchHigh    | 13 | Only strong signals      | 강한 신호만
 KeyChannel     |  4 | Channel                  | 채널
 KeyOptions     |  4 | Options                  | 메뉴
 KeyBack        |  4 | Back                     | 뒤로
@@ -212,10 +189,10 @@ KeyStart       |  4 | Start                    | 시작
 KeyNewZip      |  4 | New ZIP                  | 다른 곳
 KeyGo          |  4 | Go here                  | 여기로
 
-[the extras]
-Extras         |  8 | Extras                   | 추가 기능
+[the apps]
+Apps           |  8 | Apps                     | 앱
 SeeBand        | 11 | See the band             | 밴드 보기
-WhoWas         | 10 | Who was on the air       | 수신 기록
+WhoWas         | 11 | Who was on the air       | 수신 기록
 Nobody         | 13 | Nobody so far            | 아직 없습니다
 SinceOn        | 13 | since it was turned on   | 전원을 켠 뒤로
 Now            |  7 | now                      | 지금
@@ -391,10 +368,34 @@ Spelling       | 11 | Spelling alphabet        | 철자 알파벳
 SpellHint      | 12 | Say it, then look.       | 말하고 나서 보세요.
 KeyPractice    |  4 | Practice                 | 연습
 KeyShow        |  4 | Show                     | 보기
+Lingo          | 10 | Ham lingo                | 햄 용어
 Few1           | 13 | Hold the blue key on a   | 마음에 드는 채널에서
 Few2           | 13 | channel you like.        | 파란 키를 길게.
 FewOff         | 13 | Hold blue: on or off     | 파란 키 길게: 넣기/빼기
 KeyScan        |  4 | Scan                     | 스캔
+TalkTitle      | 10 | Talk on Family           | 가족 채널 송신
+TalkLine1      | 13 | The FCC allows only      | 여기서 FCC는 승인된
+TalkLine2      | 13 | approved radios here.    | 무전기만 허용합니다.
+TalkLine3      | 13 | This one isn't. GMRS     | 이 무전기는 미승인입니다.
+TalkLine4      | 13 | also needs a license.    | GMRS는 면허도 필요.
+WhichHave      | 12 | Which do you have?       | 어떤 면허가 있나요?
+NoneEmpty      | 13 | None? Tick nothing.      | 없으면 비워 두세요.
+WhatFor        | 12 | What's it for?           | 어디에 쓰나요?
+UseFamily      | 10 | Family & friends         | 가족과 친구
+UseHam         | 10 | Ham radio                | 아마추어 무선
+UseListen      | 10 | Just listening           | 듣기만
+WhereAre       | 12 | Where are you?           | 어디에 계세요?
+TypeZip        | 13 | Type your ZIP code       | ZIP 코드 입력
+NoZip          | 13 | No such ZIP code         | 없는 ZIP 코드입니다
+FoundZip       | 13 | Found it                 | 찾았습니다
+NearZip        | 13 | The nearest one          | 가장 가까운 곳
+HearsAll       | 13 | Hears everybody          | 모두 들립니다
+SameNumber     | 13 | Same on most brands      | 대부분 같은 번호
+OtherNumber    | 13 | Differs by brand         | 제조사마다 다름
+SquelchOpen    | 13 | Always open: noise       | 항상 열림: 잡음
+SquelchLow     | 13 | Hears weak signals       | 약한 신호도 수신
+SquelchMid     | 13 | Weak ones drop out       | 약한 신호는 제외
+SquelchHigh    | 13 | Only strong signals      | 강한 신호만
 About          |  8 | About                    | 정보
 Lists          |  6 | Lists of                 | 목록
 Free           | 13 | Free software, GPL 3     | 자유 소프트웨어 GPL 3
@@ -413,3 +414,85 @@ KeyZoom        |  4 | Zoom                     | 확대
 KeyWrite       |  4 | Write                    | 쓰기
 KeySend        |  4 | Send                     | 전송
 KeyPhrases     |  5 | Phrases                  | 상용구
+
+[ham lingo]
+M2             | 36 | The ham band from 144 to 148 MHz. Most start here. | 144~148MHz 밴드. 대부분 여기서 시작해요.
+Five9          | 36 | Five nine: I hear you loud and clear. | 파이브 나인: 크고 또렷하게 들려요.
+Cm70           | 36 | The ham band from 420 to 450 MHz. | 420~450MHz 밴드.
+Best73         | 36 | Best wishes. That's how hams say goodbye. | 안녕히. 햄들이 작별할 때 하는 말.
+Love88         | 36 | Love and kisses, for somebody close. | 사랑과 키스를. 가까운 사람에게.
+Aprs           | 36 | Radios send where they are, and a map shows it. | 무전기가 위치를 보내면 지도에 나타나요.
+Ares           | 36 | Hams who help out when disaster strikes. | 재난 때 돕는 햄들.
+Arrl           | 36 | The national club of American hams, since 1914. | 미국 햄들의 전국 협회. 1914년부터.
+BandPlan       | 36 | Who uses which part of a band, by agreement. | 밴드의 어느 부분을 무엇에 쓸지 정한 약속.
+Barefoot       | 36 | Without an extra amplifier. | 증폭기를 더하지 않고.
+BoatAnchor     | 36 | An old radio, big and very heavy. | 크고 아주 무거운 옛날 무전기.
+Break          | 36 | I'd like to cut in. Twice or more: it's urgent. | 잠깐 끼어들게요. 거듭하면 급한 일.
+CallSign       | 36 | Your own name on the air, given by the FCC. | FCC가 주는, 전파에서 쓰는 내 이름.
+CheckIn        | 36 | Telling a net that you're there. | 네트에 왔다고 알리는 것.
+Clear          | 36 | I'm done here and leave the channel. | 말을 마치고 채널을 떠나요.
+Copy           | 36 | I hear you and I understand. | 잘 들었고 이해했어요.
+Courtesy       | 36 | The repeater's beep: now the next one may talk. | 중계기의 삐 소리: 이제 다음 사람 차례.
+Cq             | 36 | Calling anybody who can hear me. | 들리는 사람 누구든 불러요.
+Cw             | 36 | Morse code. It's short for continuous wave. | 모스 부호. "continuous wave"의 줄임말.
+Doubling       | 36 | Two talk at once, and nobody gets it. | 둘이 동시에 말해서 아무도 못 알아들음.
+DummyLoad      | 36 | Stands in for the antenna, so tests bother nobody. | 시험할 때 안테나 대신 다는 것.
+Dx             | 36 | Somebody far away, mostly in another country. | 먼 곳의 상대. 보통은 외국.
+Elmer          | 36 | A kind ham who shows beginners how it's done. | 초보자를 친절히 가르치는 햄.
+Eyeball        | 36 | Meeting face to face.    | 직접 만나는 것.
+FieldDay       | 36 | A weekend in June: hams set up radios outdoors. | 6월 주말, 햄들이 야외에서 교신하는 날.
+FoxHunt        | 36 | Finding a hidden radio. There's an app for it here. | 숨긴 무전기 찾기. 여기에 앱도 있어요.
+FullQuieting   | 36 | So strong that there's no noise at all. | 잡음이 전혀 없을 만큼 센 신호.
+GoKit          | 36 | A bag with all you need to talk from anywhere. | 어디서나 교신할 장비가 든 가방.
+Grid           | 36 | Letters and numbers for a spot on the map. | 지도 위의 자리를 글자와 숫자로.
+Hamfest        | 36 | A flea market where hams meet. | 햄들이 모이는 벼룩시장.
+Handle         | 36 | Your first name, or what friends call you. | 이름이나 친구들이 부르는 별명.
+Hf             | 36 | Short waves. They can go around the world. | 단파. 온 세계를 돌 수 있어요.
+Homebrew       | 36 | Not bought but built at home. | 사지 않고 직접 만든 것.
+Ht             | 36 | Handy-talkie: a radio for the hand, like this. | 손에 드는 무전기, 바로 이런 것.
+Id             | 36 | Say your call sign: every ten minutes and at the end. | 호출부호 말하기: 10분마다, 그리고 끝에.
+Kerchunk       | 36 | Opening a repeater and saying nothing. Better not. | 중계기만 열고 말하지 않기. 하지 마세요.
+Lid            | 36 | Somebody with bad manners on the air. | 전파에서 예의가 없는 사람.
+Linked         | 36 | Repeaters joined up: what one hears, all send. | 이어진 중계기: 하나가 들으면 모두 보내요.
+Machine        | 36 | Another word for a repeater. | 중계기를 달리 부르는 말.
+Mobile         | 36 | On the air from a car.   | 차에서 교신하는 것.
+Monitoring     | 36 | I'm listening, and anybody may call me. | 듣고 있어요. 누구든 불러 주세요.
+Net            | 36 | Many hams meet on one channel at a set time. | 정한 시간에 한 채널에 모이는 모임.
+NetControl     | 36 | Leads the net and says whose turn it is. | 네트를 이끌고 말할 차례를 정해요.
+Offset         | 36 | How far apart a repeater listens and talks. | 중계기가 듣고 보내는 주파수의 차이.
+Om             | 36 | Old man: any man on the air, even a young one. | "old man": 전파 위의 남자, 젊어도.
+Over           | 36 | I'm done. Now it's your turn. | 말을 마쳤어요. 이제 당신 차례.
+Phone          | 36 | Talking by voice, not in Morse or data. | 모스나 데이터가 아니라 목소리로.
+Picket         | 36 | A voice that flutters, mostly from a moving car. | 달리는 차에서 온 목소리가 떨려요.
+PlTone         | 36 | A low tone that opens the repeater. Also CTCSS. | 중계기를 여는 낮은 음. CTCSS라고도 해요.
+Pota           | 36 | Parks on the Air: hams talk from parks. | "Parks on the Air": 공원에서 교신.
+Ptt            | 36 | Push to talk: the big button on the side. | "push to talk": 옆의 큰 버튼.
+Qrm            | 36 | Other stations are in the way. | 다른 무선국의 방해.
+Qrn            | 36 | Noise from nature, like lightning. | 번개 같은 자연의 잡음.
+Qrp            | 36 | Low power: five watts or less. | 작은 출력: 5와트 이하.
+Qrt            | 36 | I'm turning my radio off. | 무전기를 끌게요.
+Qrx            | 36 | Please wait. I'll be right back. | 잠깐만요. 곧 돌아올게요.
+Qrz            | 36 | Who's calling me? Also a website with call signs. | 누가 부르나요? 호출부호 사이트 이름이기도.
+Qsb            | 36 | Your signal comes and goes. | 신호가 커졌다 작아졌다 해요.
+Qsl            | 36 | I got it. Also a postcard that proves you talked. | 받았어요. 교신을 증명하는 카드도.
+Qso            | 36 | A talk between hams.     | 햄들 사이의 교신.
+Qsy            | 36 | Going to another frequency. | 다른 주파수로 옮기기.
+Qth            | 36 | The place where I am.    | 내가 있는 곳.
+RagChew        | 36 | A long talk about this and that. | 이런저런 긴 수다.
+Repeater       | 36 | A station up high that sends on what it hears. | 높은 곳에서 들은 것을 다시 보내는 무선국.
+Rig            | 36 | Somebody's radio.        | 누군가의 무전기.
+Roger          | 36 | I got all of it. It doesn't mean yes. | 다 받았어요. "네"라는 뜻은 아니에요.
+RubberDuck     | 36 | The short, soft antenna that a handheld comes with. | 휴대용에 달린 짧고 부드러운 안테나.
+Shack          | 36 | The room with the radios, even if it's a closet. | 무전기가 있는 방. 벽장이라도.
+SilentKey      | 36 | A ham who has died.      | 세상을 떠난 햄.
+Simplex        | 36 | Straight from radio to radio, without a repeater. | 중계기 없이 무전기끼리 바로.
+Squelch        | 36 | Keeps the speaker quiet until somebody talks. | 누가 말할 때까지 스피커를 조용히.
+Ssb            | 36 | A narrow kind of voice that reaches farther. | 폭이 좁고 더 멀리 가는 음성.
+Swr            | 36 | How well radio and antenna match. 1 is perfect. | 안테나와 무전기가 맞는 정도. 1이 최고.
+Ticket         | 36 | A ham license.           | 햄 면허.
+Traffic        | 36 | Messages to pass on. A net asks for them. | 전해 줄 메시지. 네트에서 물어봐요.
+Ve             | 36 | Volunteer examiners: the hams who give the exam. | 자원봉사 시험관: 시험을 봐 주는 햄.
+Wilco          | 36 | I got it, and I'll do it. | 알겠어요. 그렇게 할게요.
+Xyl            | 36 | An old word for a ham's wife. | 햄의 아내를 이르는 옛말.
+Yl             | 36 | Young lady: any woman on the air, of any age. | "young lady": 전파 위의 모든 여성.
+Zulu           | 36 | World time, the same for all hams. Also UTC. | 세계 표준시. 누구에게나 같아요. UTC라고도.

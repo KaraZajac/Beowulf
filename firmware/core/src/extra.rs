@@ -1,7 +1,7 @@
 //! Parts of the program that lie in the memory chip and are only fetched when somebody wants them.
 //!
 //! The processor has room for 60 KB of program. It can't run anything straight from the memory chip, but from its working memory: 6.25 KB of that nobody needs while the radio runs. So there's
-//! one part there at a time, with what it remembers. Some parts are the extras, and others are screens of the program itself, like the settings, that nobody needs all day (`Screen::house`).
+//! one part there at a time, with what it remembers. Some parts are the apps, and others are screens of the program itself, like the settings, that nobody needs all day (`Screen::house`).
 //! All of them are compiled together with everything else, for that place, and call the rest of the program like any other function does. `tools/elf2bin.py` takes them out of the finished
 //! program and makes `apps.pack` of them: a table of contents, and then one behind the other. It carries the stamp of the very program they were made with. So the radio only runs a part
 //! that belongs to it, whole and unchanged; to every other one it says that the lists are missing, and that a computer can bring them. A part that isn't in the table isn't there, and
@@ -27,7 +27,7 @@ pub const ROOM: usize = 6_400;
 pub enum Part {
     /// The animation when the radio is turned on.
     Start,
-    /// The list of the extras.
+    /// The list of the apps.
     List,
     /// The version, and how old the lists are.
     About,
@@ -73,6 +73,8 @@ pub enum Part {
     Phrases,
     /// Kilo, Alfa, Romeo, Alfa.
     Spell,
+    /// What hams say, and what it means.
+    Lingo,
     /// Only a table, which nobody fetches as a whole (`p25::GROUP`).
     Group,
     /// Phase 2's digital voices: their program, numbers, and room to work in (`p25::two::Kit`).
@@ -102,6 +104,7 @@ impl Part {
             Part::Two => 13,
             Part::Steps => 14,
             Part::Phrases | Part::Spell => 15,
+            Part::Lingo => 16,
             _ => 0,
         }
     }

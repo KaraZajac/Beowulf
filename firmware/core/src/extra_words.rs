@@ -6,9 +6,11 @@ use crate::letters;
 use crate::memory::Memory;
 use crate::words::Line;
 
-/// Every word has so many bytes there, filled up with zeros: then nobody has to look for it.
+/// The longest one, in bytes. There they lie one after the other, each closed by a zero, and before them all two bytes for each: where it begins, from here on.
 pub const WIDE: usize = 24;
-/// Where the English ones lie: before the large letters (`font.rs`), with room for 853.
+/// And behind them all what the terms of the ham lingo mean (`lingo.rs`): texts of several lines.
+pub const LONG: usize = 80;
+/// Where the English ones lie: before the large letters (`font.rs`), with room for 20 KB.
 pub const AT: u32 = 0x0B_8000;
 
 macro_rules! extra_words {
@@ -28,10 +30,10 @@ macro_rules! extra_words {
 
 // The room is in dots, as in `words.rs`.
 extra_words! {
-    // the list of them
-    Extras       BODY 100  "Extras";
-    SeeBand      BODY 140  "See the band";
-    WhoWas       BODY 128  "Who was on the air";
+    // the list of them. A picture stands before each name, so that has 133 dots.
+    Apps         BODY 100  "Apps";
+    SeeBand      BODY 133  "See the band";
+    WhoWas       BODY 133  "Who was on the air";
     // who was on the air
     Nobody       HEAD 156  "Nobody so far";
     SinceOn      BODY 156  "since it was turned on";
@@ -181,7 +183,7 @@ extra_words! {
     KeyListen    BODY  56  "Listen";
     KeyGotIt     BODY  56  "Got it";
     // what one says, and how it's spelled
-    What         BODY 140  "What do I say?";
+    What         BODY 133  "What do I say?";
     SayFirst     BODY 112  "The first call";
     First1       BODY 148  "Let go and listen.";
     First2       BODY 148  "Nobody? Try it later.";
@@ -216,15 +218,41 @@ extra_words! {
     Danger2      BODY 148  "are. Speak slowly.";
     YourName     HEAD 148  "(your name)";
     TheirCall    HEAD 148  "(their call sign)";
-    Spelling     BODY 140  "Spelling alphabet";
+    Spelling     BODY 133  "Spelling alphabet";
     SpellHint    BODY 148  "Say it, then look.";
     KeyPractice  BODY  56  "Practice";
     KeyShow      BODY  56  "Show";
+    // what hams say: the app's name. The terms are in `lingo.rs`.
+    Lingo        BODY 128  "Ham lingo";
     // the watch list
     Few1         BODY 156  "Hold the blue key on a";
     Few2         BODY 156  "channel you like.";
     FewOff       BODY 156  "Hold blue: on or off";
     KeyScan      BODY  56  "Scan";
+    // the first questions, the licenses, and what the numbers in the settings mean: screens that come from the memory chip as well
+    TalkTitle    BODY 120  "Talk on Family";
+    TalkLine1    BODY 156  "The FCC allows only";
+    TalkLine2    BODY 156  "approved radios here.";
+    TalkLine3    BODY 156  "This one isn't. GMRS";
+    TalkLine4    BODY 156  "also needs a license.";
+    WhichHave    HEAD 150  "Which do you have?";
+    NoneEmpty    BODY 156  "None? Tick nothing.";
+    WhatFor      HEAD 150  "What's it for?";
+    UseFamily    BODY 120  "Family & friends";
+    UseHam       BODY 120  "Ham radio";
+    UseListen    BODY 120  "Just listening";
+    WhereAre     HEAD 150  "Where are you?";
+    TypeZip      BODY 156  "Type your ZIP code";
+    NoZip        BODY 156  "No such ZIP code";
+    FoundZip     BODY 156  "Found it";
+    NearZip      BODY 156  "The nearest one";
+    HearsAll     BODY 156  "Hears everybody";
+    SameNumber   BODY 156  "Same on most brands";
+    OtherNumber  BODY 156  "Differs by brand";
+    SquelchOpen  BODY 156  "Always open: noise";
+    SquelchLow   BODY 156  "Hears weak signals";
+    SquelchMid   BODY 156  "Weak ones drop out";
+    SquelchHigh  BODY 156  "Only strong signals";
     // about the radio
     About        BODY 100  "About";
     Lists        BODY  77  "Lists of";
@@ -249,22 +277,12 @@ extra_words! {
 }
 
 impl Line {
-    /// Adds a word of the extras, in the language that's spoken.
-    #[cfg(not(any(test, feature = "letters")))]
+    /// Adds a word of the apps, in the language that's spoken.
     #[inline(never)]
     pub fn say<M: Memory>(&mut self, w: Say, m: &mut M) -> &mut Self {
         let mut b = [0; WIDE];
-        m.read(crate::letters::now().said + w as u32 * WIDE as u32, &mut b);
+        fetch(w as usize, m, &mut b);
         self.extra(&b)
-    }
-
-    #[cfg(any(test, feature = "letters"))]
-    pub fn say<M: Memory>(&mut self, w: Say, _: &mut M) -> &mut Self {
-        let l = letters::now();
-        match l.there.get((l.said.wrapping_sub(l.from) as usize).saturating_add(w as usize * WIDE)..) {
-            Some(b) if !l.there.is_empty() => self.extra(&b[..WIDE]),
-            _ => self.add(TABLE[w as usize].3.as_bytes()),
-        }
     }
 
     /// One with a number in it, in place of its `#`. Only the list of who was on the air has any (`calls.rs`), so it's in the same part.
@@ -274,21 +292,49 @@ impl Line {
     }
 }
 
+/// The n-th text, in the language that's spoken: as much of it as there's room for, and whatever is behind its zero.
+#[cfg(not(any(test, feature = "letters")))]
+#[inline(always)]
+pub fn fetch<M: Memory>(n: usize, m: &mut M, to: &mut [u8]) {
+    let said = crate::letters::now().said;
+    m.read(said + 2 * n as u32, &mut to[..2]);
+    m.read(said + u16::from_le_bytes([to[0], to[1]]) as u32, to);
+}
+
+#[cfg(any(test, feature = "letters"))]
+pub fn fetch<M: Memory>(n: usize, _: &mut M, to: &mut [u8]) {
+    let l = letters::now();
+    let b = if l.there.is_empty() {
+        if n < COUNT { TABLE[n].3.as_bytes() } else { crate::lingo::TABLE[n - COUNT].3.as_bytes() }
+    } else {
+        let b = &l.there[(l.said - l.from) as usize..];
+        &b[u16::from_le_bytes([b[2 * n], b[2 * n + 1]]) as usize..]
+    };
+    let n = b.len().min(to.len());
+    to[..n].copy_from_slice(&b[..n]);
+}
+
 /// One language's words as they lie in the memory chip.
 #[cfg(any(test, feature = "picture"))]
 pub fn table<'a>(words: impl Iterator<Item = &'a [u8]>) -> Vec<u8> {
-    let b: Vec<u8> = words.flat_map(|w| {
-        assert!(w.len() <= WIDE, "{:?} is too long for {WIDE} bytes", String::from_utf8_lossy(w));
-        w.iter().copied().chain(std::iter::repeat(0)).take(WIDE)
-    }).collect();
-    assert_eq!(b.len(), COUNT * WIDE);
-    b
+    let words: Vec<&[u8]> = words.collect();
+    let all = COUNT + crate::lingo::MANY;
+    assert_eq!(words.len(), all);
+    let (mut index, mut b) = (vec![], vec![]);
+    for (i, w) in words.into_iter().enumerate() {
+        let most = if i < COUNT { WIDE } else { LONG };
+        assert!(w.len() <= most, "{:?} is too long for {most} bytes", String::from_utf8_lossy(w));
+        index.extend(u16::try_from(2 * all + b.len()).unwrap().to_le_bytes());
+        b.extend(w.iter().copied().chain([0]));
+    }
+    index.extend(b);
+    index
 }
 
 /// The English ones.
 #[cfg(any(test, feature = "picture"))]
 pub fn pack() -> Vec<u8> {
-    let b = table(TABLE.iter().map(|w| w.3.as_bytes()));
+    let b = table(TABLE.iter().chain(&crate::lingo::TABLE).map(|w| w.3.as_bytes()));
     assert!(b.len() <= (crate::font::LARGE_AT - AT) as usize, "too many words");
     b
 }

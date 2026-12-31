@@ -9,7 +9,7 @@ use crate::letters::{self, KNOWN, LANGUAGES, LANGUAGES_END, SHORT, TEN};
 use crate::memory::{checksum, Memory, SECTOR};
 use crate::picture::Picture;
 use crate::words::{Lang, HEAD, PICTURE, ROOM, STEP, VERSION, WORDS_AT};
-use crate::{extra_words, words};
+use crate::{extra_words, lingo, words};
 
 /// In the order in which they stand in the radio's list, after English.
 const FILES: &[(&str, &str)] = &[
@@ -52,7 +52,7 @@ pub struct Tongue {
     pub name: &'static str,
     pub number: u8,
     alphabet: &'static str,
-    /// In the order of the tables in `words.rs` and `extra_words.rs`.
+    /// In the order of the tables in `words.rs`, and in `extra_words.rs` and `lingo.rs`.
     words: Vec<&'static str>,
     said: Vec<&'static str>,
     /// The letters it brings along. Only so many of them are there as headings and names, too.
@@ -138,10 +138,11 @@ impl Tongue {
                 word
             }).collect()
         };
-        let (words, said) = (all("the radio", &words::TABLE), all("the extras", &extra_words::TABLE));
+        let (words, mut said) = (all("the radio", &words::TABLE), all("the apps", &extra_words::TABLE));
+        said.extend(all("ham lingo", &lingo::TABLE));
         assert!(found.is_empty(), "{id} has words that aren't on the radio any more: {:?}. Run tools/languages.py", found.keys());
         // Which letters it needs, those of headings and names first.
-        let table = words::TABLE.iter().chain(&extra_words::TABLE).zip(words.iter().chain(&said));
+        let table = words::TABLE.iter().chain(&extra_words::TABLE).chain(&lingo::TABLE).zip(words.iter().chain(&said));
         let (alphabet, name) = (head["alphabet"], head["name"]);
         let fixed = matches!(alphabet, "ja" | "zh" | "ko");
         let (mut large, mut small) = (vec![], vec![]);
@@ -220,7 +221,7 @@ impl Tongue {
         for size in 0..3 {
             places.push(b.len());
             for &c in &self.letters[..if size == 0 { self.letters.len() } else { self.headings }] {
-                b.extend(self.glyph(size, c).1.iter().flat_map(|r| r.to_be_bytes()[1..].to_vec()));
+                b.extend(self.glyph(size, c).1.iter().flat_map(|r| r.to_be_bytes()[4 - letters::deep(wide[size] as u8)..].to_vec()));
             }
         }
         b.resize(b.len().next_multiple_of(STEP as usize), 0xFF);

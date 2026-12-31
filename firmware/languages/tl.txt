@@ -92,28 +92,12 @@ Empty2         | 22 | with CHIRP.              | gamit ang CHIRP.
 NoLists        | 21 | No lists yet             | Wala pang listahan
 NoLists1       | 22 | Load them from           | I-load mula sa
 NoLists2       | 22 | a computer.              | computer.
-TalkTitle      | 17 | Talk on Family           | Talk sa Pamilya
-TalkLine1      | 22 | The FCC allows only      | Aprobadong radyo lang
-TalkLine2      | 22 | approved radios here.    | ang OK sa FCC dito.
-TalkLine3      | 22 | This one isn't. GMRS     | Hindi ito. Sa GMRS,
-TalkLine4      | 22 | also needs a license.    | dapat may license din.
 Licenses       | 12 | Licenses                 | Mga license
-WhichHave      | 21 | Which do you have?       | Alin ang mayroon ka?
 Gmrs           | 14 | GMRS                     | GMRS
-NoneEmpty      | 22 | None? Tick nothing.      | Wala? Huwag mag-check.
 Both           |  8 | both                     | pareho
 NoLicense      |  8 | none                     | wala
 SetUp          | 12 | Set up                   | I-set up
-WhatFor        | 21 | What's it for?           | Para saan ito?
-UseFamily      | 17 | Family & friends         | Pamilya, kaibigan
-UseHam         | 17 | Ham radio                | Ham radio
 Frequency      | 12 | Frequency                | Frequency
-UseListen      | 17 | Just listening           | Pakikinig lang
-WhereAre       | 21 | Where are you?           | Nasaan ka?
-TypeZip        | 22 | Type your ZIP code       | I-type ang ZIP code
-NoZip          | 22 | No such ZIP code         | Walang ganyang ZIP
-FoundZip       | 22 | Found it                 | Nahanap
-NearZip        | 22 | The nearest one          | Ang pinakamalapit
 NearBy         | 10 | Near                     | Malapit
 Repeaters      | 15 | Repeaters                | Mga repeater
 Airports       | 15 | Airports                 | Mga paliparan
@@ -130,7 +114,7 @@ OptTalking     | 11 | Talking                  | Pagsasalita
 OptLicense     | 11 | License                  | License
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Gayahin radyo
-OptExtras      | 14 | Extras                   | Dagdag
+OptApps        | 14 | Apps                     | Mga app
 OptWatch       | 11 | Watch it                 | Bantayan
 OptBoth        | 11 | Watch list               | Watch list
 OptDirect      | 14 | Hear directly            | Dinig direkta
@@ -187,13 +171,6 @@ High           |  8 | high                     | mataas
 On             |  8 | on                       | oo
 Off            |  8 | off                      | hindi
 ListFull       |  8 | full                     | puno
-HearsAll       | 22 | Hears everybody          | Dinig ang lahat
-SameNumber     | 22 | Same on most brands      | Pareho sa karamihan
-OtherNumber    | 22 | Differs by brand         | Iba-iba sa tatak
-SquelchOpen    | 22 | Always open: noise       | Laging bukas: ingay
-SquelchLow     | 22 | Hears weak signals       | Dinig ang mahihina
-SquelchMid     | 22 | Weak ones drop out       | Tanggal ang mahihina
-SquelchHigh    | 22 | Only strong signals      | Malalakas lamang
 KeyChannel     |  8 | Channel                  | Channel
 KeyOptions     |  8 | Options                  | Options
 KeyBack        |  7 | Back                     | Balik
@@ -212,10 +189,10 @@ KeyStart       |  8 | Start                    | Simula
 KeyNewZip      |  8 | New ZIP                  | Iba
 KeyGo          |  8 | Go here                  | Dito
 
-[the extras]
-Extras         | 14 | Extras                   | Dagdag
-SeeBand        | 20 | See the band             | Tingnan ang band
-WhoWas         | 18 | Who was on the air       | Sino ang nagsalita
+[the apps]
+Apps           | 14 | Apps                     | Mga app
+SeeBand        | 19 | See the band             | Tingnan ang band
+WhoWas         | 19 | Who was on the air       | Sino ang nagsalita
 Nobody         | 22 | Nobody so far            | Wala pang tao
 SinceOn        | 22 | since it was turned on   | mula nang buksan
 Now            | 12 | now                      | ngayon
@@ -352,7 +329,7 @@ DidAll1        | 22 | That's all of them!      | Tapos na lahat!
 DidAll2        | 22 | Now you know it well.    | Kabisado mo na ito.
 KeyListen      |  8 | Listen                   | Makinig
 KeyGotIt       |  8 | Got it                   | Sige
-What           | 20 | What do I say?           | Ano ang sasabihin?
+What           | 19 | What do I say?           | Ano ang sasabihin?
 SayFirst       | 16 | The first call           | Unang tawag
 First1         | 21 | Let go and listen.       | Bitawan at makinig.
 First2         | 21 | Nobody? Try it later.    | Wala? Subukan mamaya.
@@ -387,14 +364,38 @@ Danger1        | 21 | Say twice where you      | Sabihin nang dalawang
 Danger2        | 21 | are. Speak slowly.       | beses kung nasaan ka.
 YourName       | 21 | (your name)              | (pangalan mo)
 TheirCall      | 21 | (their call sign)        | (call sign nila)
-Spelling       | 20 | Spelling alphabet        | Spelling alphabet
+Spelling       | 19 | Spelling alphabet        | Spelling alphabet
 SpellHint      | 21 | Say it, then look.       | Sabihin, saka tingnan
 KeyPractice    |  8 | Practice                 | Praktis
 KeyShow        |  8 | Show                     | Ipakita
+Lingo          | 18 | Ham lingo                | Salitang ham
 Few1           | 22 | Hold the blue key on a   | I-hold ang asul na key
 Few2           | 22 | channel you like.        | sa gusto mong channel.
 FewOff         | 22 | Hold blue: on or off     | Hold asul: on o off
 KeyScan        |  8 | Scan                     | I-scan
+TalkTitle      | 17 | Talk on Family           | Talk sa Pamilya
+TalkLine1      | 22 | The FCC allows only      | Aprobadong radyo lang
+TalkLine2      | 22 | approved radios here.    | ang OK sa FCC dito.
+TalkLine3      | 22 | This one isn't. GMRS     | Hindi ito. Sa GMRS,
+TalkLine4      | 22 | also needs a license.    | dapat may license din.
+WhichHave      | 21 | Which do you have?       | Alin ang mayroon ka?
+NoneEmpty      | 22 | None? Tick nothing.      | Wala? Huwag mag-check.
+WhatFor        | 21 | What's it for?           | Para saan ito?
+UseFamily      | 17 | Family & friends         | Pamilya, kaibigan
+UseHam         | 17 | Ham radio                | Ham radio
+UseListen      | 17 | Just listening           | Pakikinig lang
+WhereAre       | 21 | Where are you?           | Nasaan ka?
+TypeZip        | 22 | Type your ZIP code       | I-type ang ZIP code
+NoZip          | 22 | No such ZIP code         | Walang ganyang ZIP
+FoundZip       | 22 | Found it                 | Nahanap
+NearZip        | 22 | The nearest one          | Ang pinakamalapit
+HearsAll       | 22 | Hears everybody          | Dinig ang lahat
+SameNumber     | 22 | Same on most brands      | Pareho sa karamihan
+OtherNumber    | 22 | Differs by brand         | Iba-iba sa tatak
+SquelchOpen    | 22 | Always open: noise       | Laging bukas: ingay
+SquelchLow     | 22 | Hears weak signals       | Dinig ang mahihina
+SquelchMid     | 22 | Weak ones drop out       | Tanggal ang mahihina
+SquelchHigh    | 22 | Only strong signals      | Malalakas lamang
 About          | 14 | About                    | Tungkol
 Lists          | 11 | Lists of                 | Listahan
 Free           | 22 | Free software, GPL 3     | Free software, GPL 3
@@ -413,3 +414,85 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Sumulat
 KeySend        |  8 | Send                     | Ipadala
 KeyPhrases     | 10 | Phrases                  | Parirala
+
+[ham lingo]
+M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Band na 144 hanggang 148 MHz. Dito ang simula ng marami.
+Five9          | 63 | Five nine: I hear you loud and clear. | Five nine: malakas at malinaw ang dinig ko.
+Cm70           | 63 | The ham band from 420 to 450 MHz. | Band na 420 hanggang 450 MHz.
+Best73         | 63 | Best wishes. That's how hams say goodbye. | Best wishes. Ganito magpaalam ang mga ham.
+Love88         | 63 | Love and kisses, for somebody close. | Love and kisses, para sa malapit sa puso.
+Aprs           | 63 | Radios send where they are, and a map shows it. | Sinasabi ng mga radyo kung nasaan sila. Kita sa mapa.
+Ares           | 63 | Hams who help out when disaster strikes. | Mga ham na tumutulong kapag may sakuna.
+Arrl           | 63 | The national club of American hams, since 1914. | Samahan ng mga ham sa US, mula pa 1914.
+BandPlan       | 63 | Who uses which part of a band, by agreement. | Kasunduan kung sino ang gagamit ng aling bahagi ng band.
+Barefoot       | 63 | Without an extra amplifier. | Walang dagdag na amplifier.
+BoatAnchor     | 63 | An old radio, big and very heavy. | Lumang radyo na malaki at napakabigat.
+Break          | 63 | I'd like to cut in. Twice or more: it's urgent. | Gusto kong sumingit. Kapag inulit, urgent ito.
+CallSign       | 63 | Your own name on the air, given by the FCC. | Pangalan mo sa ere, bigay ng FCC.
+CheckIn        | 63 | Telling a net that you're there. | Pagsasabi sa net na nandoon ka.
+Clear          | 63 | I'm done here and leave the channel. | Tapos na ako at aalis na sa channel.
+Copy           | 63 | I hear you and I understand. | Naririnig at naiintindihan kita.
+Courtesy       | 63 | The repeater's beep: now the next one may talk. | Beep ng repeater: puwede na ang susunod.
+Cq             | 63 | Calling anybody who can hear me. | Tawag sa sinumang nakakarinig.
+Cw             | 63 | Morse code. It's short for continuous wave. | Morse code. Pinaikling "continuous wave".
+Doubling       | 63 | Two talk at once, and nobody gets it. | Sabay nagsalita ang dalawa, kaya walang naintindihan.
+DummyLoad      | 63 | Stands in for the antenna, so tests bother nobody. | Kapalit ng antenna sa test, para walang maabala.
+Dx             | 63 | Somebody far away, mostly in another country. | Malayong kausap, madalas nasa ibang bansa.
+Elmer          | 63 | A kind ham who shows beginners how it's done. | Mabait na ham na nagtuturo sa mga baguhan.
+Eyeball        | 63 | Meeting face to face.    | Pagkikita nang harapan.
+FieldDay       | 63 | A weekend in June: hams set up radios outdoors. | Weekend sa Hunyo: nagra-radyo sa labas ang mga ham.
+FoxHunt        | 63 | Finding a hidden radio. There's an app for it here. | Paghanap ng nakatagong radyo. May app dito.
+FullQuieting   | 63 | So strong that there's no noise at all. | Napakalakas, kaya walang ingay.
+GoKit          | 63 | A bag with all you need to talk from anywhere. | Bag na kumpleto para makapag-radyo kahit saan.
+Grid           | 63 | Letters and numbers for a spot on the map. | Letra at numero para sa isang lugar sa mapa.
+Hamfest        | 63 | A flea market where hams meet. | Tiangge kung saan nagkikita ang mga ham.
+Handle         | 63 | Your first name, or what friends call you. | Pangalan mo, o tawag sa iyo ng mga kaibigan.
+Hf             | 63 | Short waves. They can go around the world. | Shortwave. Kaya nitong umikot sa mundo.
+Homebrew       | 63 | Not bought but built at home. | Hindi binili, gawa sa bahay.
+Ht             | 63 | Handy-talkie: a radio for the hand, like this. | Radyong hawak sa kamay, tulad nito.
+Id             | 63 | Say your call sign: every ten minutes and at the end. | Sabihin ang call sign: bawat 10 minuto at sa dulo.
+Kerchunk       | 63 | Opening a repeater and saying nothing. Better not. | Buksan ang repeater nang walang sinasabi. Huwag na lang.
+Lid            | 63 | Somebody with bad manners on the air. | Taong walang modo sa ere.
+Linked         | 63 | Repeaters joined up: what one hears, all send. | Magkakabit na repeater: rinig ng isa, padala ng lahat.
+Machine        | 63 | Another word for a repeater. | Ibang tawag sa repeater.
+Mobile         | 63 | On the air from a car.   | Nasa ere mula sa kotse.
+Monitoring     | 63 | I'm listening, and anybody may call me. | Nakikinig ako, at puwede akong tawagin.
+Net            | 63 | Many hams meet on one channel at a set time. | Maraming ham sa isang channel sa takdang oras.
+NetControl     | 63 | Leads the net and says whose turn it is. | Namumuno sa net at nagsasabi kung sino na.
+Offset         | 63 | How far apart a repeater listens and talks. | Layo ng pakikinig at pagpapadala ng repeater.
+Om             | 63 | Old man: any man on the air, even a young one. | "Old man": sinumang lalaki sa ere, kahit bata.
+Over           | 63 | I'm done. Now it's your turn. | Tapos na ako. Ikaw naman.
+Phone          | 63 | Talking by voice, not in Morse or data. | Boses ang gamit, hindi Morse o data.
+Picket         | 63 | A voice that flutters, mostly from a moving car. | Boses na putol-putol, madalas mula sa kotse.
+PlTone         | 63 | A low tone that opens the repeater. Also CTCSS. | Mababang tono na nagbubukas ng repeater. CTCSS din.
+Pota           | 63 | Parks on the Air: hams talk from parks. | "Parks on the Air": mga ham na nasa parke.
+Ptt            | 63 | Push to talk: the big button on the side. | "Push to talk": malaking button sa gilid.
+Qrm            | 63 | Other stations are in the way. | May ibang station na nakakagulo.
+Qrn            | 63 | Noise from nature, like lightning. | Ingay ng kalikasan, tulad ng kidlat.
+Qrp            | 63 | Low power: five watts or less. | Mahinang power: limang watt o mas mababa.
+Qrt            | 63 | I'm turning my radio off. | Papatayin ko na ang radyo.
+Qrx            | 63 | Please wait. I'll be right back. | Sandali lang. Babalik ako agad.
+Qrz            | 63 | Who's calling me? Also a website with call signs. | Sino ang tumatawag? Website din ng mga call sign.
+Qsb            | 63 | Your signal comes and goes. | Lumalakas at humihina ang signal mo.
+Qsl            | 63 | I got it. Also a postcard that proves you talked. | Nakuha ko. Postcard din na patunay ng usapan.
+Qso            | 63 | A talk between hams.     | Usapan ng mga ham.
+Qsy            | 63 | Going to another frequency. | Lilipat sa ibang frequency.
+Qth            | 63 | The place where I am.    | Ang lugar kung nasaan ako.
+RagChew        | 63 | A long talk about this and that. | Mahabang kuwentuhan tungkol sa kung ano-ano.
+Repeater       | 63 | A station up high that sends on what it hears. | Station sa mataas na lugar, pinapasa ang naririnig nito.
+Rig            | 63 | Somebody's radio.        | Radyo ng isang tao.
+Roger          | 63 | I got all of it. It doesn't mean yes. | Nakuha ko lahat. Hindi ito "oo".
+RubberDuck     | 63 | The short, soft antenna that a handheld comes with. | Maikli at malambot na antenna ng handheld.
+Shack          | 63 | The room with the radios, even if it's a closet. | Kuwarto ng mga radyo, kahit aparador lang.
+SilentKey      | 63 | A ham who has died.      | Ham na pumanaw na.
+Simplex        | 63 | Straight from radio to radio, without a repeater. | Direkta mula radyo sa radyo, walang repeater.
+Squelch        | 63 | Keeps the speaker quiet until somebody talks. | Tahimik ang speaker hanggang may magsalita.
+Ssb            | 63 | A narrow kind of voice that reaches farther. | Makitid na boses na mas malayo ang abot.
+Swr            | 63 | How well radio and antenna match. 1 is perfect. | Gaano kabagay ang antenna at radyo. 1 ang perpekto.
+Ticket         | 63 | A ham license.           | Lisensya ng ham.
+Traffic        | 63 | Messages to pass on. A net asks for them. | Mga mensaheng ipapasa. Hinihingi ito ng net.
+Ve             | 63 | Volunteer examiners: the hams who give the exam. | Mga boluntaryong ham na nagbibigay ng exam.
+Wilco          | 63 | I got it, and I'll do it. | Nakuha ko, at gagawin ko.
+Xyl            | 63 | An old word for a ham's wife. | Lumang tawag sa misis ng ham.
+Yl             | 63 | Young lady: any woman on the air, of any age. | "Young lady": sinumang babae sa ere.
+Zulu           | 63 | World time, the same for all hams. Also UTC. | Oras ng mundo, pareho sa lahat ng ham. UTC din.

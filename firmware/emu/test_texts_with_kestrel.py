@@ -15,7 +15,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import screen_emu
 from radio import PLAIN, WITH_B, Radio, Text, calibrated, unpacked, write_channel
-from test_firmware import HAM, remember
+from test_firmware import HAM, NAMES, remember
 from test_same_as_kestrel import RELEASE, kestrels_settings, unwrap
 
 APPS = RELEASE.parent / "apps"
@@ -67,7 +67,7 @@ def beowulf(chip):
     r = Radio(nor=bytes(m), chip=chip)
     r.run_ms(330)
     r.tap("EXIT", after_ms=100)
-    r.tap("VM", *["DOWN"] * 6, "MENU")
+    r.tap("VM", *["DOWN"] * NAMES.index("texts"), "MENU")
     r.run_ms(300)
     return r
 

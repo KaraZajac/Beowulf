@@ -92,28 +92,12 @@ Empty2         | 22 | with CHIRP.              | mit CHIRP.
 NoLists        | 21 | No lists yet             | Noch keine Listen
 NoLists1       | 22 | Load them from           | Lade sie von
 NoLists2       | 22 | a computer.              | einem Computer.
-TalkTitle      | 17 | Talk on Family           | Senden: Familie
-TalkLine1      | 22 | The FCC allows only      | Die FCC erlaubt hier
-TalkLine2      | 22 | approved radios here.    | nur zugelassene Geräte
-TalkLine3      | 22 | This one isn't. GMRS     | Dies ist keins. GMRS
-TalkLine4      | 22 | also needs a license.    | braucht eine Lizenz.
 Licenses       | 12 | Licenses                 | Lizenzen
-WhichHave      | 21 | Which do you have?       | Welche hast du?
 Gmrs           | 14 | GMRS                     | GMRS
-NoneEmpty      | 22 | None? Tick nothing.      | Keine? Leer lassen.
 Both           |  8 | both                     | beide
 NoLicense      |  8 | none                     | keine
 SetUp          | 12 | Set up                   | Einrichten
-WhatFor        | 21 | What's it for?           | Wofür ist es?
-UseFamily      | 17 | Family & friends         | Familie, Freunde
-UseHam         | 17 | Ham radio                | Amateurfunk
 Frequency      | 12 | Frequency                | Frequenz
-UseListen      | 17 | Just listening           | Nur zuhören
-WhereAre       | 21 | Where are you?           | Wo bist du?
-TypeZip        | 22 | Type your ZIP code       | ZIP-Code eintippen
-NoZip          | 22 | No such ZIP code         | ZIP-Code unbekannt
-FoundZip       | 22 | Found it                 | Gefunden
-NearZip        | 22 | The nearest one          | Der nächstgelegene
 NearBy         | 10 | Near                     | Nahe
 Repeaters      | 15 | Repeaters                | Relais
 Airports       | 15 | Airports                 | Flughäfen
@@ -130,7 +114,7 @@ OptTalking     | 11 | Talking                  | Senden
 OptLicense     | 11 | License                  | Lizenz
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Gerät kopieren
-OptExtras      | 14 | Extras                   | Extras
+OptApps        | 14 | Apps                     | Apps
 OptWatch       | 11 | Watch it                 | Mithören
 OptBoth        | 11 | Watch list               | Hörliste
 OptDirect      | 14 | Hear directly            | Direkt hören
@@ -187,13 +171,6 @@ High           |  8 | high                     | hoch
 On             |  8 | on                       | an
 Off            |  8 | off                      | aus
 ListFull       |  8 | full                     | voll
-HearsAll       | 22 | Hears everybody          | Hört alle
-SameNumber     | 22 | Same on most brands      | Bei den meisten gleich
-OtherNumber    | 22 | Differs by brand         | Je nach Marke anders
-SquelchOpen    | 22 | Always open: noise       | Immer offen: Rauschen
-SquelchLow     | 22 | Hears weak signals       | Auch schwache Signale
-SquelchMid     | 22 | Weak ones drop out       | Ohne schwache Signale
-SquelchHigh    | 22 | Only strong signals      | Nur starke Signale
 KeyChannel     |  8 | Channel                  | Kanal
 KeyOptions     |  8 | Options                  | Optionen
 KeyBack        |  7 | Back                     | Zurück
@@ -212,10 +189,10 @@ KeyStart       |  8 | Start                    | Start
 KeyNewZip      |  8 | New ZIP                  | ZIP neu
 KeyGo          |  8 | Go here                  | Hierhin
 
-[the extras]
-Extras         | 14 | Extras                   | Extras
-SeeBand        | 20 | See the band             | Band ansehen
-WhoWas         | 18 | Who was on the air       | Wer gefunkt hat
+[the apps]
+Apps           | 14 | Apps                     | Apps
+SeeBand        | 19 | See the band             | Band ansehen
+WhoWas         | 19 | Who was on the air       | Wer gefunkt hat
 Nobody         | 22 | Nobody so far            | Noch niemand
 SinceOn        | 22 | since it was turned on   | seit dem Einschalten
 Now            | 12 | now                      | jetzt
@@ -352,7 +329,7 @@ DidAll1        | 22 | That's all of them!      | Alles geschafft!
 DidAll2        | 22 | Now you know it well.    | Jetzt kennst du es.
 KeyListen      |  8 | Listen                   | Hören
 KeyGotIt       |  8 | Got it                   | Klar
-What           | 20 | What do I say?           | Was sage ich?
+What           | 19 | What do I say?           | Was sage ich?
 SayFirst       | 16 | The first call           | Der erste Ruf
 First1         | 21 | Let go and listen.       | Loslassen und hören.
 First2         | 21 | Nobody? Try it later.    | Niemand? Später mal.
@@ -387,14 +364,38 @@ Danger1        | 21 | Say twice where you      | Sag zweimal, wo du
 Danger2        | 21 | are. Speak slowly.       | bist. Sprich langsam.
 YourName       | 21 | (your name)              | (dein Name)
 TheirCall      | 21 | (their call sign)        | (ihr Rufzeichen)
-Spelling       | 20 | Spelling alphabet        | Buchstabieralphabet
+Spelling       | 19 | Spelling alphabet        | Buchstabieralphabet
 SpellHint      | 21 | Say it, then look.       | Sag es, dann schau.
 KeyPractice    |  8 | Practice                 | Üben
 KeyShow        |  8 | Show                     | Zeigen
+Lingo          | 18 | Ham lingo                | Funker-Slang
 Few1           | 22 | Hold the blue key on a   | Halt auf einem Kanal
 Few2           | 22 | channel you like.        | die blaue Taste.
 FewOff         | 22 | Hold blue: on or off     | Blau halten: an, aus
 KeyScan        |  8 | Scan                     | Suchen
+TalkTitle      | 17 | Talk on Family           | Senden: Familie
+TalkLine1      | 22 | The FCC allows only      | Die FCC erlaubt hier
+TalkLine2      | 22 | approved radios here.    | nur zugelassene Geräte
+TalkLine3      | 22 | This one isn't. GMRS     | Dies ist keins. GMRS
+TalkLine4      | 22 | also needs a license.    | braucht eine Lizenz.
+WhichHave      | 21 | Which do you have?       | Welche hast du?
+NoneEmpty      | 22 | None? Tick nothing.      | Keine? Leer lassen.
+WhatFor        | 21 | What's it for?           | Wofür ist es?
+UseFamily      | 17 | Family & friends         | Familie, Freunde
+UseHam         | 17 | Ham radio                | Amateurfunk
+UseListen      | 17 | Just listening           | Nur zuhören
+WhereAre       | 21 | Where are you?           | Wo bist du?
+TypeZip        | 22 | Type your ZIP code       | ZIP-Code eintippen
+NoZip          | 22 | No such ZIP code         | ZIP-Code unbekannt
+FoundZip       | 22 | Found it                 | Gefunden
+NearZip        | 22 | The nearest one          | Der nächstgelegene
+HearsAll       | 22 | Hears everybody          | Hört alle
+SameNumber     | 22 | Same on most brands      | Bei den meisten gleich
+OtherNumber    | 22 | Differs by brand         | Je nach Marke anders
+SquelchOpen    | 22 | Always open: noise       | Immer offen: Rauschen
+SquelchLow     | 22 | Hears weak signals       | Auch schwache Signale
+SquelchMid     | 22 | Weak ones drop out       | Ohne schwache Signale
+SquelchHigh    | 22 | Only strong signals      | Nur starke Signale
 About          | 14 | About                    | Info
 Lists          | 11 | Lists of                 | Listen vom
 Free           | 22 | Free software, GPL 3     | Freie Software, GPL 3
@@ -413,3 +414,85 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Neu
 KeySend        |  8 | Send                     | Senden
 KeyPhrases     | 10 | Phrases                  | Vorlagen
+
+[ham lingo]
+M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Das Band von 144 bis 148 MHz. Fast alle fangen hier an.
+Five9          | 63 | Five nine: I hear you loud and clear. | Fünf neun: Ich höre dich laut und klar.
+Cm70           | 63 | The ham band from 420 to 450 MHz. | Das Band von 420 bis 450 MHz.
+Best73         | 63 | Best wishes. That's how hams say goodbye. | Beste Wünsche. So verabschieden sich Funker.
+Love88         | 63 | Love and kisses, for somebody close. | Liebe und Küsse, für jemand Vertrautes.
+Aprs           | 63 | Radios send where they are, and a map shows it. | Funkgeräte senden, wo sie sind, und eine Karte zeigt es.
+Ares           | 63 | Hams who help out when disaster strikes. | Funker, die bei Katastrophen helfen.
+Arrl           | 63 | The national club of American hams, since 1914. | Der Verband der Funker in den USA, seit 1914.
+BandPlan       | 63 | Who uses which part of a band, by agreement. | Wer welchen Teil eines Bandes nutzt, nach Absprache.
+Barefoot       | 63 | Without an extra amplifier. | "Barfuß": ohne zusätzlichen Verstärker.
+BoatAnchor     | 63 | An old radio, big and very heavy. | Ein altes Funkgerät, groß und sehr schwer.
+Break          | 63 | I'd like to cut in. Twice or more: it's urgent. | Darf ich kurz rein? Mehrmals gesagt: Es ist dringend.
+CallSign       | 63 | Your own name on the air, given by the FCC. | Dein Name im Funk. Den vergibt die FCC.
+CheckIn        | 63 | Telling a net that you're there. | In einer Runde sagen, dass du da bist.
+Clear          | 63 | I'm done here and leave the channel. | Ich bin fertig und verlasse den Kanal.
+Copy           | 63 | I hear you and I understand. | Ich höre und verstehe dich.
+Courtesy       | 63 | The repeater's beep: now the next one may talk. | Der Piep des Relais: Jetzt ist der Nächste dran.
+Cq             | 63 | Calling anybody who can hear me. | Ruf an alle, die mich hören.
+Cw             | 63 | Morse code. It's short for continuous wave. | Morsen. Kurz für "continuous wave".
+Doubling       | 63 | Two talk at once, and nobody gets it. | Zwei reden zugleich, und keiner versteht es.
+DummyLoad      | 63 | Stands in for the antenna, so tests bother nobody. | Ersetzt die Antenne, damit Tests keinen stören.
+Dx             | 63 | Somebody far away, mostly in another country. | Jemand weit weg, meist in einem anderen Land.
+Elmer          | 63 | A kind ham who shows beginners how it's done. | Ein netter Funker, der Anfängern zeigt, wie es geht.
+Eyeball        | 63 | Meeting face to face.    | Sich persönlich treffen.
+FieldDay       | 63 | A weekend in June: hams set up radios outdoors. | Ein Wochenende im Juni: Funker bauen draußen auf.
+FoxHunt        | 63 | Finding a hidden radio. There's an app for it here. | Ein verstecktes Funkgerät finden. Die App dazu ist hier.
+FullQuieting   | 63 | So strong that there's no noise at all. | So stark, dass es gar nicht mehr rauscht.
+GoKit          | 63 | A bag with all you need to talk from anywhere. | Eine Tasche mit allem, um überall zu funken.
+Grid           | 63 | Letters and numbers for a spot on the map. | Buchstaben und Zahlen für einen Ort auf der Karte.
+Hamfest        | 63 | A flea market where hams meet. | Ein Flohmarkt, auf dem sich Funker treffen.
+Handle         | 63 | Your first name, or what friends call you. | Dein Vorname, oder wie dich Freunde nennen.
+Hf             | 63 | Short waves. They can go around the world. | Kurzwelle. Sie kann um die ganze Welt gehen.
+Homebrew       | 63 | Not bought but built at home. | Nicht gekauft, sondern selbst gebaut.
+Ht             | 63 | Handy-talkie: a radio for the hand, like this. | Ein Handfunkgerät, so eins wie dieses.
+Id             | 63 | Say your call sign: every ten minutes and at the end. | Sag dein Rufzeichen: alle zehn Minuten und am Ende.
+Kerchunk       | 63 | Opening a repeater and saying nothing. Better not. | Ein Relais auftasten und nichts sagen. Lieber nicht.
+Lid            | 63 | Somebody with bad manners on the air. | Jemand mit schlechtem Benehmen im Funk.
+Linked         | 63 | Repeaters joined up: what one hears, all send. | Verbundene Relais: Was eins hört, senden alle.
+Machine        | 63 | Another word for a repeater. | Ein anderes Wort für Relais.
+Mobile         | 63 | On the air from a car.   | Aus dem Auto funken.
+Monitoring     | 63 | I'm listening, and anybody may call me. | Ich höre zu, und jeder darf mich rufen.
+Net            | 63 | Many hams meet on one channel at a set time. | Viele Funker treffen sich zur festen Zeit auf einem Kanal.
+NetControl     | 63 | Leads the net and says whose turn it is. | Leitet die Runde und sagt, wer dran ist.
+Offset         | 63 | How far apart a repeater listens and talks. | So weit liegen Hören und Senden beim Relais auseinander.
+Om             | 63 | Old man: any man on the air, even a young one. | "Old man": jeder Mann im Funk, auch ein junger.
+Over           | 63 | I'm done. Now it's your turn. | Fertig, jetzt bist du dran.
+Phone          | 63 | Talking by voice, not in Morse or data. | Sprechen, nicht Morsen oder Daten.
+Picket         | 63 | A voice that flutters, mostly from a moving car. | Eine Stimme flattert, meist aus einem fahrenden Auto.
+PlTone         | 63 | A low tone that opens the repeater. Also CTCSS. | Ein tiefer Ton, der das Relais öffnet. Auch CTCSS.
+Pota           | 63 | Parks on the Air: hams talk from parks. | "Parks on the Air": Funken aus Parks.
+Ptt            | 63 | Push to talk: the big button on the side. | "Push to talk": die große Taste an der Seite.
+Qrm            | 63 | Other stations are in the way. | Andere Stationen stören.
+Qrn            | 63 | Noise from nature, like lightning. | Störungen aus der Natur, etwa durch Blitze.
+Qrp            | 63 | Low power: five watts or less. | Kleine Leistung: fünf Watt oder weniger.
+Qrt            | 63 | I'm turning my radio off. | Ich schalte jetzt ab.
+Qrx            | 63 | Please wait. I'll be right back. | Bitte warten. Ich bin gleich zurück.
+Qrz            | 63 | Who's calling me? Also a website with call signs. | Wer ruft mich? Auch eine Website mit Rufzeichen.
+Qsb            | 63 | Your signal comes and goes. | Dein Signal kommt und geht.
+Qsl            | 63 | I got it. Also a postcard that proves you talked. | Verstanden. Auch eine Postkarte, die ein Gespräch belegt.
+Qso            | 63 | A talk between hams.     | Ein Gespräch unter Funkern.
+Qsy            | 63 | Going to another frequency. | Auf eine andere Frequenz wechseln.
+Qth            | 63 | The place where I am.    | Der Ort, an dem ich bin.
+RagChew        | 63 | A long talk about this and that. | Ein langer Plausch über dies und das.
+Repeater       | 63 | A station up high that sends on what it hears. | Relais: steht weit oben und sendet weiter, was es hört.
+Rig            | 63 | Somebody's radio.        | Jemandes Funkgerät.
+Roger          | 63 | I got all of it. It doesn't mean yes. | Alles verstanden. Das heißt nicht Ja.
+RubberDuck     | 63 | The short, soft antenna that a handheld comes with. | Die kurze, weiche Antenne am Handfunkgerät.
+Shack          | 63 | The room with the radios, even if it's a closet. | Der Raum mit den Funkgeräten, und sei es ein Schrank.
+SilentKey      | 63 | A ham who has died.      | Ein Funker, der gestorben ist.
+Simplex        | 63 | Straight from radio to radio, without a repeater. | Direkt von Gerät zu Gerät, ohne Relais.
+Squelch        | 63 | Keeps the speaker quiet until somebody talks. | Hält den Lautsprecher still, bis jemand spricht.
+Ssb            | 63 | A narrow kind of voice that reaches farther. | Schmale Sprache, die weiter reicht.
+Swr            | 63 | How well radio and antenna match. 1 is perfect. | Wie gut Gerät und Antenne passen. 1 ist perfekt.
+Ticket         | 63 | A ham license.           | Die Lizenz zum Amateurfunk.
+Traffic        | 63 | Messages to pass on. A net asks for them. | Nachrichten zum Weitergeben. Eine Runde fragt danach.
+Ve             | 63 | Volunteer examiners: the hams who give the exam. | Freiwillige Prüfer: Funker, die die Prüfung abnehmen.
+Wilco          | 63 | I got it, and I'll do it. | Verstanden, wird gemacht.
+Xyl            | 63 | An old word for a ham's wife. | Ein altes Wort für die Frau eines Funkers.
+Yl             | 63 | Young lady: any woman on the air, of any age. | "Young lady": jede Frau im Funk, egal wie alt.
+Zulu           | 63 | World time, the same for all hams. Also UTC. | Weltzeit, für alle Funker gleich. Auch UTC.

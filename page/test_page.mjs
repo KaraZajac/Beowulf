@@ -52,6 +52,12 @@ const blue = p => p.evaluate(() => {
   for (let i = 0; i < d.length; i += 4) n += d[i] < 90 && d[i + 1] < 160 && d[i + 2] > 190;
   return n > 40;
 });
+// The page goes by the order of the radio's own list. It stands in one place, beside the pictures of the apps.
+{
+  const mine = fs.readFileSync(path.join(import.meta.dirname, 'player.js'), 'utf8').match(/const APPS='([a-z ]+)'/)[1];
+  const radios = [...fs.readFileSync(path.join(import.meta.dirname, '../firmware/core/src/ui/icons.txt'), 'utf8').matchAll(/^(\w+) [0-9A-F]{6}$/gm)].map(m => m[1]).join(' ');
+  check('the apps are in the order of the radio', mine === radios, mine);
+}
 const example = (p, name) => p.getByRole('button', { name, exact: true }).click();
 
 // The examples in three parts, each in a browser window of its own, all at the same time.
@@ -92,6 +98,18 @@ const PARTS = [
     await p.keyboard.down(' ');
     check(`${on}: only until it's turned off`, !await says(p, /on the air/, 2));
     await p.keyboard.up(' ');
+  },
+  // The apps that have no part above or below. Each one is opened by going down so many lines of the radio's own list.
+  async (p, on) => {
+    for (const [name, ms, file] of [['What does QSL mean?', 10_500, 'lingo'], ['See the band', 7000, 'band'], ['Who was on the air?', 17_500, 'calls'], ['Your own channels', 10_000, 'channels'], ['A quiet channel', 12_000, 'quiet']]) {
+      await example(p, name);
+      await wait(p, ms);
+      await shot(p, `${on}-${file}`);
+    }
+    await example(p, 'Hide a radio');
+    check(`${on}: a hidden radio sends`, await says(p, /on the air/i, 40));
+    await wait(p, 1500);
+    await shot(p, on + '-hide');
   },
   async (p, on) => {
     await example(p, 'The nearest repeater');

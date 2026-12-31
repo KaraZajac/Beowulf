@@ -36,18 +36,23 @@ pub fn next(s: &[u8], at: &mut usize) -> Option<usize> {
 /// The letters of the language that's spoken.
 #[derive(Clone, Copy)]
 pub struct Letters {
-    /// For text, headings and names: where the first one is in the memory chip, three bytes for each row, and how wide they all are. 0: that's in `widths`.
+    /// For text, headings and names: where the first one is in the memory chip, and how wide they all are. 0: that's in `widths`.
     pub at: [u32; 3],
     pub wide: [u8; 3],
     /// How much wider than the font's narrowest letter each one is: in the lower half of the byte a heading's, in the upper half a name's.
     pub widths: &'static [u8],
-    /// Where the words of the extras are (`extra_words.rs`).
+    /// Where the words of the apps are (`extra_words.rs`).
     pub said: u32,
     /// Everywhere but on the radio there's no memory chip at hand while a picture is painted. So this is what's in it, from `from` on.
     #[cfg(any(test, feature = "letters"))]
     pub from: u32,
     #[cfg(any(test, feature = "letters"))]
     pub there: &'static [u8],
+}
+
+/// How many bytes each row of such letters has there: as few as they need, but three where they aren't all as wide as each other.
+pub const fn deep(wide: u8) -> usize {
+    if wide == 0 { 3 } else { wide.div_ceil(8) as usize }
 }
 
 impl Letters {

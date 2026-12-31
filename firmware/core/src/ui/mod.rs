@@ -7,7 +7,7 @@
 
 mod draw;
 pub mod extras;
-// The extras themselves.
+// The apps themselves.
 mod area;
 mod asks;
 mod band;
@@ -18,6 +18,8 @@ pub mod keying;
 mod lists;
 mod matching;
 mod phrases;
+mod lingo;
+mod icons;
 mod quiet;
 mod quiz;
 mod settings;
@@ -139,6 +141,7 @@ pub struct Status {
     /// The station the other chip plays is there. The strength is that station's then.
     pub music: bool,
     /// A digital voice, which group it's for, and the number of its network (NAC). 0: that isn't known.
+    /// With an ordinary one in frequency mode the last of them says which tone lies under it: 1 as soon as somebody begins, and once it's known its place in `codes::sorted` and one more.
     pub digital: Digital,
     pub group: u16,
     pub network: u16,
@@ -212,7 +215,7 @@ pub enum Screen {
 }
 
 impl Screen {
-    /// Most screens live in the memory chip, in one of its parts, and are fetched when somebody wants them. None: it's in the program, or an extra that somebody opens by itself.
+    /// Most screens live in the memory chip, in one of its parts, and are fetched when somebody wants them. None: it's in the program, or an app that somebody opens by itself.
     const fn house(self) -> Option<Part> {
         match self {
             Screen::Options | Screen::Settings | Screen::Code | Screen::Squelch | Screen::Tone | Screen::Licenses | Screen::FamilyTalk => Some(Part::Settings),
@@ -266,7 +269,7 @@ const PLACES: [Word; 5] = [Word::Home, Word::Work, Word::Weekend, Word::Vacation
 enum Row {
     Code,
     Match,
-    Extras,
+    Apps,
     Power,
     Talking,
     License,
@@ -422,7 +425,7 @@ pub struct Ui {
     screen: Screen,
     /// How many digits of `code` there are.
     digits: u8,
-    /// Which extra is open, and which one that wants to have opened in its place.
+    /// Which app is open, and which one that wants to have opened in its place.
     part: Part,
     /// The first questions are being asked.
     asking: bool,
@@ -450,7 +453,7 @@ pub struct Ui {
     tone: u8,
     /// Hands-free: a voice holds the talk button.
     by_voice: bool,
-    /// The line of the list of extras that leads to the one that's open.
+    /// The line of the list of apps that leads to the one that's open.
     extra_row: u8,
     /// It hears the others directly, on the frequency they talk to the repeater on.
     direct: bool,
@@ -513,6 +516,8 @@ pub struct Ui {
     /// The channel the radio is on: the one at `on()`. And the one it was on before, which is still heard beside music.
     here: Channel,
     there: Channel,
+    /// The tone under whoever was heard last in frequency mode, its place in `codes::sorted`, and on which frequency. 0: none, or nobody knows yet.
+    under: (u32, u16),
     /// What the notice says, if that's the screen.
     notice: Notice,
     /// The chosen channel of the list.
@@ -521,7 +526,7 @@ pub struct Ui {
     zip: Option<Zip>,
     /// Radio sense, and the search for another radio's channel.
     rover: Rover,
-    /// What the extra that's open remembers.
+    /// What the app that's open remembers.
     rooms: extras::Rooms,
     /// What to tell the owner as soon as they look at the radio.
     news: Option<Notice>,
@@ -575,6 +580,7 @@ impl Ui {
             book: Book::new(),
             here: Channel::first(&kept),
             there: Channel::first(&kept),
+            under: (0, 0),
             screen: Screen::Start,
             notice: Notice::Empty,
             came: Screen::Channel,
@@ -758,6 +764,11 @@ impl Ui {
         self.music() != 0 && self.has_other() && !self.there.never_quiet()
     }
 
+    /// Whoever is heard now may have a tone that the owner wants to know: in frequency mode nobody else does.
+    pub fn wonders(&self) -> bool {
+        self.kept.group == Group::Vfo
+    }
+
     fn wanted(&self, c: &Channel) -> Tuning {
         // At 0 the squelch never closes, and everybody is heard. That's no use to whatever has to know when it's quiet.
         let closes = self.alarm || self.screen == Screen::Scan || self.music() != 0 || self.guest || self.kept.hands_free > 0;
@@ -836,7 +847,7 @@ impl Ui {
         self.kept.saver && self.kept.hands_free == 0 && self.idle() && self.calm() >= CALM && !self.noisy()
     }
 
-    /// The receiver only waits for somebody, and has time for something else. In an extra, too: those that have it for themselves ask for it in every round, and short texts need it all the time.
+    /// The receiver only waits for somebody, and has time for something else. In an app, too: those that have it for themselves ask for it in every round, and short texts need it all the time.
     fn idle(&self) -> bool {
         (self.sweeps() || !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Talking | Screen::Cable)) && !self.texts() && self.reading == READ && !self.alarm
     }
@@ -1110,6 +1121,9 @@ impl Ui {
         let st = if away { &nobody } else { st };
         if st.signal {
             self.busy = self.now;
+        }
+        if st.digital == Digital::None && st.network != 0 {
+            self.under = (self.here.hears, st.network - 1);
         }
         if self.screen == Screen::Channel && (self.guest || self.guards()) {
             // A call is on the screen when no finger goes from station to station: the next press would change its channel instead.
@@ -1427,7 +1441,7 @@ impl Ui {
         true
     }
 
-    /// Something of the program's own wants this part, for a moment: it's fetched unless it's there. False if it can't be had, or if an extra has the place.
+    /// Something of the program's own wants this part, for a moment: it's fetched unless it's there. False if it can't be had, or if an app has the place.
     pub fn borrow<M: Memory>(&mut self, part: Part, m: &mut M) -> bool {
         if self.fetched == part.number() as u8 {
             return true;
@@ -1538,7 +1552,7 @@ impl Ui {
                 self.row = 0;
                 self.go(if press == Press::Tap { Screen::Options } else { Screen::Settings });
             }
-            // Orange: the extras.
+            // Orange: the apps.
             (Key::Vfo, Press::Tap) => {
                 (self.came, self.came_row, self.extra_row) = (Screen::Channel, 0, 0);
                 self.open_extra(Part::List, m);

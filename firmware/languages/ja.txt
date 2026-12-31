@@ -92,28 +92,12 @@ Empty2         | 13 | with CHIRP.              | 入れてください。
 NoLists        | 12 | No lists yet             | リストがありません
 NoLists1       | 13 | Load them from           | パソコンから
 NoLists2       | 13 | a computer.              | 入れてください。
-TalkTitle      | 10 | Talk on Family           | 家族チャンネル送信
-TalkLine1      | 13 | The FCC allows only      | FCCの認証を受けた
-TalkLine2      | 13 | approved radios here.    | 無線機だけが使えます。
-TalkLine3      | 13 | This one isn't. GMRS     | この機種は未認証です。
-TalkLine4      | 13 | also needs a license.    | GMRSは免許も必要です。
 Licenses       |  7 | Licenses                 | 免許
-WhichHave      | 12 | Which do you have?       | お持ちの免許は？
 Gmrs           |  8 | GMRS                     | GMRS
-NoneEmpty      | 13 | None? Tick nothing.      | なければ選択不要。
 Both           |  5 | both                     | 両方
 NoLicense      |  5 | none                     | なし
 SetUp          |  7 | Set up                   | 初期設定
-WhatFor        | 12 | What's it for?           | 何に使いますか？
-UseFamily      | 10 | Family & friends         | 家族や友人
-UseHam         | 10 | Ham radio                | アマチュア無線
 Frequency      |  7 | Frequency                | 周波数
-UseListen      | 10 | Just listening           | 受信だけ
-WhereAre       | 12 | Where are you?           | 今どこですか？
-TypeZip        | 13 | Type your ZIP code       | ZIPコードを入力
-NoZip          | 13 | No such ZIP code         | そのZIPはありません
-FoundZip       | 13 | Found it                 | 見つかりました
-NearZip        | 13 | The nearest one          | 最寄りの番号です
 NearBy         |  5 | Near                     | 付近
 Repeaters      |  9 | Repeaters                | レピーター
 Airports       |  9 | Airports                 | 空港
@@ -130,7 +114,7 @@ OptTalking     |  6 | Talking                  | 送信
 OptLicense     |  6 | License                  | 免許
 OptSquelch     |  6 | Squelch                  | スケルチ
 OptMatch       |  8 | Match a radio            | 相手に合わせる
-OptExtras      |  8 | Extras                   | 追加機能
+OptApps        |  8 | Apps                     | アプリ
 OptWatch       |  6 | Watch it                 | 待受する
 OptBoth        |  6 | Watch list               | 待受リスト
 OptDirect      |  8 | Hear directly            | 直接受信
@@ -187,13 +171,6 @@ High           |  5 | high                     | 高
 On             |  5 | on                       | オン
 Off            |  5 | off                      | オフ
 ListFull       |  5 | full                     | 一杯
-HearsAll       | 13 | Hears everybody          | 全員の声が聞こえる
-SameNumber     | 13 | Same on most brands      | 多くの機種と同じ番号
-OtherNumber    | 13 | Differs by brand         | 番号は機種で異なる
-SquelchOpen    | 13 | Always open: noise       | 常に開放、雑音あり
-SquelchLow     | 13 | Hears weak signals       | 弱い信号も受信
-SquelchMid     | 13 | Weak ones drop out       | 弱い信号は除外
-SquelchHigh    | 13 | Only strong signals      | 強い信号だけ受信
 KeyChannel     |  4 | Channel                  | CH
 KeyOptions     |  4 | Options                  | メニュー
 KeyBack        |  4 | Back                     | 戻る
@@ -212,10 +189,10 @@ KeyStart       |  4 | Start                    | 開始
 KeyNewZip      |  4 | New ZIP                  | 別のZIP
 KeyGo          |  4 | Go here                  | ここへ
 
-[the extras]
-Extras         |  8 | Extras                   | 追加機能
+[the apps]
+Apps           |  8 | Apps                     | アプリ
 SeeBand        | 11 | See the band             | バンドを見る
-WhoWas         | 10 | Who was on the air       | 受信履歴
+WhoWas         | 11 | Who was on the air       | 受信履歴
 Nobody         | 13 | Nobody so far            | まだ誰もいません
 SinceOn        | 13 | since it was turned on   | 電源オン後の履歴です。
 Now            |  7 | now                      | 今
@@ -391,10 +368,34 @@ Spelling       | 11 | Spelling alphabet        | 通話表
 SpellHint      | 12 | Say it, then look.       | 言ってから見ます。
 KeyPractice    |  4 | Practice                 | 練習
 KeyShow        |  4 | Show                     | 見る
+Lingo          | 10 | Ham lingo                | ハム用語
 Few1           | 13 | Hold the blue key on a   | 好きなチャンネルで
 Few2           | 13 | channel you like.        | 青キーを長押しします。
 FewOff         | 13 | Hold blue: on or off     | 青長押し：入れる・外す
 KeyScan        |  4 | Scan                     | スキャン
+TalkTitle      | 10 | Talk on Family           | 家族チャンネル送信
+TalkLine1      | 13 | The FCC allows only      | FCCの認証を受けた
+TalkLine2      | 13 | approved radios here.    | 無線機だけが使えます。
+TalkLine3      | 13 | This one isn't. GMRS     | この機種は未認証です。
+TalkLine4      | 13 | also needs a license.    | GMRSは免許も必要です。
+WhichHave      | 12 | Which do you have?       | お持ちの免許は？
+NoneEmpty      | 13 | None? Tick nothing.      | なければ選択不要。
+WhatFor        | 12 | What's it for?           | 何に使いますか？
+UseFamily      | 10 | Family & friends         | 家族や友人
+UseHam         | 10 | Ham radio                | アマチュア無線
+UseListen      | 10 | Just listening           | 受信だけ
+WhereAre       | 12 | Where are you?           | 今どこですか？
+TypeZip        | 13 | Type your ZIP code       | ZIPコードを入力
+NoZip          | 13 | No such ZIP code         | そのZIPはありません
+FoundZip       | 13 | Found it                 | 見つかりました
+NearZip        | 13 | The nearest one          | 最寄りの番号です
+HearsAll       | 13 | Hears everybody          | 全員の声が聞こえる
+SameNumber     | 13 | Same on most brands      | 多くの機種と同じ番号
+OtherNumber    | 13 | Differs by brand         | 番号は機種で異なる
+SquelchOpen    | 13 | Always open: noise       | 常に開放、雑音あり
+SquelchLow     | 13 | Hears weak signals       | 弱い信号も受信
+SquelchMid     | 13 | Weak ones drop out       | 弱い信号は除外
+SquelchHigh    | 13 | Only strong signals      | 強い信号だけ受信
 About          |  8 | About                    | 情報
 Lists          |  6 | Lists of                 | リスト
 Free           | 13 | Free software, GPL 3     | 自由ソフトウェア、GPL 3
@@ -413,3 +414,85 @@ KeyZoom        |  4 | Zoom                     | ズーム
 KeyWrite       |  4 | Write                    | 書く
 KeySend        |  4 | Send                     | 送る
 KeyPhrases     |  5 | Phrases                  | 定型文
+
+[ham lingo]
+M2             | 36 | The ham band from 144 to 148 MHz. Most start here. | 144から148MHzのバンド。/ここから始める人が/多い。
+Five9          | 36 | Five nine: I hear you loud and clear. | ファイブナイン：/はっきり大きく/聞こえます。
+Cm70           | 36 | The ham band from 420 to 450 MHz. | 420から450MHzの/バンド。
+Best73         | 36 | Best wishes. That's how hams say goodbye. | 「さようなら、お元気で」/ハムの別れの/あいさつ。
+Love88         | 36 | Love and kisses, for somebody close. | 愛とキスを。/親しい人へ。
+Aprs           | 36 | Radios send where they are, and a map shows it. | 無線機が自分の位置を/送り、地図に/表示されます。
+Ares           | 36 | Hams who help out when disaster strikes. | 災害のときに助ける/ハムのチーム。
+Arrl           | 36 | The national club of American hams, since 1914. | アメリカのハムの/全国組織。/1914年から。
+BandPlan       | 36 | Who uses which part of a band, by agreement. | バンドのどこを/何に使うかの/取り決め。
+Barefoot       | 36 | Without an extra amplifier. | 増幅器を足さずに/送ること。
+BoatAnchor     | 36 | An old radio, big and very heavy. | 古くて大きくて/とても重い無線機。
+Break          | 36 | I'd like to cut in. Twice or more: it's urgent. | 話に入りたいとき。/くり返すのは/急ぎの用。
+CallSign       | 36 | Your own name on the air, given by the FCC. | FCCからもらう、/電波での自分の名前。
+CheckIn        | 36 | Telling a net that you're there. | ネットに/「ここにいます」と/伝えること。
+Clear          | 36 | I'm done here and leave the channel. | 話は終わりました。/チャンネルを/空けます。
+Copy           | 36 | I hear you and I understand. | 聞こえました。/わかりました。
+Courtesy       | 36 | The repeater's beep: now the next one may talk. | レピーターの/「ピッ」という音。/次の人の番です。
+Cq             | 36 | Calling anybody who can hear me. | 聞こえる人なら/だれでも、という/呼びかけ。
+Cw             | 36 | Morse code. It's short for continuous wave. | モールス符号。/"continuous wave"/の略。
+Doubling       | 36 | Two talk at once, and nobody gets it. | 二人が同時に話して/だれにも聞こえない/こと。
+DummyLoad      | 36 | Stands in for the antenna, so tests bother nobody. | 試験のとき/アンテナの代わりに/つなぐもの。
+Dx             | 36 | Somebody far away, mostly in another country. | 遠くの相手。/たいていは外国。
+Elmer          | 36 | A kind ham who shows beginners how it's done. | 初心者に/やさしく教える/ハム。
+Eyeball        | 36 | Meeting face to face.    | 直接会うこと。
+FieldDay       | 36 | A weekend in June: hams set up radios outdoors. | 6月の週末、/ハムが外に出て/無線を楽しむ日。
+FoxHunt        | 36 | Finding a hidden radio. There's an app for it here. | 隠された無線機を/探す遊び。/アプリもあります。
+FullQuieting   | 36 | So strong that there's no noise at all. | 雑音がまったくない/ほど強い信号。
+GoKit          | 36 | A bag with all you need to talk from anywhere. | どこでも無線ができる/道具一式のかばん。
+Grid           | 36 | Letters and numbers for a spot on the map. | 地図の場所を/文字と数字で/表したもの。
+Hamfest        | 36 | A flea market where hams meet. | ハムが集まる/のみの市。
+Handle         | 36 | Your first name, or what friends call you. | 名前、または/呼び名。
+Hf             | 36 | Short waves. They can go around the world. | 短波。/世界の裏側まで/届くことも。
+Homebrew       | 36 | Not bought but built at home. | 買わずに/自分で作ったもの。
+Ht             | 36 | Handy-talkie: a radio for the hand, like this. | 手に持つ無線機。/これもそうです。
+Id             | 36 | Say your call sign: every ten minutes and at the end. | コールサインを/言うこと。10分ごとと/最後に。
+Kerchunk       | 36 | Opening a repeater and saying nothing. Better not. | レピーターを開いて/何も言わないこと。/やめましょう。
+Lid            | 36 | Somebody with bad manners on the air. | 電波でのマナーが/悪い人。
+Linked         | 36 | Repeaters joined up: what one hears, all send. | つながった/レピーター。一つに/入れば全部から出る。
+Machine        | 36 | Another word for a repeater. | レピーターの/別の呼び名。
+Mobile         | 36 | On the air from a car.   | 車から/電波を出すこと。
+Monitoring     | 36 | I'm listening, and anybody may call me. | 聞いています。/呼んでください。
+Net            | 36 | Many hams meet on one channel at a set time. | 決まった時間に/大勢が一つの/チャンネルに集まる。
+NetControl     | 36 | Leads the net and says whose turn it is. | ネットの進行役。/話す順番を決める。
+Offset         | 36 | How far apart a repeater listens and talks. | レピーターの/受信と送信の/周波数の差。
+Om             | 36 | Old man: any man on the air, even a young one. | "old man"/電波に出る男性。/若くてもそう。
+Over           | 36 | I'm done. Now it's your turn. | 話は終わり。/次はあなたの番。
+Phone          | 36 | Talking by voice, not in Morse or data. | 声で話すこと。/モールスや/データではない。
+Picket         | 36 | A voice that flutters, mostly from a moving car. | 走る車からの声が/細かく/とぎれること。
+PlTone         | 36 | A low tone that opens the repeater. Also CTCSS. | レピーターを開く/低い音。/CTCSSとも。
+Pota           | 36 | Parks on the Air: hams talk from parks. | "Parks on the Air"/公園から/電波を出す遊び。
+Ptt            | 36 | Push to talk: the big button on the side. | "push to talk"/横の大きな/ボタン。
+Qrm            | 36 | Other stations are in the way. | ほかの局の混信。
+Qrn            | 36 | Noise from nature, like lightning. | 雷など、自然の雑音。
+Qrp            | 36 | Low power: five watts or less. | 小さい電力。/5ワット以下。
+Qrt            | 36 | I'm turning my radio off. | 無線機の電源を/切ります。
+Qrx            | 36 | Please wait. I'll be right back. | 少し待って。/すぐ戻ります。
+Qrz            | 36 | Who's calling me? Also a website with call signs. | だれが呼んでいますか。/コールサインの/サイトの名前でも。
+Qsb            | 36 | Your signal comes and goes. | 信号が強くなったり/弱くなったり。
+Qsl            | 36 | I got it. Also a postcard that proves you talked. | 受け取りました。/交信を証明する/カードのことも。
+Qso            | 36 | A talk between hams.     | ハムどうしの交信。
+Qsy            | 36 | Going to another frequency. | 別の周波数へ/移ること。
+Qth            | 36 | The place where I am.    | 今いる場所。
+RagChew        | 36 | A long talk about this and that. | とりとめのない/長いおしゃべり。
+Repeater       | 36 | A station up high that sends on what it hears. | 高い所にあり、/受けた電波を/送り直す局。
+Rig            | 36 | Somebody's radio.        | 無線機のこと。
+Roger          | 36 | I got all of it. It doesn't mean yes. | 全部受け取りました。/「はい」では/ありません。
+RubberDuck     | 36 | The short, soft antenna that a handheld comes with. | ハンディ機に付く/短くやわらかい/アンテナ。
+Shack          | 36 | The room with the radios, even if it's a closet. | 無線機のある部屋。/押し入れでも。
+SilentKey      | 36 | A ham who has died.      | 亡くなったハム。
+Simplex        | 36 | Straight from radio to radio, without a repeater. | レピーターなしで/直接話すこと。
+Squelch        | 36 | Keeps the speaker quiet until somebody talks. | だれかが話すまで/スピーカーを/静かにする。
+Ssb            | 36 | A narrow kind of voice that reaches farther. | 幅のせまい音声。/より遠くへ届く。
+Swr            | 36 | How well radio and antenna match. 1 is perfect. | アンテナと無線機の/相性。1が理想。
+Ticket         | 36 | A ham license.           | ハムの免許。
+Traffic        | 36 | Messages to pass on. A net asks for them. | 人に伝える/メッセージ。/ネットでたずねる。
+Ve             | 36 | Volunteer examiners: the hams who give the exam. | ボランティアの/試験官。/みんなハム。
+Wilco          | 36 | I got it, and I'll do it. | わかりました。/そうします。
+Xyl            | 36 | An old word for a ham's wife. | 妻を指す古い言葉。
+Yl             | 36 | Young lady: any woman on the air, of any age. | "young lady"/電波に出る女性。
+Zulu           | 36 | World time, the same for all hams. Also UTC. | 世界共通の時刻。/UTCとも。

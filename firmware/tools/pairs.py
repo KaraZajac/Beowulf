@@ -12,7 +12,8 @@ import re
 
 CORE = pathlib.Path(__file__).resolve().parent.parent / "core/src"
 source = (CORE / "words.rs").read_text()
-words = re.findall(r'^\s+\w+\s+(?:HEAD|BODY|NAME)\s+\d+\s+"([^"]*)"\s+"', source[source.index("words! {"):], re.M)
+words = [w.replace('\\"', '"') for w in re.findall(r'^    \w+ +(?:HEAD|BODY|NAME) +\d+ +"((?:[^"\\]|\\.)*)";', source, re.M)]
+assert len(words) > 100, "the table of words looks different"
 text = b"".join(w.encode() + b"\0" for w in words)
 assert max(text) < 128
 codes, pairs = list(text), []

@@ -120,7 +120,7 @@ the wire. (Measured on 2026-12-29.)
 ### SSB and Morse
 
 The chip has no receiver for a single sideband, but it can mix what's there down to sound directly, and then a voice in SSB can be understood and Morse is a tone. Kestrel does that on real radios with the FD6818B, and UV-K5
-firmwares do it on the chip that calls itself `4819`. **On this board the extra for it works, too** (Kara, 2026-12-28). How well a voice can be understood nobody has written down yet. `0x3D` is the way from the receiver to the sound, `2AAB` usually, and 0 for this; `0x47` = `6540` puts it on the speaker; `0x73`
+firmwares do it on the chip that calls itself `4819`. **On this board the app for it works, too** (Kara, 2026-12-28). How well a voice can be understood nobody has written down yet. `0x3D` is the way from the receiver to the sound, `2AAB` usually, and 0 for this; `0x47` = `6540` puts it on the speaker; `0x73`
 bit 4 switches off the frequency control, which would look for a carrier; `0x43` = `2058` is the narrowest filter, 3 kHz to each side. The chip tunes in steps of 10 Hz. Mixed down like that, one probably hears both sidebands at once.
 
 Morse is read from the strength in `0x67`, not from the sound, which never reaches the processor. Open: does the chip still say it right with `0x3D` at 0? If not, the usual way will do for reading, and the radio's own tone for the ears.

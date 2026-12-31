@@ -92,28 +92,12 @@ Empty2         | 22 | with CHIRP.              | через CHIRP.
 NoLists        | 21 | No lists yet             | Списків ще немає
 NoLists1       | 22 | Load them from           | Завантажте їх
 NoLists2       | 22 | a computer.              | з комп'ютера.
-TalkTitle      | 17 | Talk on Family           | Передача: Родина
-TalkLine1      | 22 | The FCC allows only      | FCC дозволяє тут лише
-TalkLine2      | 22 | approved radios here.    | схвалені рації.
-TalkLine3      | 22 | This one isn't. GMRS     | Ця не схвалена. GMRS
-TalkLine4      | 22 | also needs a license.    | потребує й ліцензії.
 Licenses       | 12 | Licenses                 | Ліцензії
-WhichHave      | 21 | Which do you have?       | Які у вас є?
 Gmrs           | 14 | GMRS                     | GMRS
-NoneEmpty      | 22 | None? Tick nothing.      | Жодної? Лишіть пусто.
 Both           |  8 | both                     | обидві
 NoLicense      |  8 | none                     | немає
 SetUp          | 12 | Set up                   | Початок
-WhatFor        | 21 | What's it for?           | Для чого вона?
-UseFamily      | 17 | Family & friends         | Родина і друзі
-UseHam         | 17 | Ham radio                | Радіоаматор
 Frequency      | 12 | Frequency                | Частота
-UseListen      | 17 | Just listening           | Лише слухати
-WhereAre       | 21 | Where are you?           | Де ви?
-TypeZip        | 22 | Type your ZIP code       | Введіть ZIP-код
-NoZip          | 22 | No such ZIP code         | Такого ZIP немає
-FoundZip       | 22 | Found it                 | Знайдено
-NearZip        | 22 | The nearest one          | Найближчий
 NearBy         | 10 | Near                     | Біля
 Repeaters      | 15 | Repeaters                | Репітери
 Airports       | 15 | Airports                 | Аеропорти
@@ -130,7 +114,7 @@ OptTalking     | 11 | Talking                  | Передача
 OptLicense     | 11 | License                  | Ліцензія
 OptSquelch     | 11 | Squelch                  | Шумодав
 OptMatch       | 14 | Match a radio            | Як інша рація
-OptExtras      | 14 | Extras                   | Додатково
+OptApps        | 14 | Apps                     | Застосунки
 OptWatch       | 11 | Watch it                 | Стежити
 OptBoth        | 11 | Watch list               | Стеження
 OptDirect      | 14 | Hear directly            | Без репітера
@@ -187,13 +171,6 @@ High           |  8 | high                     | висока
 On             |  8 | on                       | так
 Off            |  8 | off                      | ні
 ListFull       |  8 | full                     | повний
-HearsAll       | 22 | Hears everybody          | Чути всіх
-SameNumber     | 22 | Same on most brands      | Майже всюди однаковий
-OtherNumber    | 22 | Differs by brand         | Залежить від марки
-SquelchOpen    | 22 | Always open: noise       | Завжди відкритий: шум
-SquelchLow     | 22 | Hears weak signals       | Чути слабкі сигнали
-SquelchMid     | 22 | Weak ones drop out       | Слабкі відсікає
-SquelchHigh    | 22 | Only strong signals      | Лише сильні сигнали
 KeyChannel     |  8 | Channel                  | Канал
 KeyOptions     |  8 | Options                  | Меню
 KeyBack        |  7 | Back                     | Назад
@@ -212,10 +189,10 @@ KeyStart       |  8 | Start                    | Почати
 KeyNewZip      |  8 | New ZIP                  | Інший
 KeyGo          |  8 | Go here                  | Сюди
 
-[the extras]
-Extras         | 14 | Extras                   | Додатково
-SeeBand        | 20 | See the band             | Огляд діапазону
-WhoWas         | 18 | Who was on the air       | Хто був в ефірі
+[the apps]
+Apps           | 14 | Apps                     | Застосунки
+SeeBand        | 19 | See the band             | Огляд діапазону
+WhoWas         | 19 | Who was on the air       | Хто був в ефірі
 Nobody         | 22 | Nobody so far            | Ще нікого
 SinceOn        | 22 | since it was turned on   | від увімкнення
 Now            | 12 | now                      | зараз
@@ -352,7 +329,7 @@ DidAll1        | 22 | That's all of them!      | Усе готово!
 DidAll2        | 22 | Now you know it well.    | Тепер ви її знаєте.
 KeyListen      |  8 | Listen                   | Слухати
 KeyGotIt       |  8 | Got it                   | Ясно
-What           | 20 | What do I say?           | Що мені казати?
+What           | 19 | What do I say?           | Що мені казати?
 SayFirst       | 16 | The first call           | Перший виклик
 First1         | 21 | Let go and listen.       | Відпустіть і слухайте
 First2         | 21 | Nobody? Try it later.    | Нікого? Спробуйте ще.
@@ -387,14 +364,38 @@ Danger1        | 21 | Say twice where you      | Двічі скажіть, де
 Danger2        | 21 | are. Speak slowly.       | Говоріть повільно.
 YourName       | 21 | (your name)              | (ваше ім'я)
 TheirCall      | 21 | (their call sign)        | (чужий позивний)
-Spelling       | 20 | Spelling alphabet        | Фонетична абетка
+Spelling       | 19 | Spelling alphabet        | Фонетична абетка
 SpellHint      | 21 | Say it, then look.       | Скажіть і перевірте.
 KeyPractice    |  8 | Practice                 | Вчити
 KeyShow        |  8 | Show                     | Показати
+Lingo          | 18 | Ham lingo                | Мова ефіру
 Few1           | 22 | Hold the blue key on a   | Тримайте синю кнопку
 Few2           | 22 | channel you like.        | на потрібному каналі.
 FewOff         | 22 | Hold blue: on or off     | Тримати синю: так, ні
 KeyScan        |  8 | Scan                     | Пошук
+TalkTitle      | 17 | Talk on Family           | Передача: Родина
+TalkLine1      | 22 | The FCC allows only      | FCC дозволяє тут лише
+TalkLine2      | 22 | approved radios here.    | схвалені рації.
+TalkLine3      | 22 | This one isn't. GMRS     | Ця не схвалена. GMRS
+TalkLine4      | 22 | also needs a license.    | потребує й ліцензії.
+WhichHave      | 21 | Which do you have?       | Які у вас є?
+NoneEmpty      | 22 | None? Tick nothing.      | Жодної? Лишіть пусто.
+WhatFor        | 21 | What's it for?           | Для чого вона?
+UseFamily      | 17 | Family & friends         | Родина і друзі
+UseHam         | 17 | Ham radio                | Радіоаматор
+UseListen      | 17 | Just listening           | Лише слухати
+WhereAre       | 21 | Where are you?           | Де ви?
+TypeZip        | 22 | Type your ZIP code       | Введіть ZIP-код
+NoZip          | 22 | No such ZIP code         | Такого ZIP немає
+FoundZip       | 22 | Found it                 | Знайдено
+NearZip        | 22 | The nearest one          | Найближчий
+HearsAll       | 22 | Hears everybody          | Чути всіх
+SameNumber     | 22 | Same on most brands      | Майже всюди однаковий
+OtherNumber    | 22 | Differs by brand         | Залежить від марки
+SquelchOpen    | 22 | Always open: noise       | Завжди відкритий: шум
+SquelchLow     | 22 | Hears weak signals       | Чути слабкі сигнали
+SquelchMid     | 22 | Weak ones drop out       | Слабкі відсікає
+SquelchHigh    | 22 | Only strong signals      | Лише сильні сигнали
 About          | 14 | About                    | Про рацію
 Lists          | 11 | Lists of                 | Списки від
 Free           | 22 | Free software, GPL 3     | Вільна програма, GPL 3
@@ -413,3 +414,85 @@ KeyZoom        |  7 | Zoom                     | Зум
 KeyWrite       |  8 | Write                    | Написати
 KeySend        |  8 | Send                     | Послати
 KeyPhrases     | 10 | Phrases                  | Фрази
+
+[ham lingo]
+M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Діапазон 144-148 МГц. Тут починають майже всі.
+Five9          | 63 | Five nine: I hear you loud and clear. | П'ять дев'ять: чую вас гучно й чітко.
+Cm70           | 63 | The ham band from 420 to 450 MHz. | Діапазон 420-450 МГц.
+Best73         | 63 | Best wishes. That's how hams say goodbye. | Найкращі побажання. Так прощаються аматори.
+Love88         | 63 | Love and kisses, for somebody close. | Любов і поцілунки, для близької людини.
+Aprs           | 63 | Radios send where they are, and a map shows it. | Рації передають, де вони, а мапа показує.
+Ares           | 63 | Hams who help out when disaster strikes. | Аматори, які допомагають у лиху.
+Arrl           | 63 | The national club of American hams, since 1914. | Спілка радіоаматорів США, з 1914 року.
+BandPlan       | 63 | Who uses which part of a band, by agreement. | Угода, хто бере яку частину діапазону.
+Barefoot       | 63 | Without an extra amplifier. | Без додаткового підсилювача.
+BoatAnchor     | 63 | An old radio, big and very heavy. | Стара рація, велика й дуже важка.
+Break          | 63 | I'd like to cut in. Twice or more: it's urgent. | Можна втрутитися? Якщо повторюють: це терміново.
+CallSign       | 63 | Your own name on the air, given by the FCC. | Ваше ім'я в ефірі, його дає FCC.
+CheckIn        | 63 | Telling a net that you're there. | Сказати на круглому столі, що ви тут.
+Clear          | 63 | I'm done here and leave the channel. | У мене все, йду з каналу.
+Copy           | 63 | I hear you and I understand. | Чую вас і розумію.
+Courtesy       | 63 | The repeater's beep: now the next one may talk. | Сигнал репітера: тепер може говорити інший.
+Cq             | 63 | Calling anybody who can hear me. | Виклик усім, хто мене чує.
+Cw             | 63 | Morse code. It's short for continuous wave. | Морзянка. Скорочено від "continuous wave".
+Doubling       | 63 | Two talk at once, and nobody gets it. | Двоє говорять разом, і нікого не зрозуміти.
+DummyLoad      | 63 | Stands in for the antenna, so tests bother nobody. | Замість антени, щоб проби нікому не заважали.
+Dx             | 63 | Somebody far away, mostly in another country. | Хтось дуже далеко, зазвичай в іншій країні.
+Elmer          | 63 | A kind ham who shows beginners how it's done. | Добрий аматор, який учить новачків.
+Eyeball        | 63 | Meeting face to face.    | Зустріч наживо.
+FieldDay       | 63 | A weekend in June: hams set up radios outdoors. | Вихідні в червні, коли виходять в ефір просто неба.
+FoxHunt        | 63 | Finding a hidden radio. There's an app for it here. | Знайти сховану рацію. Тут є застосунок.
+FullQuieting   | 63 | So strong that there's no noise at all. | Так сильно, що шуму зовсім немає.
+GoKit          | 63 | A bag with all you need to talk from anywhere. | Сумка з усім для зв'язку будь-де.
+Grid           | 63 | Letters and numbers for a spot on the map. | Літери й цифри для місця на мапі.
+Hamfest        | 63 | A flea market where hams meet. | Барахолка, де зустрічаються аматори.
+Handle         | 63 | Your first name, or what friends call you. | Ваше ім'я або як вас звуть друзі.
+Hf             | 63 | Short waves. They can go around the world. | Короткі хвилі. Можуть обійти весь світ.
+Homebrew       | 63 | Not bought but built at home. | Не куплено, а зроблено вдома.
+Ht             | 63 | Handy-talkie: a radio for the hand, like this. | Ручна рація, як оця.
+Id             | 63 | Say your call sign: every ten minutes and at the end. | Називайте позивний: кожні десять хвилин і в кінці.
+Kerchunk       | 63 | Opening a repeater and saying nothing. Better not. | Відкрити репітер і промовчати. Краще не треба.
+Lid            | 63 | Somebody with bad manners on the air. | Той, хто погано поводиться в ефірі.
+Linked         | 63 | Repeaters joined up: what one hears, all send. | Репітери з'єднані: чує один, передають усі.
+Machine        | 63 | Another word for a repeater. | Інше слово для репітера.
+Mobile         | 63 | On the air from a car.   | В ефірі з автівки.
+Monitoring     | 63 | I'm listening, and anybody may call me. | Я слухаю, і мене може викликати будь-хто.
+Net            | 63 | Many hams meet on one channel at a set time. | Круглий стіл: багато хто на каналі в один час.
+NetControl     | 63 | Leads the net and says whose turn it is. | Веде круглий стіл і каже, чия черга.
+Offset         | 63 | How far apart a repeater listens and talks. | Рознесення приймання й передавання репітера.
+Om             | 63 | Old man: any man on the air, even a young one. | "Old man": будь-який чоловік в ефірі, і молодий.
+Over           | 63 | I'm done. Now it's your turn. | У мене все. Тепер ви.
+Phone          | 63 | Talking by voice, not in Morse or data. | Говорити голосом, а не морзянкою.
+Picket         | 63 | A voice that flutters, mostly from a moving car. | Голос тремтить, зазвичай з авто на ходу.
+PlTone         | 63 | A low tone that opens the repeater. Also CTCSS. | Низький тон, який відкриває репітер. Він же CTCSS.
+Pota           | 63 | Parks on the Air: hams talk from parks. | "Parks on the Air": зв'язок із парків.
+Ptt            | 63 | Push to talk: the big button on the side. | "Push to talk": велика кнопка збоку.
+Qrm            | 63 | Other stations are in the way. | Заважають інші станції.
+Qrn            | 63 | Noise from nature, like lightning. | Завади від природи, як-от блискавки.
+Qrp            | 63 | Low power: five watts or less. | Мала потужність: п'ять ват або менше.
+Qrt            | 63 | I'm turning my radio off. | Вимикаю рацію.
+Qrx            | 63 | Please wait. I'll be right back. | Зачекайте. Зараз повернуся.
+Qrz            | 63 | Who's calling me? Also a website with call signs. | Хто мене кличе? А ще сайт із позивними.
+Qsb            | 63 | Your signal comes and goes. | Ваш сигнал то є, то немає.
+Qsl            | 63 | I got it. Also a postcard that proves you talked. | Прийнято. А ще картка: зв'язок був.
+Qso            | 63 | A talk between hams.     | Розмова радіоаматорів.
+Qsy            | 63 | Going to another frequency. | Перейти на іншу частоту.
+Qth            | 63 | The place where I am.    | Місце, де я перебуваю.
+RagChew        | 63 | A long talk about this and that. | Довга балачка про се, про те.
+Repeater       | 63 | A station up high that sends on what it hears. | Станція на висоті. Передає далі те, що чує.
+Rig            | 63 | Somebody's radio.        | Чиясь рація.
+Roger          | 63 | I got all of it. It doesn't mean yes. | Усе прийнято. Це не означає "так".
+RubberDuck     | 63 | The short, soft antenna that a handheld comes with. | Коротка м'яка антена ручної рації.
+Shack          | 63 | The room with the radios, even if it's a closet. | Кімната з раціями, хай навіть комірчина.
+SilentKey      | 63 | A ham who has died.      | Аматор, якого не стало.
+Simplex        | 63 | Straight from radio to radio, without a repeater. | Напряму від рації до рації, без репітера.
+Squelch        | 63 | Keeps the speaker quiet until somebody talks. | Шумодав: динамік мовчить, поки ніхто не говорить.
+Ssb            | 63 | A narrow kind of voice that reaches farther. | Вузький голос, який чути далі.
+Swr            | 63 | How well radio and antenna match. 1 is perfect. | КСХ: як антена пасує до рації. Найкраще 1.
+Ticket         | 63 | A ham license.           | Ліцензія радіоаматора.
+Traffic        | 63 | Messages to pass on. A net asks for them. | Повідомлення для передачі. Про них питає ведучий.
+Ve             | 63 | Volunteer examiners: the hams who give the exam. | Добровільні екзаменатори з аматорів.
+Wilco          | 63 | I got it, and I'll do it. | Прийнято, зроблю.
+Xyl            | 63 | An old word for a ham's wife. | Старе слово для дружини аматора.
+Yl             | 63 | Young lady: any woman on the air, of any age. | "Young lady": будь-яка жінка в ефірі.
+Zulu           | 63 | World time, the same for all hams. Also UTC. | Світовий час, один для всіх. Він же UTC.

@@ -92,28 +92,12 @@ Empty2         | 22 | with CHIRP.              | dengan CHIRP.
 NoLists        | 21 | No lists yet             | Belum ada daftar
 NoLists1       | 22 | Load them from           | Muat dari
 NoLists2       | 22 | a computer.              | komputer.
-TalkTitle      | 17 | Talk on Family           | Bicara: Keluarga
-TalkLine1      | 22 | The FCC allows only      | Di sini FCC mewajibkan
-TalkLine2      | 22 | approved radios here.    | radio yang disetujui.
-TalkLine3      | 22 | This one isn't. GMRS     | Ini bukan. GMRS juga
-TalkLine4      | 22 | also needs a license.    | memerlukan izin.
 Licenses       | 12 | Licenses                 | Izin
-WhichHave      | 21 | Which do you have?       | Punya yang mana?
 Gmrs           | 14 | GMRS                     | GMRS
-NoneEmpty      | 22 | None? Tick nothing.      | Tak ada? Kosongkan.
 Both           |  8 | both                     | keduanya
 NoLicense      |  8 | none                     | tak ada
 SetUp          | 12 | Set up                   | Mulai
-WhatFor        | 21 | What's it for?           | Untuk apa?
-UseFamily      | 17 | Family & friends         | Keluarga, teman
-UseHam         | 17 | Ham radio                | Radio amatir
 Frequency      | 12 | Frequency                | Frekuensi
-UseListen      | 17 | Just listening           | Hanya mendengar
-WhereAre       | 21 | Where are you?           | Anda di mana?
-TypeZip        | 22 | Type your ZIP code       | Ketik kode ZIP
-NoZip          | 22 | No such ZIP code         | ZIP itu tidak ada
-FoundZip       | 22 | Found it                 | Ditemukan
-NearZip        | 22 | The nearest one          | Yang terdekat
 NearBy         | 10 | Near                     | Dekat
 Repeaters      | 15 | Repeaters                | Repeater
 Airports       | 15 | Airports                 | Bandara
@@ -130,7 +114,7 @@ OptTalking     | 11 | Talking                  | Bicara
 OptLicense     | 11 | License                  | Izin
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Samakan radio
-OptExtras      | 14 | Extras                   | Ekstra
+OptApps        | 14 | Apps                     | Aplikasi
 OptWatch       | 11 | Watch it                 | Pantau
 OptBoth        | 11 | Watch list               | Pantauan
 OptDirect      | 14 | Hear directly            | Langsung
@@ -187,13 +171,6 @@ High           |  8 | high                     | tinggi
 On             |  8 | on                       | ya
 Off            |  8 | off                      | tidak
 ListFull       |  8 | full                     | penuh
-HearsAll       | 22 | Hears everybody          | Mendengar semua
-SameNumber     | 22 | Same on most brands      | Sama di banyak merek
-OtherNumber    | 22 | Differs by brand         | Beda tiap merek
-SquelchOpen    | 22 | Always open: noise       | Selalu terbuka: desis
-SquelchLow     | 22 | Hears weak signals       | Dengar sinyal lemah
-SquelchMid     | 22 | Weak ones drop out       | Buang yang lemah
-SquelchHigh    | 22 | Only strong signals      | Hanya sinyal kuat
 KeyChannel     |  8 | Channel                  | Kanal
 KeyOptions     |  8 | Options                  | Opsi
 KeyBack        |  7 | Back                     | Kembali
@@ -212,10 +189,10 @@ KeyStart       |  8 | Start                    | Mulai
 KeyNewZip      |  8 | New ZIP                  | Ganti
 KeyGo          |  8 | Go here                  | Ke sini
 
-[the extras]
-Extras         | 14 | Extras                   | Ekstra
-SeeBand        | 20 | See the band             | Lihat pita frekuensi
-WhoWas         | 18 | Who was on the air       | Siapa bicara
+[the apps]
+Apps           | 14 | Apps                     | Aplikasi
+SeeBand        | 19 | See the band             | Lihat frekuensi
+WhoWas         | 19 | Who was on the air       | Siapa bicara
 Nobody         | 22 | Nobody so far            | Belum ada orang
 SinceOn        | 22 | since it was turned on   | sejak dinyalakan
 Now            | 12 | now                      | sekarang
@@ -352,7 +329,7 @@ DidAll1        | 22 | That's all of them!      | Semua berhasil!
 DidAll2        | 22 | Now you know it well.    | Kini Anda paham.
 KeyListen      |  8 | Listen                   | Dengar
 KeyGotIt       |  8 | Got it                   | Paham
-What           | 20 | What do I say?           | Harus bilang apa?
+What           | 19 | What do I say?           | Harus bilang apa?
 SayFirst       | 16 | The first call           | Panggilan awal
 First1         | 21 | Let go and listen.       | Lepas dan dengarkan.
 First2         | 21 | Nobody? Try it later.    | Tak ada? Coba nanti.
@@ -387,14 +364,38 @@ Danger1        | 21 | Say twice where you      | Sebut lokasi dua kali
 Danger2        | 21 | are. Speak slowly.       | dan bicara pelan.
 YourName       | 21 | (your name)              | (nama Anda)
 TheirCall      | 21 | (their call sign)        | (tanda panggil)
-Spelling       | 20 | Spelling alphabet        | Alfabet ejaan
+Spelling       | 19 | Spelling alphabet        | Alfabet ejaan
 SpellHint      | 21 | Say it, then look.       | Ucapkan, lalu lihat.
 KeyPractice    |  8 | Practice                 | Latihan
 KeyShow        |  8 | Show                     | Lihat
+Lingo          | 18 | Ham lingo                | Istilah radio
 Few1           | 22 | Hold the blue key on a   | Tahan tombol biru di
 Few2           | 22 | channel you like.        | kanal yang disukai.
 FewOff         | 22 | Hold blue: on or off     | Tahan biru: ya/tidak
 KeyScan        |  8 | Scan                     | Pindai
+TalkTitle      | 17 | Talk on Family           | Bicara: Keluarga
+TalkLine1      | 22 | The FCC allows only      | Di sini FCC mewajibkan
+TalkLine2      | 22 | approved radios here.    | radio yang disetujui.
+TalkLine3      | 22 | This one isn't. GMRS     | Ini bukan. GMRS juga
+TalkLine4      | 22 | also needs a license.    | memerlukan izin.
+WhichHave      | 21 | Which do you have?       | Punya yang mana?
+NoneEmpty      | 22 | None? Tick nothing.      | Tak ada? Kosongkan.
+WhatFor        | 21 | What's it for?           | Untuk apa?
+UseFamily      | 17 | Family & friends         | Keluarga, teman
+UseHam         | 17 | Ham radio                | Radio amatir
+UseListen      | 17 | Just listening           | Hanya mendengar
+WhereAre       | 21 | Where are you?           | Anda di mana?
+TypeZip        | 22 | Type your ZIP code       | Ketik kode ZIP
+NoZip          | 22 | No such ZIP code         | ZIP itu tidak ada
+FoundZip       | 22 | Found it                 | Ditemukan
+NearZip        | 22 | The nearest one          | Yang terdekat
+HearsAll       | 22 | Hears everybody          | Mendengar semua
+SameNumber     | 22 | Same on most brands      | Sama di banyak merek
+OtherNumber    | 22 | Differs by brand         | Beda tiap merek
+SquelchOpen    | 22 | Always open: noise       | Selalu terbuka: desis
+SquelchLow     | 22 | Hears weak signals       | Dengar sinyal lemah
+SquelchMid     | 22 | Weak ones drop out       | Buang yang lemah
+SquelchHigh    | 22 | Only strong signals      | Hanya sinyal kuat
 About          | 14 | About                    | Tentang
 Lists          | 11 | Lists of                 | Daftar
 Free           | 22 | Free software, GPL 3     | Software bebas, GPL 3
@@ -413,3 +414,85 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Tulis
 KeySend        |  8 | Send                     | Kirim
 KeyPhrases     | 10 | Phrases                  | Frasa
+
+[ham lingo]
+M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Band 144 sampai 148 MHz. Kebanyakan mulai di sini.
+Five9          | 63 | Five nine: I hear you loud and clear. | Lima sembilan: suaramu keras dan jelas.
+Cm70           | 63 | The ham band from 420 to 450 MHz. | Band 420 sampai 450 MHz.
+Best73         | 63 | Best wishes. That's how hams say goodbye. | Salam hangat. Begitu para amatir berpamitan.
+Love88         | 63 | Love and kisses, for somebody close. | Peluk cium, untuk orang terdekat.
+Aprs           | 63 | Radios send where they are, and a map shows it. | Radio mengirim posisinya, dan peta menampilkannya.
+Ares           | 63 | Hams who help out when disaster strikes. | Amatir yang membantu saat ada bencana.
+Arrl           | 63 | The national club of American hams, since 1914. | Organisasi amatir radio AS, sejak 1914.
+BandPlan       | 63 | Who uses which part of a band, by agreement. | Kesepakatan siapa memakai bagian band yang mana.
+Barefoot       | 63 | Without an extra amplifier. | Tanpa penguat tambahan.
+BoatAnchor     | 63 | An old radio, big and very heavy. | Radio tua, besar dan sangat berat.
+Break          | 63 | I'd like to cut in. Twice or more: it's urgent. | Saya mau menyela. Kalau diulang: mendesak.
+CallSign       | 63 | Your own name on the air, given by the FCC. | Namamu di udara, diberikan oleh FCC.
+CheckIn        | 63 | Telling a net that you're there. | Memberi tahu net bahwa kamu hadir.
+Clear          | 63 | I'm done here and leave the channel. | Saya selesai dan meninggalkan kanal.
+Copy           | 63 | I hear you and I understand. | Saya dengar dan mengerti.
+Courtesy       | 63 | The repeater's beep: now the next one may talk. | Bip repeater: giliran yang berikutnya bicara.
+Cq             | 63 | Calling anybody who can hear me. | Memanggil siapa saja yang mendengar saya.
+Cw             | 63 | Morse code. It's short for continuous wave. | Kode Morse. Singkatan "continuous wave".
+Doubling       | 63 | Two talk at once, and nobody gets it. | Dua orang bicara bersamaan, tak ada yang jelas.
+DummyLoad      | 63 | Stands in for the antenna, so tests bother nobody. | Pengganti antena untuk tes, tanpa mengganggu.
+Dx             | 63 | Somebody far away, mostly in another country. | Seseorang yang jauh, biasanya di negara lain.
+Elmer          | 63 | A kind ham who shows beginners how it's done. | Amatir baik hati yang mengajari pemula.
+Eyeball        | 63 | Meeting face to face.    | Bertemu langsung.
+FieldDay       | 63 | A weekend in June: hams set up radios outdoors. | Akhir pekan di Juni: amatir memancar di alam terbuka.
+FoxHunt        | 63 | Finding a hidden radio. There's an app for it here. | Mencari radio tersembunyi. Ada aplikasinya di sini.
+FullQuieting   | 63 | So strong that there's no noise at all. | Begitu kuat sampai tak ada desis.
+GoKit          | 63 | A bag with all you need to talk from anywhere. | Tas berisi semua untuk mengudara di mana saja.
+Grid           | 63 | Letters and numbers for a spot on the map. | Huruf dan angka untuk satu tempat di peta.
+Hamfest        | 63 | A flea market where hams meet. | Pasar loak tempat para amatir bertemu.
+Handle         | 63 | Your first name, or what friends call you. | Nama depanmu, atau panggilanmu.
+Hf             | 63 | Short waves. They can go around the world. | Gelombang pendek. Bisa mengelilingi dunia.
+Homebrew       | 63 | Not bought but built at home. | Bukan beli, tapi buatan sendiri.
+Ht             | 63 | Handy-talkie: a radio for the hand, like this. | Radio genggam, seperti ini.
+Id             | 63 | Say your call sign: every ten minutes and at the end. | Sebut tanda panggil: tiap 10 menit dan di akhir.
+Kerchunk       | 63 | Opening a repeater and saying nothing. Better not. | Membuka repeater tanpa bicara. Sebaiknya jangan.
+Lid            | 63 | Somebody with bad manners on the air. | Orang yang kurang sopan di udara.
+Linked         | 63 | Repeaters joined up: what one hears, all send. | Repeater tersambung: satu dengar, semua pancarkan.
+Machine        | 63 | Another word for a repeater. | Kata lain untuk repeater.
+Mobile         | 63 | On the air from a car.   | Mengudara dari mobil.
+Monitoring     | 63 | I'm listening, and anybody may call me. | Saya menyimak, siapa pun boleh memanggil.
+Net            | 63 | Many hams meet on one channel at a set time. | Banyak amatir bertemu di satu kanal, jam tertentu.
+NetControl     | 63 | Leads the net and says whose turn it is. | Memimpin net dan mengatur giliran bicara.
+Offset         | 63 | How far apart a repeater listens and talks. | Jarak antara frekuensi dengar dan pancar repeater.
+Om             | 63 | Old man: any man on the air, even a young one. | "Old man": setiap pria di udara, juga yang muda.
+Over           | 63 | I'm done. Now it's your turn. | Saya selesai. Giliranmu.
+Phone          | 63 | Talking by voice, not in Morse or data. | Bicara dengan suara, bukan Morse atau data.
+Picket         | 63 | A voice that flutters, mostly from a moving car. | Suara putus-putus, biasanya dari mobil yang melaju.
+PlTone         | 63 | A low tone that opens the repeater. Also CTCSS. | Nada rendah yang membuka repeater. Juga CTCSS.
+Pota           | 63 | Parks on the Air: hams talk from parks. | "Parks on the Air": mengudara dari taman.
+Ptt            | 63 | Push to talk: the big button on the side. | "Push to talk": tombol besar di samping.
+Qrm            | 63 | Other stations are in the way. | Stasiun lain mengganggu.
+Qrn            | 63 | Noise from nature, like lightning. | Gangguan alam, seperti petir.
+Qrp            | 63 | Low power: five watts or less. | Daya kecil: lima watt atau kurang.
+Qrt            | 63 | I'm turning my radio off. | Saya mematikan radio.
+Qrx            | 63 | Please wait. I'll be right back. | Tunggu sebentar. Saya segera kembali.
+Qrz            | 63 | Who's calling me? Also a website with call signs. | Siapa memanggil saya? Juga situs web tanda panggil.
+Qsb            | 63 | Your signal comes and goes. | Sinyalmu timbul tenggelam.
+Qsl            | 63 | I got it. Also a postcard that proves you talked. | Diterima. Juga kartu pos bukti pernah bicara.
+Qso            | 63 | A talk between hams.     | Obrolan antar amatir.
+Qsy            | 63 | Going to another frequency. | Pindah ke frekuensi lain.
+Qth            | 63 | The place where I am.    | Tempat saya berada.
+RagChew        | 63 | A long talk about this and that. | Obrolan panjang tentang ini dan itu.
+Repeater       | 63 | A station up high that sends on what it hears. | Stasiun di tempat tinggi yang meneruskan suara.
+Rig            | 63 | Somebody's radio.        | Radio milik seseorang.
+Roger          | 63 | I got all of it. It doesn't mean yes. | Semua saya terima. Artinya bukan ya.
+RubberDuck     | 63 | The short, soft antenna that a handheld comes with. | Antena pendek dan lentur pada radio genggam.
+Shack          | 63 | The room with the radios, even if it's a closet. | Ruang radio, walau cuma sebuah lemari.
+SilentKey      | 63 | A ham who has died.      | Amatir yang sudah meninggal.
+Simplex        | 63 | Straight from radio to radio, without a repeater. | Langsung dari radio ke radio, tanpa repeater.
+Squelch        | 63 | Keeps the speaker quiet until somebody talks. | Membungkam speaker sampai ada yang bicara.
+Ssb            | 63 | A narrow kind of voice that reaches farther. | Suara yang lebih sempit dan lebih jauh.
+Swr            | 63 | How well radio and antenna match. 1 is perfect. | Seberapa cocok antena dan radio. 1 itu sempurna.
+Ticket         | 63 | A ham license.           | Izin amatir radio.
+Traffic        | 63 | Messages to pass on. A net asks for them. | Pesan untuk diteruskan. Net menanyakannya.
+Ve             | 63 | Volunteer examiners: the hams who give the exam. | Penguji sukarela: amatir yang memberi ujian.
+Wilco          | 63 | I got it, and I'll do it. | Diterima, dan akan saya lakukan.
+Xyl            | 63 | An old word for a ham's wife. | Kata lama untuk istri amatir.
+Yl             | 63 | Young lady: any woman on the air, of any age. | "Young lady": setiap wanita di udara.
+Zulu           | 63 | World time, the same for all hams. Also UTC. | Waktu dunia, sama untuk semua. Juga UTC.

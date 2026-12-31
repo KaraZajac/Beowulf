@@ -192,6 +192,8 @@ struct Page {
     mail: Vec<(u32, Frame)>,
     wrote: (u32, u32),
     beacon: (Vec<(u32, u32)>, u32),
+    /// Since when somebody is in the speaker.
+    began: u32,
     /// Morse in the speaker: whether there's a tone, and since the browser asked last, every time it began or ended. How many, and then for each the millisecond, and whether it began.
     tone: bool,
     tones: [u32; 64],
@@ -240,6 +242,8 @@ fn beacon() -> (Vec<(u32, u32)>, u32) {
 
 /// How long it takes until a digital voice has said whether everybody may hear it, which group this one calls, and the number of its network.
 const OPENS: u32 = 500;
+/// And until the tone under an ordinary one is known, in milliseconds.
+const FINDS: u32 = 550;
 const CALLED: u16 = 1234;
 const NETWORK: u16 = 0x293;
 
@@ -290,6 +294,7 @@ impl Page {
             mail: vec![],
             wrote: (0, 0),
             beacon: beacon(),
+            began: 0,
             tone: false,
             tones: [0; 64],
             fox: (0, 0),
@@ -588,8 +593,14 @@ impl Page {
             let was = self.status.digital;
             let kind = who.filter(|_| signal).map(|s| s.kind).filter(|k| matches!(k, Kind::Digital | Kind::Secret));
             self.before = if kind.is_none() { self.now } else { self.before };
+            // In frequency mode it finds out which tone lies under a voice. That takes a moment.
+            self.began = if self.status.audio { self.began } else { self.now };
+            let under = match who {
+                Some(s) if self.status.audio && self.ui.wonders() && t.tone == Tone::None && !t.am => if self.now - self.began < FINDS { 1 } else { beowulf_core::codes::place(s.tone) + 1 },
+                _ => 0,
+            };
             (self.status.digital, self.status.group, self.status.network) = match kind {
-                None => (Digital::None, 0, 0),
+                None => (Digital::None, 0, under),
                 Some(_) if self.now - self.before < OPENS => (Digital::Begins, 0, 0),
                 Some(Kind::Secret) => (Digital::Secret, 0, NETWORK),
                 Some(_) => (Digital::Clear, CALLED, NETWORK),

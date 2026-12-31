@@ -824,7 +824,7 @@ impl Fd6818 {
     }
 
     /// The tone a voice needs to be heard. Without one the chip still looks for the 55 Hz that end a transmission.
-    fn want(&mut self, syst: &mut SYST, tone: Tone) {
+    pub fn want(&mut self, syst: &mut SYST, tone: Tone) {
         self.wanted = match tone {
             Tone::None => 0,
             Tone::Ctcss(_) => STATUS_SUBAUDIO_MATCH,
@@ -917,30 +917,35 @@ impl Fd6818 {
         self.write_reg(syst, REG_SUBAUDIO_FREQ, DCS_BAUD_WORD);
     }
 
-    /// The tone it has found, if it's one that radios use.
-    pub fn hunted(&mut self, syst: &mut SYST) -> Option<Tone> {
+    /// The tone it has found, if it's one that radios use: its place in `codes::sorted`, or 0.
+    #[inline(never)]
+    pub fn hunted(&mut self, syst: &mut SYST) -> u16 {
         let high = self.read_reg(syst, REG_DCS_HI);
-        if high & 0x8000 == 0 {
-            // 23 bits that repeat for ever: which one is first is anybody's guess. Nothing but ones or zeros is no code.
-            let raw = ((high & 0x0FFF) as u32) << 12 | (self.read_reg(syst, REG_DCS_LO) & 0x0FFF) as u32;
-            let turn = |w: u32| (w << 1 | w >> 22) & 0x7F_FFFF;
-            return (51..=155).map(codes::sorted).find(|&t| {
-                let Tone::Dcs(code) = t else { return false };
-                let mut w = Self::dcs_encode(code) & 0x7F_FFFF;
-                (0..23).any(|_| {
-                    w = turn(w);
-                    w == raw & 0x7F_FFFF
-                })
-            });
-        }
-        let raw = self.read_reg(syst, REG_CTS_RAW);
-        if raw & 0x8000 != 0 {
-            return None;
-        }
+        // 23 bits that repeat for ever: which one is first is anybody's guess. Nothing but ones or zeros is no code.
+        let raw = (((high & 0x0FFF) as u32) << 12 | (self.read_reg(syst, REG_DCS_LO) & 0x0FFF) as u32) & 0x7F_FFFF;
+        let count = self.read_reg(syst, REG_CTS_RAW);
         // The counter runs at 20.38 for each hertz (Kestrel), on the plain one at 20.65 (egzumer's UV-K5 firmware). Within 0.9 Hz it's the usual tone.
         let hertz = self.pick(20_380, 20_649) as u32;
-        let tenths = (((raw & 0x1FFF) as u32 * 10_000 + hertz / 2) / hertz) as u16;
-        (1..=50).map(codes::sorted).find(|&t| matches!(t, Tone::Ctcss(x) if x.abs_diff(tenths) < 10))
+        let tenths = (((count & 0x1FFF) as u32 * 10_000 + hertz / 2) / hertz) as u16;
+        // From the lowest on: some codes are others' twins, and the lower one is what everybody writes.
+        let mut n = 1;
+        while n <= 155 {
+            match codes::sorted(n) {
+                Tone::Dcs(code) if high & 0x8000 == 0 => {
+                    let mut w = Self::dcs_encode(code) & 0x7F_FFFF;
+                    for _ in 0..23 {
+                        w = (w << 1 | w >> 22) & 0x7F_FFFF;
+                        if w == raw {
+                            return n;
+                        }
+                    }
+                }
+                Tone::Ctcss(x) if (high & count) & 0x8000 == 0 && high & 0x8000 != 0 && x.abs_diff(tenths) < 10 => return n,
+                _ => {}
+            }
+            n += 1;
+        }
+        0
     }
 
     // --- numbers for the registers ---
@@ -1269,7 +1274,7 @@ impl Fd6818 {
         }
     }
 
-    /// Neither hears nor sends, and what the extras have changed is as before.
+    /// Neither hears nor sends, and what the apps have changed is as before.
     pub fn idle(&mut self, syst: &mut SYST) {
         self.write_reg(syst, REG_STATE, Self::STATE_PREFIX_NARROW);
         let way = core::mem::take(&mut self.usual_way);

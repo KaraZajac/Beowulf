@@ -92,28 +92,12 @@ Empty2         | 22 | with CHIRP.              | met CHIRP.
 NoLists        | 21 | No lists yet             | Nog geen lijsten
 NoLists1       | 22 | Load them from           | Laad ze vanaf
 NoLists2       | 22 | a computer.              | een computer.
-TalkTitle      | 17 | Talk on Family           | Zenden: Familie
-TalkLine1      | 22 | The FCC allows only      | De FCC eist hier een
-TalkLine2      | 22 | approved radios here.    | goedgekeurde radio.
-TalkLine3      | 22 | This one isn't. GMRS     | Dit is er geen. GMRS
-TalkLine4      | 22 | also needs a license.    | eist ook een licentie.
 Licenses       | 12 | Licenses                 | Licenties
-WhichHave      | 21 | Which do you have?       | Welke heb je?
 Gmrs           | 14 | GMRS                     | GMRS
-NoneEmpty      | 22 | None? Tick nothing.      | Geen? Laat leeg.
 Both           |  8 | both                     | beide
 NoLicense      |  8 | none                     | geen
 SetUp          | 12 | Set up                   | Instellen
-WhatFor        | 21 | What's it for?           | Waar is hij voor?
-UseFamily      | 17 | Family & friends         | Familie, vrienden
-UseHam         | 17 | Ham radio                | Zendamateur
 Frequency      | 12 | Frequency                | Frequentie
-UseListen      | 17 | Just listening           | Alleen luisteren
-WhereAre       | 21 | Where are you?           | Waar ben je?
-TypeZip        | 22 | Type your ZIP code       | Typ je ZIP-code
-NoZip          | 22 | No such ZIP code         | Die ZIP bestaat niet
-FoundZip       | 22 | Found it                 | Gevonden
-NearZip        | 22 | The nearest one          | De dichtstbijzijnde
 NearBy         | 10 | Near                     | Bij
 Repeaters      | 15 | Repeaters                | Repeaters
 Airports       | 15 | Airports                 | Vliegvelden
@@ -130,7 +114,7 @@ OptTalking     | 11 | Talking                  | Zenden
 OptLicense     | 11 | License                  | Licentie
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Radio kopiëren
-OptExtras      | 14 | Extras                   | Extra's
+OptApps        | 14 | Apps                     | Apps
 OptWatch       | 11 | Watch it                 | Volgen
 OptBoth        | 11 | Watch list               | Volglijst
 OptDirect      | 14 | Hear directly            | Direct horen
@@ -187,13 +171,6 @@ High           |  8 | high                     | hoog
 On             |  8 | on                       | aan
 Off            |  8 | off                      | uit
 ListFull       |  8 | full                     | vol
-HearsAll       | 22 | Hears everybody          | Hoort iedereen
-SameNumber     | 22 | Same on most brands      | Bij de meeste gelijk
-OtherNumber    | 22 | Differs by brand         | Verschilt per merk
-SquelchOpen    | 22 | Always open: noise       | Altijd open: ruis
-SquelchLow     | 22 | Hears weak signals       | Hoort zwakke signalen
-SquelchMid     | 22 | Weak ones drop out       | Zwakke vallen weg
-SquelchHigh    | 22 | Only strong signals      | Alleen sterke
 KeyChannel     |  8 | Channel                  | Kanaal
 KeyOptions     |  8 | Options                  | Opties
 KeyBack        |  7 | Back                     | Terug
@@ -212,10 +189,10 @@ KeyStart       |  8 | Start                    | Start
 KeyNewZip      |  8 | New ZIP                  | Andere
 KeyGo          |  8 | Go here                  | Hierheen
 
-[the extras]
-Extras         | 14 | Extras                   | Extra's
-SeeBand        | 20 | See the band             | Bekijk de band
-WhoWas         | 18 | Who was on the air       | Wie zond er uit
+[the apps]
+Apps           | 14 | Apps                     | Apps
+SeeBand        | 19 | See the band             | Bekijk de band
+WhoWas         | 19 | Who was on the air       | Wie zond er uit
 Nobody         | 22 | Nobody so far            | Nog niemand
 SinceOn        | 22 | since it was turned on   | sinds het aanzetten
 Now            | 12 | now                      | nu
@@ -352,7 +329,7 @@ DidAll1        | 22 | That's all of them!      | Alles gelukt!
 DidAll2        | 22 | Now you know it well.    | Nu ken je hem goed.
 KeyListen      |  8 | Listen                   | Luister
 KeyGotIt       |  8 | Got it                   | Snap ik
-What           | 20 | What do I say?           | Wat zeg ik?
+What           | 19 | What do I say?           | Wat zeg ik?
 SayFirst       | 16 | The first call           | De eerste oproep
 First1         | 21 | Let go and listen.       | Laat los en luister.
 First2         | 21 | Nobody? Try it later.    | Niemand? Later weer.
@@ -387,14 +364,38 @@ Danger1        | 21 | Say twice where you      | Zeg twee keer waar je
 Danger2        | 21 | are. Speak slowly.       | bent. Praat langzaam.
 YourName       | 21 | (your name)              | (je naam)
 TheirCall      | 21 | (their call sign)        | (hun roepletters)
-Spelling       | 20 | Spelling alphabet        | Spelalfabet
+Spelling       | 19 | Spelling alphabet        | Spelalfabet
 SpellHint      | 21 | Say it, then look.       | Zeg het en kijk dan.
 KeyPractice    |  8 | Practice                 | Oefenen
 KeyShow        |  8 | Show                     | Toon
+Lingo          | 18 | Ham lingo                | Radiojargon
 Few1           | 22 | Hold the blue key on a   | Houd de blauwe toets
 Few2           | 22 | channel you like.        | in op een fijn kanaal.
 FewOff         | 22 | Hold blue: on or off     | Blauw lang: aan of uit
 KeyScan        |  8 | Scan                     | Scannen
+TalkTitle      | 17 | Talk on Family           | Zenden: Familie
+TalkLine1      | 22 | The FCC allows only      | De FCC eist hier een
+TalkLine2      | 22 | approved radios here.    | goedgekeurde radio.
+TalkLine3      | 22 | This one isn't. GMRS     | Dit is er geen. GMRS
+TalkLine4      | 22 | also needs a license.    | eist ook een licentie.
+WhichHave      | 21 | Which do you have?       | Welke heb je?
+NoneEmpty      | 22 | None? Tick nothing.      | Geen? Laat leeg.
+WhatFor        | 21 | What's it for?           | Waar is hij voor?
+UseFamily      | 17 | Family & friends         | Familie, vrienden
+UseHam         | 17 | Ham radio                | Zendamateur
+UseListen      | 17 | Just listening           | Alleen luisteren
+WhereAre       | 21 | Where are you?           | Waar ben je?
+TypeZip        | 22 | Type your ZIP code       | Typ je ZIP-code
+NoZip          | 22 | No such ZIP code         | Die ZIP bestaat niet
+FoundZip       | 22 | Found it                 | Gevonden
+NearZip        | 22 | The nearest one          | De dichtstbijzijnde
+HearsAll       | 22 | Hears everybody          | Hoort iedereen
+SameNumber     | 22 | Same on most brands      | Bij de meeste gelijk
+OtherNumber    | 22 | Differs by brand         | Verschilt per merk
+SquelchOpen    | 22 | Always open: noise       | Altijd open: ruis
+SquelchLow     | 22 | Hears weak signals       | Hoort zwakke signalen
+SquelchMid     | 22 | Weak ones drop out       | Zwakke vallen weg
+SquelchHigh    | 22 | Only strong signals      | Alleen sterke
 About          | 14 | About                    | Over
 Lists          | 11 | Lists of                 | Lijsten van
 Free           | 22 | Free software, GPL 3     | Vrije software, GPL 3
@@ -413,3 +414,85 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Schrijf
 KeySend        |  8 | Send                     | Verstuur
 KeyPhrases     | 10 | Phrases                  | Zinnen
+
+[ham lingo]
+M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | De band van 144 tot 148 MHz. Hier begint bijna iedereen.
+Five9          | 63 | Five nine: I hear you loud and clear. | Vijf negen: ik hoor je luid en duidelijk.
+Cm70           | 63 | The ham band from 420 to 450 MHz. | De band van 420 tot 450 MHz.
+Best73         | 63 | Best wishes. That's how hams say goodbye. | Beste wensen. Zo nemen zendamateurs afscheid.
+Love88         | 63 | Love and kisses, for somebody close. | Liefs en kusjes, voor wie je na staat.
+Aprs           | 63 | Radios send where they are, and a map shows it. | Radio's zenden waar ze zijn, en een kaart toont het.
+Ares           | 63 | Hams who help out when disaster strikes. | Zendamateurs die helpen bij rampen.
+Arrl           | 63 | The national club of American hams, since 1914. | De vereniging van zendamateurs in de VS, sinds 1914.
+BandPlan       | 63 | Who uses which part of a band, by agreement. | Wie welk deel van een band gebruikt, in overleg.
+Barefoot       | 63 | Without an extra amplifier. | Zonder extra versterker.
+BoatAnchor     | 63 | An old radio, big and very heavy. | Een oude radio, groot en loodzwaar.
+Break          | 63 | I'd like to cut in. Twice or more: it's urgent. | Mag ik ertussen? Vaker gezegd: het is dringend.
+CallSign       | 63 | Your own name on the air, given by the FCC. | Je eigen naam in de lucht, van de FCC.
+CheckIn        | 63 | Telling a net that you're there. | In een net zeggen dat je er bent.
+Clear          | 63 | I'm done here and leave the channel. | Ik ben klaar en verlaat het kanaal.
+Copy           | 63 | I hear you and I understand. | Ik hoor en begrijp je.
+Courtesy       | 63 | The repeater's beep: now the next one may talk. | De piep van de repeater: nu mag de volgende.
+Cq             | 63 | Calling anybody who can hear me. | Roept iedereen die mij hoort.
+Cw             | 63 | Morse code. It's short for continuous wave. | Morse. Kort voor "continuous wave".
+Doubling       | 63 | Two talk at once, and nobody gets it. | Twee praten tegelijk, en niemand verstaat het.
+DummyLoad      | 63 | Stands in for the antenna, so tests bother nobody. | Vervangt de antenne, zo storen tests niemand.
+Dx             | 63 | Somebody far away, mostly in another country. | Iemand ver weg, meestal in een ander land.
+Elmer          | 63 | A kind ham who shows beginners how it's done. | Een aardige zendamateur die beginners helpt.
+Eyeball        | 63 | Meeting face to face.    | Elkaar echt ontmoeten.
+FieldDay       | 63 | A weekend in June: hams set up radios outdoors. | Een weekend in juni: buiten zenden met z'n allen.
+FoxHunt        | 63 | Finding a hidden radio. There's an app for it here. | Een verstopte radio zoeken. Daar is hier een app voor.
+FullQuieting   | 63 | So strong that there's no noise at all. | Zo sterk dat er geen ruis meer is.
+GoKit          | 63 | A bag with all you need to talk from anywhere. | Een tas met alles om overal te zenden.
+Grid           | 63 | Letters and numbers for a spot on the map. | Letters en cijfers voor een plek op de kaart.
+Hamfest        | 63 | A flea market where hams meet. | Een rommelmarkt waar zendamateurs komen.
+Handle         | 63 | Your first name, or what friends call you. | Je voornaam, of hoe vrienden je noemen.
+Hf             | 63 | Short waves. They can go around the world. | Korte golf. Die kan de hele wereld rond.
+Homebrew       | 63 | Not bought but built at home. | Niet gekocht, maar zelf gebouwd.
+Ht             | 63 | Handy-talkie: a radio for the hand, like this. | Een portofoon, zoals deze.
+Id             | 63 | Say your call sign: every ten minutes and at the end. | Zeg je roepletters: elke tien minuten en aan het eind.
+Kerchunk       | 63 | Opening a repeater and saying nothing. Better not. | Een repeater openen en niets zeggen. Liever niet.
+Lid            | 63 | Somebody with bad manners on the air. | Iemand met slechte manieren in de lucht.
+Linked         | 63 | Repeaters joined up: what one hears, all send. | Gekoppelde repeaters: wat één hoort, zenden ze allemaal.
+Machine        | 63 | Another word for a repeater. | Een ander woord voor repeater.
+Mobile         | 63 | On the air from a car.   | In de lucht vanuit een auto.
+Monitoring     | 63 | I'm listening, and anybody may call me. | Ik luister, en iedereen mag me roepen.
+Net            | 63 | Many hams meet on one channel at a set time. | Velen komen op een vaste tijd op één kanaal.
+NetControl     | 63 | Leads the net and says whose turn it is. | Leidt het net en zegt wie er mag praten.
+Offset         | 63 | How far apart a repeater listens and talks. | Hoe ver luisteren en zenden van een repeater verschillen.
+Om             | 63 | Old man: any man on the air, even a young one. | "Old man": elke man in de lucht, ook een jonge.
+Over           | 63 | I'm done. Now it's your turn. | Ik ben klaar. Nu jij.
+Phone          | 63 | Talking by voice, not in Morse or data. | Praten met je stem, geen morse of data.
+Picket         | 63 | A voice that flutters, mostly from a moving car. | Een stem die hapert, vaak uit een rijdende auto.
+PlTone         | 63 | A low tone that opens the repeater. Also CTCSS. | Een lage toon die de repeater opent. Ook CTCSS.
+Pota           | 63 | Parks on the Air: hams talk from parks. | "Parks on the Air": zenden vanuit parken.
+Ptt            | 63 | Push to talk: the big button on the side. | "Push to talk": de grote knop opzij.
+Qrm            | 63 | Other stations are in the way. | Andere stations storen.
+Qrn            | 63 | Noise from nature, like lightning. | Storing uit de natuur, zoals bliksem.
+Qrp            | 63 | Low power: five watts or less. | Weinig vermogen: vijf watt of minder.
+Qrt            | 63 | I'm turning my radio off. | Ik zet mijn radio uit.
+Qrx            | 63 | Please wait. I'll be right back. | Even wachten. Ik ben zo terug.
+Qrz            | 63 | Who's calling me? Also a website with call signs. | Wie roept mij? Ook een website met roepletters.
+Qsb            | 63 | Your signal comes and goes. | Je signaal komt en gaat.
+Qsl            | 63 | I got it. Also a postcard that proves you talked. | Begrepen. Ook een kaart die een gesprek bewijst.
+Qso            | 63 | A talk between hams.     | Een gesprek tussen zendamateurs.
+Qsy            | 63 | Going to another frequency. | Naar een andere frequentie gaan.
+Qth            | 63 | The place where I am.    | De plek waar ik ben.
+RagChew        | 63 | A long talk about this and that. | Een lang praatje over van alles.
+Repeater       | 63 | A station up high that sends on what it hears. | Een hoog station dat doorzendt wat het hoort.
+Rig            | 63 | Somebody's radio.        | Iemands radio.
+Roger          | 63 | I got all of it. It doesn't mean yes. | Alles ontvangen. Het betekent geen ja.
+RubberDuck     | 63 | The short, soft antenna that a handheld comes with. | De korte, zachte antenne van een portofoon.
+Shack          | 63 | The room with the radios, even if it's a closet. | De kamer met de radio's, al is het een kast.
+SilentKey      | 63 | A ham who has died.      | Een zendamateur die overleden is.
+Simplex        | 63 | Straight from radio to radio, without a repeater. | Direct van radio naar radio, zonder repeater.
+Squelch        | 63 | Keeps the speaker quiet until somebody talks. | Houdt de luidspreker stil tot er iemand praat.
+Ssb            | 63 | A narrow kind of voice that reaches farther. | Een smalle stem die verder komt.
+Swr            | 63 | How well radio and antenna match. 1 is perfect. | Hoe goed antenne en radio passen. 1 is perfect.
+Ticket         | 63 | A ham license.           | Je machtiging als zendamateur.
+Traffic        | 63 | Messages to pass on. A net asks for them. | Berichten om door te geven. Een net vraagt erom.
+Ve             | 63 | Volunteer examiners: the hams who give the exam. | Zendamateurs die als vrijwilliger het examen afnemen.
+Wilco          | 63 | I got it, and I'll do it. | Begrepen, en ik doe het.
+Xyl            | 63 | An old word for a ham's wife. | Een oud woord voor de vrouw van een zendamateur.
+Yl             | 63 | Young lady: any woman on the air, of any age. | "Young lady": elke vrouw in de lucht.
+Zulu           | 63 | World time, the same for all hams. Also UTC. | Wereldtijd, voor iedereen gelijk. Ook UTC.

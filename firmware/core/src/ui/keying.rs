@@ -1,4 +1,4 @@
-//! Morse from this radio, in two extras that share one part in the memory chip (`extra.rs`).
+//! Morse from this radio, in two apps that share one part in the memory chip (`extra.rs`).
 //!
 //! **Hiding a radio:** it sends its owner's call sign again and again, and others look for it ("Find a transmitter", `finder.rs`). A fox hunt, as hams call it. Only on ham channels where radios talk
 //! directly, with the license and a call sign, never into somebody else's words, for an hour at most, and any key ends it: whoever hides it stays in charge of it (47 CFR 97.7).

@@ -86,12 +86,15 @@ impl Font {
         w
     }
 
-    /// The dots of a letter, three bytes for each row, the last column in the lowest bit.
-    fn dots<C: Canvas>(&self, c: &mut C, i: usize, to: &mut [u8]) {
+    /// The dots of a letter, row by row, the last column in the lowest bit. Says how many bytes each row has.
+    fn dots<C: Canvas>(&self, c: &mut C, i: usize, to: &mut [u8; CELL]) -> usize {
         let own = i.checked_sub(KNOWN).filter(|_| self.chars.is_empty());
         if own.is_some() || self.bits.is_empty() {
-            let (from, n) = own.map_or((LARGE_AT + self.at as u32, i), |n| (letters::now().at[self.no as usize % 3], n));
-            return c.letters(from + (n * to.len()) as u32, to);
+            let (l, no) = (letters::now(), self.no as usize % 3);
+            let (from, n, deep) = own.map_or((LARGE_AT + self.at as u32, i, 3), |n| (l.at[no], n, letters::deep(l.wide[no])));
+            let size = self.rows as usize * deep;
+            c.letters(from + (n * size) as u32, &mut to[..size]);
+            return deep;
         }
         let bit = |at: usize| self.bits.get(at / 8).is_some_and(|b| b & (0x80 >> (at % 8)) != 0);
         let mut at = 0;
@@ -102,7 +105,7 @@ impl Font {
             }
         }
         let mut row = 0u32;
-        for r in to.chunks_exact_mut(3) {
+        for r in to[..self.rows as usize * 3].chunks_exact_mut(3) {
             at += 1;
             if !bit(at - 1) {
                 row = 0;
@@ -113,6 +116,7 @@ impl Font {
             }
             r.copy_from_slice(&row.to_be_bytes()[1..]);
         }
+        3
     }
 }
 
@@ -142,11 +146,10 @@ pub fn write<C: Canvas>(c: &mut C, f: &'static Font, s: &[u8], x: i16, y: i16, s
         // Text that leaves the screen is a mistake the tests find; the radio leaves the letter out rather than write over an edge.
         if x >= 0 && x + wide <= W && top >= 0 && top + rows <= H {
             let mut dots = [0; CELL];
-            let dots = &mut dots[..f.rows as usize * 3];
-            f.dots(c, i, dots);
+            let deep = f.dots(c, i, &mut dots);
             c.open(x, top, wide, rows);
-            for r in dots.chunks_exact(3) {
-                let row = u32::from_be_bytes([0, r[0], r[1], r[2]]);
+            for r in dots.chunks_exact(deep).take(f.rows as usize) {
+                let row = r.iter().fold(0, |row, &b| row << 8 | b as u32);
                 for _ in 0..size {
                     for k in (0..wide).rev() {
                         c.dot(if row >> (k / size) & 1 != 0 { ink } else { paper });

@@ -153,17 +153,17 @@ impl Bench {
         self.keys(&"d".repeat(at));
         self.keys("m");
     }
-    /// Opens an extra from the options of the channel.
+    /// Opens an app from the options of the channel.
     fn open(&mut self, part: Part) {
         self.keys("m");
         let (rows, n) = self.ui.rows();
-        let at = rows[..n as usize].iter().position(|&r| r == Row::Extras).expect("no line for them");
+        let at = rows[..n as usize].iter().position(|&r| r == Row::Apps).expect("no line for them");
         self.keys(&"d".repeat(at));
         self.check(&SILENCE);
         self.keys("m");
         assert_eq!((self.ui.screen, self.ui.part), (Screen::Extra, Part::List));
         self.check(&SILENCE);
-        let at = (0..).position(|n| Ui::other(n, !0).unwrap().1 == part).unwrap();
+        let at = (0..).position(|n| Ui::app(n, !0).unwrap() == part).unwrap();
         self.keys(&"d".repeat(at));
         self.check(&SILENCE);
         let asks = part == Part::Phrases && asks::owner(&mut self.chip)[0] == 0;
@@ -194,16 +194,17 @@ impl Bench {
 // --- the picture ---
 
 /// While a computer works on the radio, whatever was on the screen before.
-/// Not every radio has every extra in its memory chip. The list has a line for each one that's there, in the usual order, and no other.
+/// Not every radio has every app in its memory chip. The list has a line for each one that's there, in the usual order, and no other. The pictures are in that order, too.
 #[test]
 fn the_list_has_what_is_there() {
-    let all: Vec<Part> = (0..).map_while(|n| Ui::other(n, !0)).map(|(_, p)| p).collect();
-    assert_eq!((all.len(), all[0]), (14, Part::Steps));
-    for gone in (0..10).chain([14, 15]) {
-        let some: Vec<Part> = (0..).map_while(|n| Ui::other(n, !(1 << gone))).map(|(_, p)| p).collect();
+    let all: Vec<Part> = (0..).map_while(|n| Ui::app(n, !0)).collect();
+    assert_eq!((all.len(), all[0]), (15, Part::Steps));
+    assert_eq!(icons::names(), all.iter().map(|p| format!("{p:?}").to_lowercase()).collect::<Vec<_>>());
+    for gone in (0..10).chain([14, 15, 16]) {
+        let some: Vec<Part> = (0..).map_while(|n| Ui::app(n, !(1 << gone))).collect();
         assert_eq!(some, all.iter().copied().filter(|p| p.number() != gone).collect::<Vec<_>>());
     }
-    assert!(Ui::other(0, 0).is_none());
+    assert!(Ui::app(0, 0).is_none());
 }
 
 #[test]
@@ -679,7 +680,7 @@ fn mine_begins_with_the_watch_list() {
     assert_eq!((b.ui.screen, b.at()), (Screen::Channel, (Group::Mine, 7)));
 }
 
-/// The orange key opens the extras, and closes them again. Held, it's frequency mode and back.
+/// The orange key opens the apps, and closes them again. Held, it's frequency mode and back.
 #[test]
 fn the_orange_key() {
     let mut b = beginner();
@@ -696,12 +697,13 @@ fn the_orange_key() {
     // From one of them back to its line in the list. Whatever the first steps had opened before has nothing to do with that.
     b.step(steps::MATCHED);
     b.hold(Key::Exit);
-    b.keys("eddddm");
+    let calls = (0..).position(|n| Ui::app(n, !0) == Some(Part::Calls)).unwrap();
+    b.keys(&format!("e{}m", "d".repeat(calls)));
     assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Calls));
     b.keys("x");
-    assert_eq!((b.ui.screen, b.ui.part, b.ui.row), (Screen::Extra, Part::List, 4));
+    assert_eq!((b.ui.screen, b.ui.part, b.ui.row as usize), (Screen::Extra, Part::List, calls));
     b.keys("e");
-    // Frequency mode, and back to the channel. In there the key opens the same extras.
+    // Frequency mode, and back to the channel. In there the key opens the same apps.
     b.hold(Key::Vfo);
     assert_eq!((b.ui.screen, b.at().0), (Screen::Channel, Group::Vfo));
     b.keys("146940");
@@ -1755,12 +1757,12 @@ fn a_channel_gets_another_name() {
     assert_eq!(called(&after[1].1), "Cabin 2 KDDN", "capitals from the hash key on");
     assert_eq!((after[1].0, &after[1].1[..20]), (before[1].0, &before[1].1[..20]), "only the name");
     assert!(after[0] == before[0] && after[2..] == before[2..]);
-    // Back in its menu. Red leads to the list, to the list of the extras, to the options.
+    // Back in its menu. Red leads to the list, to the list of the apps, to the options.
     assert_eq!(b.ui.rooms.editor().view(), edit::View::Menu);
     b.keys("x");
     assert_eq!((b.ui.rooms.editor().view(), b.ui.rank), (edit::View::List, 1));
     b.keys("x");
-    assert_eq!((b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Part::List, Part::Edit));
+    assert_eq!((b.ui.part, Ui::app(b.ui.row, !0).unwrap()), (Part::List, Part::Edit));
     b.keys("xx");
     // From the channel itself: "Change it". Without a name it's a number again, and it's back on the channel.
     b.keys("b9mu");
@@ -3064,7 +3066,7 @@ fn anything(seed: u32) -> (Vec<Screen>, u32) {
         }
         // With music, and nobody to wait for, the receiver sleeps all the time.
         if b.ui.naps() && (b.ui.music() == 0 || b.ui.guards()) {
-            // An extra that has the receiver for itself asks for it, and then it doesn't sleep (`src/main.rs`).
+            // An app that has the receiver for itself asks for it, and then it doesn't sleep (`src/main.rs`).
             let asks = b.ui.probe(&mut b.chip).is_some() && b.ui.screen != Screen::Extra;
             assert!(b.ui.permit().is_none() && !st.signal && b.ui.kept.saver && b.ui.kept.hands_free == 0 && !asks,
                 "seed {seed}: asks {asks}, {st:?}, on {:?} for {}, {:?}", b.ui.screen, b.ui.calm(), b.ui.kept);
@@ -3915,7 +3917,7 @@ fn who_was_on_the_air() {
         assert_eq!((b.ui.screen, b.ui.part, there(&b).len()), (Screen::Extra, Part::Calls, 0), "{k}");
     }
     b.keys("x");
-    assert_eq!((b.ui.screen, b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Screen::Extra, Part::List, Part::Calls));
+    assert_eq!((b.ui.screen, b.ui.part, Ui::app(b.ui.row, !0).unwrap()), (Screen::Extra, Part::List, Part::Calls));
     b.keys("xxx");
     // Five channels, one of them the weather, which isn't anybody, and a frequency.
     let family = |n: u32| n;
@@ -4045,7 +4047,7 @@ fn the_picture_of_the_band() {
     assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::List));
     b.check(&SILENCE);
     b.keys("x");
-    assert_eq!((b.ui.screen, b.ui.rows().0[b.ui.row as usize]), (Screen::Options, Row::Extras));
+    assert_eq!((b.ui.screen, b.ui.rows().0[b.ui.row as usize]), (Screen::Options, Row::Apps));
     b.keys("x");
     assert_eq!((b.ui.screen, b.at()), (Screen::Channel, (seattle.group, seattle.n)));
 }
@@ -4220,7 +4222,7 @@ fn the_alarm_closes_the_squelch() {
     assert_eq!((go.power(), go.softly().power(), go.softly().hz()), (Power::High, Power::Low, go.hz()));
 }
 
-/// Which station it watches, and from where: the one that was on last, and in every extra that leaves the receiver on its channel.
+/// Which station it watches, and from where: the one that was on last, and in every app that leaves the receiver on its channel.
 #[test]
 fn where_the_storm_alert_looks() {
     let station = |n: u8| crate::channels::weather(n - 1);
@@ -4269,7 +4271,7 @@ fn where_the_storm_alert_looks() {
         assert_eq!((b.ui.notice(), b.at()), (Some(Notice::Storm), (Group::Weather, 2)), "{part:?}");
         b.keys("xb1");
     }
-    // Some extras have the receiver for themselves. Then it isn't at the station at all, so nobody can say that nobody is there.
+    // Some apps have the receiver for themselves. Then it isn't at the station at all, so nobody can say that nobody is there.
     for part in [Part::Band, Part::Sideband, Part::Finder] {
         b.keys("x**b1");
         assert!(!b.ui.astray);
@@ -4929,7 +4931,7 @@ fn a_friend_has_to_answer() {
     assert_eq!(b.steps().0, [steps::WEATHER]);
 }
 
-/// The other extras open from here, back leads here, and what they've seen is done.
+/// The other apps open from here, back leads here, and what they've seen is done.
 #[test]
 fn the_first_steps_that_do_something() {
     use steps::{View, FOX, HELP, KEEP, LETTERS, MATCHED, NAME, PASS, TEN, TEXT};
@@ -4944,7 +4946,7 @@ fn the_first_steps_that_do_something() {
         b.check(&SILENCE);
         assert_eq!(b.steps(), (vec![HELP], View::One, n), "nothing has happened there");
     }
-    // From the list of the extras, back leads to that list as ever.
+    // From the list of the apps, back leads to that list as ever.
     b.hold(Key::Exit);
     b.open(Part::Finder);
     b.keys("x");
@@ -5117,6 +5119,158 @@ fn what_there_is_to_say() {
     });
 }
 
+/// In frequency mode it says which tone lies under a voice, until somebody else begins there. Whoever opens "Tone" then finds the mark at it: that's what a repeater wants to hear.
+#[test]
+fn the_tone_under_a_voice() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    let dots = |b: &mut Bench, st: &Status| {
+        b.wait(100, st);
+        b.check(st);
+        (126..157).flat_map(|x| (96..109).map(move |y| (x, y))).filter(|&(x, y)| b.p.at(x, y) != crate::paint::PAPER).count()
+    };
+    let goes = |b: &mut Bench, hz: &str| {
+        b.keys(hz);
+        b.wait(2_500, &SILENCE);
+    };
+    let (tone, code) = (codes::place(Tone::Ctcss(1035)), codes::place(Tone::Dcs(0o23)));
+    let begins = Status { network: 1, ..SPEECH };
+    assert!(!b.ui.wonders());
+    b.hold(Key::Vfo);
+    goes(&mut b, "146580");
+    assert!(b.ui.wonders());
+    // Nobody yet, somebody begins, it's known, and it stays when they've gone. While the receiver is somewhere else for a moment nobody knows anything.
+    assert_eq!((dots(&mut b, &SILENCE), dots(&mut b, &begins)), (0, 0));
+    let a = dots(&mut b, &Status { network: tone + 1, ..SPEECH });
+    assert!(a > 30, "{a}");
+    assert_eq!([&Status { network: tone + 1, ..SILENCE }, &SILENCE, &SPEECH].map(|st| dots(&mut b, st)), [a; 3]);
+    // The next one has another, and the one after that has none.
+    assert_eq!(dots(&mut b, &begins), 0);
+    let d = dots(&mut b, &Status { network: code + 1, ..SPEECH });
+    assert!(d > 30 && d != a, "{d}");
+    assert_eq!([&begins, &begins, &SILENCE].map(|st| dots(&mut b, st)), [0; 3]);
+    // Only a digital voice's network has the same place, and isn't a tone.
+    assert!(dots(&mut b, &Status { digital: Digital::Clear, group: 1, network: 0x293, ..SPEECH }) > 30);
+    assert_eq!((dots(&mut b, &SILENCE), b.ui.under), (0, (146_580_000, 0)));
+    // On another frequency it's gone.
+    dots(&mut b, &Status { network: tone + 1, ..SPEECH });
+    goes(&mut b, "146550");
+    assert_eq!(dots(&mut b, &SILENCE), 0);
+    goes(&mut b, "146580");
+    assert_eq!(dots(&mut b, &SILENCE), a);
+    // The options: the mark is at it, green takes it, and from then on it's sent.
+    assert_eq!(b.ui.here.sends, Tone::None);
+    b.option(Row::Tone);
+    assert_eq!((b.ui.screen, b.ui.value), (Screen::Tone, tone));
+    b.check(&SILENCE);
+    b.keys("m");
+    assert_eq!((b.ui.kept.vfo.tone, b.ui.here.sends), (tone, Tone::Ctcss(1035)));
+    // Whoever has set one sees that one.
+    dots(&mut b, &Status { network: code + 1, ..SPEECH });
+    b.hold(Key::Exit);
+    b.hold(Key::Vfo);
+    b.option(Row::Tone);
+    assert_eq!(b.ui.value, tone);
+}
+
+/// What hams say, in the order of the alphabet. Whoever has just heard a word finds it with the number keys, as on a telephone.
+#[test]
+fn the_ham_lingo() {
+    use crate::lingo::{MANY, TABLE, TERMS};
+    let terms: Vec<&str> = TERMS.lines().map(|l| l.split('|').next().unwrap()).collect();
+    let mut sorted = terms.clone();
+    sorted.sort_by_key(|t| t.to_lowercase());
+    assert_eq!((terms.len(), TABLE.len(), &terms), (MANY, MANY, &sorted));
+    assert!(TERMS.lines().all(|l| l.split('|').count() == 2 && l.split('|').all(|t| !t.is_empty() && t.is_ascii())));
+    let mut b = beginner();
+    b.keys("b21");
+    b.open(Part::Lingo);
+    let went = |b: &mut Bench, keys: &str, to: &str| {
+        b.keys(keys);
+        b.check(&SILENCE);
+        assert_eq!((terms[b.ui.row as usize], b.ui.screen, b.ui.part), (to, Screen::Extra, Part::Lingo), "after {keys}");
+    };
+    // P, Q, R and S are on 7, and then it's P again. From the middle of a letter it goes on to the next one.
+    for to in ["Phone", "QRM", "Rag chew", "Shack", "Phone"] {
+        went(&mut b, "7", to);
+    }
+    went(&mut b, "7ddd7", "Rag chew");
+    // All that begin with a number are on 1 and on 0.
+    for to in ["2 meters", "59", "70 cm", "88"] {
+        went(&mut b, "1", to);
+    }
+    went(&mut b, "0", "2 meters");
+    // Up from the first one is the last one.
+    went(&mut b, "u", "Zulu");
+    went(&mut b, "9", "Wilco");
+    went(&mut b, "d", "XYL");
+    went(&mut b, "ddd", "2 meters");
+    // The pages: green and the arrows go on, and the numbers jump there, too. Keys that mean nothing here change nothing.
+    went(&mut b, "5", "Kerchunk");
+    assert!(!b.ui.rooms.lingo().open);
+    went(&mut b, "m", "Kerchunk");
+    assert!(b.ui.rooms.lingo().open);
+    went(&mut b, "m", "Lid");
+    went(&mut b, "du", "Lid");
+    went(&mut b, "7", "Phone");
+    went(&mut b, "*#eba", "Phone");
+    went(&mut b, "x", "Phone");
+    assert!(!b.ui.rooms.lingo().open);
+    b.keys("x");
+    assert_eq!((b.ui.part, Ui::app(b.ui.row, !0)), (Part::List, Some(Part::Lingo)));
+    // The key on the side leads straight to the channel, and the talk button talks on it.
+    b.keys("mms");
+    assert_eq!((b.ui.screen, b.at()), (Screen::Channel, (Group::Ham, 1)));
+}
+
+/// What each one means has three lines, in every language.
+#[test]
+fn the_ham_lingo_fits_in_every_language() {
+    in_every_language(|l| {
+        let mut b = beginner();
+        b.ui.speak(l);
+        b.open(Part::Lingo);
+        b.keys("m");
+        for n in 0..crate::lingo::MANY as u8 {
+            assert_eq!(b.ui.row, n);
+            b.check(&SILENCE);
+            let lines = b.ui.lingo_means(&mut Picture::new(), n, &mut b.chip);
+            assert!((1..=3).contains(&lines), "{:?} takes {lines} lines", crate::lingo::TABLE[n as usize]);
+            b.keys("d");
+        }
+    });
+}
+
+/// Every app is opened in every language, and its first screens are painted: no word leaves the screen, and none is missing a letter.
+#[test]
+fn every_app_in_every_language() {
+    in_every_language(|l| {
+        let mut b = beginner();
+        b.sign("KJ7XQZ");
+        b.ui.speak(l);
+        b.keys("b21");
+        for part in (0..).map_while(|n| Ui::app(n, !0)) {
+            b.open(part);
+            b.check(&SILENCE);
+            for key in ["m", "m", "d", "m"] {
+                b.keys(key);
+                b.wait(50, &SILENCE);
+                b.check(&SILENCE);
+            }
+            for _ in 0..9 {
+                if b.ui.screen != Screen::Channel {
+                    b.keys("x");
+                    b.check(&SILENCE);
+                    // That's when it does what takes the memory chip some time.
+                    b.ui.probe(&mut b.chip);
+                    b.wait(50, &SILENCE);
+                    b.check(&SILENCE);
+                }
+            }
+            assert_eq!(b.ui.screen, Screen::Channel, "red doesn't lead out of {part:?}");
+        }
+    });
+}
+
 /// Whoever presses the talk button there has the same words on the screen while they talk, and the same page afterwards. Everywhere else the button does what it always did.
 #[test]
 fn the_words_stay_while_talking() {
@@ -5145,7 +5299,7 @@ fn the_words_stay_while_talking() {
             b.check(&SILENCE);
             assert_eq!(ink(&b), before, "and back");
         }
-        // The answer is heard there. And the red key leads back as ever, one after the other: the ten pages, the extras, the options, the channel.
+        // The answer is heard there. And the red key leads back as ever, one after the other: the ten pages, the apps, the options, the channel.
         b.speech(3);
         assert_eq!(b.ui.screen, Screen::Extra);
         let mut way = vec![];
@@ -5162,7 +5316,7 @@ fn the_words_stay_while_talking() {
         b.talk(false);
         assert_eq!(b.ui.screen, Screen::Channel);
     }
-    // Another extra has nothing to read, either.
+    // Another app has nothing to read, either.
     b.open(Part::Finder);
     b.talk(true);
     b.check(&SILENCE);
@@ -5205,7 +5359,7 @@ fn the_words_have_the_owners_name() {
     b.chip.bytes[super::texts::OWNER as usize..][..4_096].fill(0xFF);
     b.keys("m");
     let (rows, n) = b.ui.rows();
-    b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Extras).unwrap()));
+    b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Apps).unwrap()));
     b.keys("mdm");
     assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Asks));
     b.check(&SILENCE);

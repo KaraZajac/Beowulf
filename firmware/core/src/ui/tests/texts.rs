@@ -112,9 +112,9 @@ impl Table {
 fn named(b: &mut Bench, name: &str) {
     b.keys("m");
     let (rows, n) = b.ui.rows();
-    b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Extras).unwrap()));
+    b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Apps).unwrap()));
     b.keys("m");
-    b.keys(&"d".repeat((0..).position(|n| Ui::other(n, !0).unwrap().1 == Part::Texts).unwrap()));
+    b.keys(&"d".repeat((0..).position(|n| Ui::app(n, !0).unwrap() == Part::Texts).unwrap()));
     b.keys("m");
     assert_eq!((b.ui.part, b.ui.value), (Part::Asks, super::super::asks::WHO));
     b.check(&SILENCE);
@@ -635,9 +635,9 @@ fn every_screen_with_texts() {
         assert!(hand_over(&mut b, frame(RECEIPT, id, "WWWWWWWM", &id.to_le_bytes())));
         assert_eq!(texts(&b.chip).last().unwrap().1, DELIVERED);
         b.check(&SILENCE);
-        // Red leads to the list of the extras, with the mark at this one.
+        // Red leads to the list of the apps, with the mark at this one.
         b.keys("x");
-        assert_eq!((b.ui.part, Ui::other(b.ui.row, !0).unwrap().1), (Part::List, Part::Texts));
+        assert_eq!((b.ui.part, Ui::app(b.ui.row, !0).unwrap()), (Part::List, Part::Texts));
         b.check(&SILENCE);
     });
 }

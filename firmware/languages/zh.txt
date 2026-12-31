@@ -92,28 +92,12 @@ Empty2         | 13 | with CHIRP.              | 写入频道。
 NoLists        | 12 | No lists yet             | 还没有列表
 NoLists1       | 13 | Load them from           | 请从电脑
 NoLists2       | 13 | a computer.              | 载入。
-TalkTitle      | 10 | Talk on Family           | 家庭频道发射
-TalkLine1      | 13 | The FCC allows only      | FCC在这里只允许
-TalkLine2      | 13 | approved radios here.    | 经批准的对讲机。
-TalkLine3      | 13 | This one isn't. GMRS     | 本机未获批准。
-TalkLine4      | 13 | also needs a license.    | GMRS还需要执照。
 Licenses       |  7 | Licenses                 | 执照
-WhichHave      | 12 | Which do you have?       | 您有哪种执照？
 Gmrs           |  8 | GMRS                     | GMRS
-NoneEmpty      | 13 | None? Tick nothing.      | 没有就不用勾选。
 Both           |  5 | both                     | 两种
 NoLicense      |  5 | none                     | 无
 SetUp          |  7 | Set up                   | 初始设置
-WhatFor        | 12 | What's it for?           | 用来做什么？
-UseFamily      | 10 | Family & friends         | 家人和朋友
-UseHam         | 10 | Ham radio                | 业余无线电
 Frequency      |  7 | Frequency                | 频率
-UseListen      | 10 | Just listening           | 只收听
-WhereAre       | 12 | Where are you?           | 您在哪里？
-TypeZip        | 13 | Type your ZIP code       | 输入ZIP邮编
-NoZip          | 13 | No such ZIP code         | 没有这个邮编
-FoundZip       | 13 | Found it                 | 找到了
-NearZip        | 13 | The nearest one          | 最近的一个
 NearBy         |  5 | Near                     | 靠近
 Repeaters      |  9 | Repeaters                | 中继台
 Airports       |  9 | Airports                 | 机场
@@ -130,7 +114,7 @@ OptTalking     |  6 | Talking                  | 发射
 OptLicense     |  6 | License                  | 执照
 OptSquelch     |  6 | Squelch                  | 静噪
 OptMatch       |  8 | Match a radio            | 自动对频
-OptExtras      |  8 | Extras                   | 附加功能
+OptApps        |  8 | Apps                     | 应用
 OptWatch       |  6 | Watch it                 | 守候
 OptBoth        |  6 | Watch list               | 守候列表
 OptDirect      |  8 | Hear directly            | 直接收听
@@ -187,13 +171,6 @@ High           |  5 | high                     | 高
 On             |  5 | on                       | 开
 Off            |  5 | off                      | 关
 ListFull       |  5 | full                     | 已满
-HearsAll       | 13 | Hears everybody          | 听到所有人
-SameNumber     | 13 | Same on most brands      | 多数品牌相同
-OtherNumber    | 13 | Differs by brand         | 因品牌而异
-SquelchOpen    | 13 | Always open: noise       | 一直打开，有噪音
-SquelchLow     | 13 | Hears weak signals       | 能听到弱信号
-SquelchMid     | 13 | Weak ones drop out       | 滤掉弱信号
-SquelchHigh    | 13 | Only strong signals      | 只听强信号
 KeyChannel     |  4 | Channel                  | 频道
 KeyOptions     |  4 | Options                  | 选项
 KeyBack        |  4 | Back                     | 返回
@@ -212,10 +189,10 @@ KeyStart       |  4 | Start                    | 开始
 KeyNewZip      |  4 | New ZIP                  | 换邮编
 KeyGo          |  4 | Go here                  | 去这里
 
-[the extras]
-Extras         |  8 | Extras                   | 附加功能
+[the apps]
+Apps           |  8 | Apps                     | 应用
 SeeBand        | 11 | See the band             | 查看波段
-WhoWas         | 10 | Who was on the air       | 谁讲过话
+WhoWas         | 11 | Who was on the air       | 谁讲过话
 Nobody         | 13 | Nobody so far            | 还没有人
 SinceOn        | 13 | since it was turned on   | 开机以来
 Now            |  7 | now                      | 现在
@@ -391,10 +368,34 @@ Spelling       | 11 | Spelling alphabet        | 字母拼读表
 SpellHint      | 12 | Say it, then look.       | 先说，再看答案。
 KeyPractice    |  4 | Practice                 | 练习
 KeyShow        |  4 | Show                     | 显示
+Lingo          | 10 | Ham lingo                | 火腿用语
 Few1           | 13 | Hold the blue key on a   | 在喜欢的频道上
 Few2           | 13 | channel you like.        | 长按蓝键。
 FewOff         | 13 | Hold blue: on or off     | 长按蓝键：加入或移除
 KeyScan        |  4 | Scan                     | 扫描
+TalkTitle      | 10 | Talk on Family           | 家庭频道发射
+TalkLine1      | 13 | The FCC allows only      | FCC在这里只允许
+TalkLine2      | 13 | approved radios here.    | 经批准的对讲机。
+TalkLine3      | 13 | This one isn't. GMRS     | 本机未获批准。
+TalkLine4      | 13 | also needs a license.    | GMRS还需要执照。
+WhichHave      | 12 | Which do you have?       | 您有哪种执照？
+NoneEmpty      | 13 | None? Tick nothing.      | 没有就不用勾选。
+WhatFor        | 12 | What's it for?           | 用来做什么？
+UseFamily      | 10 | Family & friends         | 家人和朋友
+UseHam         | 10 | Ham radio                | 业余无线电
+UseListen      | 10 | Just listening           | 只收听
+WhereAre       | 12 | Where are you?           | 您在哪里？
+TypeZip        | 13 | Type your ZIP code       | 输入ZIP邮编
+NoZip          | 13 | No such ZIP code         | 没有这个邮编
+FoundZip       | 13 | Found it                 | 找到了
+NearZip        | 13 | The nearest one          | 最近的一个
+HearsAll       | 13 | Hears everybody          | 听到所有人
+SameNumber     | 13 | Same on most brands      | 多数品牌相同
+OtherNumber    | 13 | Differs by brand         | 因品牌而异
+SquelchOpen    | 13 | Always open: noise       | 一直打开，有噪音
+SquelchLow     | 13 | Hears weak signals       | 能听到弱信号
+SquelchMid     | 13 | Weak ones drop out       | 滤掉弱信号
+SquelchHigh    | 13 | Only strong signals      | 只听强信号
 About          |  8 | About                    | 关于
 Lists          |  6 | Lists of                 | 列表
 Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3
@@ -413,3 +414,85 @@ KeyZoom        |  4 | Zoom                     | 缩放
 KeyWrite       |  4 | Write                    | 写消息
 KeySend        |  4 | Send                     | 发送
 KeyPhrases     |  5 | Phrases                  | 常用语
+
+[ham lingo]
+M2             | 36 | The ham band from 144 to 148 MHz. Most start here. | 144至148MHz的频段。/大多数人从这里/开始。
+Five9          | 36 | Five nine: I hear you loud and clear. | 五九：你的声音/又响又清楚。
+Cm70           | 36 | The ham band from 420 to 450 MHz. | 420至450MHz的频段。
+Best73         | 36 | Best wishes. That's how hams say goodbye. | 祝好。/火腿道别时说的话。
+Love88         | 36 | Love and kisses, for somebody close. | 爱和吻，/给亲近的人。
+Aprs           | 36 | Radios send where they are, and a map shows it. | 电台发出自己的位置，/在地图上显示。
+Ares           | 36 | Hams who help out when disaster strikes. | 灾害发生时/出来帮忙的火腿。
+Arrl           | 36 | The national club of American hams, since 1914. | 美国火腿的/全国协会，/成立于1914年。
+BandPlan       | 36 | Who uses which part of a band, by agreement. | 大家商定的：/频段哪部分/作什么用。
+Barefoot       | 36 | Without an extra amplifier. | 不加功率放大器。
+BoatAnchor     | 36 | An old radio, big and very heavy. | 又大又重的/老电台。
+Break          | 36 | I'd like to cut in. Twice or more: it's urgent. | 我想插一句。/重复几次/表示紧急。
+CallSign       | 36 | Your own name on the air, given by the FCC. | 你在空中的名字，/由FCC发给你。
+CheckIn        | 36 | Telling a net that you're there. | 在台网里说/你到了。
+Clear          | 36 | I'm done here and leave the channel. | 我说完了，/离开频道。
+Copy           | 36 | I hear you and I understand. | 我听到了，/也听懂了。
+Courtesy       | 36 | The repeater's beep: now the next one may talk. | 中继台的提示音：/下一位可以/说话了。
+Cq             | 36 | Calling anybody who can hear me. | 呼叫任何/能听到我的人。
+Cw             | 36 | Morse code. It's short for continuous wave. | 摩尔斯码，/"continuous wave"/的缩写。
+Doubling       | 36 | Two talk at once, and nobody gets it. | 两人同时说话，/谁也听不清。
+DummyLoad      | 36 | Stands in for the antenna, so tests bother nobody. | 测试时代替天线，/不打扰别人。
+Dx             | 36 | Somebody far away, mostly in another country. | 很远的电台，/多半在国外。
+Elmer          | 36 | A kind ham who shows beginners how it's done. | 热心教新手的/老火腿。
+Eyeball        | 36 | Meeting face to face.    | 见面聊。
+FieldDay       | 36 | A weekend in June: hams set up radios outdoors. | 六月的一个周末，/火腿到户外/架台通联。
+FoxHunt        | 36 | Finding a hidden radio. There's an app for it here. | 寻找藏起来的电台。/这里有应用。
+FullQuieting   | 36 | So strong that there's no noise at all. | 信号强到/完全没有噪声。
+GoKit          | 36 | A bag with all you need to talk from anywhere. | 一个包，装好/随处通联的/全部家当。
+Grid           | 36 | Letters and numbers for a spot on the map. | 用字母和数字/表示地图上的/一个位置。
+Hamfest        | 36 | A flea market where hams meet. | 火腿聚会的/跳蚤市场。
+Handle         | 36 | Your first name, or what friends call you. | 你的名字，/或朋友怎么叫你。
+Hf             | 36 | Short waves. They can go around the world. | 短波。/可以传遍全世界。
+Homebrew       | 36 | Not bought but built at home. | 不是买的，/是自己做的。
+Ht             | 36 | Handy-talkie: a radio for the hand, like this. | 手持对讲机，/就像这台。
+Id             | 36 | Say your call sign: every ten minutes and at the end. | 报你的呼号：/每十分钟一次，/结束时也要。
+Kerchunk       | 36 | Opening a repeater and saying nothing. Better not. | 打开中继台/却不说话。/最好别这样。
+Lid            | 36 | Somebody with bad manners on the air. | 在空中/没有礼貌的人。
+Linked         | 36 | Repeaters joined up: what one hears, all send. | 连在一起的中继台：/一个听到，/全部转发。
+Machine        | 36 | Another word for a repeater. | 中继台的/另一种叫法。
+Mobile         | 36 | On the air from a car.   | 在车上通联。
+Monitoring     | 36 | I'm listening, and anybody may call me. | 我在守听，/谁都可以叫我。
+Net            | 36 | Many hams meet on one channel at a set time. | 许多人定时/在同一频道/聚会。
+NetControl     | 36 | Leads the net and says whose turn it is. | 主持台网，/安排谁先说。
+Offset         | 36 | How far apart a repeater listens and talks. | 中继台收和发/相差的频率。
+Om             | 36 | Old man: any man on the air, even a young one. | "old man"/空中的男士，/年轻人也算。
+Over           | 36 | I'm done. Now it's your turn. | 我说完了，/该你了。
+Phone          | 36 | Talking by voice, not in Morse or data. | 用声音说话，/不是摩尔斯码/或数据。
+Picket         | 36 | A voice that flutters, mostly from a moving car. | 声音断断续续，/多半来自/行驶的车。
+PlTone         | 36 | A low tone that opens the repeater. Also CTCSS. | 打开中继台的/低音，/也叫CTCSS。
+Pota           | 36 | Parks on the Air: hams talk from parks. | "Parks on the Air"/在公园里通联。
+Ptt            | 36 | Push to talk: the big button on the side. | "push to talk"/侧面的大按钮。
+Qrm            | 36 | Other stations are in the way. | 其他电台的干扰。
+Qrn            | 36 | Noise from nature, like lightning. | 自然界的噪声，/比如闪电。
+Qrp            | 36 | Low power: five watts or less. | 小功率：/五瓦或更小。
+Qrt            | 36 | I'm turning my radio off. | 我要关机了。
+Qrx            | 36 | Please wait. I'll be right back. | 请稍等，/我马上回来。
+Qrz            | 36 | Who's calling me? Also a website with call signs. | 谁在叫我？/也是查呼号的/网站。
+Qsb            | 36 | Your signal comes and goes. | 你的信号/时强时弱。
+Qsl            | 36 | I got it. Also a postcard that proves you talked. | 收到了。/也指证明通联的/卡片。
+Qso            | 36 | A talk between hams.     | 火腿之间的通联。
+Qsy            | 36 | Going to another frequency. | 换到别的频率。
+Qth            | 36 | The place where I am.    | 我所在的地方。
+RagChew        | 36 | A long talk about this and that. | 天南地北的/长聊。
+Repeater       | 36 | A station up high that sends on what it hears. | 架在高处，/把听到的/再转发出去。
+Rig            | 36 | Somebody's radio.        | 某人的电台。
+Roger          | 36 | I got all of it. It doesn't mean yes. | 全部收到。/但不表示同意。
+RubberDuck     | 36 | The short, soft antenna that a handheld comes with. | 手持机上/又短又软的天线。
+Shack          | 36 | The room with the radios, even if it's a closet. | 放电台的房间，/哪怕是个壁橱。
+SilentKey      | 36 | A ham who has died.      | 已去世的火腿。
+Simplex        | 36 | Straight from radio to radio, without a repeater. | 电台直接对电台，/不用中继台。
+Squelch        | 36 | Keeps the speaker quiet until somebody talks. | 没人说话时/让喇叭安静。
+Ssb            | 36 | A narrow kind of voice that reaches farther. | 更窄的话音，/传得更远。
+Swr            | 36 | How well radio and antenna match. 1 is perfect. | 驻波比：天线和/电台配得好不好。/1最理想。
+Ticket         | 36 | A ham license.           | 业余无线电执照。
+Traffic        | 36 | Messages to pass on. A net asks for them. | 要转达的消息。/台网里会问。
+Ve             | 36 | Volunteer examiners: the hams who give the exam. | 志愿考官：/主持考试的火腿。
+Wilco          | 36 | I got it, and I'll do it. | 收到，照办。
+Xyl            | 36 | An old word for a ham's wife. | 妻子的老式叫法。
+Yl             | 36 | Young lady: any woman on the air, of any age. | "young lady"/空中的女士。
+Zulu           | 36 | World time, the same for all hams. Also UTC. | 世界时，/大家都一样，/也叫UTC。

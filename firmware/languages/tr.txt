@@ -92,28 +92,12 @@ Empty2         | 22 | with CHIRP.              | CHIRP ile.
 NoLists        | 21 | No lists yet             | Henüz liste yok
 NoLists1       | 22 | Load them from           | Bir bilgisayardan
 NoLists2       | 22 | a computer.              | yükle.
-TalkTitle      | 17 | Talk on Family           | Ailede konuşmak
-TalkLine1      | 22 | The FCC allows only      | FCC burada yalnız
-TalkLine2      | 22 | approved radios here.    | onaylı telsize izin
-TalkLine3      | 22 | This one isn't. GMRS     | verir, bu onaysız.
-TalkLine4      | 22 | also needs a license.    | GMRS lisans da ister.
 Licenses       | 12 | Licenses                 | Lisanslar
-WhichHave      | 21 | Which do you have?       | Hangisi var?
 Gmrs           | 14 | GMRS                     | GMRS
-NoneEmpty      | 22 | None? Tick nothing.      | Yok mu? Boş bırak.
 Both           |  8 | both                     | ikisi
 NoLicense      |  8 | none                     | yok
 SetUp          | 12 | Set up                   | Kurulum
-WhatFor        | 21 | What's it for?           | Ne için?
-UseFamily      | 17 | Family & friends         | Aile, arkadaş
-UseHam         | 17 | Ham radio                | Amatör telsiz
 Frequency      | 12 | Frequency                | Frekans
-UseListen      | 17 | Just listening           | Sadece dinlemek
-WhereAre       | 21 | Where are you?           | Neredesin?
-TypeZip        | 22 | Type your ZIP code       | ZIP kodunu yaz
-NoZip          | 22 | No such ZIP code         | Böyle bir ZIP yok
-FoundZip       | 22 | Found it                 | Bulundu
-NearZip        | 22 | The nearest one          | En yakını
 NearBy         | 10 | Near                     | Yakın
 Repeaters      | 15 | Repeaters                | Röleler
 Airports       | 15 | Airports                 | Havaalanları
@@ -130,7 +114,7 @@ OptTalking     | 11 | Talking                  | Konuşma
 OptLicense     | 11 | License                  | Lisans
 OptSquelch     | 11 | Squelch                  | Squelch
 OptMatch       | 14 | Match a radio            | Telsiz kopyala
-OptExtras      | 14 | Extras                   | Ekstralar
+OptApps        | 14 | Apps                     | Uygulamalar
 OptWatch       | 11 | Watch it                 | İzle
 OptBoth        | 11 | Watch list               | İzleme
 OptDirect      | 14 | Hear directly            | Doğrudan dinle
@@ -187,13 +171,6 @@ High           |  8 | high                     | yüksek
 On             |  8 | on                       | açık
 Off            |  8 | off                      | kapalı
 ListFull       |  8 | full                     | dolu
-HearsAll       | 22 | Hears everybody          | Herkesi duyar
-SameNumber     | 22 | Same on most brands      | Çoğu markada aynı
-OtherNumber    | 22 | Differs by brand         | Markaya göre değişir
-SquelchOpen    | 22 | Always open: noise       | Hep açık: gürültü
-SquelchLow     | 22 | Hears weak signals       | Zayıfları duyar
-SquelchMid     | 22 | Weak ones drop out       | Zayıfları keser
-SquelchHigh    | 22 | Only strong signals      | Yalnız güçlüler
 KeyChannel     |  8 | Channel                  | Kanal
 KeyOptions     |  8 | Options                  | Menü
 KeyBack        |  7 | Back                     | Geri
@@ -212,10 +189,10 @@ KeyStart       |  8 | Start                    | Başla
 KeyNewZip      |  8 | New ZIP                  | Başka
 KeyGo          |  8 | Go here                  | Buraya
 
-[the extras]
-Extras         | 14 | Extras                   | Ekstralar
-SeeBand        | 20 | See the band             | Bandı gör
-WhoWas         | 18 | Who was on the air       | Kim konuştu
+[the apps]
+Apps           | 14 | Apps                     | Uygulamalar
+SeeBand        | 19 | See the band             | Bandı gör
+WhoWas         | 19 | Who was on the air       | Kim konuştu
 Nobody         | 22 | Nobody so far            | Henüz kimse yok
 SinceOn        | 22 | since it was turned on   | açıldığından beri
 Now            | 12 | now                      | şimdi
@@ -352,7 +329,7 @@ DidAll1        | 22 | That's all of them!      | Hepsi tamam!
 DidAll2        | 22 | Now you know it well.    | Artık onu tanıyorsun.
 KeyListen      |  8 | Listen                   | Dinle
 KeyGotIt       |  8 | Got it                   | Anladım
-What           | 20 | What do I say?           | Ne diyeyim?
+What           | 19 | What do I say?           | Ne diyeyim?
 SayFirst       | 16 | The first call           | İlk çağrı
 First1         | 21 | Let go and listen.       | Bırak ve dinle.
 First2         | 21 | Nobody? Try it later.    | Kimse yok mu? Sonra.
@@ -387,14 +364,38 @@ Danger1        | 21 | Say twice where you      | Nerede olduğunu iki
 Danger2        | 21 | are. Speak slowly.       | kez ve yavaş söyle.
 YourName       | 21 | (your name)              | (adın)
 TheirCall      | 21 | (their call sign)        | (çağrı işareti)
-Spelling       | 20 | Spelling alphabet        | Kodlama alfabesi
+Spelling       | 19 | Spelling alphabet        | Kodlama alfabesi
 SpellHint      | 21 | Say it, then look.       | Söyle, sonra bak.
 KeyPractice    |  8 | Practice                 | Alıştır
 KeyShow        |  8 | Show                     | Göster
+Lingo          | 18 | Ham lingo                | Telsizci dili
 Few1           | 22 | Hold the blue key on a   | Sevdiğin bir kanalda
 Few2           | 22 | channel you like.        | mavi tuşu basılı tut.
 FewOff         | 22 | Hold blue: on or off     | Mavi basılı: aç, kapa
 KeyScan        |  8 | Scan                     | Tara
+TalkTitle      | 17 | Talk on Family           | Ailede konuşmak
+TalkLine1      | 22 | The FCC allows only      | FCC burada yalnız
+TalkLine2      | 22 | approved radios here.    | onaylı telsize izin
+TalkLine3      | 22 | This one isn't. GMRS     | verir, bu onaysız.
+TalkLine4      | 22 | also needs a license.    | GMRS lisans da ister.
+WhichHave      | 21 | Which do you have?       | Hangisi var?
+NoneEmpty      | 22 | None? Tick nothing.      | Yok mu? Boş bırak.
+WhatFor        | 21 | What's it for?           | Ne için?
+UseFamily      | 17 | Family & friends         | Aile, arkadaş
+UseHam         | 17 | Ham radio                | Amatör telsiz
+UseListen      | 17 | Just listening           | Sadece dinlemek
+WhereAre       | 21 | Where are you?           | Neredesin?
+TypeZip        | 22 | Type your ZIP code       | ZIP kodunu yaz
+NoZip          | 22 | No such ZIP code         | Böyle bir ZIP yok
+FoundZip       | 22 | Found it                 | Bulundu
+NearZip        | 22 | The nearest one          | En yakını
+HearsAll       | 22 | Hears everybody          | Herkesi duyar
+SameNumber     | 22 | Same on most brands      | Çoğu markada aynı
+OtherNumber    | 22 | Differs by brand         | Markaya göre değişir
+SquelchOpen    | 22 | Always open: noise       | Hep açık: gürültü
+SquelchLow     | 22 | Hears weak signals       | Zayıfları duyar
+SquelchMid     | 22 | Weak ones drop out       | Zayıfları keser
+SquelchHigh    | 22 | Only strong signals      | Yalnız güçlüler
 About          | 14 | About                    | Hakkında
 Lists          | 11 | Lists of                 | Listeler
 Free           | 22 | Free software, GPL 3     | Özgür yazılım, GPL 3
@@ -413,3 +414,85 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Yaz
 KeySend        |  8 | Send                     | Gönder
 KeyPhrases     | 10 | Phrases                  | Kalıplar
+
+[ham lingo]
+M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | 144 ile 148 MHz arası bant. Çoğu kişi burada başlar.
+Five9          | 63 | Five nine: I hear you loud and clear. | Beş dokuz: seni yüksek ve net duyuyorum.
+Cm70           | 63 | The ham band from 420 to 450 MHz. | 420 ile 450 MHz arası bant.
+Best73         | 63 | Best wishes. That's how hams say goodbye. | En iyi dilekler. Amatörler böyle vedalaşır.
+Love88         | 63 | Love and kisses, for somebody close. | Sevgiler ve öpücükler, yakın biri için.
+Aprs           | 63 | Radios send where they are, and a map shows it. | Telsizler yerini yollar, harita gösterir.
+Ares           | 63 | Hams who help out when disaster strikes. | Afetlerde yardım eden amatörler.
+Arrl           | 63 | The national club of American hams, since 1914. | 1914'ten beri ABD'li amatörlerin derneği.
+BandPlan       | 63 | Who uses which part of a band, by agreement. | Bandın hangi bölümünü kim kullanır: ortak karar.
+Barefoot       | 63 | Without an extra amplifier. | Ek yükselteç olmadan.
+BoatAnchor     | 63 | An old radio, big and very heavy. | Eski bir telsiz, büyük ve çok ağır.
+Break          | 63 | I'd like to cut in. Twice or more: it's urgent. | Araya girmek istiyorum. Tekrarlanırsa acil.
+CallSign       | 63 | Your own name on the air, given by the FCC. | Havadaki adın. FCC verir.
+CheckIn        | 63 | Telling a net that you're there. | Çevrimde burada olduğunu söylemek.
+Clear          | 63 | I'm done here and leave the channel. | Bitirdim, kanaldan ayrılıyorum.
+Copy           | 63 | I hear you and I understand. | Seni duyuyor ve anlıyorum.
+Courtesy       | 63 | The repeater's beep: now the next one may talk. | Rölenin bip sesi: şimdi sıradaki konuşabilir.
+Cq             | 63 | Calling anybody who can hear me. | Beni duyan herkese çağrı.
+Cw             | 63 | Morse code. It's short for continuous wave. | Mors. "Continuous wave" sözünün kısası.
+Doubling       | 63 | Two talk at once, and nobody gets it. | İki kişi birden konuşur, kimse anlamaz.
+DummyLoad      | 63 | Stands in for the antenna, so tests bother nobody. | Testte antenin yerini tutar, kimse rahatsız olmaz.
+Dx             | 63 | Somebody far away, mostly in another country. | Çok uzaktaki biri, çoğu zaman başka ülkede.
+Elmer          | 63 | A kind ham who shows beginners how it's done. | Yeni başlayanlara yol gösteren iyi bir amatör.
+Eyeball        | 63 | Meeting face to face.    | Yüz yüze buluşma.
+FieldDay       | 63 | A weekend in June: hams set up radios outdoors. | Haziranda bir hafta sonu: açık havada yayın.
+FoxHunt        | 63 | Finding a hidden radio. There's an app for it here. | Saklı telsizi bulmak. Burada bir uygulaması var.
+FullQuieting   | 63 | So strong that there's no noise at all. | Öyle güçlü ki hiç hışırtı yok.
+GoKit          | 63 | A bag with all you need to talk from anywhere. | Her yerden yayın için her şeyi olan çanta.
+Grid           | 63 | Letters and numbers for a spot on the map. | Haritada bir yer için harfler ve sayılar.
+Hamfest        | 63 | A flea market where hams meet. | Amatörlerin buluştuğu bit pazarı.
+Handle         | 63 | Your first name, or what friends call you. | Adın ya da arkadaşların sana ne dediği.
+Hf             | 63 | Short waves. They can go around the world. | Kısa dalga. Dünyayı dolaşabilir.
+Homebrew       | 63 | Not bought but built at home. | Satın alınmadı, evde yapıldı.
+Ht             | 63 | Handy-talkie: a radio for the hand, like this. | Bunun gibi bir el telsizi.
+Id             | 63 | Say your call sign: every ten minutes and at the end. | Çağrı işaretini söyle: on dakikada bir ve sonunda.
+Kerchunk       | 63 | Opening a repeater and saying nothing. Better not. | Röleyi açıp bir şey dememek. Yapmasan iyi olur.
+Lid            | 63 | Somebody with bad manners on the air. | Havada kaba davranan biri.
+Linked         | 63 | Repeaters joined up: what one hears, all send. | Bağlı röleler: biri duyar, hepsi yollar.
+Machine        | 63 | Another word for a repeater. | Röle için başka bir söz.
+Mobile         | 63 | On the air from a car.   | Arabadan yayında.
+Monitoring     | 63 | I'm listening, and anybody may call me. | Dinliyorum, isteyen çağırabilir.
+Net            | 63 | Many hams meet on one channel at a set time. | Birçok amatör belli saatte bir kanalda.
+NetControl     | 63 | Leads the net and says whose turn it is. | Çevrimi yönetir, sırayı söyler.
+Offset         | 63 | How far apart a repeater listens and talks. | Rölenin dinleme ve yayın frekansı arasındaki fark.
+Om             | 63 | Old man: any man on the air, even a young one. | "Old man": havadaki her erkek, genci de.
+Over           | 63 | I'm done. Now it's your turn. | Bitirdim. Sıra sende.
+Phone          | 63 | Talking by voice, not in Morse or data. | Sesle konuşmak, Mors ya da veri değil.
+Picket         | 63 | A voice that flutters, mostly from a moving car. | Titreyen ses, çoğu zaman giden bir arabadan.
+PlTone         | 63 | A low tone that opens the repeater. Also CTCSS. | Röleyi açan alçak ton. CTCSS de denir.
+Pota           | 63 | Parks on the Air: hams talk from parks. | "Parks on the Air": parklardan yayın.
+Ptt            | 63 | Push to talk: the big button on the side. | "Push to talk": yandaki büyük tuş.
+Qrm            | 63 | Other stations are in the way. | Başka istasyonlar karışıyor.
+Qrn            | 63 | Noise from nature, like lightning. | Doğadan gelen parazit, yıldırım gibi.
+Qrp            | 63 | Low power: five watts or less. | Düşük güç: beş vat ya da daha az.
+Qrt            | 63 | I'm turning my radio off. | Telsizimi kapatıyorum.
+Qrx            | 63 | Please wait. I'll be right back. | Bekle, hemen döneceğim.
+Qrz            | 63 | Who's calling me? Also a website with call signs. | Beni kim çağırıyor? Çağrı işaretleri sitesi de.
+Qsb            | 63 | Your signal comes and goes. | Sinyalin gidip geliyor.
+Qsl            | 63 | I got it. Also a postcard that proves you talked. | Aldım. Görüşmeyi kanıtlayan kart da.
+Qso            | 63 | A talk between hams.     | Amatörler arası bir sohbet.
+Qsy            | 63 | Going to another frequency. | Başka frekansa geçmek.
+Qth            | 63 | The place where I am.    | Bulunduğum yer.
+RagChew        | 63 | A long talk about this and that. | Oradan buradan uzun bir sohbet.
+Repeater       | 63 | A station up high that sends on what it hears. | Röle: yüksekte durur, duyduğunu iletir.
+Rig            | 63 | Somebody's radio.        | Birinin telsizi.
+Roger          | 63 | I got all of it. It doesn't mean yes. | Hepsini aldım. "Evet" demek değildir.
+RubberDuck     | 63 | The short, soft antenna that a handheld comes with. | El telsizinin kısa, yumuşak anteni.
+Shack          | 63 | The room with the radios, even if it's a closet. | Telsizlerin odası, bir dolap bile olsa.
+SilentKey      | 63 | A ham who has died.      | Hayatını kaybetmiş bir amatör.
+Simplex        | 63 | Straight from radio to radio, without a repeater. | Röle olmadan, telsizden telsize doğrudan.
+Squelch        | 63 | Keeps the speaker quiet until somebody talks. | Biri konuşana dek hoparlörü susturur.
+Ssb            | 63 | A narrow kind of voice that reaches farther. | Daha dar ama daha uzağa giden ses.
+Swr            | 63 | How well radio and antenna match. 1 is perfect. | Anten ile telsizin uyumu. 1 kusursuzdur.
+Ticket         | 63 | A ham license.           | Amatör telsizci belgesi.
+Traffic        | 63 | Messages to pass on. A net asks for them. | İletilecek mesajlar. Çevrim bunları sorar.
+Ve             | 63 | Volunteer examiners: the hams who give the exam. | Gönüllü sınav görevlisi amatörler.
+Wilco          | 63 | I got it, and I'll do it. | Aldım ve yapacağım.
+Xyl            | 63 | An old word for a ham's wife. | Eş için eski bir söz.
+Yl             | 63 | Young lady: any woman on the air, of any age. | "Young lady": havadaki her kadın.
+Zulu           | 63 | World time, the same for all hams. Also UTC. | Dünya saati, herkes için aynı. UTC de denir.

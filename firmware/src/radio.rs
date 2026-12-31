@@ -35,6 +35,9 @@ const OPEN: i8 = 2;
 const CLOSE: i8 = 10;
 /// For how many polls the speaker stays shut after a tail, or it would open again on the rest of it.
 const HOLD: i8 = 20;
+/// So many of `poll`'s rounds, of 10 milliseconds each, are between two looks at the tone under a voice. After so many without three that agree there's none.
+const LOOKS: u16 = 16;
+const PATIENCE: u16 = 10 * LOOKS;
 /// Whoever is gone again after so many tenths of a millisecond may have been a crackle, and says nothing about who comes next. But if that happens twice within this time, it's somebody who comes and goes.
 const CRACKLE: u32 = 6_000;
 const AGAIN: u32 = 20_000;
@@ -116,6 +119,11 @@ pub struct Radio<'a> {
     agreed: u8,
     /// When a voice was in the speaker last.
     heard_at: u32,
+    /// In frequency mode whoever is heard may have a tone that nobody knows yet. So many rounds it's still looked for, the last one that was seen, and how often in a row. What's known: `Status::network`.
+    asks: u16,
+    last: u16,
+    agree: u8,
+    pub under: u16,
     /// The modem watches for Phase 2's beginnings, not Phase 1's, or it's Phase 2 that's there (`p25::two`).
     #[cfg(feature = "two")]
     pub two: bool,
@@ -155,6 +163,10 @@ impl<'a> Radio<'a> {
             rattles: 0,
             agreed: 0,
             heard_at: 0,
+            asks: 0,
+            last: 0,
+            agree: 0,
+            under: 0,
             #[cfg(feature = "two")]
             two: false,
         }
@@ -235,7 +247,10 @@ impl<'a> Radio<'a> {
                 if self.dbm(syst) < least {
                     return Answer::Gone;
                 }
-                Answer::Tone(self.chip.hunted(syst))
+                Answer::Tone(match self.chip.hunted(syst) {
+                    0 => None,
+                    n => Some(codes::sorted(n)),
+                })
             }
             Probe::Sideband(what) | Probe::Trace(what) | Probe::Morse(what) => Answer::Level(parts::own(self, syst, what)),
         }
@@ -371,7 +386,7 @@ impl<'a> Radio<'a> {
             self.chip.beep_off(syst);
         }
         self.chip.listen(syst, &t);
-        (self.sending, self.digital, self.signal, self.signal_count) = (false, false, false, 0);
+        (self.sending, self.digital, self.signal, self.signal_count, self.asks, self.under) = (false, false, false, 0, 0, 0);
         #[cfg(feature = "two")]
         {
             self.two = false;
@@ -489,7 +504,7 @@ impl<'a> Radio<'a> {
     }
 
     /// Opens and closes the speaker. Every 10 ms. True if a digital voice has just begun on this channel, and from then on it's quiet.
-    pub fn poll(&mut self, syst: &mut SYST) -> bool {
+    pub fn poll(&mut self, syst: &mut SYST, wonders: bool) -> bool {
         if self.sirens {
             return false;
         }
@@ -553,6 +568,13 @@ impl<'a> Radio<'a> {
                 if voice {
                     self.ordinary(self.tuning.hears);
                 }
+                if voice && wonders && self.tuning.tone == Tone::None && !self.tuning.am {
+                    (self.asks, self.last, self.under) = (PATIENCE, 0, 1);
+                    self.chip.hunt_tone(syst);
+                } else if self.asks > 0 {
+                    // They're gone before anybody knew.
+                    self.asked(syst);
+                }
                 let voice = self.speaks();
                 self.chip.sound(syst, if voice { Sound::Voice } else { Sound::Mute }, self.tuning.wide);
                 self.speaker(voice);
@@ -561,8 +583,28 @@ impl<'a> Radio<'a> {
         if gone {
             self.chip.forget(syst);
         }
+        if self.asks > 0 {
+            self.asks -= 1;
+            if self.asks % LOOKS == 0 {
+                let tone = self.chip.hunted(syst);
+                self.agree = if tone == self.last { self.agree + 1 } else { 0 };
+                self.last = tone;
+                if tone > 0 && self.agree == 2 || self.asks == 0 {
+                    if self.agree >= 2 {
+                        self.under = tone + 1;
+                    }
+                    self.asked(syst);
+                }
+            }
+        }
         board::set_rx_led(self.gpioa, self.voice);
         false
+    }
+
+    /// The chip doesn't look for any tone longer than it takes: meanwhile it doesn't notice the one that ends a transmission silently.
+    fn asked(&mut self, syst: &mut SYST) {
+        self.asks = 0;
+        self.chip.want(syst, Tone::None);
     }
 
     /// Whoever begins there next has an ordinary voice, and is heard at once.

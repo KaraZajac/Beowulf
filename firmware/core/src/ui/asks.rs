@@ -1,5 +1,5 @@
 //! Who the owner is, which the settings and the first questions ask, too, and what short texts (`texts.rs`) ask now and then: whether to erase them all, and whether they may go out on family
-//! channels. That's asked so rarely that it isn't in the part with the texts, which is full, but with the small ones, the list of the extras among them. While it asks nothing comes in.
+//! channels. That's asked so rarely that it isn't in the part with the texts, which is full, but with the small ones, the list of the apps among them. While it asks nothing comes in.
 
 use super::draw::{at, bar, fill, put, put_in, sum, BAR, MARK, SOFT};
 use super::extras::{room, Rooms};

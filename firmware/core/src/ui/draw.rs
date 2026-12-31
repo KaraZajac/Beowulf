@@ -187,7 +187,7 @@ pub(super) fn sum(s: &[u8]) -> u32 {
 }
 
 /// The larger one of the two fonts for names, if the text fits.
-fn fitting(s: &[u8], room: i16) -> u8 {
+pub(super) fn fitting(s: &[u8], room: i16) -> u8 {
     if font(2).width(s) <= room {
         2
     } else {
@@ -245,7 +245,7 @@ impl Ui {
         keycaps::line(c, &[(one, self.text(does)), (two, self.text(does_too))]);
     }
 
-    /// The same for an extra, with its own words.
+    /// The same for an app, with its own words.
     #[inline(never)]
     pub(super) fn more_keys<C: Canvas, M: Memory>(&self, c: &mut C, m: &mut M, one: Cap, does: Say, two: Cap, does_too: Say) {
         let (mut a, mut b) = (Line::new(), Line::new());
@@ -317,13 +317,28 @@ impl Ui {
         self.draw_signal(c, st, 88);
         // When somebody was last heard here, and how far away the station is.
         let ago = self.heard.ago(self.logged(self.on()), self.now).unwrap_or(u32::MAX - 1);
-        let near = self.here.near;
         let music = self.here.is_music();
-        let (group, network) = if st.digital == Digital::None { (0, 0) } else { (st.group, st.network) };
-        if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13 ^ (music as u32) << 31 ^ (group as u32) << 7 ^ (network as u32) << 18) {
+        let mut far = Line::new();
+        let mut group = 0;
+        if st.digital != Digital::None && st.network != 0 {
+            // Everybody writes it with three digits of sixteen kinds.
+            far.add(b"NAC ");
+            for i in [8, 4, 0] {
+                far.add(&[b"0123456789ABCDEF"[(st.network >> i) as usize & 15]]);
+            }
+        } else if self.under.1 != 0 && self.under.0 == self.here.hears {
+            // The tone under whoever was heard last on a frequency that somebody has typed.
+            far.short_tone(codes::sorted(self.under.1));
+        } else if let Some(n) = self.here.near {
+            far.distance(&n, self.lang);
+        }
+        if st.digital != Digital::None {
+            group = st.group;
+        }
+        if self.shown.new(HEARD, ago ^ (self.on().key() as u32) << 13 ^ (music as u32) << 31 ^ (group as u32) << 7 ^ sum(far.text())) {
             // With music it says nothing here: somebody always plays.
             // The short ones where something stands on the right.
-            let words = if near.is_some() || network != 0 { [Word::Now, Word::Minutes, Word::Hours, Word::NotYet] } else { [Word::HeardNow, Word::HeardMinutes, Word::HeardHours, Word::NothingYet] };
+            let words = if !far.text().is_empty() { [Word::Now, Word::Minutes, Word::Hours, Word::NotYet] } else { [Word::HeardNow, Word::HeardMinutes, Word::HeardHours, Word::NothingYet] };
             let mut t = Line::new();
             match ago {
                 _ if music => &mut t,
@@ -333,16 +348,6 @@ impl Ui {
                 60..=5_999 => t.word(words[2], self.lang, ago / 60),
                 _ => t.word(words[3], self.lang, 0),
             };
-            let mut far = Line::new();
-            if network != 0 {
-                // Everybody writes it with three digits of sixteen kinds.
-                far.add(b"NAC ");
-                for i in [8, 4, 0] {
-                    far.add(&[b"0123456789ABCDEF"[(network >> i) as usize & 15]]);
-                }
-            } else if let Some(n) = near {
-                far.distance(&n, self.lang);
-            }
             let from = 156 - BODY.width(far.text());
             put_in(c, t.text(), at(6, 106).ink(DIM), from);
             put(c, far.text(), at(from, 106).ink(SOFT));

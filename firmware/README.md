@@ -35,20 +35,23 @@ What everything goes through:
   through the table it begins with, its doors. Every function of a part says `link_section = ".extra1"`, or whatever its number is; closures and tables can't say that, so there are none. What a part
   remembers is in it, too (`room!`), and new whenever it's fetched. `./build.sh` asks the linker who refers to whom, and refuses a part that needs something out of another one: both run at the same place,
   so it would jump into the middle of itself. Then it makes `build/apps.pack` of them: a table of contents with the program's stamp, and then one behind the other. The radio doesn't run any that carry another stamp.
-- **There are two kinds.** An extra is opened by its owner from the list of the extras, which only has those that are in the memory chip. A screen of the program itself has a house: `Screen::house` says which part it
+- **There are two kinds.** An app is opened by its owner from their list, which only has those that are in the memory chip. A screen of the program itself has a house: `Screen::house` says which part it
   lives in, and `at_home` fetches that whenever the screen is shown or gets a key and something else is there. So nobody notices. The settings live in `ui/settings.rs`, groups, channels and the bars in `ui/lists.rs`,
   and the first questions and places in `ui/area.rs`, which also looks around when the radio is turned on or gets to another place (`Ui::around`). What has to work without the memory chip stays in the program: the channel, talking, scanning, the emergency, notices, and the computer at the cable.
 - **A part never fetches another one:** that would take its own place, and it would come back to something else. It says `wants`, or `done` after one of the first questions, and the program goes on from there (`goes_on`).
 - **A new part** takes these steps: a name in `extra::Part` and its number in `Part::number`, a file in `core/src/ui/` with the five functions, a line in `Doors::of` and in the five functions
-  below it, one each in `src/parts.rs` and `extra.x`, and the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing. Something
+  below it, one each in `src/parts.rs` and `extra.x`, and the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing. An app also needs a line in `LIST` in
+  `core/src/ui/extras.rs`, and at the same place a drawing of twelve by twelve dots in `core/src/ui/icons.txt`: the tests and the page find it by the name there. Something
   small better shares a part with another one, as "Find a transmitter" does with "Match a radio" (`two_open` and the four after it).
 - **The questions of the license exams** are in `exam/`, a text file for each exam, as the examiners wrote them, with their source. `core/src/exam.rs` packs them into `build/exams.pack` and unpacks one at a time on the
   radio. New questions, for General in July 2027, are a new text file and new dates in `FILES`: what somebody has practiced so far counts only for the questions it was made with, and nothing of the other exams gets lost.
 - **First steps:** `core/src/ui/steps.rs`. While one of them is waiting for something, `Ui::goal` says what: somebody in a group, a scan that stops, an answer. The program only compares that when somebody is heard (`tick`), and opens
-  the part again; what has been done is worked out in there, from who was heard, the owner's name, the channels and the letters of Morse. The other extras tick off what only they can know with `steps::mark`. Their bits are in the
+  the part again; what has been done is worked out in there, from who was heard, the owner's name, the channels and the letters of Morse. The other apps tick off what only they can know with `steps::mark`. Their bits are in the
   order of the list, for good. A new one goes to the end of it and needs three words and a picture of 16 by 16 dots.
 - **What one says:** `core/src/ui/phrases.rs`, with the words in `phrases.txt`, a line for each page. It's the only part that also paints while somebody talks: `talk` notes in `Ui::reads` that somebody begins in here, and then the
   talking screen is its own (`draw`), and it's this part again afterwards. It's still in the working memory then, because nothing is fetched while the radio sends.
+- **Ham lingo:** the words are in `core/src/lingo.rs`, a line for each: the term, how it's used, and what it means. Only the last one is translated, in the part `[ham lingo]` of each language. It's one text there, and the radio breaks it into at most
+  three lines at the spaces; Japanese and Chinese have none, so a `/` says where the next line begins. The test wants the terms in the order of the alphabet.
 - **Morse out of the radio:** `core/src/ui/keying.rs` says in every round whether the key is down, and `Radio::key`, behind that part's sixth door, makes a tone of it, on the air or in the speaker. `Ui::hides` is a radio that's
   hidden: the main loop leaves the transmitter's sound to the part then, and the display dark.
 - **The QR code:** `core/src/qr.rs` makes the one kind this radio needs, 33 dots wide, and its test reads it like a phone, without knowing how it was made.
@@ -67,7 +70,7 @@ What everything goes through:
 - **The keys:** `look` in `src/keys.rs` reads them. Everything that takes longer than a few milliseconds calls it in between, or a quick finger is missed.
 - **The cable:** its receiving wire is the talk button's, too. `button` in `src/radio.rs` doesn't believe the button while bytes arrive; without
   that, data can switch the transmitter on, and the tests show it.
-- **Words:** the English ones are in `core/src/words.rs` and `core/src/extra_words.rs`, all others in `languages/`, a text file for each language with the English beside every word. After a new or
+- **Words:** the English ones are in `core/src/words.rs`, packed into the program, and in `core/src/extra_words.rs`, which lie in the memory chip. A word that only screens from there need belongs in the second file: that's how there was room for the tone of whoever talks. Then come all others in `languages/`, a text file for each language with the English beside every word. After a new or
   changed word run `python3 tools/languages.py`: it brings the files up to date and says what's to translate, and the tests don't pass before everything is, and fits. English is packed while compiling:
   the pairs of letters that turn up most are one byte each. `python3 tools/pairs.py` chooses the pairs again (`core/src/pairs.rs`), which is worth it after many new words.
 - **A new language** is a file in `languages/`, begun with its name, its number, which it keeps for good, and its alphabet, and a line in `core/src/tongues.rs`. In here text isn't UTF-8: a letter is one byte,

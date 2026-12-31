@@ -1,5 +1,5 @@
 //! Who was on the air since the radio was turned on: every call it has heard, the newest first, with its channel, how long ago that was and for how long somebody talked. Nobody says who
-//! they are on the air, so there are no names of people. The radio itself remembers the calls (`Heard`), this only shows them. It lies in the memory chip (`extra.rs`), with the list of the extras.
+//! they are on the air, so there are no names of people. The radio itself remembers the calls (`Heard`), this only shows them. It lies in the memory chip (`extra.rs`), with the list of the apps.
 
 use super::draw::{at, bar, fill, pages, put, put_in, DIM, DIM_ON_MARK, GREEN, INK, MARK, PAPER, SOFT, TITLE};
 use super::extras::{room, Rooms};

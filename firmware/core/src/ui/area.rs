@@ -3,6 +3,7 @@
 
 use super::draw::{at, bar, check, fill, line, put, put_in, ticked, BAR, DIM, GREEN, INK, LINE, MARK, ORANGE, PAPER, SOFT};
 use super::*;
+use crate::extra_words::Say;
 use crate::fonts::BODY;
 use crate::keycaps::Cap;
 use crate::paint::{Canvas, W};
@@ -102,10 +103,10 @@ impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
     pub(super) fn draw_area<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
         match self.screen {
-            Screen::Uses => self.draw_uses(c, fresh),
+            Screen::Uses => self.draw_uses(c, m, fresh),
             Screen::Zip => {
                 self.know(m);
-                self.draw_zip(c, fresh);
+                self.draw_zip(c, m, fresh);
             }
             Screen::Places => self.draw_places(c, fresh),
             _ if fresh => self.draw_found(c, m),
@@ -157,26 +158,26 @@ impl Ui {
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
-    fn draw_uses<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
+    fn draw_uses<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
         if fresh {
             bar(c, self.text(Word::SetUp), b"");
-            self.say(c, Word::WhatFor, at(W / 2, 31).head().mid());
+            put(c, Line::new().say(Say::WhatFor, m).text(), at(W / 2, 31).head().mid());
             self.keys(c, Cap::Menu, Word::KeyTick, Cap::Band, Word::KeyNext);
         }
         let u = self.kept.uses;
-        for (i, (what, on)) in [(Word::UseFamily, u.family), (Word::UseHam, u.ham), (Word::UseListen, u.listen)].into_iter().enumerate() {
+        for (i, (what, on)) in [(Say::UseFamily, u.family), (Say::UseHam, u.ham), (Say::UseListen, u.listen)].into_iter().enumerate() {
             let chosen = self.row == i as u8;
             if self.shown.new(i, on as u32 * 2 + chosen as u32) {
-                ticked(c, 39 + i as i16 * 24, chosen, on, 0, self.text(what));
+                ticked(c, 39 + i as i16 * 24, chosen, on, 0, Line::new().say(what, m).text());
             }
         }
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
-    fn draw_zip<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
+    fn draw_zip<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
         if fresh {
             bar(c, self.text(if self.asking { Word::SetUp } else { PLACES[self.slot as usize % 5] }), b"");
-            self.say(c, Word::WhereAre, at(W / 2, 31).head().mid());
+            put(c, Line::new().say(Say::WhereAre, m).text(), at(W / 2, 31).head().mid());
         }
         // The digits from the left, as they were typed.
         let mut rest = self.code;
@@ -199,14 +200,14 @@ impl Ui {
         }
         // What the lists say: the code itself, or the nearest one they know, or nothing.
         let (word, ink) = match (self.digits, self.zip) {
-            (5, None) => (Word::NoZip, ORANGE),
-            (5, Some(z)) if z.code == self.code => (Word::FoundZip, GREEN),
-            (5, Some(_)) => (Word::NearZip, GREEN),
-            _ => (Word::TypeZip, SOFT),
+            (5, None) => (Say::NoZip, ORANGE),
+            (5, Some(z)) if z.code == self.code => (Say::FoundZip, GREEN),
+            (5, Some(_)) => (Say::NearZip, GREEN),
+            _ => (Say::TypeZip, SOFT),
         };
         let code = self.zip.map_or(0, |z| z.code);
         if self.shown.new(5, word as u32 ^ code << 8) {
-            put_in(c, self.text(word), at(2, 88).mid().ink(ink), 158);
+            put_in(c, Line::new().say(word, m).text(), at(2, 88).mid().ink(ink), 158);
             let mut t = Line::new();
             if let Some(z) = self.zip {
                 t.number(z.code, 5).add(b" ").own(&z.state);

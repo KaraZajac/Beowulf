@@ -4,6 +4,7 @@
 use super::draw::{at, bar, fill, line, pages, put, put_in, sum, ticked, DETAIL, DIM, MARK, NUMBER, PAPER, SOFT, TITLE};
 use super::*;
 use crate::channels::{MARKS, MINE};
+use crate::extra_words::Say;
 use crate::fonts::BODY;
 use crate::keycaps::Cap;
 use crate::paint::{Canvas, W};
@@ -119,10 +120,10 @@ impl Ui {
     pub(super) fn draw_settings<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
         match self.screen {
             Screen::Options | Screen::Settings => self.draw_options(c, m, fresh),
-            Screen::Licenses => self.draw_licenses(c, fresh),
-            Screen::FamilyTalk if fresh => self.draw_family_talk(c),
+            Screen::Licenses => self.draw_licenses(c, m, fresh),
+            Screen::FamilyTalk if fresh => self.draw_family_talk(c, m),
             Screen::FamilyTalk => {}
-            _ => self.draw_number(c, st, fresh),
+            _ => self.draw_number(c, st, m, fresh),
         }
     }
 
@@ -162,7 +163,7 @@ impl Ui {
             (Row::Squelch, F | H | L | M | V | P | C),
             (Row::Watch, F | H | L | M | V | P | C),
             (Row::Direct, F | H | M | V | C),
-            (Row::Extras, F | H | L | M | V | P | C),
+            (Row::Apps, F | H | L | M | V | P | C),
             (Row::Match, F | V),
             (Row::Keep, H | L | V | P | C),
             (Row::Edit, H | L | M | P | C),
@@ -223,7 +224,8 @@ impl Ui {
                 self.go(Screen::Squelch);
             }
             Row::Tone => {
-                self.value = k.vfo.tone;
+                // The one that was heard here is as good as chosen: whoever wants to talk through this repeater needs it.
+                self.value = if k.vfo.tone == 0 && self.under.0 == self.here.hears { self.under.1 } else { k.vfo.tone };
                 self.go(Screen::Tone);
             }
             Row::Power => match rules::most(self.here.talks, &k.owner) {
@@ -274,7 +276,7 @@ impl Ui {
                 self.go(Screen::Licenses);
             }
             Row::Match => self.wants = Some(Part::Match),
-            Row::Extras => {
+            Row::Apps => {
                 self.extra_row = 0;
                 self.wants = Some(Part::List);
             }
@@ -524,7 +526,7 @@ impl Ui {
                     (Word::OptStep, Word::Blank)
                 }
                 Row::Match => (Word::OptMatch, Word::Blank),
-                Row::Extras => (Word::OptExtras, Word::Blank),
+                Row::Apps => (Word::OptApps, Word::Blank),
                 Row::Keep => {
                     if self.mends != 0 {
                         value.number(self.mends as u32, 1);
@@ -564,7 +566,7 @@ impl Ui {
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
-    fn draw_number<C: Canvas>(&mut self, c: &mut C, st: &Status, fresh: bool) {
+    fn draw_number<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
         let s = self.screen;
         if fresh {
             let mut t = Line::new();
@@ -601,18 +603,18 @@ impl Ui {
             match s {
                 Screen::Code => {
                     tone.tone(codes::numbered(v as u8));
-                    says.add(self.text(match v {
-                        0 => Word::HearsAll,
-                        1..=38 => Word::SameNumber,
-                        _ => Word::OtherNumber,
-                    }))
+                    says.say(match v {
+                        0 => Say::HearsAll,
+                        1..=38 => Say::SameNumber,
+                        _ => Say::OtherNumber,
+                    }, m)
                 }
-                Screen::Squelch => says.add(self.text(match v {
-                    0 => Word::SquelchOpen,
-                    1..=3 => Word::SquelchLow,
-                    4..=6 => Word::SquelchMid,
-                    _ => Word::SquelchHigh,
-                })),
+                Screen::Squelch => says.say(match v {
+                    0 => Say::SquelchOpen,
+                    1..=3 => Say::SquelchLow,
+                    4..=6 => Say::SquelchMid,
+                    _ => Say::SquelchHigh,
+                }, m),
                 _ => {
                     let t = codes::sorted(v);
                     tone.tone(t);
@@ -630,11 +632,11 @@ impl Ui {
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
-    fn draw_licenses<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
+    fn draw_licenses<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
         if fresh {
             bar(c, self.text(Word::Licenses), b"");
-            self.say(c, Word::WhichHave, at(W / 2, 34).head().mid());
-            self.say(c, Word::NoneEmpty, at(W / 2, 104).mid().ink(DIM));
+            put(c, Line::new().say(Say::WhichHave, m).text(), at(W / 2, 34).head().mid());
+            put(c, Line::new().say(Say::NoneEmpty, m).text(), at(W / 2, 104).mid().ink(DIM));
             let (key, word) = if self.asking { (Cap::Band, Word::KeyStart) } else { (Cap::Exit, Word::KeyDone) };
             self.keys(c, Cap::Menu, Word::KeyTick, key, word);
         }
@@ -648,10 +650,10 @@ impl Ui {
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
-    fn draw_family_talk<C: Canvas>(&self, c: &mut C) {
-        bar(c, self.text(Word::TalkTitle), b"");
-        for (i, w) in [Word::TalkLine1, Word::TalkLine2, Word::TalkLine3, Word::TalkLine4].into_iter().enumerate() {
-            self.say(c, w, at(6, 35 + i as i16 * 18));
+    fn draw_family_talk<C: Canvas, M: Memory>(&self, c: &mut C, m: &mut M) {
+        bar(c, Line::new().say(Say::TalkTitle, m).text(), b"");
+        for (i, w) in [Say::TalkLine1, Say::TalkLine2, Say::TalkLine3, Say::TalkLine4].into_iter().enumerate() {
+            put(c, Line::new().say(w, m).text(), at(6, 35 + i as i16 * 18));
         }
         self.keys(c, Cap::Menu, Word::KeySwitchOn, Cap::Exit, Word::KeyBack);
     }

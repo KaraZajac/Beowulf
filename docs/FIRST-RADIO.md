@@ -15,7 +15,7 @@ perfectly. What exactly was tried on it we don't know.
 | Installing Beowulf | On both at the first try, holding the two small side keys. Updates go on without any keys |
 | The installer in the browser | It brought both from 0.2.0 to 0.4.0, on 2026-12-28, and the same day it put Beowulf on the third radio, over Baofeng's own firmware. The way back, on 2026-12-30, on one of Kara's |
 | The screens | A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot, and so was what the radio wrote down. The other three led to two faults, and those are repaired |
-| What's new since 0.2.0: the extras, the languages, the call sign | On 2026-12-28, the morning they went on both radios, Kara tried them: everything works, the license practice, the Morse lessons, the messages and the QR code by name. Nobody has measured anything yet |
+| What came after 0.2.0: the apps, called extras then, the languages, the call sign | On 2026-12-28, the morning they went on both radios, Kara tried them: everything works, the license practice, the Morse lessons, the messages and the QR code by name. Nobody has measured anything yet |
 | Messages | A text from one radio showed up on the other, and the first one said "delivered" (Kara, 2026-12-28). So the modem of the plain chip works, in both directions |
 | CHIRP | It works in both directions, as a Baofeng 5RM: it read the 22 channels of a real radio, and wrote the list back without them (Kara, 2026-12-28). Its Settings page doesn't work with Beowulf ([why](../loader/README.md#chirp)) |
 | The headset from the box, in the side jack | The weather station is heard in it, and another radio heard its microphone (Kara, 2026-12-28) |
@@ -25,6 +25,7 @@ perfectly. What exactly was tried on it we don't know.
 | Digital voices (P25) | On one of Kara's radios, on 2026-12-29 and in the night after it, with a version for tests, and with our own signal from a HackRF: twelve calls of 20 seconds, six of each kind, without a single gap. Encrypted ones stayed closed, and a scan stopped for the one and passed the other. The version for everybody has been on that radio since, and in the morning Kara listened to both kinds on it, from the HackRF again: "pretty decent". The first real station came in well, too, but with a loud noise or a pop right before the voice now and then: that's repaired in the source, and nobody has heard the repaired version yet ([more](P25.md#what-a-real-radio-did)). **On the third radio, with 0.6.0, a real station in another place can be understood, too** (its owner, 2026-12-30). It was quiet, and there was a loud noise at the end of each call: both are repaired in the source. The noise is gone on one of Kara's radios, with our own signal, and nobody has heard the louder voice from a radio yet |
 | How surely it knows a digital voice | On one of Kara's radios, in the evening of 2026-12-30, with our own signal from a HackRF: it followed 22 of 22 short calls, eleven of each kind, and of Phase 2 26 of 26, half of them 24 dB weaker. Of 47 looks at a real weather station it took none for one. An ordinary voice is let through after a sixth of a second, a digital one after a quarter |
 | Phase 2 of the digital voices | Only of the made-up system that our own signal has: it can't open a real one yet. In the afternoon of 2026-12-30 a voice came out of the speaker in some of five tries, and it wasn't good. [Why, and what's been done about it](P25.md#phase-2-where-it-stands) |
+| The keys since 2026-12-31 | Blue for one's favorites, their list and its scan, orange for the apps, held for a frequency: on one of Kara's radios the same day. She has used them, and they work well |
 | 800 and 900 MHz | Listening only, on 2026-12-30: it hears what's there, a digital voice at 850 to 860 MHz among it, but weaker than a receiver made for it. Between 630 and 840 MHz it's deaf ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)) |
 
 ## What's open
@@ -33,8 +34,7 @@ perfectly. What exactly was tried on it we don't know.
 - **The storm alert,** and **the emergency mode:** until they've worked on a real radio, nobody should rely on them. Every Wednesday between 11 and noon the weather stations test their alarm.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
 - A call while the battery saver sleeps, and in the scan of the watch list. And one that has to stop the music.
-- **The new keys,** blue for one's favorites and orange for the extras (since 2026-12-31, in no release yet): one of Kara's radios has them since then, but nobody has said yet what they're like there.
-- **First steps, "What do I say?" and the spelling alphabet** (since 2026-12-31, in no release yet): the same radio has them, and nobody has said anything about them either.
+- **First steps, "What do I say?", the spelling alphabet and the ham lingo:** they've passed every test in the emulator, and nobody has said yet what they're like on a radio.
 - A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
@@ -63,7 +63,7 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 
 1. The picture is the right way round, light on black, the marked line light blue, the battery green. Names and headings are large: those letters come from the memory chip.
 2. Tick all three answers and type your ZIP code. Is what it finds near you right?
-3. Lime: groups. Green: options. Red: back. Orange: extras. Blue: your favorites. Arrows: next channel. `*`: weather. `#`: the list.
+3. Lime: groups. Green: options. Red: back. Orange: apps. Blue: your favorites. Arrows: next channel. `*`: weather. `#`: the list.
 4. `1` and `5`, quickly: channel 15. Hold `0`: squelch.
 5. The orange side key shows all channels, the small black one is the flashlight.
 6. `*`: is the weather station clear, and does the knob change how loud it is?
@@ -78,11 +78,11 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 14. FM radio: `BAND 5`. Are the stations right, without a hum or a whistle? A call from another radio on the channel beside the red key has to stop the music, and then it comes back.
 15. The storm alert: hold the green key, "Storm alert" on. The channel must stay quiet, without a click every four seconds. On a Wednesday between 11 and noon: does the radio go to the weather station?
 16. On a repeater's channel: green key, "Hear directly": "Direct" on the screen, and its other frequency. Red: back.
-17. On a ham channel: green key, "Extras", "See the band". Within two seconds every signal is a bar, and the mark is at the strongest one. Does the name fit? The arrows go to the next one, lime zooms, green
+17. On a ham channel: orange key, "See the band". Within two seconds every signal is a bar, and the mark is at the strongest one. Does the name fit? The arrows go to the next one, lime zooms, green
     goes there. Is every station a single thin bar, or does a strong one smear over its neighbors?
-18. Then "Extras", "Who was on the air". Is every call in the list, on the right channel, about as long as it was? Leave it open while somebody talks: the seconds count up, without a click in the speaker.
-19. With a channel in Mine: "Extras", "My channels". Give it another name, move it, and look whether everything else is as it was. Read them with CHIRP, too. The screen says "Saving" for a moment.
-20. "Extras", "SSB and Morse": does it hiss, without a click for every picture? Now another radio talks on 146.520, and this one is typed to that: a whistle that changes with every 100 Hz. Is a real beacon or a voice
+18. Then orange, "Who was on the air". Is every call in the list, on the right channel, about as long as it was? Leave it open while somebody talks: the seconds count up, without a click in the speaker.
+19. With a channel in Mine: orange, "My channels". Give it another name, move it, and look whether everything else is as it was. Read them with CHIRP, too. The screen says "Saving" for a moment.
+20. Orange, "SSB and Morse": does it hiss, without a click for every picture? Now another radio talks on 146.520, and this one is typed to that: a whistle that changes with every 100 Hz. Is a real beacon or a voice
     on 144.200 to be heard? What does it make of Morse? With a long wire, `2 0 0 0 0`: WWV ticks every second.
 21. Hold the green key, "Language": Japanese, and a look at a few screens. Do the words change at once, and are the letters whole? Then back, to English at the top of the list.
 22. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
@@ -96,7 +96,7 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 3. A repeater nearby: does it answer?
 4. Hold `4`, hands-free, medium: does it hear a normal voice at arm's length, and does it keep quiet when nobody talks? Holding the red key ends it.
 5. Touch tones: hold the talk button and press `1`, `4`, `6`. The other radio hears three clear tones, this one's speaker plays them softly, and in between the voice is back.
-6. Messages, with two radios that have them: both on the same channel, green key, "Extras", "Messages", and the call sign. One of them sends "OK" (green, down, green). Does it say "delivered" within four seconds,
+6. Messages, with two radios that have them: both on the same channel, orange key, "Messages", and the call sign. One of them sends "OK" (green, down, green). Does it say "delivered" within four seconds,
    and does the other one show it? Then the other way round, ten times, and from the next room. If nothing arrives, what does another radio hear, a short rattle or
    nothing at all?
 

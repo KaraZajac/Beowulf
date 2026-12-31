@@ -16,6 +16,7 @@ pub mod fonts;
 pub mod kept;
 pub mod keycaps;
 pub mod letters;
+pub mod lingo;
 pub mod lists;
 pub mod memory;
 pub mod morse;

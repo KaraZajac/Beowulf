@@ -1,5 +1,5 @@
 //! The owner's channels, changed on the radio itself: what they're called, their frequency and tone, whether to scan them, their order, and deleting them. It lies in the memory chip
-//! (`extra.rs`), and one gets there from the list of the extras, or with "Change it" on one's own channel.
+//! (`extra.rs`), and one gets there from the list of the apps, or with "Change it" on one's own channel.
 //!
 //! The channels lie where the factory has them, 128 in a sector, and a sector can only be erased as a whole. So nothing may get lost when the power goes in the middle. First the sectors
 //! as they'll be are written to a place of our own, `COPY`, and read again. Then a mark is set, `MARK_AT`, and from there on the change counts: they're copied over the old ones, and the mark

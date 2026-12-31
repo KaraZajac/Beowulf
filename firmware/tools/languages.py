@@ -20,7 +20,9 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = pathlib.Path(__file__).resolve().parent
 CORE, FONTS, HOME = HERE.parent / "core" / "src", HERE.parents[1] / "design" / "fonts", HERE.parent / "languages"
 ROW = re.compile(r'^    (\w+) +(BODY|HEAD|NAME) +(\d+) +"((?:[^"\\]|\\.)*)";', re.M)
-PARTS = [("the radio", "words.rs"), ("the extras", "extra_words.rs")]
+PARTS = [("the radio", "words.rs"), ("the apps", "extra_words.rs"), ("ham lingo", "lingo.rs")]
+# A term, how it's used, and what it means. Only that has other languages, on three lines.
+LINGO = re.compile(r'^    (\w+) +"[^"]+" +"[^"]+" +"([^"]+)";', re.M)
 HAS = set(map(chr, range(32, 127))) | set("áéíóúüñ¿¡°")
 # Text, headings, names: rows above the line the letters stand on, and below it. As in core/src/fonts.rs.
 CELLS = [(9, 2), (13, 2), (17, 4)]
@@ -30,7 +32,8 @@ OURS = [("DepartureMono.otf", 11), ("Jersey10.ttf", 1400 / 75), ("Jersey15.ttf",
 def tables():
     out = []
     for title, file in PARTS:
-        rows = [(m[1], m[2], int(m[3]), m[4].replace('\\"', '"')) for m in ROW.finditer((CORE / file).read_text())]
+        text = (CORE / file).read_text()
+        rows = [(m[1], "BODY", 3 * 147, m[2]) for m in LINGO.finditer(text)] if file == "lingo.rs" else [(m[1], m[2], int(m[3]), m[4].replace('\\"', '"')) for m in ROW.finditer(text)]
         assert len(rows) > 30, file
         out.append((title, [r for r in rows if r[3]]))
     return out

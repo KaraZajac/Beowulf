@@ -1,7 +1,7 @@
 //! First steps: fifteen small adventures for somebody whose first radio this is. Hear the weather, hear a pilot, talk to a friend, learn two letters of Morse. Each one says in two lines what it's about, the green key goes straight
 //! there, and the radio ticks it off by itself once it has happened: somebody was heard, an answer came, enough questions were right.
 //!
-//! It lies in the memory chip (`extra.rs`), and so does what has been done, a bit for each. The program itself only knows which one the owner is at (`Ui::step`) and what it waits for (`Ui::goal`): then it opens this part again. The other extras
+//! It lies in the memory chip (`extra.rs`), and so does what has been done, a bit for each. The program itself only knows which one the owner is at (`Ui::step`) and what it waits for (`Ui::goal`): then it opens this part again. The other apps
 //! tick off what only they can know (`mark`).
 
 use super::asks;
@@ -41,7 +41,7 @@ pub(super) const TALKS: u8 = 0x20;
 pub(super) const ANSWER: u8 = 0x40;
 /// Nothing that the program would notice. Whoever comes back here sees whether it's done.
 const LATER: u8 = CATCHES | TALKS;
-/// An extra was opened from here, so back leads here and not to the list of the extras. And it was done before.
+/// An app was opened from here, so back leads here and not to the list of the apps. And it was done before.
 pub(super) const LEADS: u8 = 0x80;
 const AGAIN: u8 = LEADS | CATCHES;
 /// So many seconds are somebody. Pilots say no more, and a crackle is shorter.
