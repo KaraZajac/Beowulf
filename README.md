@@ -83,9 +83,8 @@ If the power goes or the cable comes out, start it again: the part of the radio 
 
 ### The way back
 
-**A radio that says `5RHNRF` can have Baofeng's firmware back at any time:** `python3 beowulf.py stock`. That puts Baofeng's V0.22 on it, from
-[a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). Your channels and the calibration stay. On a real radio that has
-worked with an earlier program; this one has only met simulated radios so far, and so has the browser's.
+**A radio that says `5RHNRF` can have Baofeng's firmware back at any time,** from [the browser](https://beowulf.karazajac.io/installer/#back) or with `python3 beowulf.py stock`. That puts Baofeng's V0.22 on it, from
+[a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). Your channels and the calibration stay. From the browser that has worked on a real radio; the program for Python has only met simulated ones so far.
 
 **For a radio with a B there's no way back,** because nobody has a copy of its factory firmware. With two of those radios one could be made: [how](docs/STOCK-DUMP.md).
 
