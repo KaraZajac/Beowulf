@@ -334,9 +334,12 @@ fn main() -> ! {
             if status.somebody() {
                 dark = light(&ui);
             }
-            // Eight times a second is plenty for the meter, and every change of the screen can be heard a little.
+            // Eight times a second is plenty for the meter, and every change of the screen can be heard a little. So a weak station doesn't make it flicker between two of its steps: they're 3 dB wide.
             if round % SIGNAL == 0 && music == 0 {
-                status.dbm = radio.dbm(syst);
+                let dbm = radio.dbm(syst);
+                if dbm.abs_diff(status.dbm) > 2 {
+                    status.dbm = dbm;
+                }
             }
         }
         // Beside a digital voice only until it's there: each question takes the wire away from the voice for a moment.

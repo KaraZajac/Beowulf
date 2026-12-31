@@ -46,6 +46,9 @@ TOLD = {0x00, 0x07, 0x08, 0x09, *range(0x10, 0x15), 0x19, 0x1F, 0x21, 0x24, 0x26
 # And what was tried on a real one (2026-12-27): how soon the squelch opens.
 DELAYS, LIMITS = 0x4E, 0x4F
 TOLD |= {DELAYS}
+# And measured on a real one on 2026-12-31: below which loudness it turns a voice down.
+SOFTEST = 0x28
+TOLD |= {SOFTEST}
 # Bits in there that are its own, and how it wakes up with them: nobody may change those.
 ITS_OWN = {0x33: (0x9700, 0x8787), 0x40: (0x34D0, 0xF000)}
 OSCILLATORS, FIRST, SECOND, ROUTE = 0x70, 0x71, 0x72, 0x47

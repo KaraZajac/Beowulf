@@ -507,6 +507,7 @@ impl<'a> Radio<'a> {
             return false;
         }
         let signal = Fd6818::sq_open_in(status);
+        let mut gone = false;
         if signal == self.signal {
             self.signal_count = 0;
         } else {
@@ -515,6 +516,7 @@ impl<'a> Radio<'a> {
             if self.signal_count >= if signal { OPEN } else { CLOSE } {
                 self.signal = signal;
                 self.signal_count = 0;
+                gone = !signal;
                 let now = uptime::now32();
                 if !signal && now.wrapping_sub(self.came_at) < CRACKLE {
                     if now.wrapping_sub(self.crackled) > AGAIN {
@@ -545,6 +547,9 @@ impl<'a> Radio<'a> {
                 self.chip.sound(syst, if voice { Sound::Voice } else { Sound::Mute }, self.tuning.wide);
                 self.speaker(voice);
             }
+        }
+        if gone {
+            self.chip.forget(syst);
         }
         board::set_rx_led(self.gpioa, self.voice);
         false

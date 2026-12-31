@@ -210,6 +210,65 @@ def test_a_voice_that_comes_and_goes():
     return f"opens {max(late[::2])} ms after a voice starts, closes {max(late[1::2])} ms after it ends"
 
 
+def test_a_voice_beside_its_channel():
+    """The radio chip follows somebody who's a little beside the channel, but only while they're in the speaker, and never in AM. Afterwards the receiver begins anew: only then it forgets where they were
+    (measured on a real radio, 2026-12-31). And whoever is softer than the rest isn't turned down between two words, whatever the chip would do by itself."""
+    r = started()
+    if r.rf.kind != PLAIN:
+        return "the other chip does it all the time"
+    r.run_ms(2_600)
+    stays, follows, starts = 0x4691, 0x5E81, []
+
+    class Told(type(r.rf.regs)):
+        def __setitem__(self, a, v):
+            if a == 0x30 and v & 1 and not self.get(0x30, 0) & 1:
+                starts.append(r.t_us / 1000)
+            super().__setitem__(a, v)
+    r.rf.regs.__class__ = Told
+    same((r.rf.regs[0x73], r.rf.regs[0x28]), (stays, 0x6B00), "at the beginning")
+    r.rf.voices = [Voice(r.rf.freq_hz(), -95, at=r.t_us / 1e6 + .3, lasts=1.5, every=99)]
+    until(r, lambda: r.speaker, 1_500)
+    same(r.rf.regs[0x73], follows, "while somebody talks")
+    r.run_ms(700)
+    same((r.rf.regs[0x73], r.speaker), (follows, True), "in the middle of it")
+    before = len(starts)
+    until(r, lambda: not r.speaker, 1_500)
+    r.run_ms(20)
+    same(r.rf.regs[0x73], stays, "afterwards")
+    assert len(starts) == before + 1, "the receiver didn't begin anew"
+    # Somebody who answers right away is heard as quickly as ever.
+    at = r.t_us / 1e6 + .05
+    r.rf.voices = [Voice(r.rf.freq_hz(), -95, at=at, lasts=1, every=99)]
+    late = until(r, lambda: r.speaker, 1_000)
+    assert late < 200, f"heard after {late:.0f} ms"
+    return f"an answer is heard after {late - 50:.0f} ms"
+
+
+def test_the_meter_stands_still():
+    """A weak station's strength wavers all the time. Where it stood between two steps of the meter, that was painted four times a second, and every change of the screen can be heard a little."""
+    r = started()
+    r.run_ms(2_600)
+    dice, asked, painted = random.Random(1), r.rf.read, [0]
+    # -98 to -100 dBm, half a decibel at a time.
+    r.rf.read = lambda a: dice.randrange(120, 125) if a == 0x67 else asked(a)
+    r.rf.voices = [Voice(r.rf.freq_hz(), -99)]
+    until(r, lambda: r.speaker, 1_500)
+    r.run_ms(500)
+    data = r.lcd.data
+
+    def count(d):
+        painted[0] += 1
+        data(d)
+    r.lcd.data = count
+    r.run_ms(3_000)
+    same(painted[0], 0, "bytes to the screen")
+    # But whoever comes closer is seen.
+    r.rf.read = asked
+    r.rf.voices = [Voice(r.rf.freq_hz(), -70)]
+    r.run_ms(500)
+    assert painted[0] > 0, "the meter doesn't move at all any more"
+
+
 def test_codes_let_the_right_voice_in():
     """Channel 5: a voice with code 12. Channel 6: one with the digital code 39. Channel 7: one without."""
     air = [Voice(family(5), -80, tone=1000), Voice(family(6), -80, tone="023"), Voice(family(7), -80)]

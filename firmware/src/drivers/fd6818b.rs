@@ -407,9 +407,14 @@ fn is_uhf(hz: u32) -> bool {
     hz.wrapping_sub(300_000_000) < 540_000_000
 }
 
+/// The plain chip's automatic frequency control. It only follows an ordinary voice that's in the speaker, quickly, and by 3 kHz at the most: somebody whose radio is 2 kHz beside the channel would crackle between
+/// two words, the more the weaker they are. While nobody is there it stays in the middle, where a digital voice begins. Baofeng leaves the chip's own setting, `4682`, which takes 20 seconds for that, and then it can go
+/// as far as the next channel (measured on a real radio, docs/HARDWARE.md).
+const PLAIN_STAYS: u16 = 0x4691;
+const PLAIN_FOLLOWS: u16 = 0x5E81;
 /// What the plain chip is told at the start, as Baofeng does it. Left out: the filters that listen for dialing tones, which nobody here needs. Its own idea: the
-/// automatic frequency control is off (REG_73), because it lets a strong station next door pull the receiver over (UV-5RM-PLUS-Radio-Mod).
-static PLAIN_START: [[u8; 3]; 26] = [
+/// automatic frequency control is off (REG_73) until somebody talks.
+static PLAIN_START: [[u8; 3]; 27] = [
     set(REG_PA, PLAIN_PA_OFF),
     set(REG_RXAGC_1, 0x03BE),
     set(REG_RXAGC_2, 0x037B),
@@ -434,7 +439,9 @@ static PLAIN_START: [[u8; 3]; 26] = [
     set(REG_OOB_NOISE, 0x3732),
     set(REG_SQL_DELAY, SQL_QUICK | 8),
     set(REG_DISTORTION, 0x13A0),
-    set(REG_AFC_DISABLE, 0x4691),
+    set(REG_AFC_DISABLE, PLAIN_STAYS),
+    // By itself the chip turns down whatever is softer than 57 dB, by up to 23, anew every 40 ms. That's where the noise behind somebody's voice is, so it sputtered between two words. This is without that.
+    set(0x28, 0x6B00),
     set(REG_SUBAUDIO_THRESH, 0x0292),
     set(0x50, 0x3B18), // the way from the microphone to the transmitter
 ];
@@ -840,6 +847,10 @@ impl Fd6818 {
         };
         self.write_reg(syst, REG_AF_OUT, AF_OUT_BASE | state);
         self.write_reg(syst, REG_VOLUME, volume);
+        if self.plain() {
+            let follows = matches!(s, Sound::Voice) && !self.am && self.usual_way == 0;
+            self.write_reg(syst, REG_AFC_DISABLE, if follows { PLAIN_FOLLOWS } else { PLAIN_STAYS });
+        }
     }
 
     fn apply_modulation(&mut self, syst: &mut SYST, am: bool) {
@@ -1218,6 +1229,16 @@ impl Fd6818 {
     fn set_reg_bit(&mut self, syst: &mut SYST, reg: u8, bit: u16, on: bool) {
         let v = self.read_reg(syst, reg);
         self.write_reg(syst, reg, if on { v | bit } else { v & !bit });
+    }
+
+    /// Whoever talked is gone. How far beside the channel they were, the frequency control only forgets when the receiver begins anew, or it would look for the next one there.
+    pub fn forget(&mut self, syst: &mut SYST) {
+        if self.plain() && !self.modem {
+            self.rx_on(syst);
+            if self.watches {
+                self.watch(syst, #[cfg(feature = "two")] self.two);
+            }
+        }
     }
 
     /// Neither hears nor sends, and what the extras have changed is as before.

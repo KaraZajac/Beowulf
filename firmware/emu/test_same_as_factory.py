@@ -20,7 +20,8 @@ MODEM = "the modem waits for digital voices (P25). It's off as soon as somebody 
 # Register, when (or on which channel), and why.
 ON_PURPOSE = [
     (0x09, ALWAYS, "filters that listen for dialing tones, which Beowulf doesn't do"),
-    (0x73, ALWAYS, "no automatic frequency control: a strong station next door would pull the receiver over"),
+    (0x73, ALWAYS, "the automatic frequency control follows a voice in the speaker, and quickly: Baofeng leaves it at the chip's own setting, and that takes 20 seconds"),
+    (0x28, ALWAYS, "nothing is turned down in the pauses of a voice: the chip does that by itself, and it sputters"),
     (0x36, ("listening", "hearing"), "the output stage is off from the first moment, not only after the first transmission"),
     (0x50, ("listening", "hearing"), "set at the start, not at the first transmission"),
     (0x7D, ("listening", "hearing"), "the microphone's level: set when talking"),

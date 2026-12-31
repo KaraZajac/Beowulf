@@ -229,9 +229,8 @@ Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. 
 - **Whoever asks it all the time shuts its squelch.** With some 200 reads a second over the cable, of any register, it closed on a clear weather station after 0.2 s and stayed shut, although strength and cleanness were good. With 50 a second it
   stayed open. So a measurement has to take its time (2026-12-30).
 - **Bit 11 of `0x0C` is the tone of 55 Hz that some radios end with,** as on Kestrel's chip. With that tone from a HackRF it was there at every one of 192 looks. In 3,080 others it never was, with bare carriers from -64 down to
-  -100 dBm, with speech that pauses, and with a tone of 100 Hz that jumps by a third of a turn. So noise doesn't set it, and Beowulf doesn't go silent between two words because of it. Baofeng's firmware for this board (V0.13, V0.14 and V0.22 in
+  -100 dBm, with speech that pauses, and with a tone of 100 Hz that jumps by a third of a turn, and in 400 more it wasn't with hum of 50 and 60 Hz, tones of 67 to 100 Hz and a digital code. So noise doesn't set it, and Beowulf doesn't go silent between two words because of it. Baofeng's firmware for this board (V0.13, V0.14 and V0.22 in
   the emulator) never looks at it on a channel without a tone, only at bit 12. (Measured on 2026-12-30.)
-- **How loud the received sound is** stands in the lower seven bits of `0x6F`, in decibels, also while the speaker is off. So a pause can be measured over the cable.
 - **Between 630 and 840 MHz it's deaf.** The data sheet of the BK4819 has a gap there, too: 18 to 660 and 840 to 1,300 MHz. From 630 MHz on, strong broadcasts were gone at once, and at 770 MHz there was nothing by either way in, while a second
   receiver beside it had steady signals 20 dB above the noise. **At 850 to 870 and at 940 MHz it hears,** digital voices, too. In between nobody has tried it: cell phones are there.
 - **Up there the way in for the lower bands is the better one** (GPIO5 in `0x33`). Everything's some 25 dB stronger than by the usual one for UHF. A steady signal at 940 MHz stood out by 8.5 dB instead of 3, one at 854 MHz by 3.4 instead of
@@ -251,6 +250,44 @@ Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. 
 - **Among the aircraft the noise there is almost 50 dB above the radio's own,** so nobody gets through. Turning the receiver down doesn't make it better, which speaks against a receiver
   that's overloaded by FM stations, and for noise that comes in. Perhaps it's the computer's; a look far away from it would tell. On 130.000 MHz there's a steady signal, probably the radio's own: five times 26 MHz.
 - **The FM chip hardly ever says "that's a station":** for about one in three of those that came in with 33 to 57 and more decibels above a microvolt. Without an antenna it reads 24 to 32. So Beowulf plays what has 33.
+
+### What the plain chip does to a voice
+
+A listener said that between two words it was "oddly scratchy/muted", more so with weak stations, beside a UV-82 (2026-12-30). So in the night after it, voices, tones and bare carriers from a HackRF were measured on one of Kara's radios, over
+the cable. In Baofeng's V0.22 and in Beowulf every register on the way from the receiver to the speaker is the same, but for the frequency control. So the first point here is how the chip is by itself, and Baofeng leaves it like that.
+
+- **It turns soft sounds down,** although nobody has told it to. The lower half of `0x6F` is how loud the sound comes in, in decibels, at its loudest within 40 ms: a tone of 1 kHz with a swing of 1 kHz reads 72, a voice some 80 to 90. The
+  upper half is what the chip takes away, and 26 is nothing. From 57 dB on nothing is taken away. Below that it's more and more, although `0x31` is 0:
+
+  | Comes in at | 56 | 53 | 50 | 47 | 44 dB |
+  |---|---|---|---|---|---|
+  | Turned down by | 0 | 5 | 10 | 16 | 23 dB |
+
+  It looks every 40 ms, turns down at once, and takes some 60 ms to come back. The noise of the room behind somebody lies right there. With noise 32 dB below the voice it was turned down by 1 to 16 dB in every pause, never the same, and the first
+  moment of the next word with it. The loudness where that begins stands in the lower seven bits of `0x28`, 56 after a reset. **With 0 there (`6B00`) nothing is turned down any more, and that's what Beowulf has.** Neither the bits for how much nor those of
+  `0x29`, and not bit 5 of `0x4B` either, change anything about it. For what the microphone hears the same number stands in `0x29`, and it's 64. Nobody has tried that yet.
+- **Its expander does what the UV-K5's firmwares say.** With bit 3 of `0x31`, and 1:2 in `0x28` from 86 dB down, a sound of 81 dB gets 5 dB softer and one of 64 dB 22, 26 at the most. What's louder than that point gets louder, by 5 dB at the most.
+  Pauses get very quiet like that, and so does the first moment of each word.
+- **A station beside its channel crackles between two words.** With a weak one (-96 dBm) noise and crackles (`0x65`, `0x63`) were 22 and 0 in the middle, 34 and 2 when it was 2 kHz beside it, 42 and 11 at 3 kHz. With the chip's frequency control on
+  they were 24 and 0 to 2 everywhere. Weaker still, 2.5 kHz beside the channel, the squelch was open 9 percent of the time without it, and always with it.
+- **The frequency control is `0x73`.** Bit 4 switches it off. Bit 0 makes it quick: a quarter of a second for 2 kHz, or half of one if it may not go so far. Without it, and that's how the chip wakes up (`4682`) and how Baofeng leaves it, it goes some 100 Hz further in a second. Bits 13 to
+  11 are how far it goes: more than 7,600 Hz with 0, then 5,980, 4,485, 2,990, 2,240, 1,495, 1,120 and 750. How far it is stands in `0x6D`, 2.92 Hz each. It doesn't run after a voice (7 Hz), stays where it is down to -101 dBm, and a strong
+  station 12.5 or 15 kHz away doesn't pull it over. One 8 kHz away does. It keeps what it has even while it's off, and only forgets when the receiver begins anew (`0x30`).
+- **So Beowulf switches it on while an ordinary voice is in the speaker,** quickly and up to 3 kHz (`5E81`), and lets the receiver begin anew when they're gone. Before, it was always off on this board, because of a hint in somebody else's
+  modification, and on the board with the B always on, as in Kestrel.
+- **The modem that waits for digital voices changes nothing about that:** noise, crackles and loudness are the same with it and without it. At the edge of the squelch it flutters as much with Baofeng's delay as with ours, and only within 3 dB.
+
+What the chip has in its registers right after a reset, before anybody has told it anything (those that move by themselves are left out):
+
+```
+05=7812 0B=CD02 0F=6FDE 10=0038 11=025A 12=037B 13=03DE 15=8005 18=4525 19=9041 1A=5850 1B=2200
+1E=4C51 1F=5454 21=06D8 22=4D08 23=8410 24=8C5E 25=C1BA 26=33B0 27=1430 28=6B38 29=AB40 2A=4711
+2B=C000 2C=5B05 2D=1038 2E=0204 2F=F49B 32=0244 33=FF00 36=003F 37=1D0F 38=3A98 39=0271 3A=049A
+3B=5880 3C=4F88 3D=2AAB 3E=8E6A 40=34D0 41=81C3 42=6B5C 43=4048 44=9009 45=31A9 46=A050 47=6140
+48=33CF 49=2830 4A=5450 4B=7100 4C=A520 4D=A020 4E=6F08 4F=2F2E 50=3B20 52=028F 53=E66C 54=9009
+55=31A9 56=1021 5A=85CF 5B=AB45 5C=56F9 5D=0F00 5E=3204 71=8517 72=2854 73=4682 74=F50B 75=F50B
+76=A126 77=A8FF 78=4846 79=4040 7A=889A 7B=AE34 7C=8000 7D=E550 7E=302E
+```
 
 ## Flash mode
 

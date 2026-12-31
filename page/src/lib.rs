@@ -606,7 +606,10 @@ impl Page {
                 self.dark = self.light();
             }
             if self.round % SIGNAL == 0 {
-                self.status.dbm = self.dbm(t.hears, t.wide);
+                let dbm = self.dbm(t.hears, t.wide);
+                if dbm.abs_diff(self.status.dbm) > 2 {
+                    self.status.dbm = dbm;
+                }
             }
             // A look at the weather station is silent.
             let heard = who.filter(|_| self.status.audio && !looks).map(|s| match s.kind {
