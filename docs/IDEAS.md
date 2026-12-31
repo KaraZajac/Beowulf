@@ -2,7 +2,7 @@
 
 Collected with Kara on 2026-12-26 and sorted out since. **Nothing here is decided,** except that Kara wants the data link one day. What has been built is in [the plan](PLAN.md).
 
-What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). Where they lie there's room for two more like the ones there are, and elsewhere in the chip 80 KB are free. The place of the languages has 36 KB left, and a new program with some forty words takes 10 to 15 of those, for its words and their letters in fifteen languages. In front of it another 28 KB are free. The program itself hardly notices a new one, but it has only 0.2 KB left ([English words that only screens from the memory chip need](../firmware/README.md) can still move there, some 500 letters of them), so one that has to know what the radio is doing, as "First steps" does, has to be frugal there.
+What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). Where they lie there's room for two more like the ones there are, and elsewhere in the chip 80 KB are free. The place of the languages has 32 KB left, and a new program with some forty words takes 10 to 15 of those, for its words and their letters in fifteen languages. In front of it another 28 KB are free. The program itself hardly notices a new one, but it has only 0.2 KB left ([English words that only screens from the memory chip need](../firmware/README.md) can still move there, some 500 letters of them), so one that has to know what the radio is doing, as "First steps" does, has to be frugal there.
 
 "License" means sending, which takes a ham license. Listening takes none.
 

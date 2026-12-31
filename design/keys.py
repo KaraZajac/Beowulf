@@ -71,7 +71,7 @@ key(60, y, three, h, "Side, orange", "Busy view", "hear everything", "#d9600f")
 key(60 + three + GAP, y, three, h, "Side, big", "Talk", "", "#3a3a43")
 key(60 + 2 * (three + GAP), y, three, h, "Side, small", "Flashlight", "emergency", "#3a3a43", how="Five quick taps: ")
 y += h + GAP + 6
-key(60, y, three, h, "VFO/MR", "Extras: the apps", "frequency mode", "#d9600f")
+key(60, y, three, h, "VFO/MR", "The apps", "frequency mode", "#d9600f")
 key(60 + three + GAP, y, three, h, "A/B", "Your favorites", "add this one", "#1c6fe0")
 key(60 + 2 * (three + GAP), y, three, h, "band", "Groups", "places", "#6ea31a")
 y += h + GAP + 6

@@ -105,7 +105,7 @@ WALK = [
     ("frequency options", "MENU", 0.5),
     ("tones", "DOWN MENU", 0.5),
     ("a tone", "UP UP UP", 0.5),
-    ("channels again", "VFO!", 0.6),
+    ("channels again", "EXIT EXIT VFO!", 0.6),
     # The small list behind the blue key, whatever is on it. Held, the key would put a channel there, and nothing of the owner's may change here.
     ("family 7", "BAND 1 7", 1.8),
     ("the favorites", "AB", 0.5),
@@ -117,7 +117,7 @@ WALK = [
     ("the end", "EXIT!", 0.8),
 ]
 # What the radio chip says there is measured, not set.
-MEASURED = {0x0C: "what it hears", 0x0D: "frequency counter", 0x0E: "frequency counter", 0x63: "glitches", 0x64: "loudness", 0x65: "noise", 0x67: "strength",
+MEASURED = {0x0C: "what it hears", 0x5F: "what the modem has heard", 0x0D: "frequency counter", 0x0E: "frequency counter", 0x63: "glitches", 0x64: "loudness", 0x65: "noise", 0x67: "strength",
             0x68: "tone found", 0x69: "code found", 0x6A: "code found", 0x6F: "loudness"}
 
 

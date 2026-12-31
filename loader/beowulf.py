@@ -331,8 +331,8 @@ class Beowulf:
                     n += 1
 
     def gauges(self):
-        """All 128 registers of the radio chip, and the battery as it's measured."""
-        *registers, battery = (int.from_bytes(self.ask(b"G", n), "big") for n in range(129))
+        """All 128 registers of the radio chip, and the battery as it's measured. Only 0x5F is always 0 here: it hands out what the modem has heard, and whoever asks for it takes that away from a message."""
+        *registers, battery = (0 if n == 0x5F else int.from_bytes(self.ask(b"G", n), "big") for n in range(129))
         return registers, battery
 
     def inside(self):

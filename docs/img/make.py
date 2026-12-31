@@ -15,8 +15,9 @@ from beside import FIRST, WALK, twin  # noqa: E402
 from simulated import emulated, factory_chip  # noqa: E402
 
 SCALE, GAP, TOP, ROW = 2, 20, 18, 8
-nor = factory_chip()
-for at, what in ((beowulf.LISTS, beowulf.Files().lists()), (beowulf.WORDS, beowulf.Files().words())):
+nor, files = factory_chip(), beowulf.Files()
+# Everything the radio fetches from its memory chip. Without it, most screens would only say that something is missing.
+for at, what in ((beowulf.LISTS, files.lists()), (beowulf.WORDS, files.words()), (beowulf.LANGUAGES, files.languages()), (beowulf.EXAMS, files.exams()), (beowulf.APPS, files.apps())):
     nor[at:at + len(what)] = what
 steps = FIRST + WALK
 on_air = [*(emulated.Voice(hz, dbm, half=9_000) for hz, dbm in ((444_375_000, -80), (445_212_500, -97), (447_100_000, -90))), emulated.Voice(162_550_000, -93), emulated.Voice(462_712_500, -86), *(emulated.Voice(hz, -58) for hz in range(87_900_000, 90_000_000, 200_000))]

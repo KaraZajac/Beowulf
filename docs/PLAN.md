@@ -333,7 +333,7 @@ part with the languages, and the lookup of a digital call's group into the kit o
 the stack needs the place of the parts.
 
 **What isn't needed all the time lies in the memory chip,** and is fetched into the working memory when somebody wants it, in some 15 ms. Of the 16 KB of working memory the program always remembers 3.25, 2.75 of them the
-words of a language (2,816 bytes; the longest, Español, takes 2,604). The stack goes 5.5 KB deep while the radio starts, and 4.7 at most once it runs (measured in the emulator, 2026-12-29). So 6.25 KB are free for one part at a time,
+words of a language (2,816 bytes; the longest, Español, takes 2,186 since 0.7.0, so there's half a KB to be had). The stack goes 5.5 KB deep while the radio starts, and 4.7 at most once it runs (measured in the emulator, 2026-12-29). So 6.25 KB are free for one part at a time,
 its program and what it remembers. Until 2026-12-30 it was 6 KB, and the words had 256 bytes more: Phase 2 needed them.
 There are two kinds. The apps are opened from their list: "First steps", "What do I say?" together with the spelling alphabet, "Ham lingo", the picture of the band together with who was on the air, "Match a radio" together with "Find a transmitter" and "A quiet channel", "My channels", "Messages", "SSB and Morse" together with
 "Share this channel", "Hide a radio" together with "Learn Morse", "License practice", and in one part together the animation, the list of the apps with its pictures, "About", the languages and the call sign. The
@@ -354,7 +354,7 @@ that are there, so a radio could do without some of them. They take 84 of the 96
 | `0x14C000` | 16 KB | what the owner set: record after record, the newest counts, so a power cut costs the last change at most |
 | `0x150000` | 36 KB | "My channels": the channels' sectors as they'll be, until they're in their place, and a mark that says so. A radio that finds the mark when it's turned on finishes the work |
 | `0x159000` | 28 KB | free |
-| `0x160000` | 256 KB | the languages with their letters, 220 KB of them. Since 0.7.0 no word takes more room than it needs, and no letter more than its width: that saved 52 KB |
+| `0x160000` | 256 KB | the languages with their letters, 224 KB of them. Since 0.7.0 no word takes more room than it needs, and no letter more than its width: that saved 52 KB |
 | `0x1A0000` | 20 KB | messages: the last 192 to 256, and behind them the owner's name or call sign |
 | `0x1A5000` | 20 KB | how far one has got: in Morse, and with the questions of each license exam. The last sector says which exam was chosen |
 | `0x1AA000` | 4 KB | which of the first steps are done: a sign, and a bit for each that's cleared then, so nothing is erased for it |
