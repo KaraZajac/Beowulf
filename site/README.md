@@ -5,10 +5,10 @@ The website: a static Astro site, and the radio in it is the firmware's own core
 ```sh
 npm ci
 npm run build                                                    # makes dist/, a second
-PLAYWRIGHT=/folder/with/node_modules/ node scripts/test.mjs      # the whole site in a real browser, two minutes
+PLAYWRIGHT=/folder/with/node_modules/ node scripts/test.mjs      # the whole site in a real browser, a minute and a half
 ```
 
-Before a new version goes online, the same test runs in Firefox and in WebKit, the engine of Safari and of every iPhone. Where those don't run, Microsoft's image has them, in the version of `playwright-core`:
+Before a new version goes online, the same test runs in Firefox and in WebKit, the engine of Safari and of every iPhone. Where those don't run, Microsoft's image has them, in the version of `playwright-core`. All three can run at the same time:
 
 ```sh
 docker run --rm --ipc=host --security-opt label=disable --user $(id -u) -v $PWD:/site:ro -v /folder/with:/npm:ro -e HOME=/tmp -e PLAYWRIGHT=/npm/ -e BROWSER=webkit -w /site \
@@ -41,9 +41,9 @@ npm run build && PLAYWRIGHT=... node scripts/test.mjs
 `src/lib/stage.js` is the one place that knows what has been tried on a real radio, whether the installer writes to one, and whether the site is open.
 
 - `UNTRIED` has a word for each function that only the simulated radio has seen. Take one out, and the note beside that function goes away on the front page and on `/features/`.
-- `RADIOS` says how many real radios have Beowulf, and since when. `ON_RADIOS` is the version they have, `RELEASED` the one on GitHub. As long as the site shows a newer one, the pages say so by themselves.
+- `RADIOS` says how many real radios have Beowulf, and since when. `ON_RADIOS` is the newest version that one of them has, `RELEASED` the one on GitHub. As long as the site shows a newer one, the pages say so by themselves.
 - `EXTRAS` are the extras of the version on the site, in the order of the radio's list. `/features/` has the text for more of them already.
-- The two lists on `/about/`, "What real radios have shown" and "What's still open there", are written by hand, and so are the versions.
+- The two lists on `/about/`, "What real radios have shown" and "What hasn't been tried there yet", are written by hand, and so are the versions and what `/features/` says about digital voices.
 - `../docs/FIRST-RADIO.md` says what's true.
 
 ## The looks

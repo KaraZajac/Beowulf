@@ -84,6 +84,7 @@ const CHIRP = "https://chirpmyradio.com";
           <p>
             A B at the end, with or without something after it, or with a space before it. That's an FD6818B, and Beowulf notices the difference by itself. It hasn't been on a real one of these yet, and for them there's no way back to the factory firmware.
           </p>
+          <p>Digital voices don't work on it so far.</p>
         </li>
         <li class="later">
           <div class="id" translate="no"><b>5RHBK</b></div>
@@ -144,7 +145,7 @@ const CHIRP = "https://chirpmyradio.com";
       </div>
       <dl class="shell">
         <div><dt>Install Beowulf, or update it</dt><dd><code>python3 beowulf.py install</code></dd></div>
-        <div><dt>Back to the factory firmware</dt><dd><code>python3 beowulf.py stock</code><Untried what="stock" /></dd></div>
+        <div><dt>Back to the factory firmware</dt><dd><code>python3 beowulf.py stock</code><Untried what="stock-python" /></dd></div>
         <div><dt>Only on Windows, once</dt><dd><code>pip install pyserial</code></dd></div>
       </dl>
     </section>
@@ -166,7 +167,7 @@ const CHIRP = "https://chirpmyradio.com";
           and the calibration stay, and Beowulf can go on again at any time.
         </p>
         <p><b>If there's a B at the end,</b> there's no way back: nobody has a copy of that factory firmware.</p>
-        <Untried what="stock">A real radio has gone back with an earlier program. The present ones, for Python and in the browser, have only done it with simulated radios so far.</Untried>
+        <Untried what="stock-python">From the browser it has worked on a real radio. The program for Python has only done it with simulated ones so far.</Untried>
         <p class="next">
           <a class="button quiet arrow" href="/installer/#back">
             {INSTALLS ? "Back to the factory firmware" : "Try the way back with a simulated radio"}

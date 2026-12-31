@@ -25,6 +25,7 @@ const PARTS = [
   ["setup", "Setting up"],
   ["groups", "Groups"],
   ["listening", "Listening"],
+  ["digital", "Digital voices"],
   ["talking", "Talking"],
   ["extras", "Extras"],
   ["emergency", "Emergency"],
@@ -114,8 +115,8 @@ const [technician, general, extra] = made.exams, drawings = technician.drawings 
 const NUMBERS = [
   ["Fits", "Baofeng UV-5RM with the radio chip FD6818. With an FD6818B it should fit, but nobody has tried it yet"],
   ["Version", `${made.version}, ${day(made.date)}`],
-  ["Tunes", "18 to 620 MHz, in steps of 2.5 to 50 kHz. How well it hears away from its usual bands is up to the hardware"],
-  ["Hears", "FM, wide and narrow. AM for aircraft, 108 to 137 MHz. SSB and Morse code. FM stations through a chip of their own, 87.5 to 108 MHz"],
+  ["Tunes", "18 to 620, 851 to 869 and 896 to 960 MHz, in steps of 2.5 to 50 kHz. How well it hears away from its usual bands is up to the hardware"],
+  ["Hears", "FM, wide and narrow. AM for aircraft, 108 to 137 MHz. SSB and Morse code. Digital voices in P25, Phase 1. FM stations through a chip of their own, 87.5 to 108 MHz"],
   ["Talks", "FM. Ham bands: 144.1 to 148, 222 to 225 and 420 to 450 MHz. Family radio, once you've switched that on: channels 1 to 22, and with a GMRS license its 8 repeater channels. The FCC hasn't approved this radio for those"],
   ["Codes", "121 privacy codes by number. For repeaters 50 tones and 105 digital codes"],
   ["Your own channels", "Up to 1,000"],
@@ -127,7 +128,7 @@ const NUMBERS = [
 ];
 ---
 
-<Base title="Everything Beowulf can do" description="All functions of Beowulf, the free firmware for the Baofeng UV-5RM: setting up by ZIP code, ten groups of channels, listening, talking, emergencies, and what it can't do.">
+<Base title="Everything Beowulf can do" description="All functions of Beowulf, the free firmware for the Baofeng UV-5RM: setting up by ZIP code, ten groups of channels, listening, digital voices, talking, emergencies, and what it can't do.">
   <div class="wide page features">
     <header class="opening lilac">
       <h1>Everything it can do</h1>
@@ -296,6 +297,15 @@ const NUMBERS = [
           <p class="caps"><Cap k="vfo" /></p>
         </li>
         <li>
+          <h3>800 and 900 MHz, too</h3>
+          <div>
+            <p>
+              From 851 to 869 and from 896 to 960 MHz: police and fire departments, companies, and hams on 33 centimeters. It hears less there than a receiver made for it, and it never transmits there.
+            </p>
+          </div>
+          <p class="caps"><Cap k="vfo" /></p>
+        </li>
+        <li>
           <h3>Squelch</h3>
           <div>
             <p>Nine levels that say how clean a signal has to be. So noise stays out, even where there's a lot of it.</p>
@@ -310,6 +320,47 @@ const NUMBERS = [
             <Untried what="saver" />
           </div>
           <p class="caps">Hold <Cap k="3" /></p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="digital">
+      <h2>Digital voices</h2>
+      <p>Many police and fire departments talk in P25, and so do some hams. Beowulf plays it on any channel, without any extra hardware. There's nothing to switch on.</p>
+      <div class="shots few">
+        <Screen name="digital" alt="860.625. P25 in green: somebody calls the group TG 1234." />
+        <Screen name="secret" alt="860.550. P25 in gray, with a padlock: this call is encrypted." />
+      </div>
+      <ul class="can">
+        <li>
+          <h3>It notices by itself</h3>
+          <div><p>A tenth of a second, and the radio knows that a voice is digital. Then it plays it, and the screen says "P25" and which group is called.</p></div>
+        </li>
+        <li>
+          <h3>While it scans</h3>
+          <div><p>It stops for digital voices, too, and goes past encrypted calls.</p></div>
+          <p class="caps">Hold <Cap k="arrows" /></p>
+        </li>
+        <li>
+          <h3>Encrypted calls</h3>
+          <div><p>They stay silent, and the screen shows a padlock. Only radios with the right key can play them.</p></div>
+        </li>
+        <li>
+          <h3>Two ways to send it</h3>
+          <div>
+            <p>Beowulf hears the classic one, and the one of large systems, where several towers send the same call at once.</p>
+            <Untried what="towers">The second one has only been tried with a test transmitter of our own so far.</Untried>
+          </div>
+        </li>
+        <li>
+          <h3>Phase 2</h3>
+          <div><p>Some large systems use this newer kind of P25. It's only a beginning here: so far Beowulf opens nothing but a test signal of our own, and a real system stays silent, with a padlock.</p></div>
+        </li>
+        <li>
+          <h3>What it takes</h3>
+          <div>
+            <p>A strong signal, and a radio that says 5RHNRF, without a B. Beowulf stays on the frequency you've chosen: it doesn't follow a large system from one to the next.</p>
+          </div>
         </li>
       </ul>
     </section>
@@ -481,7 +532,7 @@ const NUMBERS = [
           <h3>And back again</h3>
           <div>
             <p>If your radio says 5RHNRF, without a B, the same page or program puts Baofeng's own firmware back. Your channels stay. <a href="/install/#back">The way back</a></p>
-            <Untried what="stock">A real radio has gone back with an earlier program. The present ones have only done it with simulated radios so far.</Untried>
+            <Untried what="stock-python">From the browser it has worked on a real radio. The program for Python has only done it with simulated ones so far.</Untried>
           </div>
         </li>
         <li>
@@ -521,7 +572,9 @@ const NUMBERS = [
     <section id="not" class="panel">
       <h2>What it can't do</h2>
       <ul>
-        <li>GPS, digital voice, Bluetooth, recording, a better receiver: that's hardware, and no firmware can add it.</li>
+        <li>GPS, talking in a digital voice, Bluetooth, recording, a better receiver: that's hardware, and no firmware can add it.</li>
+        <li>It hears no other digital voices than P25: no DMR, no D-STAR, no System Fusion.</li>
+        <li>Between 620 and 851 MHz it hears nothing, so the police channels around 770 MHz are out of its reach. The radio chip is deaf there. And as in every scanner sold in the United States, the frequencies of cell phones are left out.</li>
         <li>The factory firmware reads its menu aloud; Beowulf doesn't. And it doesn't turn itself off if you forget it.</li>
         <li>Its lists and its rules are those of the United States.</li>
         <li>The list of repeaters has gaps. <a href="/about/#lists">Where the lists come from</a></li>

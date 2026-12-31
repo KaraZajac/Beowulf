@@ -104,6 +104,9 @@ const SCREENS = {
   elsewhere: (x) => { x.zip(60601).steps(["exit", HOLD, 3200]); x.core.turn_off(); x.run(300); x.core.drive(53202); x.core.turn_on(); return x.run(14_000); },
   groups: (x) => x.zip(98101).steps(["band", 90, 900]),
   frequency: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo"], ...digits("146520")),
+  // Digital voices: one that everybody may hear, and one that's encrypted. Both are made up, in ../page/src/lib.rs.
+  digital: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo"], ...digits("860625")).until((i) => i[1] > 0).run(700),
+  secret: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo"], ...digits("860550")).until((i) => i[1] > 0).run(700),
   sense: (x) => x.zip(98101).steps(["band"], ["1"], ["band"], ["0"]).until((i) => i[1] > 0).run(250),
   // The groups, as they look when one gets there. Nobody talks, so that they look alike.
   family: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900]),

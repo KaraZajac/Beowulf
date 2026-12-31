@@ -21,6 +21,7 @@ const TRIED = [
   "The power fails at every possible moment while it's saving: it starts again, and at most the last change is lost.",
   "Three radios that send each other messages while more than half of those get lost.",
   "The same channel, set by Beowulf and by Baofeng's own firmware: the radio chip gets the same settings, except where Beowulf differs on purpose.",
+  "Digital calls in the clear, encrypted, weak or broken off, and channels with nothing but data: only what everybody may hear gets to the speaker.",
   "A memory chip full of garbage, noise on the cable, an empty battery, a button that's stuck.",
 ];
 // These two lists follow ../../../docs/FIRST-RADIO.md. When one of the open ones is tried, its word leaves UNTRIED in ../lib/stage.js, too.
@@ -33,20 +34,26 @@ const SHOWN = [
 ];
 SHOWN.push("The installer in the browser has put Beowulf on a tester's radio that still had the factory firmware, and updated both of ours.", "What versions 0.3.0 and 0.4.0 brought works: the languages, the call sign and all of the extras.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
 if (!UNTRIED.has("exams")) SHOWN.push("The license practice works with all three exams.");
-if (!UNTRIED.has("stock")) SHOWN.push("The installer has put the factory firmware back on one of them, and then Beowulf again.");
+SHOWN.push(
+  "The installer in the browser has also put the factory firmware back on one of ours.",
+  "Digital voices in P25 come in, from a test transmitter of our own and from a real station. Encrypted calls stay silent, and a scan goes past them.",
+  "On 800 and 900 MHz it hears what's there, but less than a receiver made for it.",
+);
 const OPEN = [
   ...(UNTRIED.has("exams") ? ["The license practice with all three exams to choose from. With Technician alone it works."] : []),
   "The new functions in depth: how far a message carries, how well a voice in SSB can be understood, whether Morse code is written down right.",
   "The storm alert and the alarm for emergencies. Until they have worked on a real radio, nobody should rely on them.",
+  "Digital voices of a real system with several towers, or of one with Phase 2. Both have only come from our own transmitter so far.",
   "What the radio sends: its frequency, its width and its sound haven't been measured.",
   "Aircraft: none have been heard so far.",
   "The battery saver, two channels in turn, hands-free talking, touch tones, and the squelch levels.",
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
   "Channels from a file, and a call that stops the music.",
   "Radios with a B at the end of their first line.",
-  ...(UNTRIED.has("stock") ? ["The way back to the factory firmware. A real radio has gone back with an earlier program, but not with the present ones."] : []),
+  ...(UNTRIED.has("stock-python") ? ["The way back to the factory firmware with the program for Python. From the browser it works."] : []),
 ];
 const VERSIONS = [
+  ["0.6.0", "2026-12-30", "Digital voices: it hears P25, which many police and fire departments talk in. And it listens on 800 and 900 MHz."],
   ["0.5.0", "2026-12-28", "License practice for all three U.S. ham exams: Technician, General and Extra."],
   ...(CALLSIGN ? [["0.4.0", "2026-12-28", "More extras, and your call sign in the settings."]] : []),
   ["0.3.0", "2026-12-27", "Sixteen languages, and the radio's first question is which one. A new list, the extras: a picture of the whole band, who was on the air, your own channels to rename, to move and to delete, messages from radio to radio, and a receiver for SSB and Morse code, with the Morse written out as text."],
@@ -101,7 +108,13 @@ const LISTS = [
         Beowulf has been running on real radios since {day(FIRST_RADIO)}: on our two, and since the next day on a tester's, too. Before that it only ran in an emulator, and most of its tests still
         happen there. So part of what it does hasn't been tried on a real radio yet.
       </p>
-      {newer && <p>All three have version {ON_RADIOS}. The newest one, {made.version}, is what the installer brings and what runs on these pages. It hasn't been on a real radio yet.</p>}
+      {
+        newer ? (
+          <p>The newest one on a real radio is version {ON_RADIOS}. What the installer brings and what runs on these pages is {made.version}. It hasn't been on a real radio yet.</p>
+        ) : (
+          <p>The newest version, {made.version}, runs on one of ours.</p>
+        )
+      }
       <div class="halves">
         <div class="panel yes">
           <h3>What real radios have shown</h3>

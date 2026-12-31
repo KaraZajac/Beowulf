@@ -138,11 +138,12 @@ const tests = [
     arrive();
     check("and sets itself up when it is", await until(async () => (await zip(p)) === 98101, 14), await zip(p));
   },
-  async function stories() {
+  // In three windows at the same time, because every example takes as long as on the radio. WebKit is slow enough with one.
+  ...Array.from({ length: engine === "webkit" ? 1 : 3 }, (_, part, parts = engine === "webkit" ? 1 : 3) => async function stories() {
     const p = await open("the stories", "/", { reducedMotion: "reduce" });
     await on(p);
-    const EXPECT = { everyone: null, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, message: /Your friend writes back/, morse: /A beacon, far away/, band: null, hunt: /hidden a transmitter/, learn: null, exam: "answered", share: null, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/, language: null };
-    for (const [name, what] of Object.entries(EXPECT)) {
+    const EXPECT = { everyone: null, digital: /A fire department, in P25/, secret: /An encrypted call/, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, message: /Your friend writes back/, morse: /A beacon, far away/, band: null, hunt: /hidden a transmitter/, learn: null, exam: "answered", share: null, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/, language: null };
+    for (const [name, what] of Object.entries(EXPECT).filter((_, i) => i % parts === part)) {
       await p.locator(`[data-example=${name}]`).click();
       if (what === "answered") {
         // The right answer is green, once the example is through. Without the file of questions there would be none.
@@ -171,7 +172,7 @@ const tests = [
         await p.mouse.up();
       }
     }
-  },
+  }),
   async function scrolling() {
     const p = await open("scrolling", "/");
     await on(p);

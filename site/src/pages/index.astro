@@ -80,6 +80,15 @@ const LAYERS = [
         <Fragment slot="keys"><Cap k="side" /> <Cap k="menu" /></Fragment>
       </Story>
 
+      <Story title="It hears digital voices" example="digital" shows="digital" alt="The radio's screen: 860.625, P25 in green. Somebody calls the group TG 1234.">
+        <p>
+          Many police and fire departments talk in P25, a digital voice, often around 800 MHz. Beowulf tunes there, too, and plays it without any extra hardware. Encrypted calls stay silent, and a scan goes past them.
+        </p>
+        <p>It takes a strong signal, and a radio that says 5RHNRF, without a B. The newer kind of P25, Phase 2, is only a beginning so far. <a href="/features/#digital">More about it</a></p>
+        <Fragment slot="keys"><Cap k="vfo" /> <Cap k="arrows" /></Fragment>
+        <button slot="acts" class="button quiet" type="button" data-example="secret">An encrypted call</button>
+      </Story>
+
       <Story title="Find a friend's channel" example="match" shows="match" alt="The radio's screen: Match a radio. Channel 14, code 7.">
         <p>
           The other radio is set to something, and nobody remembers what. Put the two side by side and hold down talk on that one: Beowulf reads its channel and its code in a few seconds, whatever the brand.
