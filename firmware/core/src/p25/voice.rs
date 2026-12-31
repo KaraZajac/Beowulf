@@ -19,6 +19,8 @@ const BLOCK: usize = FRAME + FADE;
 const USUAL: i32 = 3_800;
 const WANTED: i32 = 13_000;
 const MOST_LOUDER: i32 = 8 * 256;
+/// And how loud a single piece of 20 milliseconds may get in the mean.
+const LOUDEST: i32 = 16_000;
 /// From here on it bends.
 const BENDS: i32 = 21_000;
 /// So many harmonics at most, and so many bytes say how many bits each of their strengths gets.
@@ -248,13 +250,16 @@ impl Voice {
             sum += (of(&self.out, i) as i32).abs();
             i += 1;
         }
-        let more = sum / FRAME as i32 - self.level;
+        let mean = sum / FRAME as i32;
+        let more = mean - self.level;
         if more > 0 {
-            self.level += more >> 2;
+            // A crack isn't a louder voice: after one, the voice would sink for half a second.
+            self.level += more.min(self.level / 2 + 99) >> 2;
         } else if more > -(self.level - (self.level >> 3)) {
             self.level += more >> 5;
         }
-        self.louder = (WANTED * 256 / self.level.max(1)).clamp(256, MOST_LOUDER);
+        // One piece that's far louder than the voice is a wrong one.
+        self.louder = (WANTED * 256 / self.level.max(1)).clamp(256, MOST_LOUDER).min(LOUDEST * 256 / mean.max(1));
     }
 
     /// One of the samples as the speaker wants it: how wide its pulse is. Behind the last one is silence.

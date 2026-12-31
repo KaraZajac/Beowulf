@@ -645,3 +645,26 @@ fn soft_voices_get_louder() {
     // Between the softest and the loudest one there's little left of that, and a usual one is twice as loud as it was, at least.
     assert!(strong.1 < soft.1 * 2 && usual.1 > usual.0 * 2 && soft.1 > soft.0 * 5, "{soft:?} {usual:?} {strong:?}");
 }
+
+/// Where the loudness was guessed wrong, a piece of 20 milliseconds comes out many times louder than the voice. It's held down, and nobody who goes on talking gets softer for it. A voice that really gets louder is heard like that.
+#[test]
+fn a_crack_is_held_down() {
+    use super::voice::{Voice, FRAME};
+    let mut v = Voice::NEW;
+    (v.toned, v.height, v.many) = (0xFFF, 88, 30);
+    let mut says = |more: i16| {
+        v.last = core::array::from_fn(|l| if l == 0 { 0 } else { 19_600 - 250 * l as i16 + more });
+        v.speak();
+        (0..FRAME).map(|i| (v.pulse(i) as i64 - MIDDLE as i64).abs()).sum::<i64>() / FRAME as i64
+    };
+    let before = (0..150).map(|_| says(0)).last().unwrap();
+    // Eight times as strong for a moment.
+    let crack = says(6_144);
+    says(0);
+    let after = says(0);
+    assert!(crack < before * 3 / 2, "{before}, and the crack {crack}");
+    assert!(after > before * 2 / 3, "{before}, and then {after}");
+    // Twice as strong from now on.
+    let louder = (0..10).map(|_| says(2_048)).last().unwrap();
+    assert!(louder > before * 9 / 10, "{before}, and louder {louder}");
+}
