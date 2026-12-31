@@ -28,6 +28,7 @@ part!(SETTINGS, 8, ".extra8.doors");
 part!(LISTS, 9, ".extra9.doors");
 part!(AREA, 11, ".extra11.doors");
 part!(STEPS, 14, ".extra14.doors");
+part!(PHRASES, 15, ".extra15.doors");
 
 /// What digital voices need beside their program: numbers, and room to work in. Behind them the way to `p25::group_in`, which only a digital voice needs.
 #[repr(C)]

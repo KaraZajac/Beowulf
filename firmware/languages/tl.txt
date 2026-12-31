@@ -352,6 +352,45 @@ DidAll1        | 22 | That's all of them!      | Tapos na lahat!
 DidAll2        | 22 | Now you know it well.    | Kabisado mo na ito.
 KeyListen      |  8 | Listen                   | Makinig
 KeyGotIt       |  8 | Got it                   | Sige
+What           | 20 | What do I say?           | Ano ang sasabihin?
+SayFirst       | 16 | The first call           | Unang tawag
+First1         | 21 | Let go and listen.       | Bitawan at makinig.
+First2         | 21 | Nobody? Try it later.    | Wala? Subukan mamaya.
+SayAnswer      | 16 | Somebody calls           | May tumatawag
+Answer1        | 21 | Press, wait a second,    | Pindutin, maghintay,
+Answer2        | 21 | then speak.              | saka magsalita.
+SayTest        | 16 | Does it work?            | Gumagana ba?
+Test1          | 21 | Somebody tells you       | May magsasabi kung
+Test2          | 21 | how they hear you.       | gaano ka kalinaw.
+SayLoud        | 16 | I hear you well          | Dinig kita
+Loud1          | 21 | Weak or noisy? Then      | Mahina o maingay?
+Loud2          | 21 | say that instead.        | Iyon ang sabihin mo.
+SayAgain       | 16 | I didn't get it          | Hindi ko nakuha
+Again1         | 21 | Everybody says that.     | Lahat nagsasabi niyan
+Again2         | 21 | Nobody minds.            | at ayos lang iyon.
+SayChat        | 16 | Small talk               | Kuwentuhan
+Chat1          | 21 | People like to talk      | Gusto ng mga taong
+Chat2          | 21 | about their radios.      | pag-usapan ang radyo.
+SayBye         | 16 | Goodbye                  | Paalam
+Bye1           | 21 | 73 means best wishes.    | 73 ay pagbati. Call
+Bye2           | 21 | Call sign at the end.    | sign sa dulo.
+Bye3           | 21 | Then everybody knows     | Para alam ng lahat
+Bye4           | 21 | that it's over.          | na tapos na.
+SayJoin        | 16 | May I join in?           | Puwedeng sumali?
+Join1          | 21 | Say it in the pause      | Sabihin sa paghinto
+Join2          | 21 | between two of them.     | ng dalawang tao.
+SaySpell       | 16 | Spell my name            | I-spell
+Spell1         | 21 | On a noisy channel       | Kahit maingay, rinig
+Spell2         | 21 | every letter arrives.    | ang bawat letra.
+SayHelp        | 16 | In an emergency          | Sa emergency
+Danger1        | 21 | Say twice where you      | Sabihin nang dalawang
+Danger2        | 21 | are. Speak slowly.       | beses kung nasaan ka.
+YourName       | 21 | (your name)              | (pangalan mo)
+TheirCall      | 21 | (their call sign)        | (call sign nila)
+Spelling       | 20 | Spelling alphabet        | Spelling alphabet
+SpellHint      | 21 | Say it, then look.       | Sabihin, saka tingnan
+KeyPractice    |  8 | Practice                 | Praktis
+KeyShow        |  8 | Show                     | Ipakita
 About          | 14 | About                    | Tungkol
 Lists          | 11 | Lists of                 | Listahan
 Free           | 22 | Free software, GPL 3     | Free software, GPL 3

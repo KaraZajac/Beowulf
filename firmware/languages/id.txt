@@ -352,6 +352,45 @@ DidAll1        | 22 | That's all of them!      | Semua berhasil!
 DidAll2        | 22 | Now you know it well.    | Kini Anda paham.
 KeyListen      |  8 | Listen                   | Dengar
 KeyGotIt       |  8 | Got it                   | Paham
+What           | 20 | What do I say?           | Harus bilang apa?
+SayFirst       | 16 | The first call           | Panggilan awal
+First1         | 21 | Let go and listen.       | Lepas dan dengarkan.
+First2         | 21 | Nobody? Try it later.    | Tak ada? Coba nanti.
+SayAnswer      | 16 | Somebody calls           | Ada panggilan
+Answer1        | 21 | Press, wait a second,    | Tekan, tunggu dulu,
+Answer2        | 21 | then speak.              | lalu bicara.
+SayTest        | 16 | Does it work?            | Berfungsi?
+Test1          | 21 | Somebody tells you       | Ada yang bilang
+Test2          | 21 | how they hear you.       | seberapa jelas Anda.
+SayLoud        | 16 | I hear you well          | Terdengar jelas
+Loud1          | 21 | Weak or noisy? Then      | Lemah atau berisik?
+Loud2          | 21 | say that instead.        | Katakan itu saja.
+SayAgain       | 16 | I didn't get it          | Kurang jelas
+Again1         | 21 | Everybody says that.     | Semua orang bilang
+Again2         | 21 | Nobody minds.            | begitu. Tak apa-apa.
+SayChat        | 16 | Small talk               | Mengobrol
+Chat1          | 21 | People like to talk      | Orang suka bicara
+Chat2          | 21 | about their radios.      | tentang radionya.
+SayBye         | 16 | Goodbye                  | Pamit
+Bye1           | 21 | 73 means best wishes.    | 73 artinya salam.
+Bye2           | 21 | Call sign at the end.    | Akhiri tanda panggil.
+Bye3           | 21 | Then everybody knows     | Jadi semua tahu
+Bye4           | 21 | that it's over.          | sudah selesai.
+SayJoin        | 16 | May I join in?           | Boleh ikut?
+Join1          | 21 | Say it in the pause      | Katakan saat jeda
+Join2          | 21 | between two of them.     | di antara mereka.
+SaySpell       | 16 | Spell my name            | Eja nama saya
+Spell1         | 21 | On a noisy channel       | Walau berisik, tiap
+Spell2         | 21 | every letter arrives.    | huruf sampai.
+SayHelp        | 16 | In an emergency          | Keadaan darurat
+Danger1        | 21 | Say twice where you      | Sebut lokasi dua kali
+Danger2        | 21 | are. Speak slowly.       | dan bicara pelan.
+YourName       | 21 | (your name)              | (nama Anda)
+TheirCall      | 21 | (their call sign)        | (tanda panggil)
+Spelling       | 20 | Spelling alphabet        | Alfabet ejaan
+SpellHint      | 21 | Say it, then look.       | Ucapkan, lalu lihat.
+KeyPractice    |  8 | Practice                 | Latihan
+KeyShow        |  8 | Show                     | Lihat
 About          | 14 | About                    | Tentang
 Lists          | 11 | Lists of                 | Daftar
 Free           | 22 | Free software, GPL 3     | Software bebas, GPL 3

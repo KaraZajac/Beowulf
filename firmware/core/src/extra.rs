@@ -69,6 +69,10 @@ pub enum Part {
     Area,
     /// Fifteen small adventures for whoever has their first radio.
     Steps,
+    /// What one says on the air.
+    Phrases,
+    /// Kilo, Alfa, Romeo, Alfa.
+    Spell,
     /// Only a table, which nobody fetches as a whole (`p25::GROUP`).
     Group,
     /// Phase 2's digital voices: their program, numbers, and room to work in (`p25::two::Kit`).
@@ -97,6 +101,7 @@ impl Part {
             #[cfg(feature = "two")]
             Part::Two => 13,
             Part::Steps => 14,
+            Part::Phrases | Part::Spell => 15,
             _ => 0,
         }
     }

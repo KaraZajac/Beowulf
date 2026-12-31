@@ -39,6 +39,8 @@ pub struct Rooms {
     #[cfg(not(target_arch = "arm"))]
     pub(super) steps: steps::Steps,
     #[cfg(not(target_arch = "arm"))]
+    pub(super) phrases: phrases::Phrases,
+    #[cfg(not(target_arch = "arm"))]
     pub(super) menu: Menu,
 }
 
@@ -70,6 +72,8 @@ impl Rooms {
         quiz: quiz::Quiz::NEW,
         #[cfg(not(target_arch = "arm"))]
         steps: steps::Steps::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        phrases: phrases::Phrases::NEW,
         #[cfg(not(target_arch = "arm"))]
         menu: Menu::NEW,
     };
@@ -130,6 +134,7 @@ impl Doors {
             9 => doors!(lists_open lists_key lists_probe lists_answer draw_lists),
             11 => doors!(area_open area_key area_probe area_answer draw_area),
             14 => doors!(steps_open steps_key steps_probe steps_answer draw_steps),
+            15 => doors!(phrases_open phrases_key phrases_probe phrases_answer draw_phrases),
             _ => panic!(),
         }
     }
@@ -182,6 +187,7 @@ impl Ui {
             8 => self.settings_open(m),
             9 => self.lists_open(m),
             14 => self.steps_open(m),
+            15 => self.phrases_open(m),
             _ => self.area_open(m),
         }
     }
@@ -198,6 +204,7 @@ impl Ui {
             8 => self.settings_key(go, m),
             9 => self.lists_key(go, m),
             14 => self.steps_key(go, m),
+            15 => self.phrases_key(go, m),
             _ => self.area_key(go, m),
         }
     }
@@ -214,6 +221,7 @@ impl Ui {
             8 => self.settings_probe(m),
             9 => self.lists_probe(m),
             14 => self.steps_probe(m),
+            15 => self.phrases_probe(m),
             _ => self.area_probe(m),
         }
     }
@@ -230,6 +238,7 @@ impl Ui {
             8 => self.settings_answer(a, ms),
             9 => self.lists_answer(a, ms),
             14 => self.steps_answer(a, ms),
+            15 => self.phrases_answer(a, ms),
             _ => self.area_answer(a, ms),
         }
     }
@@ -246,6 +255,7 @@ impl Ui {
             8 => self.draw_settings(c, st, m, fresh),
             9 => self.draw_lists(c, st, m, fresh),
             14 => self.draw_steps(c, st, m, fresh),
+            15 => self.draw_phrases(c, st, m, fresh),
             _ => self.draw_area(c, st, m, fresh),
         }
     }
@@ -400,10 +410,12 @@ impl Ui {
 
 // --- the small ones: the animation, the list of the extras, what there is to say about the radio, the languages, and what short texts ask (`asks.rs`) ---
 
-/// The list: what stands in each line, and what it opens. The first one is for whoever has their first radio. New ones are added at the end, because there are examples and tests that count from the top.
+/// The list: what stands in each line, and what it opens. The first ones are for whoever has their first radio. New ones are added at the end, because there are examples and tests that count from the top.
 #[cfg_attr(target_arch = "arm", link_section = ".extra0")]
-static LIST: [(Say, Part); 12] = [
+static LIST: [(Say, Part); 14] = [
     (Say::Steps, Part::Steps),
+    (Say::What, Part::Phrases),
+    (Say::Spelling, Part::Spell),
     (Say::SeeBand, Part::Band),
     (Say::WhoWas, Part::Calls),
     (Say::MyChannels, Part::Edit),
@@ -496,8 +508,12 @@ impl Ui {
                     // Only "Keep in Mine" puts a channel back that's in frequency mode right now. Whoever comes this way wants to see the list.
                     self.mends = 0;
                 }
-                // Nobody writes without a name.
-                self.wants = Some(if part == Part::Texts && !asks::known(m) { Part::Asks } else { part });
+                // Nobody writes without a name. And what there is to say has it in it, so that asks for it, too, but only once.
+                let mut asks = part == Part::Texts && !asks::known(m);
+                if part == Part::Phrases && asks::owner(m)[0] == 0 {
+                    (self.value, asks) = (asks::WORDS, true);
+                }
+                self.wants = Some(if asks { Part::Asks } else { part });
             }
             (Part::List, _) => {}
             _ => self.back(),

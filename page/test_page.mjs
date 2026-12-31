@@ -138,6 +138,17 @@ const PARTS = [
     // It has gone to the weather, somebody was heard there, and now a large green picture says that this one is done.
     check(`${on}: the first of the first steps`, await p.evaluate(() => { const c = document.querySelector('canvas'), k = c.width / 160, d = c.getContext('2d').getImageData(56 * k, 16 * k, 48 * k, 38 * k).data;
       let green = 0; for (let i = 0; i < d.length; i += 4) green += d[i + 1] > 200 && d[i] < 190 && d[i + 2] < 190; return green / k / k > 200; }));
+    await example(p, 'What do I say?');
+    check(`${on}: the first call goes out`, await says(p, /146\.520 MHz, high power/, 30));
+    await wait(p, 1_200);
+    await shot(p, on + '-words');
+    // The words are still there while one says them: light letters on red, in the first two lines, and nothing under them.
+    const lines = await p.evaluate(() => { const c = document.querySelector('canvas'), k = c.width / 160, d = c.getContext('2d');
+      return [20, 37, 60].map(y => { const b = d.getImageData(8 * k, y * k, 146 * k, 15 * k).data; let n = 0; for (let i = 0; i < b.length; i += 4) n += b[i + 1] > 170; return n / k / k; }); });
+    check(`${on}: and its words stay on the screen`, lines[0] > 200 && lines[1] > 200 && lines[2] < 5, lines.join(' '));
+    await example(p, 'Spell a name');
+    await wait(p, 16_000);
+    await shot(p, on + '-spelling');
     await example(p, 'Share a channel');
     await wait(p, 11_000);
     await shot(p, on + '-share');

@@ -175,7 +175,7 @@ fn main() {
         hold(&mut r, Menu);
         r.save("96-settings", &QUIET).press(&[Up; 3]).save("9a-settings-2", &QUIET).press(&[Down, Down, Menu]).save("97-about", &QUIET).press(&[Exit, Exit]);
         // The extras.
-        r.press(&[Menu, Up, Up, Menu]).save("b0-extras", &QUIET).press(&[Down, Down, Menu]).save("b1-calls", &QUIET).press(&[Exit, Down, Menu]).save("b2-mine", &QUIET);
+        r.press(&[Menu, Up, Up, Menu]).save("b0-extras", &QUIET).press(&[Down, Down, Down, Down, Menu]).save("b1-calls", &QUIET).press(&[Exit, Down, Menu]).save("b2-mine", &QUIET);
         r.press(&[Menu]).save("b3-one-of-them", &QUIET).press(&[Menu]).save("b4-its-name", &QUIET).press(&[Exit, Up, Menu]).save("b5-delete", &QUIET).press(&[Exit, Exit, Exit, Exit, Exit]);
         hold(&mut r, Star);
         r.save("98-locked", &QUIET);
@@ -191,7 +191,7 @@ fn main() {
         // Short texts, on the ham calling channel first.
         let me = beowulf_core::rules::Owner { gmrs: true, ham: true, family_talk: true, ..beowulf_core::rules::Owner::NEW };
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, group: beowulf_core::channels::Group::Ham, uses: beowulf_core::kept::Uses::ALL, owner: me, ..Kept::NEW });
-        r.press(&[Exit, Menu, Menu, Down, Down, Down, Down, Menu, Down, Down, Down, Down]).save("c0-extras", &QUIET).press(&[Menu]).save("c1-who", &QUIET);
+        r.press(&[Exit, Menu, Menu, Down, Down, Down, Down, Menu, Down, Down, Down, Down, Down, Down]).save("c0-extras", &QUIET).press(&[Menu]).save("c1-who", &QUIET);
         // KJ7XQZ, letter by letter.
         for (key, times) in [(5, 2), (5, 1), (7, 5), (9, 2), (7, 2), (9, 4)] {
             for _ in 0..times {
@@ -208,13 +208,13 @@ fn main() {
         r.text(texts::TEXT, 1, b"KJ7XYZ\0\0", b"At the trailhead in ten minutes. OK?").wait(200_000, &QUIET).text(texts::TEXT, 2, b"KG7QRS\0\0", b"Bring water!");
         r.save("c9-list", &QUIET).press(&[Band]).save("d0-erase", &QUIET).press(&[Exit]);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
-        r.press(&[Band, d(1), d(5), Menu, Up, Up, Menu, Down, Down, Down, Down, Menu, Menu]).save("d1-family", &QUIET);
+        r.press(&[Band, d(1), d(5), Menu, Up, Up, Menu, Down, Down, Down, Down, Down, Down, Menu, Menu]).save("d1-family", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
         // "Long Lake" is a repeater.
-        r.press(&[Band, d(9), Menu, Up, Up, Menu, Down, Down, Down, Down, Menu, Menu]).save("d2-repeater", &QUIET);
+        r.press(&[Band, d(9), Menu, Up, Up, Menu, Down, Down, Down, Down, Down, Down, Menu, Menu]).save("d2-repeater", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
         // SSB and Morse: a beacon.
-        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu, Down, Down, Down, Down, Down, Menu]).save("e0-ssb", &QUIET).press(&[Menu]);
+        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 7]).press(&[Menu]).save("e0-ssb", &QUIET).press(&[Menu]);
         for c in "VVV DE W1XQZ BEACON SEATTLE = 10 WATTS".split(' ').map(str::as_bytes) {
             for &c in c {
                 let k = codes_of(c);
@@ -233,7 +233,7 @@ fn main() {
         again.save("e5-ten-minutes", &QUIET);
         // Finding a transmitter: somebody turns around, and then they come closer.
         r.ui.key(Exit, Press::Hold, &mut r.chip);
-        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu, Down, Down, Down, Down, Down, Down]).save("e6-extras-2", &QUIET).press(&[Menu]).save("e7-finder", &QUIET);
+        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 8]).save("e6-extras-2", &QUIET).press(&[Menu]).save("e7-finder", &QUIET);
         for i in 0..300i32 {
             let behind = 16 - (i - 200).abs().min(60) * 16 / 60;
             r.finds(-84 - behind, 40);
@@ -245,13 +245,13 @@ fn main() {
         r.save("e9-closer", &QUIET);
         // Hiding a radio: before it's started, while it sends, and while it waits. Then a repeater's channel, where nobody may.
         r.ui.key(Exit, Press::Hold, &mut r.chip);
-        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu, Down, Down, Down, Down, Down, Down, Down, Menu]).save("f0-hide", &QUIET).press(&[Menu]);
+        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 9]).press(&[Menu]).save("f0-hide", &QUIET).press(&[Menu]);
         r.keys_it(3_000).save("f1-on-air", &QUIET).keys_it(14_000).save("f2-waits", &QUIET).press(&[Exit]);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
-        r.press(&[Band, d(9), Menu, Up, Up, Menu, Down, Down, Down, Down, Down, Down, Down, Menu]).save("f3-repeater", &QUIET);
+        r.press(&[Band, d(9), Menu, Up, Up, Menu]).press(&[Down; 9]).press(&[Menu]).save("f3-repeater", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
         // Learning Morse: a new letter, a question, a wrong answer, a right one.
-        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu, Down, Down, Down, Down, Down, Down, Down, Down]).save("f4-extras-2", &QUIET).press(&[Menu]);
+        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 10]).save("f4-extras-2", &QUIET).press(&[Menu]);
         r.keys_it(400).save("f5-new-letter", &QUIET).keys_it(8_000);
         r.save("f6-question", &QUIET);
         for i in 0..200 {
@@ -264,7 +264,7 @@ fn main() {
         r.save("f8-later", &QUIET);
         // Practicing for the license: which exam, questions, answers, and an exam.
         r.ui.key(Exit, Press::Hold, &mut r.chip);
-        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 9]).press(&[Menu]).save("g-exams", &QUIET);
+        r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 11]).press(&[Menu]).save("g-exams", &QUIET);
         for (i, name) in ["technician", "general", "extra"].into_iter().enumerate() {
             r.press(&[Menu]).save(&format!("g-{name}"), &QUIET).press(&[Exit, Down]).save(&format!("g-exams{}", i + 1), &QUIET);
         }
@@ -316,6 +316,26 @@ fn main() {
         // And when all of them are done.
         r.chip.bytes[0x1A_A000..][..4].copy_from_slice(&[0x5E, 0xA1, 0x20, 0x80]);
         r.press(&[Exit, Menu]).save("i7-last-one", &QUIET).press(&[Menu, Menu]).save("i8-all", &QUIET);
+        // What one says: the list, each page on a family channel, and for hams, directly and through a repeater. And while the button is down.
+        for (kind, keys) in [[d(1), d(5)], [d(2), d(1)], [d(2), d(4)]].into_iter().enumerate() {
+            let mut r = Radio::new(&dir, lang, Kept { set_up: true, zips: [98101, 0, 0, 0, 0], uses: beowulf_core::kept::Uses::ALL, owner: me, ..Kept::NEW });
+            let (at, me) = beowulf_core::ui::texts::named(b"KJ7XQZ\0\0");
+            r.chip.bytes[at..][..me.len()].copy_from_slice(&me);
+            // When it was turned on it didn't know the name yet, so the question is still there.
+            r.press(&[Exit, Exit, Band, keys[0], keys[1]]).wait(1_000, &QUIET).press(&[Menu, Up, Up]);
+            if kind > 0 {
+                r.press(&[Up]);
+            }
+            r.press(&[Menu, Down]).save(&format!("j{kind}-extras"), &QUIET).press(&[Menu]).save(&format!("j{kind}-list"), &QUIET).press(&[Menu]);
+            for i in 0..10 {
+                r.save(&format!("j{kind}-{i}"), &QUIET).talk(&QUIET);
+                r.wait(7_000, &QUIET).save(&format!("j{kind}-{i}-talking"), &QUIET).let_go().press(&[Menu]);
+            }
+            // And the spelling alphabet.
+            r.press(&[Exit, Exit, Down, Menu]).save(&format!("k{kind}-name"), &QUIET).press(&[d(5), d(5)]).save(&format!("k{kind}-typing"), &QUIET);
+            r.wait(1_100, &QUIET).press(&[d(2)]).wait(1_100, &QUIET).press(&[d(7), d(7), d(7)]).wait(1_100, &QUIET).press(&[d(2)]).wait(1_100, &QUIET).save(&format!("k{kind}-kara"), &QUIET);
+            r.press(&[Band, Band, Band, Band]).save(&format!("k{kind}-empty"), &QUIET).press(&[Menu]).save(&format!("k{kind}-asks"), &QUIET).press(&[Menu]).save(&format!("k{kind}-told"), &QUIET);
+        }
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, ..Kept::NEW });
         for i in 0..5 {
             r.save(&format!("00-start{i}"), &QUIET).wait(230, &QUIET);

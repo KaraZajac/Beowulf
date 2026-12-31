@@ -1697,8 +1697,8 @@ SMALL, BAND, MATCH, EDIT, TEXTING, SIDEBAND, KEYING, EXAM, SETTINGS = range(9)  
 
 
 def extras(r, up=3):
-    """The list of the extras: from a ham channel or a frequency the third line of the options from the end, elsewhere the second. The mark is at the picture of the band then, and every test counts from there: above it are only the first steps."""
-    r.tap("MENU", *["UP"] * up, "MENU", "DOWN")
+    """The list of the extras: from a ham channel or a frequency the third line of the options from the end, elsewhere the second. The mark is at the picture of the band then, and every test counts from there. Above it is what's for somebody's first radio."""
+    r.tap("MENU", *["UP"] * up, "MENU", *["DOWN"] * 3)
 
 
 def see_the_band(r):
@@ -2744,7 +2744,7 @@ def test_a_repeaters_tail():
     r, (t,) = digital_radio(("tail", 1.2), others=[Voice(CALLS, -80, at=6.0, every=99, lasts=3)])
     until(r, lambda: loud(r)[0], 1_800)
     # The voice is over 2 seconds before the signal is. Until then, and half a second behind its end, only the digital way into the speaker may be open.
-    rattled, spoke, said, away = 0, 0, [], 0
+    rattled, spoke, said, away, was = 0, 0, [], 0, None
     while r.t_us < (t.ends + .5) * 1e6:
         r.run_ms(10)
         rattled += r.speaker and not r.enabled
@@ -2752,8 +2752,10 @@ def test_a_repeaters_tail():
         # What stands at the right end of the line with the meter: P25 in green, then in white, then that it's quiet. But when it's just been started it uses the first gap to look for the weather station.
         word = [r.lcd.fb[y * 160 + x] for y in range(78, 92) for x in range(118, 158)]
         away = r.t_us if abs(r.rf.freq_hz() - CALLS) > 20_000 else away
-        if said[-1:] != [word] and r.t_us - away > 200_000:
+        # Seen twice, or this look may have come while the display was painting it.
+        if word == was and said[-1:] != [word] and r.t_us - away > 200_000:
             said.append(word)
+        was = word
     same((rattled, spoke), (0, 0), "hundredths of a second in the speaker, rattling and after the last word")
     same(len(said), 3, "words on the screen, one after the other")
     r.run_ms(6_000 - r.t_us / 1000)
@@ -3627,7 +3629,7 @@ STEPS, DONE = 14, 0x1A_A000  # the part with the first steps, and where it's wri
 
 def first_steps(r):
     extras(r)
-    r.tap("UP", "MENU")
+    r.tap("UP", "UP", "UP", "MENU")
     same(r.fetched(), STEPS, "what's there")
 
 
@@ -3687,6 +3689,59 @@ def test_wild_keys_in_the_first_steps():
         first_steps(r)
         r.tap(*["DOWN"] * (n * 4 % 15), "MENU")
     return wild_keys(r, 21, 60, opens, [*ANY_KEY, "MENU", "MENU", "MENU", "DOWN"])
+
+
+PHRASES = 15  # the part with what one says, and how it's spelled
+
+
+def test_what_do_i_say():
+    """The words to say stay on the display while one says them, and the same page is there afterwards. What goes on the air is what the button always sends. From the channel itself it's as ever."""
+    r = owned(memory=said_who(load_lists(calibrated())), zips=(98101,), group=1)
+
+    def light(low, high):
+        """The light letters, wherever they are: whether what's behind them is dark or red makes no difference."""
+        s = r.snap()
+        return {(x, y) for y in range(low, high) for x in range(8, W) if (s[y * W + x] >> 5 & 63) > 40}
+    r.tap("BAND", "2", "1")
+    r.run_ms(1_200)
+    channel = r.snap()
+    for lines, what in ((2, "what one says"), (1, "how it's spelled")):
+        extras(r)
+        r.tap(*["UP"] * lines, "MENU", after_ms=200)
+        same(r.fetched(), PHRASES, what)
+        if lines == 2:
+            r.tap("MENU", after_ms=200)
+        low, high = 16, 72
+        page, whole = light(low, high), r.snap()
+        assert len(page) > 300, f"only {len(page)} light dots"
+        r.cable.pressed()
+        r.thumb = True
+        r.run_ms(1_500)
+        assert r.rf.sending, "it isn't on the air"
+        said, red = light(low, high), r.snap()
+        # In the spelling alphabet the words stand higher up then, where the letters had been.
+        assert said == page if lines == 2 else len(said) > 300, "other words"
+        assert red != whole, "nothing says that one is on the air"
+        r.thumb = False
+        r.run_ms(600)
+        same((r.rf.sending, r.fetched(), r.snap() == whole), (None, PHRASES, True), "afterwards")
+        # And back again, one screen after the other.
+        r.tap(*["EXIT"] * (2 + lines), after_ms=150)
+        same(r.snap() == channel, True, f"back on the channel, from {what}")
+    r.talk(700)
+    same([(s.hz, s.tone) for s in r.sent], [(146_520_000, None)] * 3, "what was sent")
+    at(r, 146_520_000, "still the same channel")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"the stack used {r.stack_used()} bytes"
+
+
+def test_wild_keys_in_what_do_i_say():
+    r = owned(memory=load_letters(load_lists(said_who(calibrated()))), zips=(98101,), group=1, on_air=[Voice(146_520_000, -84, every=5, lasts=2), Voice(family(1), -80, every=3, lasts=1)])
+
+    def opens(r, n):
+        extras(r)
+        r.tap(*["UP"] * (1 + n % 2), "MENU")
+    return wild_keys(r, 22, 60, opens, [*ANY_KEY, "MENU", "MENU", "BAND", "UP", "DOWN"])
 
 
 def weather_around(lat, lon):

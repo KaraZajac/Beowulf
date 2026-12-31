@@ -352,6 +352,45 @@ DidAll1        | 22 | That's all of them!      | Усе готово!
 DidAll2        | 22 | Now you know it well.    | Тепер ви її знаєте.
 KeyListen      |  8 | Listen                   | Слухати
 KeyGotIt       |  8 | Got it                   | Ясно
+What           | 20 | What do I say?           | Що мені казати?
+SayFirst       | 16 | The first call           | Перший виклик
+First1         | 21 | Let go and listen.       | Відпустіть і слухайте
+First2         | 21 | Nobody? Try it later.    | Нікого? Спробуйте ще.
+SayAnswer      | 16 | Somebody calls           | Вас викликають
+Answer1        | 21 | Press, wait a second,    | Натисніть, зачекайте
+Answer2        | 21 | then speak.              | і говоріть.
+SayTest        | 16 | Does it work?            | Чи працює?
+Test1          | 21 | Somebody tells you       | Хтось скаже,
+Test2          | 21 | how they hear you.       | як вас чути.
+SayLoud        | 16 | I hear you well          | Чую добре
+Loud1          | 21 | Weak or noisy? Then      | Слабко чи з шумом?
+Loud2          | 21 | say that instead.        | Так і скажіть.
+SayAgain       | 16 | I didn't get it          | Повторіть?
+Again1         | 21 | Everybody says that.     | Так кажуть усі.
+Again2         | 21 | Nobody minds.            | Ніхто не проти.
+SayChat        | 16 | Small talk               | Побалакати
+Chat1          | 21 | People like to talk      | Люди люблять говорити
+Chat2          | 21 | about their radios.      | про свої рації.
+SayBye         | 16 | Goodbye                  | Прощання
+Bye1           | 21 | 73 means best wishes.    | 73 означає: вітання.
+Bye2           | 21 | Call sign at the end.    | У кінці позивний.
+Bye3           | 21 | Then everybody knows     | Тоді всі знають,
+Bye4           | 21 | that it's over.          | що розмову закінчено.
+SayJoin        | 16 | May I join in?           | Можна до вас?
+Join1          | 21 | Say it in the pause      | Скажіть у паузі
+Join2          | 21 | between two of them.     | між співрозмовниками.
+SaySpell       | 16 | Spell my name            | По літерах
+Spell1         | 21 | On a noisy channel       | Навіть крізь шум
+Spell2         | 21 | every letter arrives.    | дійде кожна літера.
+SayHelp        | 16 | In an emergency          | У біді
+Danger1        | 21 | Say twice where you      | Двічі скажіть, де ви.
+Danger2        | 21 | are. Speak slowly.       | Говоріть повільно.
+YourName       | 21 | (your name)              | (ваше ім'я)
+TheirCall      | 21 | (their call sign)        | (чужий позивний)
+Spelling       | 20 | Spelling alphabet        | Фонетична абетка
+SpellHint      | 21 | Say it, then look.       | Скажіть і перевірте.
+KeyPractice    |  8 | Practice                 | Вчити
+KeyShow        |  8 | Show                     | Показати
 About          | 14 | About                    | Про рацію
 Lists          | 11 | Lists of                 | Списки від
 Free           | 22 | Free software, GPL 3     | Вільна програма, GPL 3

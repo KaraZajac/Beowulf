@@ -352,6 +352,45 @@ DidAll1        | 22 | That's all of them!      | Всё готово!
 DidAll2        | 22 | Now you know it well.    | Теперь вы её знаете.
 KeyListen      |  8 | Listen                   | Слушать
 KeyGotIt       |  8 | Got it                   | Понятно
+What           | 20 | What do I say?           | Что мне сказать?
+SayFirst       | 16 | The first call           | Первый вызов
+First1         | 21 | Let go and listen.       | Отпустите и слушайте.
+First2         | 21 | Nobody? Try it later.    | Никого? Ещё раз позже
+SayAnswer      | 16 | Somebody calls           | Вас вызывают
+Answer1        | 21 | Press, wait a second,    | Нажмите, подождите
+Answer2        | 21 | then speak.              | и говорите.
+SayTest        | 16 | Does it work?            | Всё работает?
+Test1          | 21 | Somebody tells you       | Кто-нибудь скажет,
+Test2          | 21 | how they hear you.       | как вас слышно.
+SayLoud        | 16 | I hear you well          | Слышу хорошо
+Loud1          | 21 | Weak or noisy? Then      | Слабо или с шумом?
+Loud2          | 21 | say that instead.        | Так и скажите.
+SayAgain       | 16 | I didn't get it          | Повторите?
+Again1         | 21 | Everybody says that.     | Так говорят все.
+Again2         | 21 | Nobody minds.            | Никто не против.
+SayChat        | 16 | Small talk               | Поболтать
+Chat1          | 21 | People like to talk      | Люди любят говорить
+Chat2          | 21 | about their radios.      | о своих рациях.
+SayBye         | 16 | Goodbye                  | Прощание
+Bye1           | 21 | 73 means best wishes.    | 73 значит: привет.
+Bye2           | 21 | Call sign at the end.    | В конце позывной.
+Bye3           | 21 | Then everybody knows     | Тогда все знают,
+Bye4           | 21 | that it's over.          | что разговор окончен.
+SayJoin        | 16 | May I join in?           | Можно к вам?
+Join1          | 21 | Say it in the pause      | Скажите в паузе
+Join2          | 21 | between two of them.     | между собеседниками.
+SaySpell       | 16 | Spell my name            | По буквам
+Spell1         | 21 | On a noisy channel       | Даже сквозь шум
+Spell2         | 21 | every letter arrives.    | дойдёт каждая буква.
+SayHelp        | 16 | In an emergency          | В беде
+Danger1        | 21 | Say twice where you      | Дважды скажите, где
+Danger2        | 21 | are. Speak slowly.       | вы, и медленно.
+YourName       | 21 | (your name)              | (ваше имя)
+TheirCall      | 21 | (their call sign)        | (чужой позывной)
+Spelling       | 20 | Spelling alphabet        | Фонетический алфавит
+SpellHint      | 21 | Say it, then look.       | Скажите и проверьте.
+KeyPractice    |  8 | Practice                 | Учить
+KeyShow        |  8 | Show                     | Показать
 About          | 14 | About                    | О рации
 Lists          | 11 | Lists of                 | Списки от
 Free           | 22 | Free software, GPL 3     | Свободное ПО, GPL 3

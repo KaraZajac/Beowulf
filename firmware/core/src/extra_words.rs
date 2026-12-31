@@ -8,8 +8,8 @@ use crate::words::Line;
 
 /// Every word has so many bytes there, filled up with zeros: then nobody has to look for it.
 pub const WIDE: usize = 24;
-/// Where the English ones lie: right before the large letters (`font.rs`).
-pub const AT: u32 = 0x0B_C000;
+/// Where the English ones lie: before the large letters (`font.rs`), with room for 853.
+pub const AT: u32 = 0x0B_8000;
 
 macro_rules! extra_words {
     ($($(#[$doc:meta])* $id:ident $font:ident $room:literal $en:literal;)*) => {
@@ -180,6 +180,46 @@ extra_words! {
     DidAll2      BODY 156  "Now you know it well.";
     KeyListen    BODY  56  "Listen";
     KeyGotIt     BODY  56  "Got it";
+    // what one says, and how it's spelled
+    What         BODY 140  "What do I say?";
+    SayFirst     BODY 112  "The first call";
+    First1       BODY 148  "Let go and listen.";
+    First2       BODY 148  "Nobody? Try it later.";
+    SayAnswer    BODY 112  "Somebody calls";
+    Answer1      BODY 148  "Press, wait a second,";
+    Answer2      BODY 148  "then speak.";
+    SayTest      BODY 112  "Does it work?";
+    Test1        BODY 148  "Somebody tells you";
+    Test2        BODY 148  "how they hear you.";
+    SayLoud      BODY 112  "I hear you well";
+    Loud1        BODY 148  "Weak or noisy? Then";
+    Loud2        BODY 148  "say that instead.";
+    SayAgain     BODY 112  "I didn't get it";
+    Again1       BODY 148  "Everybody says that.";
+    Again2       BODY 148  "Nobody minds.";
+    SayChat      BODY 112  "Small talk";
+    Chat1        BODY 148  "People like to talk";
+    Chat2        BODY 148  "about their radios.";
+    SayBye       BODY 112  "Goodbye";
+    Bye1         BODY 148  "73 means best wishes.";
+    Bye2         BODY 148  "Call sign at the end.";
+    Bye3         BODY 148  "Then everybody knows";
+    Bye4         BODY 148  "that it's over.";
+    SayJoin      BODY 112  "May I join in?";
+    Join1        BODY 148  "Say it in the pause";
+    Join2        BODY 148  "between two of them.";
+    SaySpell     BODY 112  "Spell my name";
+    Spell1       BODY 148  "On a noisy channel";
+    Spell2       BODY 148  "every letter arrives.";
+    SayHelp      BODY 112  "In an emergency";
+    Danger1      BODY 148  "Say twice where you";
+    Danger2      BODY 148  "are. Speak slowly.";
+    YourName     HEAD 148  "(your name)";
+    TheirCall    HEAD 148  "(their call sign)";
+    Spelling     BODY 140  "Spelling alphabet";
+    SpellHint    BODY 148  "Say it, then look.";
+    KeyPractice  BODY  56  "Practice";
+    KeyShow      BODY  56  "Show";
     // about the radio
     About        BODY 100  "About";
     Lists        BODY  77  "Lists of";

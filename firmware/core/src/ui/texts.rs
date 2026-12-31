@@ -51,6 +51,16 @@ const UNANSWERED: u8 = 0xF0;
 const DELIVERED: u8 = 0;
 /// Behind them who the owner is (`asks.rs`).
 pub(super) const OWNER: u32 = TEXTS + SLOTS as u32 * RECORD as u32;
+/// For the examples: where it is, and a whole record of somebody who's called that.
+#[cfg(feature = "picture")]
+pub fn named(name: &[u8; NAME]) -> (usize, [u8; OWN]) {
+    let mut b = [0; OWN];
+    b[0] = SIGN;
+    b[2..2 + NAME].copy_from_slice(name);
+    let sum = checksum(&b[..OWN - 2]);
+    b[OWN - 2..].copy_from_slice(&sum.to_le_bytes());
+    (OWNER as usize, b)
+}
 pub(super) const OWN: usize = 4 + NAME;
 
 /// A receipt comes after so many milliseconds, and up to so many more: then those of several radios don't all come at once (Kestrel).

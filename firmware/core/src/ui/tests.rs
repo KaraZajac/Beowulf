@@ -63,8 +63,14 @@ fn bench(kept: Kept) -> Bench {
 }
 
 impl Bench {
+    /// On the radio a part of the program that isn't in the working memory can't be run, and what's there instead must not be. So while one is on the screen it has to be the one that was fetched last.
+    fn there(&self) {
+        let own = self.ui.screen == Screen::Extra || self.ui.screen == Screen::Talking && self.ui.reads;
+        assert!(!own || self.ui.fetched == self.ui.part.number() as u8, "{:?} is on {:?}, but number {} is there", self.ui.part, self.ui.screen, self.ui.fetched);
+    }
     fn tap(&mut self, k: Key) {
         self.ui.key(k, Press::Tap, &mut self.chip);
+        self.there();
     }
     fn keys(&mut self, s: &str) {
         for ch in s.chars() {
@@ -86,6 +92,7 @@ impl Bench {
     }
     fn hold(&mut self, k: Key) {
         self.ui.key(k, Press::Hold, &mut self.chip);
+        self.there();
     }
     /// Whose radio it is, as it's written down.
     fn call(&mut self) -> Option<String> {
@@ -113,9 +120,11 @@ impl Bench {
     }
     fn wait(&mut self, ms: u32, st: &Status) {
         self.ui.tick(ms, st, &mut self.chip);
+        self.there();
     }
     fn talk(&mut self, down: bool) {
         self.ui.talk(down, &SILENCE, &mut self.chip);
+        self.there();
     }
     fn at(&self) -> (Group, u16) {
         let p = self.ui.kept.here();
@@ -152,7 +161,14 @@ impl Bench {
         let at = (0..).position(|n| Ui::other(n, !0).unwrap().1 == part).unwrap();
         self.keys(&"d".repeat(at));
         self.check(&SILENCE);
+        let asks = part == Part::Phrases && asks::owner(&mut self.chip)[0] == 0;
         self.keys("m");
+        if asks {
+            // What there is to say has the owner's name in it. Whoever doesn't want to say that is never asked again.
+            assert_eq!((self.ui.screen, self.ui.part), (Screen::Extra, Part::Asks));
+            self.check(&SILENCE);
+            self.keys("x");
+        }
         assert_eq!((self.ui.screen, self.ui.part), (Screen::Extra, part));
     }
 
@@ -177,8 +193,8 @@ impl Bench {
 #[test]
 fn the_list_has_what_is_there() {
     let all: Vec<Part> = (0..).map_while(|n| Ui::other(n, !0)).map(|(_, p)| p).collect();
-    assert_eq!((all.len(), all[0]), (12, Part::Steps));
-    for gone in (0..10).chain([14]) {
+    assert_eq!((all.len(), all[0]), (14, Part::Steps));
+    for gone in (0..10).chain([14, 15]) {
         let some: Vec<Part> = (0..).map_while(|n| Ui::other(n, !(1 << gone))).map(|(_, p)| p).collect();
         assert_eq!(some, all.iter().copied().filter(|p| p.number() != gone).collect::<Vec<_>>());
     }
@@ -4792,5 +4808,268 @@ fn the_first_steps_fit_in_every_language() {
         }
         b.step(steps::HELP);
         b.check(&SILENCE);
+    }
+}
+
+// --- what one says, and how it's spelled ---
+
+/// The channels that make a difference: a family's, hams directly, and through a repeater.
+const THREE: [&str; 3] = ["b1", "b21", "b24"];
+
+/// Ten pages that fit the channel, in every language, with the longest name there can be and without any. The words may take four lines and no more, which `draw_words` looks at itself.
+#[test]
+fn what_there_is_to_say() {
+    use phrases::{phrase, View, MANY};
+    // Hams have other words than families, and over a repeater less is said.
+    let all: Vec<[String; 3]> = (0..MANY).map(|n| [0, 1, 2].map(|k| phrase(n, k))).collect();
+    assert_eq!(all[0], ["Hello, this is %./Is anybody there?", "Hello, this is %./Is anybody there?", "%, listening."]);
+    assert_eq!(all[1], ["Hello, this is %./I hear you.", "*,/this is %./Hello!", "*,/this is %./Hello!"]);
+    assert_eq!(all[4], ["Say again, please."; 3]);
+    assert!(all.iter().flatten().all(|s| !s.is_empty() && !s.contains(['|', '\n'])), "{all:?}");
+    assert_eq!(phrase(MANY, 0), "", "and that's all of them");
+    std::thread::scope(|all| {
+        for id in crate::tongues::ids() {
+            all.spawn(move || {
+                for name in ["", "KJ7XQZ", "WWWWMMMM"] {
+                    let mut b = beginner();
+                    if !name.is_empty() {
+                        b.sign(name);
+                    }
+                    b.ui.speak(crate::tongues::lang(id));
+                    for (kind, keys) in THREE.into_iter().enumerate() {
+                        b.keys(keys);
+                        b.wait(1_000, &SILENCE);
+                        assert_eq!(b.ui.kind() as usize, kind, "{keys}");
+                        b.open(Part::Phrases);
+                        for n in 0..MANY {
+                            assert_eq!((b.ui.row, b.ui.rooms.phrases().view()), (n, View::List));
+                            b.check(&SILENCE);
+                            b.keys("m");
+                            b.check(&SILENCE);
+                            b.keys("xd");
+                        }
+                        // Green goes on to the next one, and the arrows go both ways.
+                        b.keys("mmmu");
+                        assert_eq!((b.ui.row, b.ui.rooms.phrases().view()), (1, View::One));
+                        b.keys("xx");
+                        assert_eq!(b.ui.part, Part::List);
+                        b.keys("xx");
+                    }
+                }
+            });
+        }
+    });
+}
+
+/// Whoever presses the talk button there has the same words on the screen while they talk, and the same page afterwards. Everywhere else the button does what it always did.
+#[test]
+fn the_words_stay_while_talking() {
+    use phrases::View;
+    let mut b = beginner();
+    b.sign("KJ7XQZ");
+    let ink = |b: &Bench| -> Vec<(i16, i16)> { (18..95).flat_map(|y| (8..W).map(move |x| (x, y))).filter(|&(x, y)| [draw::INK, draw::MARK].iter().any(|i| i.color() == b.p.at(x, y))).collect() };
+    for keys in THREE {
+        b.keys(keys);
+        b.wait(1_000, &SILENCE);
+        b.open(Part::Phrases);
+        b.keys("dm");
+        b.check(&SILENCE);
+        let (before, at) = (ink(&b), b.at());
+        assert!(before.len() > 300, "{} dots", before.len());
+        for _ in 0..2 {
+            b.talk(true);
+            assert_eq!(b.ui.screen, Screen::Talking);
+            for _ in 0..30 {
+                b.wait(100, &SILENCE);
+                b.check(&SILENCE);
+            }
+            assert_eq!(ink(&b), before, "other words");
+            b.talk(false);
+            assert_eq!((b.ui.screen, b.ui.part, b.ui.row, b.ui.rooms.phrases().view(), b.at()), (Screen::Extra, Part::Phrases, 1, View::One, at));
+            b.check(&SILENCE);
+            assert_eq!(ink(&b), before, "and back");
+        }
+        // The answer is heard there. And the red key leads back as ever, one after the other: the ten pages, the extras, the options, the channel.
+        b.speech(3);
+        assert_eq!(b.ui.screen, Screen::Extra);
+        let mut way = vec![];
+        for _ in 0..4 {
+            b.keys("x");
+            b.check(&SILENCE);
+            way.push((b.ui.screen, b.ui.part));
+        }
+        assert_eq!((way[0], way[1], way[2].0, way[3].0), ((Screen::Extra, Part::Phrases), (Screen::Extra, Part::List), Screen::Options, Screen::Channel), "{keys}");
+        b.talk(true);
+        b.wait(500, &SILENCE);
+        b.check(&SILENCE);
+        assert_ne!(ink(&b), before, "from the channel there's nothing to read");
+        b.talk(false);
+        assert_eq!(b.ui.screen, Screen::Channel);
+    }
+    // Another extra has nothing to read, either.
+    b.open(Part::Finder);
+    b.talk(true);
+    b.check(&SILENCE);
+    b.talk(false);
+    assert_eq!(b.ui.screen, Screen::Channel);
+    // The end is near, and then it's over. Letting go doesn't lead anywhere then.
+    b.open(Part::Phrases);
+    b.keys("m");
+    b.talk(true);
+    for _ in 0..130 {
+        b.wait(1_000, &SILENCE);
+        b.check(&SILENCE);
+    }
+    assert_eq!(b.ui.notice(), Some(Notice::TimesUp));
+    b.talk(false);
+    b.check(&SILENCE);
+    // A digital voice may have the place now, and nothing leads into the part any more.
+    assert!(b.ui.lends(&mut b.chip, #[cfg(feature = "two")] false));
+    b.keys("x");
+    assert_eq!(b.ui.screen, Screen::Channel);
+    b.talk(true);
+    b.wait(500, &SILENCE);
+    b.check(&SILENCE);
+    b.talk(false);
+    assert_eq!(b.ui.screen, Screen::Channel);
+    // Without a license it says so, as everywhere.
+    let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], ..USED });
+    b.keys("b21");
+    b.wait(1_000, &SILENCE);
+    b.open(Part::Phrases);
+    b.keys("m");
+    b.talk(true);
+    assert!(matches!(b.ui.notice(), Some(Notice::NoTalking(_))), "{:?}", b.ui.screen);
+}
+
+/// The first time it asks who the owner is, and puts that in at once. It's also one of the first steps, and the next time nobody asks. Hams have been asked when they set it up, families haven't.
+#[test]
+fn the_words_have_the_owners_name() {
+    let mut b = beginner();
+    b.chip.bytes[super::texts::OWNER as usize..][..4_096].fill(0xFF);
+    b.keys("m");
+    let (rows, n) = b.ui.rows();
+    b.keys(&"d".repeat(rows[..n as usize].iter().position(|&r| r == Row::Extras).unwrap()));
+    b.keys("mdm");
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Asks));
+    b.check(&SILENCE);
+    b.write("KARA");
+    b.keys("m");
+    assert_eq!((b.ui.screen, b.ui.part, b.call()), (Screen::Extra, Part::Phrases, Some("KARA".into())));
+    assert_eq!(&b.ui.rooms.phrases().name[..5], b"KARA\0");
+    b.check(&SILENCE);
+    b.hold(Key::Exit);
+    b.open(Part::Phrases);
+    b.hold(Key::Exit);
+    b.open(Part::Steps);
+    assert_eq!(b.steps().0, [steps::NAME]);
+}
+
+/// Talking to a friend counts from there, too: that's where somebody new would do it.
+#[test]
+fn a_friend_answers_what_was_read() {
+    let mut b = beginner();
+    b.step(steps::TALK);
+    b.open(Part::Phrases);
+    b.keys("m");
+    b.speech(4);
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Phrases), "only somebody who talks there");
+    b.wait(3_000, &SILENCE);
+    b.talk(true);
+    b.wait(2_000, &SILENCE);
+    b.talk(false);
+    b.wait(1_000, &SILENCE);
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Phrases), "nobody has answered");
+    b.speech(3);
+    b.check(&SPEECH);
+    assert_eq!(b.steps(), (vec![steps::TALK], steps::View::Did, steps::TALK));
+    // Once it's done nothing comes over the words any more, and nothing ever comes over anything else.
+    b.hold(Key::Exit);
+    for part in [Part::Phrases, Part::Learn] {
+        b.step(steps::TALK);
+        b.talk(true);
+        b.wait(2_000, &SILENCE);
+        b.talk(false);
+        b.open(part);
+        b.speech(5);
+        assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, part));
+        b.hold(Key::Exit);
+    }
+    let mut b = beginner();
+    b.step(steps::TALK);
+    b.talk(true);
+    b.wait(2_000, &SILENCE);
+    b.talk(false);
+    b.open(Part::Learn);
+    b.speech(5);
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Learn));
+}
+
+/// The words of the spelling alphabet, and what's typed in them.
+#[test]
+fn spelling() {
+    let of = |c: u8| {
+        let mut t = Line::new();
+        phrases::spelled(c, &mut t);
+        String::from_utf8(t.text().to_vec()).unwrap()
+    };
+    let all: Vec<String> = (b'A'..=b'Z').map(of).collect();
+    assert_eq!(all.join(" "), "Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu");
+    assert_eq!((of(b'k'), of(b'7'), of(b'-')), ("Kilo".into(), "7".into(), "-".into()));
+    for name in ["", "KJ7XQZ"] {
+        let mut b = beginner();
+        if !name.is_empty() {
+            b.sign(name);
+        }
+        b.open(Part::Spell);
+        let typed = |b: &mut Bench| String::from_utf8(b.ui.rooms.phrases().name.iter().copied().take_while(|&c| c != 0).collect()).unwrap();
+        assert_eq!(typed(&mut b), name, "the owner's own to begin with");
+        // Whoever types means something else. Eight letters fit, on four lines at most.
+        for word in ["WWWWWWWW", "KARA"] {
+            b.write(word);
+            assert_eq!(typed(&mut b), word);
+            for _ in word.chars() {
+                b.keys("b");
+                b.check(&SILENCE);
+            }
+            assert_eq!(typed(&mut b), "");
+            // The hash key makes small letters, or large ones again, and what's on the keys says so.
+            for _ in 0..2 {
+                b.keys("#");
+                b.check(&SILENCE);
+            }
+        }
+        b.write("KARA");
+        b.talk(true);
+        b.wait(500, &SILENCE);
+        b.check(&SILENCE);
+        b.talk(false);
+        assert_eq!((b.ui.screen, b.ui.part, typed(&mut b)), (Screen::Extra, Part::Spell, "KARA".into()));
+        b.check(&SILENCE);
+        // One letter after the other, never the same twice, and in time all of them.
+        let (mut seen, mut last) = (std::collections::BTreeSet::new(), 0);
+        b.keys("m");
+        for i in 0..400u32 {
+            let (letter, told) = b.ui.rooms.phrases().spell.asked().unwrap();
+            assert!(!told && letter != last && letter.is_ascii_uppercase());
+            seen.insert(letter);
+            last = letter;
+            if i < 40 {
+                b.check(&SILENCE);
+            }
+            b.keys("m");
+            assert_eq!(b.ui.rooms.phrases().spell.asked(), Some((letter, true)));
+            if i < 40 {
+                b.check(&SILENCE);
+            }
+            b.wait(300 + i * 37 % 1_900, &SILENCE);
+            b.keys(if i % 3 == 0 { "d" } else { "m" });
+        }
+        assert_eq!(seen.len(), 26);
+        b.keys("x");
+        b.check(&SILENCE);
+        assert_eq!((b.ui.rooms.phrases().spell.asked(), typed(&mut b)), (None, "KARA".into()));
+        b.keys("x");
+        assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::List));
     }
 }

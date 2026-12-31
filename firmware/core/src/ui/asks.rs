@@ -23,6 +23,8 @@ pub(super) const REPEATER: u16 = 3;
 pub(super) const WRITE: u16 = 4;
 /// Who the owner is once more, but for the settings or the first questions.
 pub(super) const CALL: u16 = 5;
+/// And for the words to say (`phrases.rs`), the first time somebody wants them.
+pub(super) const WORDS: u16 = 6;
 
 /// The name on the screen is the one the radio knew already, and nobody has touched it: that stands where the typist has the time of the last letter.
 const OLD: u32 = u32::MAX;
@@ -95,16 +97,16 @@ impl Ui {
         match (self.value, go) {
             (CALL, Go::Side) if self.asking => return,
             (_, Go::Side) => return self.home(m),
-            (WHO | CALL, Go::Digit(d)) => return w.digit(d, now),
-            (WHO | CALL, Go::Hash) => return w.hash(),
-            (WHO | CALL, Go::Lime) => return w.wipe(),
+            (WHO | CALL | WORDS, Go::Digit(d)) => return w.digit(d, now),
+            (WHO | CALL | WORDS, Go::Hash) => return w.hash(),
+            (WHO | CALL | WORDS, Go::Lime) => return w.wipe(),
             (CALL, Go::Back) if self.asking => {
                 // To the question before.
                 self.row = 1;
                 return self.go(Screen::Licenses);
             }
             // None is an answer, too: then nobody asks again.
-            (CALL, Go::Ok | Go::Back) => {
+            (CALL | WORDS, Go::Ok | Go::Back) => {
                 if go == Go::Ok {
                     name(&w.b, w.n, &mut b);
                 }
@@ -113,6 +115,10 @@ impl Ui {
                 }
                 if self.goal & steps::LEADS != 0 {
                     self.wants = Some(Part::List);
+                    return;
+                }
+                if self.value == WORDS {
+                    self.wants = Some(Part::Phrases);
                     return;
                 }
                 return if self.asking { self.ask_after(Screen::Extra, m) } else { self.back() };
@@ -152,16 +158,16 @@ impl Ui {
             if what == CALL {
                 bar(c, self.lang.text(Word::SetCall), b"");
             } else {
-                bar(c, Line::new().say(Say::Messages, m).text(), b"");
+                bar(c, Line::new().say(if what == WORDS { Say::What } else { Say::Messages }, m).text(), b"");
             }
             // A heading, and up to three lines under it.
             let (green, head, lines, many) = match what {
-                WHO | CALL => (Word::Blank, Say::CallOrName, [Say::CallOrName; 3], 0),
+                WHO | CALL | WORDS => (Word::Blank, Say::CallOrName, [Say::CallOrName; 3], 0),
                 ERASE => (Word::KeyDelete, Say::EraseAll, [Say::ForGood; 3], 1),
                 FAMILY => (Word::KeySwitchOn, Say::Fixed1, [Say::Fixed2, Say::Fixed3, Say::Fixed4], 3),
                 _ => (Word::Blank, Say::Direct1, [Say::Direct2, Say::Direct3, Say::Direct3], 2),
             };
-            if matches!(what, WHO | CALL) {
+            if matches!(what, WHO | CALL | WORDS) {
                 self.more_keys(c, m, Cap::Menu, Say::KeySave, Cap::Band, Say::KeyWipe);
                 put(c, Line::new().say(head, m).text(), at(6, 27).ink(SOFT));
                 fill(c, 0, 33, W, 25, BAR);
@@ -175,7 +181,7 @@ impl Ui {
                 }
             }
         }
-        if !matches!(what, WHO | CALL) {
+        if !matches!(what, WHO | CALL | WORDS) {
             return;
         }
         let w = self.rooms.caller();

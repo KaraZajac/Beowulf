@@ -352,6 +352,45 @@ DidAll1        | 22 | That's all of them!      | Hepsi tamam!
 DidAll2        | 22 | Now you know it well.    | Artık onu tanıyorsun.
 KeyListen      |  8 | Listen                   | Dinle
 KeyGotIt       |  8 | Got it                   | Anladım
+What           | 20 | What do I say?           | Ne diyeyim?
+SayFirst       | 16 | The first call           | İlk çağrı
+First1         | 21 | Let go and listen.       | Bırak ve dinle.
+First2         | 21 | Nobody? Try it later.    | Kimse yok mu? Sonra.
+SayAnswer      | 16 | Somebody calls           | Biri çağırıyor
+Answer1        | 21 | Press, wait a second,    | Bas, biraz bekle,
+Answer2        | 21 | then speak.              | sonra konuş.
+SayTest        | 16 | Does it work?            | Çalışıyor mu?
+Test1          | 21 | Somebody tells you       | Biri seni nasıl
+Test2          | 21 | how they hear you.       | duyduğunu söyler.
+SayLoud        | 16 | I hear you well          | İyi duyuyorum
+Loud1          | 21 | Weak or noisy? Then      | Zayıf mı, parazit mi?
+Loud2          | 21 | say that instead.        | O zaman onu söyle.
+SayAgain       | 16 | I didn't get it          | Anlamadım
+Again1         | 21 | Everybody says that.     | Herkes bunu söyler.
+Again2         | 21 | Nobody minds.            | Kimse rahatsız olmaz.
+SayChat        | 16 | Small talk               | Sohbet
+Chat1          | 21 | People like to talk      | İnsanlar telsizini
+Chat2          | 21 | about their radios.      | anlatmayı sever.
+SayBye         | 16 | Goodbye                  | Veda
+Bye1           | 21 | 73 means best wishes.    | 73 selam demektir.
+Bye2           | 21 | Call sign at the end.    | Sonda çağrı işareti.
+Bye3           | 21 | Then everybody knows     | Böylece herkes bilir:
+Bye4           | 21 | that it's over.          | konuşma bitti.
+SayJoin        | 16 | May I join in?           | Katılayım mı?
+Join1          | 21 | Say it in the pause      | Duraklamada söyle,
+Join2          | 21 | between two of them.     | iki kişi arasında.
+SaySpell       | 16 | Spell my name            | Adımı kodla
+Spell1         | 21 | On a noisy channel       | Gürültüde bile her
+Spell2         | 21 | every letter arrives.    | harf ulaşır.
+SayHelp        | 16 | In an emergency          | Acil durumda
+Danger1        | 21 | Say twice where you      | Nerede olduğunu iki
+Danger2        | 21 | are. Speak slowly.       | kez ve yavaş söyle.
+YourName       | 21 | (your name)              | (adın)
+TheirCall      | 21 | (their call sign)        | (çağrı işareti)
+Spelling       | 20 | Spelling alphabet        | Kodlama alfabesi
+SpellHint      | 21 | Say it, then look.       | Söyle, sonra bak.
+KeyPractice    |  8 | Practice                 | Alıştır
+KeyShow        |  8 | Show                     | Göster
 About          | 14 | About                    | Hakkında
 Lists          | 11 | Lists of                 | Listeler
 Free           | 22 | Free software, GPL 3     | Özgür yazılım, GPL 3

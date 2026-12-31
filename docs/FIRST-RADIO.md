@@ -34,7 +34,7 @@ perfectly. What exactly was tried on it we don't know.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
 - A call while the battery saver sleeps, and on the second of two channels. And one that has to stop the music.
 - **The watch list** (since 2026-12-30, in no release yet): only in the emulator so far.
-- **First steps** (since 2026-12-31, in no release yet): only in the emulator so far.
+- **First steps, "What do I say?" and the spelling alphabet** (since 2026-12-31, in no release yet): only in the emulator so far.
 - A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.

@@ -17,11 +17,13 @@ pub mod finder;
 pub mod keying;
 mod lists;
 mod matching;
+mod phrases;
 mod quiet;
 mod quiz;
 mod settings;
 mod share;
 mod sideband;
+mod spell;
 mod steps;
 pub mod texts;
 mod typist;
@@ -557,6 +559,8 @@ pub struct Ui {
     texted: u16,
     /// The owner has just chosen another language.
     relearn: bool,
+    /// Whoever talks has the words for it on the screen, and that's where they come back to (`phrases.rs`). Its part stays in the working memory meanwhile.
+    reads: bool,
     /// The first steps (`steps.rs`): what the radio waits for, so that one of them has been done, and which one that is.
     goal: u8,
     step: u8,
@@ -646,6 +650,7 @@ impl Ui {
             texted: 0,
             languages: 0,
             relearn: false,
+            reads: false,
             goal: 0,
             step: 0,
             now: 0,
@@ -1070,7 +1075,7 @@ impl Ui {
                     // Now somebody has to answer.
                     self.goal = steps::ANSWER | (self.kept.group as u8 + 1);
                 }
-                self.go(Screen::Channel);
+                self.go(if self.reads { Screen::Extra } else { Screen::Channel });
                 self.remind(m);
             }
             return;
@@ -1101,6 +1106,7 @@ impl Ui {
             Ok(_) => {
                 // Not into one that a voice has begun: that's still the same transmission, and its time goes on.
                 if self.screen != Screen::Talking {
+                    self.reads = self.screen == Screen::Extra && self.fetched == Part::Phrases.number() as u8;
                     self.go(Screen::Talking);
                 }
                 (self.finger, self.soon, self.tone) = (0, 0, 0);
@@ -1187,10 +1193,11 @@ impl Ui {
             let there = if self.music() != 0 { self.kept.last } else { self.on() };
             let there = self.logged(there);
             self.heard.mark(there, self.now, ms);
-            // A first step that's about hearing somebody has come true: a scan has stopped, or this is the group it's about. The voice goes on under it.
+            // A first step that's about hearing somebody has come true: a scan has stopped, or this is the group it's about. The voice goes on under it. Nothing else on the screen is covered by it, but for what one says to a friend.
             let scans = self.screen == Screen::Scan;
             let meant = there >> 12 == (self.goal as u32 & 15).wrapping_sub(1) && self.heard.list[0].1 & LONG >= steps::ENOUGH;
-            if (meant || scans && self.goal == steps::CATCHES) && (scans || self.screen == Screen::Channel) {
+            let reads = self.screen == Screen::Extra && self.fetched == Part::Phrases.number() as u8;
+            if (meant || scans && self.goal == steps::CATCHES) && (scans || reads || self.screen == Screen::Channel) {
                 if scans {
                     self.take(m);
                 }

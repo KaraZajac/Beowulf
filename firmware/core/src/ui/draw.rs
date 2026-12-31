@@ -75,7 +75,7 @@ pub(super) const GREEN: Tint = Tint(7);
 pub(super) const RED: Tint = Tint(8);
 pub(super) const ORANGE: Tint = Tint(9);
 /// Behind everything while the radio is sending, and a dark step of the meter on it.
-const GLOW: Tint = Tint(10);
+pub(super) const GLOW: Tint = Tint(10);
 const UNLIT: Tint = Tint(11);
 /// Small text on the marking colour, once in options and once in lists.
 const SOFT_ON_MARK: Tint = Tint(12);
@@ -221,7 +221,7 @@ impl Ui {
             Screen::Channel | Screen::Scan => self.draw_channel(c, st, fresh),
             Screen::Extra | Screen::Start => self.draw_extra(c, st, m, fresh),
             Screen::Cable => self.draw_cable(c, fresh),
-            Screen::Talking => self.draw_talking(c, st, fresh),
+            Screen::Talking if !self.reads => self.draw_talking(c, st, fresh),
             Screen::Notice => {
                 self.draw_top(c, st);
                 if fresh {
@@ -258,7 +258,7 @@ impl Ui {
     }
 
     /// The group, a repeater's call sign, and the battery.
-    fn draw_top<C: Canvas>(&mut self, c: &mut C, st: &Status) {
+    pub(super) fn draw_top<C: Canvas>(&mut self, c: &mut C, st: &Status) {
         let mut call = Line::new();
         call.own(&self.here.call);
         let help = self.kept.owner.anywhere || self.notice() == Some(Notice::Emergency);

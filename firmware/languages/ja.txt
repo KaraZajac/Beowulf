@@ -352,6 +352,45 @@ DidAll1        | 13 | That's all of them!      | 全部できました！
 DidAll2        | 13 | Now you know it well.    | もう使いこなせます。
 KeyListen      |  4 | Listen                   | 聞く
 KeyGotIt       |  4 | Got it                   | 了解
+What           | 11 | What do I say?           | 何と言う？
+SayFirst       |  9 | The first call           | 最初の呼び出し
+First1         | 12 | Let go and listen.       | ボタンを離して聞く。
+First2         | 12 | Nobody? Try it later.    | だれもいなければ後で。
+SayAnswer      |  9 | Somebody calls           | 呼ばれたら
+Answer1        | 12 | Press, wait a second,    | 押して一息おいて、
+Answer2        | 12 | then speak.              | それから話します。
+SayTest        |  9 | Does it work?            | 聞こえますか？
+Test1          | 12 | Somebody tells you       | 聞こえ具合を
+Test2          | 12 | how they hear you.       | 教えてもらえます。
+SayLoud        |  9 | I hear you well          | よく聞こえます
+Loud1          | 12 | Weak or noisy? Then      | 弱いときや雑音のときは
+Loud2          | 12 | say that instead.        | そう伝えます。
+SayAgain       |  9 | I didn't get it          | 聞き取れません
+Again1         | 12 | Everybody says that.     | みんな言います。
+Again2         | 12 | Nobody minds.            | 気にする人はいません。
+SayChat        |  9 | Small talk               | おしゃべり
+Chat1          | 12 | People like to talk      | 無線機の話は
+Chat2          | 12 | about their radios.      | みんな好きです。
+SayBye         |  9 | Goodbye                  | さようなら
+Bye1           | 12 | 73 means best wishes.    | 73はよろしくの意味。
+Bye2           | 12 | Call sign at the end.    | 最後にコールサイン。
+Bye3           | 12 | Then everybody knows     | これで終わりだと
+Bye4           | 12 | that it's over.          | みんなに伝わります。
+SayJoin        |  9 | May I join in?           | 入っていい？
+Join1          | 12 | Say it in the pause      | 会話の切れ目に
+Join2          | 12 | between two of them.     | 言います。
+SaySpell       |  9 | Spell my name            | 名前のつづり
+Spell1         | 12 | On a noisy channel       | 雑音があっても
+Spell2         | 12 | every letter arrives.    | 一文字ずつ届きます。
+SayHelp        |  9 | In an emergency          | 緊急のとき
+Danger1        | 12 | Say twice where you      | 場所を二回、
+Danger2        | 12 | are. Speak slowly.       | ゆっくり言います。
+YourName       | 12 | (your name)              | （あなたの名前）
+TheirCall      | 12 | (their call sign)        | （相手）
+Spelling       | 11 | Spelling alphabet        | 通話表
+SpellHint      | 12 | Say it, then look.       | 言ってから見ます。
+KeyPractice    |  4 | Practice                 | 練習
+KeyShow        |  4 | Show                     | 見る
 About          |  8 | About                    | 情報
 Lists          |  6 | Lists of                 | リスト
 Free           | 13 | Free software, GPL 3     | 自由ソフトウェア、GPL 3

@@ -352,6 +352,45 @@ DidAll1        | 22 | That's all of them!      | Alles gelukt!
 DidAll2        | 22 | Now you know it well.    | Nu ken je hem goed.
 KeyListen      |  8 | Listen                   | Luister
 KeyGotIt       |  8 | Got it                   | Snap ik
+What           | 20 | What do I say?           | Wat zeg ik?
+SayFirst       | 16 | The first call           | De eerste oproep
+First1         | 21 | Let go and listen.       | Laat los en luister.
+First2         | 21 | Nobody? Try it later.    | Niemand? Later weer.
+SayAnswer      | 16 | Somebody calls           | Iemand roept
+Answer1        | 21 | Press, wait a second,    | Druk, wacht even,
+Answer2        | 21 | then speak.              | en praat dan.
+SayTest        | 16 | Does it work?            | Werkt hij?
+Test1          | 21 | Somebody tells you       | Iemand zegt hoe hij
+Test2          | 21 | how they hear you.       | je hoort.
+SayLoud        | 16 | I hear you well          | Ik hoor je goed
+Loud1          | 21 | Weak or noisy? Then      | Zwak of ruis?
+Loud2          | 21 | say that instead.        | Zeg dan dat.
+SayAgain       | 16 | I didn't get it          | Niet verstaan
+Again1         | 21 | Everybody says that.     | Dat zegt iedereen.
+Again2         | 21 | Nobody minds.            | Het stoort niemand.
+SayChat        | 16 | Small talk               | Een praatje
+Chat1          | 21 | People like to talk      | Mensen praten graag
+Chat2          | 21 | about their radios.      | over hun radio.
+SayBye         | 16 | Goodbye                  | Afscheid
+Bye1           | 21 | 73 means best wishes.    | 73 betekent groeten.
+Bye2           | 21 | Call sign at the end.    | Roepletters als slot.
+Bye3           | 21 | Then everybody knows     | Dan weet iedereen
+Bye4           | 21 | that it's over.          | dat het klaar is.
+SayJoin        | 16 | May I join in?           | Mag ik erbij?
+Join1          | 21 | Say it in the pause      | Zeg het in de pauze
+Join2          | 21 | between two of them.     | tussen twee mensen.
+SaySpell       | 16 | Spell my name            | Naam spellen
+Spell1         | 21 | On a noisy channel       | Ook met ruis komt
+Spell2         | 21 | every letter arrives.    | elke letter aan.
+SayHelp        | 16 | In an emergency          | In nood
+Danger1        | 21 | Say twice where you      | Zeg twee keer waar je
+Danger2        | 21 | are. Speak slowly.       | bent. Praat langzaam.
+YourName       | 21 | (your name)              | (je naam)
+TheirCall      | 21 | (their call sign)        | (hun roepletters)
+Spelling       | 20 | Spelling alphabet        | Spelalfabet
+SpellHint      | 21 | Say it, then look.       | Zeg het en kijk dan.
+KeyPractice    |  8 | Practice                 | Oefenen
+KeyShow        |  8 | Show                     | Toon
 About          | 14 | About                    | Over
 Lists          | 11 | Lists of                 | Lijsten van
 Free           | 22 | Free software, GPL 3     | Vrije software, GPL 3

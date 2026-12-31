@@ -47,6 +47,8 @@ What everything goes through:
 - **First steps:** `core/src/ui/steps.rs`. While one of them is waiting for something, `Ui::goal` says what: somebody in a group, a scan that stops, an answer. The program only compares that when somebody is heard (`tick`), and opens
   the part again; what has been done is worked out in there, from who was heard, the owner's name, the channels and the letters of Morse. The other extras tick off what only they can know with `steps::mark`. Their bits are in the
   order of the list, for good. A new one goes to the end of it and needs three words and a picture of 16 by 16 dots.
+- **What one says:** `core/src/ui/phrases.rs`, with the words in `phrases.txt`, a line for each page. It's the only part that also paints while somebody talks: `talk` notes in `Ui::reads` that somebody begins in here, and then the
+  talking screen is its own (`draw`), and it's this part again afterwards. It's still in the working memory then, because nothing is fetched while the radio sends.
 - **Morse out of the radio:** `core/src/ui/keying.rs` says in every round whether the key is down, and `Radio::key`, behind that part's sixth door, makes a tone of it, on the air or in the speaker. `Ui::hides` is a radio that's
   hidden: the main loop leaves the transmitter's sound to the part then, and the display dark.
 - **The QR code:** `core/src/qr.rs` makes the one kind this radio needs, 33 dots wide, and its test reads it like a phone, without knowing how it was made.

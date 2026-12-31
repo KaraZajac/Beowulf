@@ -352,6 +352,45 @@ DidAll1        | 13 | That's all of them!      | 全部完成！
 DidAll2        | 13 | Now you know it well.    | 你已经很熟练了。
 KeyListen      |  4 | Listen                   | 收听
 KeyGotIt       |  4 | Got it                   | 明白
+What           | 11 | What do I say?           | 该说什么？
+SayFirst       |  9 | The first call           | 第一次呼叫
+First1         | 12 | Let go and listen.       | 松开，然后听。
+First2         | 12 | Nobody? Try it later.    | 没人？过会儿再试。
+SayAnswer      |  9 | Somebody calls           | 有人呼叫
+Answer1        | 12 | Press, wait a second,    | 按住，稍等一秒，
+Answer2        | 12 | then speak.              | 然后说话。
+SayTest        |  9 | Does it work?            | 能用吗？
+Test1          | 12 | Somebody tells you       | 会有人告诉你
+Test2          | 12 | how they hear you.       | 听得怎么样。
+SayLoud        |  9 | I hear you well          | 听得很清楚
+Loud1          | 12 | Weak or noisy? Then      | 信号弱或有杂音？
+Loud2          | 12 | say that instead.        | 那就照实说。
+SayAgain       |  9 | I didn't get it          | 没听清
+Again1         | 12 | Everybody says that.     | 大家都这么说，
+Again2         | 12 | Nobody minds.            | 没人介意。
+SayChat        |  9 | Small talk               | 闲聊
+Chat1          | 12 | People like to talk      | 大家都喜欢
+Chat2          | 12 | about their radios.      | 聊自己的电台。
+SayBye         |  9 | Goodbye                  | 再见
+Bye1           | 12 | 73 means best wishes.    | 73是祝福的意思。
+Bye2           | 12 | Call sign at the end.    | 最后报呼号。
+Bye3           | 12 | Then everybody knows     | 这样大家都知道
+Bye4           | 12 | that it's over.          | 说完了。
+SayJoin        |  9 | May I join in?           | 可以加入吗？
+Join1          | 12 | Say it in the pause      | 在两人说话的
+Join2          | 12 | between two of them.     | 间隙里说。
+SaySpell       |  9 | Spell my name            | 拼读名字
+Spell1         | 12 | On a noisy channel       | 杂音再大，
+Spell2         | 12 | every letter arrives.    | 每个字母也能听清。
+SayHelp        |  9 | In an emergency          | 紧急情况
+Danger1        | 12 | Say twice where you      | 说两遍你在哪里，
+Danger2        | 12 | are. Speak slowly.       | 慢慢说。
+YourName       | 12 | (your name)              | （你的名字）
+TheirCall      | 12 | (their call sign)        | （对方呼号）
+Spelling       | 11 | Spelling alphabet        | 字母拼读表
+SpellHint      | 12 | Say it, then look.       | 先说，再看答案。
+KeyPractice    |  4 | Practice                 | 练习
+KeyShow        |  4 | Show                     | 显示
 About          |  8 | About                    | 关于
 Lists          |  6 | Lists of                 | 列表
 Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3

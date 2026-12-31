@@ -2,7 +2,7 @@
 
 Collected with Kara on 2026-12-26 and sorted out since. **Nothing here is decided,** except that Kara wants the data link one day. What has been built is in [the plan](PLAN.md).
 
-What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). Where they lie there's room for three more like the ones there are, and elsewhere in the chip 96 KB are free. The program itself hardly notices a new one, but it has only 0.3 KB left, so one that has to know what the radio is doing, as "First steps" does, has to be frugal there. The place for the parts' English words is nearly full, 157 of 170: it can grow downwards, into the 48 KB before it (`AT` in `firmware/core/src/extra_words.rs`).
+What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). Where they lie there's room for two more like the ones there are, and elsewhere in the chip 80 KB are free. **What runs out first is the place of the languages:** each new program with some forty words takes 16 to 28 KB there, for its words and their letters in fifteen languages, and 36 KB are left. Half of that is empty, because every word has 24 bytes, however short it is, so there's more to be had. The program itself hardly notices a new one, but it has only 0.2 KB left, so one that has to know what the radio is doing, as "First steps" does, has to be frugal there.
 
 "License" means sending, which takes a ham license. Listening takes none.
 
@@ -35,8 +35,8 @@ Kara, 2026-12-31: the radio itself is done, and what it needs now are small prog
 | Idea | Needs | State |
 |---|---|---|
 | **First steps:** fifteen small adventures. It says what to do, goes there, and notices by itself when it has happened | firmware | built on 2026-12-31, ["First steps"](PLAN.md#the-screens) |
-| **What do I say?** The words for the first call, an answer, a radio check, a repeater, an emergency, with one's own call sign in them, for hams and for families | firmware | next |
-| **Spelling alphabet:** type a name, and there stands "Kilo, Alfa, Romeo, Alfa". And to practice: the radio shows a K, one thinks "Kilo", and the next key says whether that's right. The Q codes, too | firmware | next |
+| **What do I say?** The words for the first call, an answer, a radio check, a goodbye, an emergency and so on, with one's own call sign in them, for hams and for families. They stay on the screen while one talks | firmware | built on 2026-12-31, ["What do I say?"](PLAN.md#the-screens) |
+| **Spelling alphabet:** type a name, and there stands "Kilo, Alfa, Romeo, Alfa". And to practice: the radio shows a K, one thinks "Kilo", and the next key says whether that's right. | firmware | built on 2026-12-31, ["Spelling alphabet"](PLAN.md#the-screens). The Q codes aren't in it |
 | **How far can I talk?** What's realistic in town, in the open, from a hill, for the channel one is on, and what helps: outside, higher, the antenna upright | firmware | to build |
 | **They can't hear me:** checks battery, channel, shift and tone, and repairs what's wrong | firmware | to build |
 | **Which license do I need?** Three questions, and what fits: none, GMRS or ham, what it costs, whether there's an exam, and a QR code to the official page | firmware, and somebody who looks the rules up again now and then | to build |

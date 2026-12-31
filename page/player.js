@@ -73,12 +73,19 @@ const EXAMPLES={
   [on=>on&&x.button(true),0,600],...'146#'.split('').map(k=>[k==='#'?'hash':k,220,330]),[on=>on&&x.button(false),0,100]]],
  // S, A, M: the radio only asks once who one is.
  message:[say("Send a message"),x=>[...OPENED,['band'],['2'],['1',90,1500],...x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],
-  ['menu'],...again(3,['up',90,330]),['menu'],...again(4,['down',90,330]),['menu',90,900],...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,1300]],
+  ['menu'],...again(3,['up',90,330]),['menu'],...again(6,['down',90,330]),['menu',90,900],...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,1300]],
   ['menu',90,900],...again(4,['down',90,500]),['menu',90,600]]],
- morse:[say("Read Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(5,['down',90,330]),['menu',90,1100],['menu']]],
+ morse:[say("Read Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(7,['down',90,330]),['menu',90,1100],['menu']]],
  weather:[say("The weather"),()=>[...OPENED,['star']]],
  // The first of fifteen: it says what to do, goes there, and has noticed after two seconds that somebody was heard.
  steps:[say("First steps"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu',90,900],['menu',90,1200],['menu',90,1900],['menu',90,3000]]],
+ // The words for the first call, and they stay there while one says them. S, A, M, if it doesn't know yet who one is.
+ words:[say("What do I say?"),x=>[...OPENED,['band'],['2'],['1',90,1500],...x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],
+  ['menu'],...again(3,['up',90,330]),['menu',90,900],['down'],['menu',90,900],...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,900]],
+  ['menu',90,2600],['ptt',3600,1500]]],
+ // K, A, T, E on the number keys.
+ spelling:[say("Spell a name"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu',90,900],['down'],['down'],['menu',90,900],
+  ['5'],['5',90,1300],['2',90,1300],['8',90,1300],['3'],['3',90,2000]]],
  frequency:[say("Type a frequency"),x=>[...HOME,['vfo'],...String(Math.floor(x.info()[9]/1000)).split('').map(d=>[d,90,260])]],
  // Who has switched talking on already sees it asked all the same.
  talk:[say("Talk for the first time"),x=>[...HOME,['5'],...x.info()[10]&1?[['menu'],['down'],['down'],['menu',90,900],['exit',90,900]]:[],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
@@ -87,10 +94,10 @@ const EXAMPLES={
  digital:[say("Hear a digital voice"),()=>[...HOME,['vfo'],...'860500'.split('').map(d=>[d,90,260]),[()=>{},0,900],['up',HOLD]]],
  secret:[say("An encrypted call"),()=>[...HOME,['vfo'],...'860550'.split('').map(d=>[d,90,260])]],
  // The seventh line of the groups, over the end of the first page, and then through all of its channels.
- hunt:[say("Find a transmitter"),x=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(6,['down',90,260]),['menu',90,1100],[()=>x.core.hide(),0,100]]],
- learn:[say("Learn Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(8,['down',90,220]),['menu',90,1100]]],
- exam:[say("Practice for the license"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(9,['down',90,200]),['menu',90,1500],['menu',90,3500],['1',90,3000]]],
- share:[say("Share a channel"),()=>[...HOME,['5',90,1100],['menu'],['up'],['up'],['menu'],...again(11,['down',90,180]),['menu',90,1100]]],
+ hunt:[say("Find a transmitter"),x=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(8,['down',90,260]),['menu',90,1100],[()=>x.core.hide(),0,100]]],
+ learn:[say("Learn Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(10,['down',90,220]),['menu',90,1100]]],
+ exam:[say("Practice for the license"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(11,['down',90,200]),['menu',90,1500],['menu',90,3500],['1',90,3000]]],
+ share:[say("Share a channel"),()=>[...HOME,['5',90,1100],['menu'],['up'],['up'],['menu'],...again(13,['down',90,180]),['menu',90,1100]]],
  train:[say("Wait for a train"),()=>[...HOME,['band',90,900],...again(6,['down',90,330]),['menu',90,900],['up',HOLD]]],
  // Three and nine: two families.
  two:[say("Listen to two channels"),()=>[...HOME,['3'],['9'],['ab',HOLD]]],

@@ -352,6 +352,45 @@ DidAll1        | 22 | That's all of them!      | Wszystko zrobione!
 DidAll2        | 22 | Now you know it well.    | Teraz znasz to radio.
 KeyListen      |  8 | Listen                   | Słuchaj
 KeyGotIt       |  8 | Got it                   | Jasne
+What           | 20 | What do I say?           | Co mam mówić?
+SayFirst       | 16 | The first call           | Pierwsze wołanie
+First1         | 21 | Let go and listen.       | Puść i słuchaj.
+First2         | 21 | Nobody? Try it later.    | Nikt? Później znowu.
+SayAnswer      | 16 | Somebody calls           | Ktoś woła
+Answer1        | 21 | Press, wait a second,    | Wciśnij, odczekaj,
+Answer2        | 21 | then speak.              | potem mów.
+SayTest        | 16 | Does it work?            | Czy działa?
+Test1          | 21 | Somebody tells you       | Ktoś powie ci,
+Test2          | 21 | how they hear you.       | jak cię słyszy.
+SayLoud        | 16 | I hear you well          | Słyszę dobrze
+Loud1          | 21 | Weak or noisy? Then      | Słabo lub szumi?
+Loud2          | 21 | say that instead.        | Powiedz właśnie to.
+SayAgain       | 16 | I didn't get it          | Nie rozumiem
+Again1         | 21 | Everybody says that.     | Każdy tak mówi.
+Again2         | 21 | Nobody minds.            | Nikomu to nie wadzi.
+SayChat        | 16 | Small talk               | Pogawędka
+Chat1          | 21 | People like to talk      | Ludzie lubią mówić
+Chat2          | 21 | about their radios.      | o swoich radiach.
+SayBye         | 16 | Goodbye                  | Pożegnanie
+Bye1           | 21 | 73 means best wishes.    | 73 to pozdrowienia.
+Bye2           | 21 | Call sign at the end.    | Na końcu znak.
+Bye3           | 21 | Then everybody knows     | Wtedy wszyscy wiedzą,
+Bye4           | 21 | that it's over.          | że to koniec.
+SayJoin        | 16 | May I join in?           | Mogę dołączyć?
+Join1          | 21 | Say it in the pause      | Powiedz to w przerwie
+Join2          | 21 | between two of them.     | między rozmówcami.
+SaySpell       | 16 | Spell my name            | Literowanie
+Spell1         | 21 | On a noisy channel       | Mimo szumu dotrze
+Spell2         | 21 | every letter arrives.    | każda litera.
+SayHelp        | 16 | In an emergency          | Nagły wypadek
+Danger1        | 21 | Say twice where you      | Podaj dwa razy, gdzie
+Danger2        | 21 | are. Speak slowly.       | jesteś. Mów powoli.
+YourName       | 21 | (your name)              | (twoje imię)
+TheirCall      | 21 | (their call sign)        | (znak rozmówcy)
+Spelling       | 20 | Spelling alphabet        | Alfabet fonetyczny
+SpellHint      | 21 | Say it, then look.       | Powiedz i sprawdź.
+KeyPractice    |  8 | Practice                 | Ćwicz
+KeyShow        |  8 | Show                     | Pokaż
 About          | 14 | About                    | O radiu
 Lists          | 11 | Lists of                 | Listy z
 Free           | 22 | Free software, GPL 3     | Wolny program, GPL 3

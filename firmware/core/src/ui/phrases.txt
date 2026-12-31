@@ -1,0 +1,10 @@
+Hello, this is %./Is anybody there?|Hello, this is %./Is anybody there?|%, listening.
+Hello, this is %./I hear you.|*,/this is %./Hello!
+Radio check, please./Can anybody hear me?|%,/radio check, please.
+You're loud and clear.
+Say again, please.
+How far away are you?|This is my first radio./What do you have?
+Thanks, bye!/% out.|Thank you, and 73./% clear.
+Hello, this is %./May I join you?|%.
+&
+Mayday, mayday, mayday. This is %./I'm at ... I need ...

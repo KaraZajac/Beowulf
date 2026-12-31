@@ -352,6 +352,45 @@ DidAll1        | 13 | That's all of them!      | 모두 해냈어요!
 DidAll2        | 13 | Now you know it well.    | 이제 잘 아시네요.
 KeyListen      |  4 | Listen                   | 듣기
 KeyGotIt       |  4 | Got it                   | 확인
+What           | 11 | What do I say?           | 뭐라고 하죠?
+SayFirst       |  9 | The first call           | 첫 호출
+First1         | 12 | Let go and listen.       | 놓고 들으세요.
+First2         | 12 | Nobody? Try it later.    | 없으면 나중에 다시.
+SayAnswer      |  9 | Somebody calls           | 누가 부르면
+Answer1        | 12 | Press, wait a second,    | 누르고 잠깐 기다린 뒤
+Answer2        | 12 | then speak.              | 말하세요.
+SayTest        |  9 | Does it work?            | 잘 되나요?
+Test1          | 12 | Somebody tells you       | 누군가 어떻게 들리는지
+Test2          | 12 | how they hear you.       | 알려 줍니다.
+SayLoud        |  9 | I hear you well          | 잘 들립니다
+Loud1          | 12 | Weak or noisy? Then      | 약하거나 잡음이 있으면
+Loud2          | 12 | say that instead.        | 그렇게 말하세요.
+SayAgain       |  9 | I didn't get it          | 못 들었어요
+Again1         | 12 | Everybody says that.     | 누구나 하는 말입니다.
+Again2         | 12 | Nobody minds.            | 괜찮아요.
+SayChat        |  9 | Small talk               | 잡담
+Chat1          | 12 | People like to talk      | 무전기 이야기는
+Chat2          | 12 | about their radios.      | 다들 좋아합니다.
+SayBye         |  9 | Goodbye                  | 작별 인사
+Bye1           | 12 | 73 means best wishes.    | 73은 안부 인사입니다.
+Bye2           | 12 | Call sign at the end.    | 끝에는 호출부호.
+Bye3           | 12 | Then everybody knows     | 그러면 모두 끝난 줄
+Bye4           | 12 | that it's over.          | 압니다.
+SayJoin        |  9 | May I join in?           | 끼어도 될까요?
+Join1          | 12 | Say it in the pause      | 두 사람 말 사이에
+Join2          | 12 | between two of them.     | 말하세요.
+SaySpell       |  9 | Spell my name            | 이름 철자
+Spell1         | 12 | On a noisy channel       | 잡음 속에서도 글자가
+Spell2         | 12 | every letter arrives.    | 모두 전해집니다.
+SayHelp        |  9 | In an emergency          | 비상시
+Danger1        | 12 | Say twice where you      | 어디인지 두 번,
+Danger2        | 12 | are. Speak slowly.       | 천천히 말하세요.
+YourName       | 12 | (your name)              | (내 이름)
+TheirCall      | 12 | (their call sign)        | (상대 호출부호)
+Spelling       | 11 | Spelling alphabet        | 철자 알파벳
+SpellHint      | 12 | Say it, then look.       | 말하고 나서 보세요.
+KeyPractice    |  4 | Practice                 | 연습
+KeyShow        |  4 | Show                     | 보기
 About          |  8 | About                    | 정보
 Lists          |  6 | Lists of                 | 목록
 Free           | 13 | Free software, GPL 3     | 자유 소프트웨어 GPL 3
