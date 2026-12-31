@@ -69,8 +69,8 @@ Plus can say `5RHNRF`, too: by all that's known it's the same board with a stron
 
 It takes the programming cable for Baofeng radios with the two-pin plug, a full battery, and about five minutes. Everything the radio gives away is copied first.
 
-- **From the browser,** with Chrome, Edge or Firefox on a computer: [beowulf.karazajac.io/install](https://beowulf.karazajac.io/install/). It has put
-  Beowulf on a real radio that still had Baofeng's own firmware, and updated two others.
+- **The official installer is on [beowulf.karazajac.io](https://beowulf.karazajac.io/install/),** for Chrome, Edge or Firefox on a computer. It brings the newest version. It has put Beowulf on a real radio that still had
+  Baofeng's own firmware, and updated two others.
 - **With Python,** which put Beowulf on those two for the first time. Take the [latest release](https://github.com/KaraZajac/Beowulf/releases/latest), unpack it, and in its folder:
 
   ```sh
@@ -78,6 +78,8 @@ It takes the programming cable for Baofeng radios with the two-pin plug, a full 
   ```
 
   Linux and macOS need nothing else, Windows also needs `pip install pyserial`.
+- **It can also be installed through [BaoForge](https://github.com/Pyrodrifter/Radio-Mod-CPS),** somebody else's program for several Baofeng radios, in Chrome or Edge: [open it](https://pyrodrifter.github.io/Radio-Mod-CPS/app/) and follow
+  [its steps for Beowulf](https://github.com/Pyrodrifter/Radio-Mod-CPS/blob/main/docs/GUIDE.md#beowulf). It uses this project's own install code, but it installs 0.4.0, not the newest version. With Beowulf it has only met simulated radios so far.
 
 If the power goes or the cable comes out, start it again: the part of the radio that takes in a firmware is never touched. [More about it, and what to do if something goes wrong](loader/README.md)
 
