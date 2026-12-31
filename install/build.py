@@ -21,7 +21,8 @@ PROJECT = HERE.parent
 READY = True
 # What real radios have been through, of "first" (a radio with Baofeng's own firmware), "update" and "back". About the others the page says that it's only simulated ones so far.
 # On 2026-12-28 Kara updated both radios with it, and a tester put Beowulf on one that still had Baofeng's firmware.
-TRIED = ["first", "update"]
+# On 2026-12-30 Kara put Baofeng's firmware back on one with it.
+TRIED = ["first", "update", "back"]
 # For the preview: what a search among pages may find it by.
 SEARCH = ("A page that puts Beowulf, a free firmware, on a Baofeng UV-5RM handheld radio through its programming cable, like a web flasher. Six steps on a lilac page, beside a drawn radio "
           "that shows which buttons to press. It can be tried with a pretend radio, without any hardware.")

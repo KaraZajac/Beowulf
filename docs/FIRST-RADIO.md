@@ -11,9 +11,9 @@ perfectly. What exactly was tried on it we don't know.
 |---|---|
 | Copying what the factory firmware gives away | Again and again, on both. [What the copies showed](HARDWARE.md#two-real-radios) |
 | Getting the factory firmware out | Complete, `V0.22`, from the two together ([how](STOCK-DUMP.md)). Both radios were as before afterwards |
-| Putting the factory firmware on | It went back on one radio and runs, with the program for the dump. From Beowulf back to it, with `loader/beowulf.py stock`: only in the simulation |
+| Putting the factory firmware on | It went back on one radio and runs, with the program for the dump. From Beowulf back to it, from the browser: on one of Kara's radios, on 2026-12-30. With `loader/beowulf.py stock`: only in the simulation |
 | Installing Beowulf | On both at the first try, holding the two small side keys. Updates go on without any keys |
-| The installer in the browser | It brought both from 0.2.0 to 0.4.0, on 2026-12-28, and the same day it put Beowulf on the third radio, over Baofeng's own firmware. The way back from the browser: only with simulated radios |
+| The installer in the browser | It brought both from 0.2.0 to 0.4.0, on 2026-12-28, and the same day it put Beowulf on the third radio, over Baofeng's own firmware. The way back, on 2026-12-30, on one of Kara's |
 | The screens | A program pressed the same keys on the radio and in the emulator. 52 of 55 screens were the same, dot by dot, and so was what the radio wrote down. The other three led to two faults, and those are repaired |
 | What's new since 0.2.0: the extras, the languages, the call sign | On 2026-12-28, the morning they went on both radios, Kara tried them: everything works, the license practice, the Morse lessons, the messages and the QR code by name. Nobody has measured anything yet |
 | Messages | A text from one radio showed up on the other, and the first one said "delivered" (Kara, 2026-12-28). So the modem of the plain chip works, in both directions |
@@ -22,6 +22,9 @@ perfectly. What exactly was tried on it we don't know.
 | Receiving | Weather and FM stations come in clearly. A scan stops at a real station. With all channels shown at once, noise isn't taken for a voice |
 | Talking | It works. Nobody has measured it yet: the frequency, the width, the tone, how a voice sounds |
 | Digital voices (P25) | On one of Kara's radios, on 2026-12-29 and in the night after it, with a version for tests, and with our own signal from a HackRF: twelve calls of 20 seconds, six of each kind, without a single gap. Encrypted ones stayed closed, and a scan stopped for the one and passed the other. The version for everybody has been on that radio since, and in the morning Kara listened to both kinds on it, from the HackRF again: "pretty decent". The first real station came in well, too, but with a loud noise or a pop right before the voice now and then: that's repaired in the source, and nobody has heard the repaired version yet ([more](P25.md#what-a-real-radio-did)) |
+
+| Phase 2 of the digital voices | With a version for tests and our own signal from a HackRF, on 2026-12-30: a voice came out of the speaker, in some of five tries, and it wasn't good. [Why, and what's been done about it](P25.md#phase-2-where-it-stands) |
+| 800 and 900 MHz | Listening only, on 2026-12-30: it hears what's there, a digital voice at 850 to 860 MHz among it, but weaker than a receiver made for it. Between 630 and 840 MHz it's deaf ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)) |
 
 ## What's open
 
