@@ -1331,9 +1331,9 @@ impl Ui {
             return;
         }
         if self.screen == Screen::Start {
-            // Any key ends the animation, and does its job unless there's something to ask first: nobody has seen that yet.
+            // Any key ends the animation, and all but the red one do their job, unless there's something to ask first: nobody has seen that yet.
             self.begin(m);
-            if self.screen != Screen::Channel {
+            if self.screen != Screen::Channel || key == Key::Exit {
                 return;
             }
         }

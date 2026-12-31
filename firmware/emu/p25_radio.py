@@ -72,6 +72,7 @@ class Quick(emu.Modem):
         self.armed, self.found, self.fifo, self.last, self.n, self.rnd, self.till, self.begun = None, False, [], 0, 0, random.Random(3), 0, []
         self.places, self.slips, self.slipped, self.waited, self.old = [], random.Random(5), 0, 0.0, None
         self.side, self.due, self.over = 0, 0.0, 0.0
+        self.full = []
 
     def digital(self):
         return self.chip.regs.get(emu.MODEM) == SPEED
@@ -167,6 +168,7 @@ class Quick(emu.Modem):
             if self.n // 8 == size:
                 # Full. It looks for the next one by itself.
                 self.found, self.last = False, 0
+                self.full.append(now)
                 self.call(13)
 
     def written(self, reg, was, value):

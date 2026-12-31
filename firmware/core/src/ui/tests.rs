@@ -316,6 +316,27 @@ fn the_animation_ends_by_itself_or_with_a_voice() {
     assert_eq!(ui.screen, Screen::Channel);
 }
 
+/// The red key skips the name, and that's all it does there. Whoever had the music on, or the weather, still has it: on the channel, red would lead back from both.
+#[test]
+fn the_red_key_skips_the_name() {
+    for (keys, group) in [("*", Group::Weather), ("b5", Group::Music)] {
+        let mut b = beginner();
+        b.keys("b15");
+        b.wait(STAYED, &SILENCE);
+        b.keys(keys);
+        b.wait(STAYED, &SILENCE);
+        b.ui = Ui::start(b.ui.kept, &mut b.chip);
+        b.ui.settle(&mut b.chip);
+        b.wait(300, &SILENCE);
+        assert_eq!((b.ui.screen, b.at().0), (Screen::Start, group));
+        for there in [group, Group::Family] {
+            b.keys("x");
+            assert_eq!((b.ui.screen, b.at().0), (Screen::Channel, there), "{group:?}");
+            b.check(&SILENCE);
+        }
+    }
+}
+
 /// A quiet radio leaves its display alone.
 #[test]
 fn nothing_changes_nothing_is_sent() {

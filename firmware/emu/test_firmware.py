@@ -2778,6 +2778,12 @@ def digital_radio(*on_air, screen=(), beep=0, **k):
     return r, talks
 
 
+def cut_off(r, t):
+    """Every 1.4 seconds the modem begins anew, and a millisecond is missing. Now and then that's where the end says that it's the end, 23 to 11 ms before it. Then the noise behind it counts as voice until the
+    next frame would be due (docs/P25.md). Which call it meets changes with every version of the program, and where a test is about something else, it takes another one."""
+    return any(-24 < x / 1000 - t.ends * 1000 < -10 for x in r.rf.modem.full)
+
+
 def loud(r, since=0.0, until=1e9):
     """When something came out of the speaker's pin, in milliseconds: the first and the last time. And how loud it was."""
     s = [(t, v) for t, v in r.said() if since <= t < until]
@@ -2804,16 +2810,19 @@ def holes(r, t):
 
 def test_a_digital_voice():
     """Somebody calls on the channel, in P25 and in the clear: it's in the speaker by itself, and it says what it is and for which group. After it the radio hears what it always hears."""
-    r, (t,) = digital_radio(("clear", 1.2), others=[Voice(CALLS, -80, at=5.2, every=99, lasts=1)])
-    r.run_ms(150)
-    # Two of its registers nobody has told anything until then. These are the chip's own values, read on a real radio.
-    quiet, usual = r.snap(), {CRYSTAL: 0x4F88, 0x4D: 0xA020, **r.rf.regs}
-    until(r, lambda: r.enabled, 900)
-    r.run_ms(700)
-    assert r.speaker and r.green, "nothing in the speaker"
-    during = r.snap()
-    assert during != quiet
-    r.run_ms(t.ends * 1000 + 300 - r.t_us / 1000)
+    for begins in (1.2, 1.25):
+        r, (t,) = digital_radio(("clear", begins), others=[Voice(CALLS, -80, at=5.2, every=99, lasts=1)])
+        r.run_ms(150)
+        # Two of its registers nobody has told anything until then. These are the chip's own values, read on a real radio.
+        quiet, usual = r.snap(), {CRYSTAL: 0x4F88, 0x4D: 0xA020, **r.rf.regs}
+        until(r, lambda: r.enabled, 900)
+        r.run_ms(700)
+        assert r.speaker and r.green, "nothing in the speaker"
+        during = r.snap()
+        assert during != quiet
+        r.run_ms(t.ends * 1000 + 300 - r.t_us / 1000)
+        if not cut_off(r, t):
+            break
     assert not r.speaker, "the speaker is still on"
     first, last, how = loud(r)
     assert first < t.at * 1000 + 550 and how > 1_500, (first, last, how)
@@ -2837,8 +2846,17 @@ def test_a_digital_voice():
 def test_a_repeaters_tail():
     """After the last word the repeater sends for two more seconds, and nothing in it says that it's P25. In the speaker that rattled at full volume. Now it stays silent for as long as it's there, and
     the screen goes on saying what it is, without a blink. An ordinary voice on the same frequency afterwards is heard all the same."""
-    r, (t,) = digital_radio(("tail", 1.2), others=[Voice(CALLS, -80, at=6.0, every=99, lasts=3)])
-    until(r, lambda: loud(r)[0], 1_800)
+    # One call in five is taken for an ordinary voice at first, for a tenth of a second (docs/P25.md), and which one it is changes with every version of the program. This is about its end, so another one will do.
+    for late in range(5):
+        r, (t,) = digital_radio(("tail", 1.2 + .013 * late), others=[Voice(CALLS, -80, at=6.0, every=99, lasts=3)])
+        mistaken = False
+        while not loud(r)[0]:
+            r.run_ms(10)
+            mistaken |= bool(r.speaker) and not r.enabled
+            assert r.t_us < 3e6, "nothing is heard"
+        if not mistaken:
+            break
+    assert not mistaken, "five in a row"
     # The voice is over 2 seconds before the signal is. Until then, and half a second behind its end, only the digital way into the speaker may be open.
     rattled, spoke, said, away, was = 0, 0, [], 0, None
     while r.t_us < (t.ends + .5) * 1e6:
@@ -3175,9 +3193,7 @@ def between_music_and_a_digital_voice(*at):
     write_channel(memory, 1, "Music", 88_500_000)
     write_channel(memory, 2, "Hams", CALLS, CALLS)
     r = p25_radio.Digital(nor=bytes(memory), on_air=[*(p25_radio.Talk(CALLS, -70, at=t, name="p25-secret.modem") for t in at), Voice(88_500_000, -50)])
-    r.run_ms(330)
-    r.tap("EXIT", after_ms=100)
-    until(r, lambda: r.fm.hz == 88_500_000, 500)
+    until(r, lambda: r.fm.hz == 88_500_000, 900)
     r.run_ms(3_800 - r.t_us / 1000)
     r.tap("UP")
     until(r, lambda: r.enabled, 900)
@@ -3465,12 +3481,15 @@ def test_the_group_of_the_next_digital_call():
     def line():
         s = r.snap()
         return tuple(tuple(s[y * W + 6:y * W + 110]) for y in range(95, 110))
-    r, (one, two) = digital_radio(("clear", 0.9), ("zero", 3.2))
-    before = line()
-    r.run_ms(one.ends * 1000 - 200 - r.t_us / 1000)
-    first = line()
-    assert first != before, "no group"
-    r.run_ms(two.at * 1000 + 60 - r.t_us / 1000)
+    for late in (0, .05):
+        r, (one, two) = digital_radio(("clear", 0.9 + late), ("zero", 3.2 + late))
+        before = line()
+        r.run_ms(one.ends * 1000 - 200 - r.t_us / 1000)
+        first = line()
+        assert first != before, "no group"
+        r.run_ms(two.at * 1000 + 60 - r.t_us / 1000)
+        if not cut_off(r, one):
+            break
     seen = []
     while r.t_us < two.ends * 1e6 + 100_000:
         r.run_ms(20)
@@ -3684,7 +3703,8 @@ def test_share_this_channel():
         r.run_ms(300)
         said.append(read_qr(r))
     same(said, ["FRS/GMRS channel 5, code 12\n462.6625 MHz FM\nTone 100.0 Hz", "146.520 MHz FM"], "what the codes say")
-    r.tap("EXIT")
+    # Not the list of the apps: this one's picture there is a small code, too.
+    r.tap("EXIT", "EXIT")
     assert read_qr(r) is None, "it's still there"
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     return f"the stack used {r.stack_used()} bytes"
@@ -3809,7 +3829,7 @@ def test_what_do_i_say():
         assert r.rf.sending, "it isn't on the air"
         said, red = light(low, high), r.snap()
         # In the spelling alphabet the words stand higher up then, where the letters had been.
-        assert said == page if lines == 2 else len(said) > 300, "other words"
+        assert said == page if name == "phrases" else len(said) > 300, "other words"
         assert red != whole, "nothing says that one is on the air"
         r.thumb = False
         r.run_ms(600)
