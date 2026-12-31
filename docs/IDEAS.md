@@ -99,6 +99,8 @@ The questions of the license exams were the beginning, in 0.5.0: they're only da
 Found by reading on 2026-12-28, and not repaired yet. None of them does any harm.
 
 - **Two weather stations on one channel:** the group shows that channel twice, once under each name. The nearer one is what's heard. Leaving out the other takes 112 bytes of the program.
+- **Steps of 12.5 kHz above 851 MHz, from the start.** Channels there are that far apart, but the arrows go by 5 kHz as everywhere else. So a scan from a typed frequency takes longer than it has to, and it passes every other channel
+  2.5 kHz beside its middle, where a digital voice may not be understood any more. Until then one can set the step by hand: hold 1 (`Vfo::NEW` and `usual` in `firmware/core/src/`; seen on 2026-12-30).
 - **Holding 1 or 5 on an ordinary channel** (step and width) does nothing, because they're for frequency mode, and the radio doesn't say so. That takes a new word in all languages.
 - **While one of one's own channels is being changed in frequency mode,** the talk button uses the band's usual shift, as the screen says. A satellite's channel, or a GMRS repeater's, has its own frequency to talk on again
   once it's back in "Mine".
