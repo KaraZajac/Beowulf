@@ -73,6 +73,8 @@ fn main() -> ! {
     let dp = unsafe { pac::Peripherals::steal() };
     let mut cp = cortex_m::Peripherals::take().unwrap();
     start_chips(&dp, &mut cp);
+    #[cfg(feature = "lab")]
+    lab::begin();
     let syst = &mut cp.SYST;
 
     let mut lcd = St7735::new(&dp.gpiob, &dp.spi2, NorFlash::new(&dp.gpioa, &dp.spi1));
@@ -181,7 +183,7 @@ fn main() -> ! {
                     }
                     #[cfg(feature = "lab")]
                     if what == GAUGE && frame[3] == 254 {
-                        unsafe { lab::LAB[(frame[6] % 36) as usize] = u32::from_be_bytes([frame[7], frame[8], frame[9], frame[10]]) };
+                        lab::set(frame[6] as usize, u32::from_be_bytes([frame[7], frame[8], frame[9], frame[10]]));
                         data = 2;
                     }
                     if what == GAUGE && data == 0 {
@@ -305,8 +307,9 @@ fn main() -> ! {
                 }
             }
         } else if asked.is_none() && !radio.rests() && round % SQUELCH == 0 {
-            if radio.poll(syst) && ui.lends(&mut nor, #[cfg(feature = "two")] radio.two) {
-                radio.hear_digital(syst);
+            if radio.poll(syst) {
+                let room = ui.lends(&mut nor, #[cfg(feature = "two")] radio.two);
+                radio.hear_digital(syst, room);
             }
             status.audio = radio.hears_voice();
             status.signal = radio.hears_signal();

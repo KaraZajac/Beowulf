@@ -4,12 +4,15 @@
 //! ready says as much as what's in it. The slow one, whenever nothing quicker is to be done, makes symbols, frames and sound of the bytes. The sound goes round a ring in the memory, from where a timer's
 //! pulses fetch it by themselves, on the pin that Baofeng's firmware speaks with.
 //!
+//! When somebody has just begun, the quick one works alone for a moment, and what it hears only goes to the check that says whether it's a digital voice at all (`p25/check.rs`).
+//!
 //! While this is on, nobody else may talk to the chip: they would talk at the same time. So whoever does ends it first (`halt`, in `Fd6818::read_reg` and `write_reg`), and the next thing the chip hears
 //! about is always its normal speed (`Fd6818::idle`). Above all that's so before it transmits.
 
 use core::ptr::{addr_of_mut, read_volatile, write_volatile};
 
 use at32f421_pac as pac;
+use beowulf_core::p25::check::{Check, Is};
 use beowulf_core::p25::{Digital, Kit, LOST, MIDDLE, PULSE, SOUND};
 #[cfg(feature = "two")]
 use beowulf_core::p25::two;
@@ -43,6 +46,9 @@ const FULL: u16 = 1 << 13;
 
 /// Both interrupts are at work.
 static mut RUNS: bool = false;
+/// Only the quick one is, for the check.
+static mut CHECKS: bool = false;
+static mut CHECK: Check = Check::NEW;
 /// The quick one's clock, when the last byte came, that byte, and whether one has come that doesn't follow from it.
 static mut CLOCK_: u32 = 0;
 static mut LAST: u32 = 0;
@@ -65,6 +71,22 @@ fn get(at: usize) -> u32 {
 #[inline(always)]
 pub fn runs() -> bool {
     unsafe { read_volatile(&raw const RUNS) }
+}
+
+#[inline(always)]
+pub fn checks() -> bool {
+    unsafe { read_volatile(&raw const CHECKS) }
+}
+
+/// What the check says, as soon as it knows, or at once if it's `over`. The quick interrupt may be counting meanwhile: a change more or less makes no difference.
+#[inline(always)]
+pub fn says(over: bool) -> Option<Is> {
+    unsafe { (*addr_of_mut!(CHECK)).says(over) }
+}
+
+#[cfg(feature = "lab")]
+pub fn checked() -> (u32, u32, u32, u32) {
+    unsafe { (*addr_of_mut!(CHECK)).numbers() }
 }
 
 #[inline(always)]
@@ -96,6 +118,9 @@ pub fn phase_two() -> &'static mut two::Two {
 /// A byte for whichever it is.
 #[inline(always)]
 fn hand(byte: u8, at: u32) {
+    if checks() {
+        return unsafe { (*addr_of_mut!(CHECK)).put(byte, at) };
+    }
     #[cfg(feature = "two")]
     if two() {
         return phase_two().put(byte, at);
@@ -257,7 +282,7 @@ extern "C" fn TMR17() {
 fn PendSV() {
     #[cfg(feature = "lab")]
     let began = get(0x4001_4824);
-    if runs() {
+    if runs() && !checks() {
         #[cfg(feature = "two")]
         if two() {
             unsafe { ((*two::Kit::HERE).work)(phase_two(), (*pac::Dma1::ptr()).c5dtcnt().as_ptr()) };
@@ -301,12 +326,12 @@ static STARTS: [[u16; 2]; 18] = [
     [0x5205, 3],
     [0x5203, 2],
 ];
+/// Where timer 17 begins in there: the check needs no other.
+const QUICK: usize = 13;
 
 /// Both interrupts and the speaker's ring on. The chip has been set for it, and the kit is there. `strong` is how strong the signal was a moment ago. With Phase 2 it's Phase 2's part.
 #[inline(never)]
 pub fn start(strong: u16, #[cfg(feature = "two")] phase_2: bool) {
-    // The clocks of both timers, and of the converter, the serial port and the memory chip, which were on.
-    set(0x4002_1018, 1 << 18 | 0x5A00);
     // From where to where.
     set(0x4002_0060, 0x4001_2C40);
     #[cfg(feature = "two")]
@@ -325,20 +350,39 @@ pub fn start(strong: u16, #[cfg(feature = "two")] phase_2: bool) {
     set(0x4002_005C, if phase_2 { two::SOUND } else { SOUND } as u32);
     #[cfg(not(feature = "two"))]
     set(0x4002_005C, SOUND as u32);
-    for &[at, v] in &STARTS {
-        set(0x4000_0000 + 4 * at as usize, v as u32);
-    }
+    timers(&STARTS);
     // The pin is the timer's.
     set(A + 0x24, get(A + 0x24) & !(15 << 12) | 2 << 12);
     set(A, get(A) & !(3 << 22) | 2 << 22);
+    go(strong, false);
+}
+
+/// Only to find out whether it's a digital voice: no sound, and nothing in the working memory has to make room.
+#[inline(never)]
+pub fn check(strong: u16) {
+    unsafe { *addr_of_mut!(CHECK) = Check::NEW };
+    timers(&STARTS[QUICK..]);
+    go(strong, true);
+}
+
+/// These registers, and the clocks of both timers. The converter, the serial port and the memory chip have theirs in the same place, and they were on.
+#[inline(never)]
+fn timers(starts: &[[u16; 2]]) {
+    set(0x4002_1018, 1 << 18 | 0x5A00);
+    for &[at, v] in starts {
+        set(0x4000_0000 + 4 * at as usize, v as u32);
+    }
+}
+
+/// The modem begins, and the quick interrupt.
+#[inline(never)]
+fn go(strong: u16, checks: bool) {
     arm();
     unsafe {
         (CLOCK_, LAST, ODD, STRENGTH) = (0, 0, false, strong);
         #[cfg(feature = "lab")]
-        {
-            lab::LAB[20] = 0;
-        }
-        RUNS = true;
+        lab::set(20, 0);
+        (CHECKS, RUNS) = (checks, true);
         NVIC::unmask(pac::Interrupt::TMR17);
     }
     set(0x4001_4800, 1);
@@ -363,7 +407,7 @@ pub fn halt() {
     if runs() {
         NVIC::mask(pac::Interrupt::TMR17);
         unsafe {
-            RUNS = false;
+            (CHECKS, RUNS) = (false, false);
             // One that's been called for doesn't come any more.
             (*cortex_m::peripheral::SCB::PTR).icsr.write(1 << 27);
         }

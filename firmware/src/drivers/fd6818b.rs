@@ -561,7 +561,7 @@ pub struct Fd6818 {
     #[cfg(feature = "two")]
     two: bool,
     /// It runs twice as fast as it should.
-    quick: bool,
+    pub quick: bool,
     /// The way from the receiver to the sound that it had before SSB took it over (`Radio::sideband`), or 0.
     pub usual_way: u16,
 }

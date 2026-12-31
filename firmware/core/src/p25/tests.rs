@@ -4,10 +4,10 @@ use super::guess::{Piece, SIGNS};
 use super::voice::FADE;
 use super::*;
 
-const CLEAR: &[u8] = include_bytes!("../../../emu/p25-clear.modem");
+pub const CLEAR: &[u8] = include_bytes!("../../../emu/p25-clear.modem");
 const SECRET: &[u8] = include_bytes!("../../../emu/p25-secret.modem");
 /// The other kind of signal, on another network and for another group.
-const SIMULCAST: &[u8] = include_bytes!("../../../emu/p25-simulcast.modem");
+pub const SIMULCAST: &[u8] = include_bytes!("../../../emu/p25-simulcast.modem");
 /// Encrypted, too, on the same network as the clear one. But only the algorithm and the key say so.
 const ZERO: &[u8] = include_bytes!("../../../emu/p25-zero.modem");
 
@@ -27,7 +27,7 @@ fn dice(seed: &mut u32, n: u32) -> u32 {
 }
 
 /// The bytes of a call, and when each one was ready, in microseconds.
-fn bytes(file: &[u8]) -> Vec<(u8, u32)> {
+pub fn bytes(file: &[u8]) -> Vec<(u8, u32)> {
     let word = |i: usize| u32::from_le_bytes(file[i..i + 4].try_into().unwrap()) as usize;
     let bits = &file[12 + word(0).div_ceil(8)..];
     let (mut looks, mut out, mut b) = (word(8), vec![], 0u8);

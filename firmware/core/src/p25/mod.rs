@@ -7,6 +7,7 @@
 //! The program is in the radio's program memory, but what it needs beside that lies in the memory chip and is fetched into the working memory when somebody begins to talk like this: `Kit`.
 //! There it takes the place of whatever was fetched last, and as soon as something else is wanted, the digital voice ends.
 
+pub mod check;
 pub mod frames;
 pub mod guess;
 pub mod net;

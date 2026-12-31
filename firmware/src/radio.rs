@@ -6,6 +6,7 @@ use at32f421_pac as pac;
 use beowulf_core::codes::{self, Tone};
 use beowulf_core::copying::{Answer, Probe};
 use beowulf_core::extra::{self, Part};
+use beowulf_core::p25::check::Is;
 use beowulf_core::p25::GROUP;
 use beowulf_core::rules::Permit;
 use beowulf_core::ui::finder::{BEEP, UNCLEAN, VOICE};
@@ -32,12 +33,15 @@ const TAIL: u32 = 300;
 /// out.
 const OPEN: i8 = 2;
 const CLOSE: i8 = 10;
-/// For how many polls the speaker stays shut although somebody is there. After a tail, or it would open again on the rest of it. And when somebody begins who may be a digital voice (P25): what that sounds
-/// like nobody needs to hear, and within this time one of its frames begins, wherever in it the radio has come in. They're at most 180 ms apart.
+/// For how many polls the speaker stays shut after a tail, or it would open again on the rest of it.
 const HOLD: i8 = 20;
-/// And when it isn't Phase 1, for so many more, the modem looks for Phase 2's beginnings: they're at most 90 ms apart.
-#[cfg(feature = "two")]
-const LONGER: i8 = 12;
+/// Whoever is gone again after so many tenths of a millisecond may have been a crackle, and says nothing about who comes next. But if that happens twice within this time, it's somebody who comes and goes.
+const CRACKLE: u32 = 6_000;
+const AGAIN: u32 = 20_000;
+/// After so long without a voice, somebody who begins is looked at again, wherever that is: 30 seconds.
+const LONG_AGO: u32 = 300_000;
+/// How long the check for a digital voice may take, in tenths of a millisecond: it says something after 160 ms at the latest, if anything comes at all (`p25/check.rs`).
+const CHECKED: u32 = 2_200;
 /// How long the chip needs to know how strong a signal is, in milliseconds: narrow channels take longer (Kestrel).
 const SETTLE: u32 = 12;
 const SETTLE_WIDE: u32 = 4;
@@ -93,16 +97,18 @@ pub struct Radio<'a> {
     digital: bool,
     came_at: u32,
     came: (u8, u8),
+    /// When somebody was gone at once.
+    crackled: u32,
     calls: u8,
     group: u16,
     fields: [[u32; 4]; 2],
-    /// The frequency where an ordinary voice was heard last, and no digital one since. Anywhere else the speaker waits when somebody begins.
+    /// The frequency where an ordinary voice was heard last, and no digital one since. Anywhere else it's found out first which one it is (`check`).
     usual: u32,
-    /// The modem watches for Phase 2's beginnings, not Phase 1's, or has found one (`p25::two`). And where it waited for them last, in vain.
+    /// When a voice was in the speaker last.
+    heard_at: u32,
+    /// The modem watches for Phase 2's beginnings, not Phase 1's, or it's Phase 2 that's there (`p25::two`).
     #[cfg(feature = "two")]
     pub two: bool,
-    #[cfg(feature = "two")]
-    tried: u32,
 }
 
 impl<'a> Radio<'a> {
@@ -130,14 +136,14 @@ impl<'a> Radio<'a> {
             digital: false,
             came_at: 0,
             came: (0, 0),
+            crackled: 0u32.wrapping_sub(AGAIN),
             calls: 0,
             group: 0,
             fields: [[0; 4]; 2],
             usual: 0,
+            heard_at: 0,
             #[cfg(feature = "two")]
             two: false,
-            #[cfg(feature = "two")]
-            tried: 0,
         }
     }
 
@@ -352,14 +358,13 @@ impl<'a> Radio<'a> {
         {
             self.two = false;
         }
-        // With an open squelch everything is heard at once.
-        self.voice_count = if t.squelch == 0 { 0 } else { -HOLD };
+        self.voice_count = 0;
         board::set_tx_led(self.gpioa, false);
     }
 
     /// Transmits, on what the permit says. `drive` comes from the factory's power table, and `answers` is the frequency where somebody may answer: with an ordinary voice, and that's heard from the beginning on.
     pub fn send(&mut self, syst: &mut SYST, go: &Permit, drive: u8, answers: u32) {
-        self.usual = answers;
+        self.ordinary(answers);
         // The end of the alarm sets the chip to listening, so it has to come before.
         self.siren(syst, false);
         self.wake(syst);
@@ -413,7 +418,8 @@ impl<'a> Radio<'a> {
         if on {
             if !self.digital {
                 // The pauses are short. Whoever answers is heard in the next one, without waiting.
-                (self.usual, self.voice_count) = (self.tuning.hears, 0);
+                self.ordinary(self.tuning.hears);
+                self.voice_count = 0;
             }
             self.wake(syst);
             self.chip.beep(syst, 2_900);
@@ -470,31 +476,18 @@ impl<'a> Radio<'a> {
             return false;
         }
         if self.digital {
-            self.follow();
-            return false;
+            return self.follow(syst);
         }
         // For counting how many of them are noticed, each call is the first one here.
         #[cfg(feature = "lab")]
         if !self.signal {
             self.usual = 0;
-            #[cfg(feature = "two")]
-            {
-                self.tried = 0;
-            }
         }
         let status = self.chip.status(syst);
         if self.chip.watches {
             if status & 1 != 0 && self.chip.begins(syst) {
                 #[cfg(feature = "lab")]
                 crate::lab::noticed();
-                // Phase 2 is here: the next time, too, it's worth the wait.
-                #[cfg(feature = "two")]
-                {
-                    self.tried = 0;
-                }
-                self.quiet(syst);
-                // Whatever else becomes of it. Two more frames begin before this is over, and one of them is noticed, most likely.
-                (self.usual, self.voice_count) = (0, -2 * HOLD);
                 return true;
             }
         } else if self.chip.plain() && !self.chip.modem && !self.tuning.am {
@@ -514,27 +507,32 @@ impl<'a> Radio<'a> {
             if self.signal_count >= if signal { OPEN } else { CLOSE } {
                 self.signal = signal;
                 self.signal_count = 0;
+                let now = uptime::now32();
+                if !signal && now.wrapping_sub(self.came_at) < CRACKLE {
+                    if now.wrapping_sub(self.crackled) > AGAIN {
+                        self.usual = 0;
+                    }
+                    self.crackled = now;
+                }
             }
         }
         // At 0 the squelch never closes, whatever the chip thinks: it also listens for noise, and that would shut it.
         let voice = (signal || self.tuning.squelch == 0) && self.chip.tone_in(status);
         if voice == self.voice {
-            // Nobody any more: Phase 1's beginnings again.
-            #[cfg(feature = "two")]
-            self.longer(syst, false);
-            // Where nobody has been heard with an ordinary voice, it will wait for as long as it's been quiet now, up to the whole time. Short gaps aren't quiet, or somebody who comes and goes all the time would never be
-            // heard. With a tone it stays shut by itself: a digital voice has none.
-            if voice || self.usual == self.tuning.hears || !self.chip.watches || self.tuning.tone != Tone::None {
-                self.voice_count = 0;
-            } else if !self.signal && self.voice_count > -HOLD {
-                self.voice_count -= 1;
-            }
+            self.voice_count = 0;
         } else {
             self.voice_count += 1;
-            if self.voice_count >= if voice { OPEN } else { CLOSE } && !self.longer(syst, voice) {
+            if self.voice_count >= if voice { OPEN } else { CLOSE } {
+                if voice && self.doubts() {
+                    self.check(syst);
+                    return false;
+                }
                 self.voice = voice;
                 self.voice_count = 0;
-                self.usual = self.tuning.hears;
+                self.heard_at = uptime::now32();
+                if voice {
+                    self.ordinary(self.tuning.hears);
+                }
                 let voice = self.speaks();
                 self.chip.sound(syst, if voice { Sound::Voice } else { Sound::Mute }, self.tuning.wide);
                 self.speaker(voice);
@@ -544,11 +542,59 @@ impl<'a> Radio<'a> {
         false
     }
 
-    /// Hears it (`digital.rs`). What it needs is in the working memory already. The rest goes by itself, and `listen` ends it.
-    pub fn hear_digital(&mut self, syst: &mut SYST) {
-        self.quiet(syst);
+    /// Whoever begins there next has an ordinary voice, and is heard at once.
+    fn ordinary(&mut self, hz: u32) {
+        (self.usual, self.heard_at) = (hz, uptime::now32());
+    }
+
+    /// May somebody who begins now be a digital voice? Not where none is allowed, on the weather channels and on the family channels (FRS and GMRS), nor where a tone is wanted: it has none. With an open squelch everything is
+    /// heard at once.
+    fn doubts(&self) -> bool {
+        let hz = self.tuning.hears;
+        let never = hz.wrapping_sub(162_400_000) <= 150_000 || hz.wrapping_sub(462_550_000) <= 175_000 || hz.wrapping_sub(467_550_000) <= 175_000;
+        #[cfg(feature = "lab")]
+        let (hz, never) = if crate::lab::all() { (1, false) } else { (hz, never) };
+        let forgotten = self.usual != hz || uptime::now32().wrapping_sub(self.heard_at) > LONG_AGO;
+        forgotten && !never && self.chip.watches && self.tuning.tone == Tone::None && self.tuning.squelch != 0
+    }
+
+    /// The chip listens at its double speed for a moment, to find out what it is. It's quiet meanwhile, and `follow` asks for the answer.
+    fn check(&mut self, syst: &mut SYST) {
         let strong = self.chip.get_rssi(syst);
+        #[cfg(feature = "lab")]
+        let began = uptime::now32();
         self.chip.hurry(syst, self.tuning.hears);
+        #[cfg(feature = "lab")]
+        crate::lab::hurried(uptime::now32().wrapping_sub(began));
+        digital::check(strong);
+        (self.digital, self.came_at, self.voice_count) = (true, uptime::now32(), 0);
+    }
+
+    /// After the check, at its usual speed again. Somebody is there all the same.
+    fn usually(&mut self, syst: &mut SYST) {
+        let t = self.tuning;
+        self.chip.listen(syst, &t);
+        self.digital = false;
+    }
+
+    /// Hears it (`digital.rs`), if there's `room` in the working memory: then what it needs is there already. The rest goes by itself, and `listen` ends it. Without room it stays silent, and
+    /// soon it's looked at again.
+    pub fn hear_digital(&mut self, syst: &mut SYST, room: bool) {
+        self.usual = 0;
+        if !room {
+            if self.digital {
+                self.usually(syst);
+            }
+            self.quiet(syst);
+            return;
+        }
+        // After the check the chip has its double speed already.
+        let mut strong = digital::strength();
+        if !self.chip.quick {
+            self.quiet(syst);
+            strong = self.chip.get_rssi(syst);
+            self.chip.hurry(syst, self.tuning.hears);
+        }
         digital::start(strong, #[cfg(feature = "two")] self.two);
         #[cfg(feature = "lab")]
         crate::lab::followed();
@@ -556,34 +602,9 @@ impl<'a> Radio<'a> {
         (self.digital, self.signal, self.came, self.calls, self.came_at) = (true, true, (0, 0), u8::MAX, uptime::now32());
     }
 
-    /// Somebody's voice would be let through now (`voice`), or there's nobody. Where it has waited for Phase 1's beginnings in vain, it waits a moment longer for Phase 2's: true then. Otherwise it's
-    /// Phase 1's that it waits for, again. Only once on a frequency, unless Phase 2 was there: somebody who comes and goes would never be heard otherwise.
-    #[cfg(feature = "two")]
-    #[inline(never)]
-    fn longer(&mut self, syst: &mut SYST, voice: bool) -> bool {
-        let hz = self.tuning.hears;
-        // A digital voice has no tone, so where one is wanted it isn't. Nor on the weather channels, and on the family channels (FRS and GMRS) it isn't allowed.
-        let fm = hz.wrapping_sub(162_400_000) <= 150_000 || hz.wrapping_sub(462_550_000) <= 175_000 || hz.wrapping_sub(467_550_000) <= 175_000;
-        let wait = voice && !self.two && self.chip.watches && self.usual != hz && self.chip.wanted == 0 && !fm && self.tried != hz;
-        if wait {
-            (self.voice_count, self.tried) = (-LONGER, hz);
-        }
-        if wait != self.two {
-            self.two = wait;
-            self.chip.watch(syst, wait);
-        }
-        wait
-    }
-
-    #[cfg(not(feature = "two"))]
-    #[inline(always)]
-    fn longer(&mut self, _: &mut SYST, _: bool) -> bool {
-        false
-    }
-
     /// Is a digital voice heard?
     pub fn digital(&self) -> Digital {
-        if !digital::runs() || !self.signal {
+        if !digital::runs() || digital::checks() || !self.signal {
             return Digital::None;
         }
         #[cfg(feature = "two")]
@@ -629,12 +650,36 @@ impl<'a> Radio<'a> {
         (g != 0 && sure).then_some(g)
     }
 
-    /// Who's there, as the digital voice has it. If nobody is any more, it ends, and the main loop listens as usual again.
-    fn follow(&mut self) {
+    /// Who's there, as the digital voice has it. If nobody is any more, it ends, and the main loop listens as usual again. While it's still being found out whether it's one: true if it is.
+    fn follow(&mut self, syst: &mut SYST) -> bool {
         if !digital::runs() {
-            return;
+            return false;
         }
-        let (d, now) = (digital::kit(), uptime::now32());
+        let now = uptime::now32();
+        if digital::checks() {
+            let Some(is) = digital::says(now.wrapping_sub(self.came_at) > CHECKED) else { return false };
+            #[cfg(feature = "lab")]
+            crate::lab::checked(is as u32);
+            if is == Is::Ordinary {
+                self.ordinary(self.tuning.hears);
+                // If it's a digital voice after all, its next beginning shows it: the chip watches for Phase 1's, and Phase 2 is hardly ever missed here.
+                #[cfg(feature = "two")]
+                {
+                    self.two = false;
+                }
+                self.usually(syst);
+                return false;
+            }
+            #[cfg(feature = "two")]
+            {
+                self.two = is == Is::Two;
+            }
+            digital::halt();
+            #[cfg(feature = "lab")]
+            crate::lab::noticed();
+            return true;
+        }
+        let d = digital::kit();
         #[cfg(feature = "two")]
         let (came, open, had) = if digital::two() {
             let t = digital::phase_two();
@@ -655,8 +700,13 @@ impl<'a> Radio<'a> {
         self.speaker(self.voice);
         board::set_rx_led(self.gpioa, self.voice);
         if ago > if nothing { NEVER_WAS } else { GIVES_UP } {
+            if nothing {
+                // It only looked like one.
+                self.ordinary(self.tuning.hears);
+            }
             digital::halt();
         }
+        false
     }
 
     /// The signal in dBm: the chip's reading with a correction for each band, from Kestrel, and for the plain chip from egzumer's UV-K5 firmware.

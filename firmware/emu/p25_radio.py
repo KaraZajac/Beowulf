@@ -55,6 +55,14 @@ class Talk(emu.Voice):
         return self.begins <= now < self.ends
 
 
+class Hum(emu.Voice):
+    """An ordinary channel with nothing but a lasting tone on it, of so many hertz."""
+
+    def __init__(self, hz, dbm, at, tone):
+        super().__init__(hz, dbm, at=at)
+        self.hum = tone
+
+
 class Quick(emu.Modem):
     """The same modem at P25's speed: with the chip's usual one it hears the sign of each symbol, and twice as fast some two and a half bits for each. What's in the air it hears only if it's
     set to it, and noise otherwise."""
@@ -63,12 +71,30 @@ class Quick(emu.Modem):
         super().__init__(chip)
         self.armed, self.found, self.fifo, self.last, self.n, self.rnd, self.till, self.begun = None, False, [], 0, 0, random.Random(3), 0, []
         self.places, self.slips, self.slipped, self.waited, self.old = [], random.Random(5), 0, 0.0, None
+        self.side, self.due, self.over = 0, 0.0, 0.0
 
     def digital(self):
         return self.chip.regs.get(emu.MODEM) == SPEED
 
     def quick(self):
         return self.chip.regs.get(emu.CRYSTAL, USUAL) == HALF
+
+    def anything(self, since, now, hum):
+        """An ordinary voice, noise or a carrier: that changes sides whenever it likes, and each time the modem counts anew. The first bit comes after three looks, and then one after every four (docs/HARDWARE.md). A
+        tone changes them as regularly as a clock."""
+        look = 1e6 / LOOKS
+        run = lambda: 5e5 / hum if hum else self.rnd.randrange(3, 30) * look
+        if self.over <= since:
+            self.over, self.due = since + run(), since + 3 * look
+        while True:
+            while self.due < self.over:
+                if self.due > now:
+                    return
+                yield self.side, self.due
+                self.due += 4 * look
+            if self.over > now:
+                return
+            self.side, self.due, self.over = self.side ^ 1, self.over + 3 * look, self.over + run()
 
     def stream(self, since, now):
         """Every bit that gets ready in this time."""
@@ -92,9 +118,11 @@ class Quick(emu.Modem):
             while i < len(times) and times[i] <= now:
                 yield self.rnd.getrandbits(1) if times[i] < v.begins * 1e6 or v.gap[0] <= times[i] < v.gap[1] else bits[i], times[i]
                 i += 1
+        elif self.quick():
+            yield from self.anything(since, now, next((v.hum for v in chip.voices if isinstance(v, Hum) and abs(v.hz - here) <= 1_800 and v.at * 1e6 <= now), 0))
         else:
             # Noise. At the usual speed it could look like a beginning now and then; that's measured on a real radio, not here.
-            step = 84 if self.quick() else 1e6 / (r.get(emu.SECOND) / 10.32444)
+            step = 1e6 / (r.get(emu.SECOND) / 10.32444)
             t = since + step
             while t <= now:
                 yield self.rnd.getrandbits(1), t
@@ -131,7 +159,8 @@ class Quick(emu.Modem):
                 if len(self.fifo) < 8:
                     self.fifo.append(((self.last & 0xFF) << 8 | self.last >> 8, t))
                 else:
-                    self.lost += 1
+                    # While what a voice needs is fetched from the memory chip nobody takes them, and that's all right.
+                    self.lost += self.chip.radio.enabled
                 # Only at this very number. If somebody is late and two are waiting, it never calls again.
                 if len(self.fifo) == r.get(emu.FULL, 0) & 7:
                     self.call(12)

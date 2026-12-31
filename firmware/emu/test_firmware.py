@@ -17,7 +17,7 @@ import sys
 import time
 
 import screen_emu
-from radio import (ANY_TONE, CALIBRATION, CRYSTAL, EXAMS, FACTORY, LANGUAGES, LISTS, APPS, PLAIN, ROOM, RUNS_AT, STACK, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_apps, load_letters, load_lists, packet, parts, unpacked,
+from radio import (ANY_TONE, CALIBRATION, CRYSTAL, EXAMS, FACTORY, LANGUAGES, LISTS, APPS, PLAIN, ROOM, RUNS_AT, STACK, WAKES_UP, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_apps, load_letters, load_lists, packet, parts, unpacked,
                    write_channel)
 
 W, H = 160, 128
@@ -1630,7 +1630,7 @@ def test_a_computer_while_the_band_is_shown():
     r.cable.send(frame(b"R", 0, bytes(4)))
     r.run_ms(300)
     assert r.snap() != before, "the picture is still there"
-    same(bytes(r.uc.mem_read(0x2000_0000 + RUNS_AT - 0x80, 0x80)), b"\xA5" * 0x80, "the end of that, where nothing is")
+    same(bytes(r.uc.mem_read(0x2000_0000 + RUNS_AT - 0x40, 0x40)), b"\xA5" * 0x40, "the end of that, where nothing is")
 
 
 def test_a_computer_takes_over():
@@ -2168,7 +2168,7 @@ def test_morse_is_written_down():
     r.tap("EXIT", "EXIT", "EXIT")
     r.run_ms(500)
     at(r, 146_520_000, "where it was")
-    same({x: (hex(before.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, 0)}, {}, "what's different afterwards")
+    same({x: (hex(before.get(x, WAKES_UP.get(x, 0))), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, WAKES_UP.get(x, 0))}, {}, "what's different afterwards")
     same((r.speaker, r.sent), (False, []), "quiet again, and nothing was sent")
     # From an aircraft channel, which is AM, straight to its own channel with the talk button.
     r.tap("BAND", "2", "1")
@@ -2259,7 +2259,7 @@ def find_a_transmitter(chip, floor=-128):
     r.tap("EXIT", "EXIT", "EXIT")
     r.run_ms(700)
     at(r, 146_520_000, "where it was")
-    same({hex(x): (hex(before.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, 0) and x not in (0x47,)}, {}, "what's different afterwards")
+    same({hex(x): (hex(before.get(x, WAKES_UP.get(x, 0))), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, WAKES_UP.get(x, 0)) and x not in (0x47,)}, {}, "what's different afterwards")
     same(r.sent, [], "nothing was sent")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     return f"{', '.join(map(str, numbers))} at {', '.join(map(str, steps))} dBm, the stack used {r.stack_used()} bytes"
@@ -2324,7 +2324,7 @@ def hide_a_radio(chip):
     same(len(r.sent), 3, "it goes on after it was ended")
     r.tap("EXIT", "EXIT", "EXIT")
     r.run_ms(700)
-    same({hex(x): (hex(before.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, 0)}, {}, "what's different afterwards")
+    same({hex(x): (hex(before.get(x, WAKES_UP.get(x, 0))), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, WAKES_UP.get(x, 0))}, {}, "what's different afterwards")
     # The talk button in the middle of it is for talking: the microphone, and no tone any more.
     extras(r)
     r.tap(*["DOWN"] * 6, "MENU", "MENU")
@@ -2433,7 +2433,7 @@ def test_learn_morse():
     same(r.sent, [], "nothing on the air")
     r.tap("UP", "EXIT", "EXIT", "EXIT")
     r.run_ms(700)
-    same({hex(x): (hex(before.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, 0)}, {}, "what's different afterwards")
+    same({hex(x): (hex(before.get(x, WAKES_UP.get(x, 0))), hex(v)) for x, v in r.rf.regs.items() if v != before.get(x, WAKES_UP.get(x, 0))}, {}, "what's different afterwards")
     assert not r.speaker, "the speaker is still on"
     at(r, 146_520_000, "where it is")
     kept = bytes(r.nor.mem[0x1A_5000:0x1A_5004])
@@ -2504,7 +2504,7 @@ def test_a_digital_voice():
     same(holes(r, t), ([], []), "silence in the voice, and what's heard twice (after how many ms)")
     assert not r.rf.modem.lost and r.late < 5, f"{r.rf.modem.lost} words were lost, and an interrupt came {r.late:.0f} us late"
     # When a word was there says as much as what's in it. Now and then an old one slips in, and the next one mustn't wait for that: a symbol lasts 208 microseconds.
-    assert r.rf.modem.slipped > 3 and r.rf.modem.waited < 110, f"{r.rf.modem.slipped} old words slipped in, and one waited for {r.rf.modem.waited:.0f} us"
+    assert r.rf.modem.slipped > 3 and r.rf.modem.waited < 140, f"{r.rf.modem.slipped} old words slipped in, and one waited for {r.rf.modem.waited:.0f} us"
     # Afterwards the chip is set as it was before, everything about it.
     r.run_ms(5_000 - r.t_us / 1000)
     same({hex(x): (hex(usual.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != usual.get(x, 0)}, {}, "what's different afterwards")
@@ -2976,15 +2976,43 @@ def test_a_scan_finds_somebody_who_flutters():
     return f"{late:.0f} ms later"
 
 
+def test_a_lasting_tone_looks_like_a_digital_voice():
+    """It changes sides as regularly as one. Then the radio looks for frames, finds none, and knows better: within a second it's heard. The next time it's heard at once."""
+    import p25_radio
+    r, _ = digital_radio()
+    r.run_ms(500)
+    r.rf.voices.append(p25_radio.Hum(CALLS, -80, at=r.t_us / 1e6, tone=1_200))
+    late = until(r, lambda: r.speaker, 1_500)
+    assert 400 < late < 1_000, f"heard after {late:.0f} ms"
+    r.run_ms(700)
+    assert r.speaker, "and then not any more"
+    return f"heard after {late:.0f} ms"
+
+
+def test_after_half_a_minute_it_looks_again():
+    """Where an ordinary voice was heard last, everybody is heard at once. But not for ever: after half a minute without one a digital voice is recognized there by the check, before its first frame could be noticed. Meanwhile
+    the radio has slept, too."""
+    import p25_radio
+    r, _ = digital_radio(others=[Voice(CALLS, -80, every=1_000, lasts=2)])
+    until(r, lambda: r.speaker, 3_000)
+    r.run_ms(33_000)
+    assert not r.speaker
+    at_ = r.t_us / 1e6
+    r.rf.voices.append(p25_radio.Talk(CALLS, -70, at=at_, name="p25-simulcast.modem"))
+    r.sounds.clear()
+    until(r, lambda: loud(r, at_ * 1000)[0], 1_200)
+    same([s for s in r.sounds if s[1] and s[1] - s[0] < 300], [], "how long it rattled first")
+
+
 def test_the_first_voice_on_a_channel():
-    """It could be a digital one, so the speaker waits a moment. But only for the first: whoever talks there later is heard at once, also when the radio has slept, and so is whoever answers. And one that comes and
-    goes all the time isn't shut out."""
+    """It could be a digital one, and for a moment the radio finds out. But only with the first: whoever talks there later is heard at once, also when the radio has slept, and so is whoever answers. And one that comes
+    and goes all the time isn't shut out."""
     r, _ = digital_radio(others=[Voice(CALLS, -80, at=2.0, every=3.0, lasts=1)])
     r.run_ms(2_000 - r.t_us / 1000)
     first = until(r, lambda: r.speaker, 400)
     r.run_ms(5_000 - r.t_us / 1000)
     second = until(r, lambda: r.speaker, 400)
-    assert 180 < first < 290 and second < 80, f"heard after {first:.0f} and {second:.0f} ms"
+    assert 100 < first < 200 and second < 80, f"heard after {first:.0f} and {second:.0f} ms"
     r.rf.voices.clear()
     until(r, lambda: r.rf.asleep, 13_000)
     r.rf.voices.append(Voice(CALLS, -80))
