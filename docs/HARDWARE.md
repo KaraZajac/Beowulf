@@ -313,6 +313,13 @@ the cable. In Baofeng's V0.22 and in Beowulf every register on the way from the 
 - **More amplification doesn't help.** With the first amplifier (`0x13`, bits 7 to 5) at 9 dB less than the most it can, at 4 dB less as Baofeng has it, or at the most, there was as much noise, as long as the filter stayed the same. With more of it the chip
   takes a weak station for a strong one, and changes over to the wide filter: 60 instead of 29.
 - **Less treble** is a smaller number in `0x75`: with `E000` instead of `F50B` 1 kHz is 5 dB louder, 2 kHz 3, and 3 kHz 1. That would be some 2 dB less hiss against a voice. Beowulf leaves it.
+- **The radio only disturbs its own receiver while it paints.** With the whole display painted again and again a weak station's noise (`0x65`, wide filter) went up by 4 to 9 and its hiss by 2 to 5 dB. The light, the display's own refresh, the speaker's
+  amplifier, a processor that never sleeps and a hundred questions a second to the chip change nothing, each measured in turns with the usual state. So nothing should move on the screen while somebody talks.
+- **No other setting of the receiver makes a weak station clearer.** Forty values in 20 registers were tried on one, Baofeng's against the chip's own and Kestrel's: the gain and where it changes (`0x7E`, `0x49`, `0x7B`, `0x14`), oscillators (`0x1C`, `0x1E`,
+  `0x1F`, `0x3E`), supplies (`0x37`), the intermediate frequency (`0x3D`), and what nobody has described (`0x26`, `0x2A`, `0x2C`, `0x2F`, `0x42`, `0x46`, `0x4A`, `0x4B`, `0x53`, `0x77`). The best five, eight times each in turns with the usual
+  ones, were within 0.8 dB of them, and none was better.
+- **The chip is too slow to squeeze and stretch a voice.** With a sender that makes soft sounds louder, 2:1, and a receiver that makes them soft again, the hiss in the gaps would be 14 dB lower. But the chip only looks every 40 ms. Worked out with that, a recognizer
+  understood 83 percent of the words of a clean station instead of 97, and 77 instead of 88 with noise 11 dB below it. With a look every 5 ms it would be 95 and 91.
 - **The modem that waits for digital voices changes nothing about that:** noise, crackles and loudness are the same with it and without it. At the edge of the squelch it flutters as much with Baofeng's delay as with ours, and only within 3 dB.
 
 What the chip has in its registers right after a reset, before anybody has told it anything (those that move by themselves are left out):
