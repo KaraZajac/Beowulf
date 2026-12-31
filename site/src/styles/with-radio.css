@@ -34,3 +34,9 @@ html:not(.js) .stage .caption{display:none}
  .mini b+span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
  html{scroll-padding-top:200px}
 }
+/* The buttons that let the radio act something out. While it does, theirs is green. */
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.acts .on{background:#5dff6f;color:#1b1426;box-shadow:none}
+.acts .on .play{animation:on 1s steps(2,jump-none) infinite}
+@keyframes on{to{opacity:.25}}
+.shot{display:block;margin-top:20px;border-radius:8px;image-rendering:pixelated}

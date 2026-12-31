@@ -41,17 +41,20 @@ html:not(.js) #map,html:not(.js) #layers{display:none}
 #near dt{color:var(--night-soft)}
 #near dd{margin:0;font-weight:600}
 
+/* Where somebody new begins: the first six apps, each with its picture. */
+.learn{padding-block:32px 6vh}
+.learn>p{margin-top:18px;font-size:20px;line-height:1.5;max-width:29em}
+.learn ul{list-style:none;padding:0;margin-top:26px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.learn li{margin:0}
+.learn li a{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;align-items:center;height:100%;padding:14px 16px 14px 14px;border-radius:18px;background:var(--card);text-decoration:none;font-size:16px;line-height:1.35;color:var(--soft)}
+.learn li a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.18em}
+.learn li b{display:block;font:700 19px/1.25 var(--display);letter-spacing:-.01em;color:var(--ink);margin-bottom:2px}
 .story{min-height:min(620px,72svh);display:flex;flex-direction:column;justify-content:center;padding-block:32px}
 .story h2+p,.story h2+div{margin-top:18px}
 .story p{font-size:20px;line-height:1.5;max-width:29em}
 /* From this width on the radio's speech bubble comes over the text's column (with-radio.css). Nothing is written where it stands. */
-@media(min-width:1240px){.story p{max-width:min(29em,100% - 168px)}.country p{max-width:calc(100% - 138px)}}
+@media(min-width:1240px){.story p{max-width:min(29em,100% - 168px)}.country p{max-width:calc(100% - 138px)}.learn ul{max-width:calc(100% - 150px)}.learn>p{max-width:min(29em,100% - 168px)}}
 .story .untried{margin-top:14px;font-size:16px;line-height:1.4}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.acts .on{background:#5dff6f;color:#1b1426;box-shadow:none}
-.acts .on .play{animation:on 1s steps(2,jump-none) infinite}
-@keyframes on{to{opacity:.25}}
-.shot{display:block;margin-top:20px;border-radius:8px;image-rendering:pixelated}
 .story.more{min-height:0;padding-block:8vh}
 
 

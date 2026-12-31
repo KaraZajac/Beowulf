@@ -19,6 +19,7 @@ docker run --rm --ipc=host --security-opt label=disable --user $(id -u) -v $PWD:
 
 - **The radio** in `src/radio/` is `player.js`, `radio.html` and `radio.css`, and **the chart** is `beside.js` and `beside.css`, all from `../page`. Vite gives them the site's own `say()`
   while building (`astro.config.mjs`).
+- **The pictures of the apps** (`src/radio/icons.json`) are the drawings in `../firmware/core/src/ui/icons.txt`, and `src/components/AppIcon.astro` paints them, dot by dot as the radio does.
 - **The program** beside them was made from the firmware's core by `../page/build.sh`: `radio.wasm`, the same as plain JavaScript for browsers without WebAssembly, `languages.pack`, all
   languages of the radio, and `exams.pack`, the questions of the license exams, which a page only loads once its radio runs. `made.json` says from which commit, and holds every number the pages
   name. The lists are `us.pack` from `../lists`.
@@ -42,7 +43,7 @@ npm run build && PLAYWRIGHT=... node scripts/test.mjs
 
 - `UNTRIED` has a word for each function that only the simulated radio has seen. Take one out, and the note beside that function goes away on the front page and on `/features/`.
 - `RADIOS` says how many real radios have Beowulf, and since when. `ON_RADIOS` is the newest version that one of them has, `RELEASED` the one on GitHub. As long as the site shows a newer one, the pages say so by themselves.
-- `EXTRAS` are the extras of the version on the site, in the order of the radio's list. `/features/` has the text for more of them already.
+- The apps are in `src/lib/apps.js`: what `/apps/`, `/features/` and the front page say about each one. Which ones there are, their order and their pictures come from the radio (`src/radio/icons.json`), and the site isn't built without a text for each.
 - The two lists on `/about/`, "What real radios have shown" and "What hasn't been tried there yet", are written by hand, and so are the versions and what `/features/` says about digital voices.
 - `../docs/FIRST-RADIO.md` says what's true.
 
@@ -59,5 +60,5 @@ the end of every page are dark in both themes. The styles all pages share are in
 - A story on the front page is acted out when one gets to it. Not for whoever wants less motion, and not within 20 seconds after somebody pressed a key.
 - The radio speaks the page's language where it can, from its first question on, and remembers its settings in every language apart from the others (`src/scripts/radio.js`). The pictures come from the
   folder of that language; which pages get them says `pictures` where the site's languages are made.
-- `SAYS=later npm run build` makes the site as it will be one day, with every extra and everything tried: for the translators, so that those sentences are ready in time. It never goes on the server.
+- `SAYS=later npm run build` makes the site as it will be one day, with everything tried: for the translators, so that those sentences are ready in time. It never goes on the server.
 - What's typed stays in the browser. The site sets no cookies and asks no other computer for anything; the test checks that.

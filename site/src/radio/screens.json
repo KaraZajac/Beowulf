@@ -1,5 +1,5 @@
 {
-  "version": "621aa0dc",
+  "version": "60453acc",
   "names": [
     "first",
     "uses",
@@ -17,6 +17,7 @@
     "elsewhere",
     "groups",
     "frequency",
+    "tone",
     "digital",
     "secret",
     "sense",
@@ -29,7 +30,11 @@
     "emergency",
     "mine",
     "places",
-    "extras",
+    "apps",
+    "steps",
+    "words",
+    "lingo",
+    "spelling",
     "band",
     "calls",
     "mychannels",
@@ -45,7 +50,7 @@
     "options",
     "settings",
     "code",
-    "two",
+    "favorites",
     "talking",
     "tones"
   ]

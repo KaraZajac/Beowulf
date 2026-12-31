@@ -1,4 +1,5 @@
 ---
+import AppIcon from "../components/AppIcon.astro";
 import Cap from "../components/Cap.astro";
 import Radio from "../components/Radio.astro";
 import Screen from "../components/Screen.astro";
@@ -6,7 +7,8 @@ import Story from "../components/Story.astro";
 import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
 import { day, lists, many, megabytes } from "../lib/facts.js";
-import { EXTRAS, INSTALLS, RADIOS } from "../lib/stage.js";
+import { APPS } from "../lib/apps.js";
+import { INSTALLS, RADIOS } from "../lib/stage.js";
 import { besideBars } from "../radio/beside.js";
 import "../radio/beside.css";
 import "../styles/home.css";
@@ -21,14 +23,14 @@ const LAYERS = [
 
 <Base
   front
-  title="Beowulf: free firmware for the Baofeng UV-5RM"
-  description="Beowulf gives your $40 radio the brains of a $500 one. Type a ZIP code, and it knows the repeaters, airports and weather stations around you. Press the real thing in your browser."
+  title="Beowulf: your way into ham radio, on a Baofeng UV-5RM"
+  description="Free firmware for the Baofeng UV-5RM, for people who want to get into ham radio. It finds the repeaters around your ZIP code, explains what hams say, teaches Morse code, and practices for the license exam. Press the real thing in your browser."
 >
   <div class="home with-radio wide">
     <section class="hero opening lilac">
-      <h1><b translate="no">Beowulf</b> gives your $40 radio the brains of a $500 one.</h1>
+      <h1><b translate="no">Beowulf</b> makes a $40 radio your way into ham radio.</h1>
       <p class="lead">
-        New, free firmware for the Baofeng UV-5RM. Type your ZIP code, and it knows who's on the air around you: ham repeaters, airports, weather stations, music.
+        Free firmware for the Baofeng UV-5RM. Listen to the hams around you, find out what they mean, learn Morse code, and practice with the real questions of the license exam. All of it is in the radio. Type your ZIP code, and it knows who's on the air near you.
       </p>
       <form id="zip" novalidate>
         <label for="zip-code">Where are you?</label>
@@ -75,18 +77,89 @@ const LAYERS = [
         </div>
       </section>
 
+      <section class="learn" id="learn">
+        <h2>New to ham radio? Start here.</h2>
+        <p>Listening takes no license, so there's something to hear from the first minute. And the radio brings along what you need to get further.</p>
+        <ul>
+          {
+            APPS.slice(0, 6).map(({ id, name, short }) => (
+              <li>
+                <a href={`/apps/#${id}`}>
+                  <AppIcon id={id} />
+                  <span>
+                    <b>{name}</b>
+                    {short}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="next"><a class="arrow" href="/apps/">All fifteen apps</a></p>
+      </section>
+
+      <Story title="Fifteen small adventures" example="steps" shows="steps" alt="The radio's screen: First steps, 2 of 15. Play some music. It's an FM radio, too. Calls still come in.">
+        <p>Hear the weather. Hear a pilot. Catch a voice with the scan, keep a channel, talk to a friend. "First steps" takes you from one to the next, and ticks each one off by itself once it has happened.</p>
+        <Fragment slot="keys"><Cap k="vfo" /> <Cap k="menu" /></Fragment>
+      </Story>
+
+      <Story title="They said QSL. What's that?" example="lingo" shows="lingo" alt="The radio's screen: Ham lingo. QSL: I got it. Also a postcard that proves you talked.">
+        <p>73, CQ, Elmer, rubber duck: hams have a language of their own. 80 of its words are in the radio, with what they mean and how they're said. Press a number key, and it jumps to the letter.</p>
+        <Fragment slot="keys"><Cap k="vfo" /> <Cap k="arrows" /> <Cap k="7" /></Fragment>
+      </Story>
+
+      <Story title="What do I say?" example="words" shows="words" alt="The radio's screen: What do I say? Hello, this is W7XYZ. Is anybody there?">
+        <p>The first call is the hardest. The radio has the words for it, with your own name or call sign in them, and they stay on the screen while you talk. It also has some for an answer, a goodbye and an emergency.</p>
+        <Fragment slot="keys"><Cap k="vfo" /> <Cap k="menu" /> <Cap k="ptt" /></Fragment>
+        <button slot="acts" class="button quiet" type="button" data-example="spelling">Spell a name</button>
+      </Story>
+
+      <Story title="Practice for your ham license" example="exam" shows="practice" alt="The radio's screen: License practice. A question with four answers.">
+        <p>
+          The official questions of all three U.S. ham exams are in the radio: Technician for the first license, then General and Extra. Keys 1 to 4 answer, and what you got wrong comes up again. In English only, like the official questions.
+        </p>
+        <p>You can practice right here, too: your browser remembers how far you are.</p>
+        <Untried what="exams">On real radios only the Technician exam has been tried so far.</Untried>
+        <Fragment slot="keys"><Cap k="vfo" /> <Cap k="menu" /></Fragment>
+      </Story>
+
+      <Story title="Learn Morse code by ear" example="learn" shows="learn" alt="The radio's screen: Learn Morse. Which letter was it, K or M?">
+        <p>The radio plays a letter, and you pick the right one. It begins with two letters and adds the next one when you know those. And when a ham or a beacon sends Morse code, it writes it down as text.</p>
+        <Fragment slot="keys"><Cap k="vfo" /> <Cap k="menu" /></Fragment>
+        <button slot="acts" class="button quiet" type="button" data-example="morse">Read a beacon</button>
+      </Story>
+
+      <Story title="The hams around you" example="nearest" shows="repeater" alt="The radio's screen: Ham, WW7SEA, Magnolia, 444.550, plus 5, tone 103.5, hearing.">
+        <p>
+          A repeater stands on a hill or a tall roof and passes on what it hears, so that a small radio reaches far. Yours come up by themselves, the nearest first, with everything that has to be set.
+        </p>
+        <p>When you talk through one, the number keys are touch tones. And the radio can listen for the others without it.</p>
+        <Untried what="tones">Touch tones and hearing without the repeater have only been tried on a simulated radio so far.</Untried>
+        <Fragment slot="keys"><Cap k="band" /> <Cap k="2" /> <Cap k="arrows" /></Fragment>
+        <Fragment slot="acts">
+          <button class="button quiet" type="button" data-example="direct">Without the repeater</button>
+          <button class="button quiet" type="button" data-example="tones">Touch tones</button>
+        </Fragment>
+      </Story>
+
+      <Story title="It hears digital voices" example="digital" shows="digital" alt="The radio's screen: 860.625, P25 in green. Somebody calls the group TG 1234.">
+        <p>
+          Many police and fire departments talk in P25, a digital voice, and often around 800 MHz. With the factory firmware this radio hears neither. Beowulf tunes there and plays them, without any extra hardware. Encrypted calls stay silent, and a scan goes past them.
+        </p>
+        <p>It takes a strong signal, and a radio that says 5RHNRF, without a B. The newer kind of P25, Phase 2, is only a beginning so far. <a href="/features/#digital">More about it</a></p>
+        <p><a href="/features/#range">What else it tunes</a>, for listening only: nearly everything from 18 to 620 MHz.</p>
+        <Fragment slot="keys"><Cap k="vfo" text="Hold VFO/MR: a frequency" /> <Cap k="arrows" /></Fragment>
+        <button slot="acts" class="button quiet" type="button" data-example="secret">An encrypted call</button>
+      </Story>
+
       <Story title="See who's talking" example="everyone" shows="everyone" alt="The radio's screen: 22 channels in a row, and the tallest bar on channel 19. Talking now.">
         <p>One press on the orange key on the side, and every channel is a bar. Whoever talks makes theirs jump, and the green key takes you there.</p>
         <Fragment slot="keys"><Cap k="side" /> <Cap k="menu" /></Fragment>
       </Story>
 
-      <Story title="It hears digital voices" example="digital" shows="digital" alt="The radio's screen: 860.625, P25 in green. Somebody calls the group TG 1234.">
-        <p>
-          Many police and fire departments talk in P25, a digital voice, often around 800 MHz. Beowulf tunes there, too, and plays it without any extra hardware. Encrypted calls stay silent, and a scan goes past them.
-        </p>
-        <p>It takes a strong signal, and a radio that says 5RHNRF, without a B. The newer kind of P25, Phase 2, is only a beginning so far. <a href="/features/#digital">More about it</a></p>
-        <Fragment slot="keys"><Cap k="vfo" /> <Cap k="arrows" /></Fragment>
-        <button slot="acts" class="button quiet" type="button" data-example="secret">An encrypted call</button>
+      <Story title="Your favorites, one key away" example="two" shows="favorites" alt="The radio's screen: Watch list, 6 of 8. Channels with their numbers and frequencies.">
+        <p>Hold the blue key on a channel you like, and it's on your watch list. There's room for eight. Press the key to see them all, and once more to scan just those.</p>
+        <Fragment slot="keys"><Cap k="ab" text="Hold A/B, then press it" /></Fragment>
       </Story>
 
       <Story title="Find a friend's channel" example="match" shows="match" alt="The radio's screen: Match a radio. Channel 14, code 7.">
@@ -111,47 +184,6 @@ const LAYERS = [
         <Untried what="storm">So far only tried on a simulated radio. Until it has woken a real one once, don't rely on it.</Untried>
         <Fragment slot="keys"><Cap k="menu" text="Hold the green key: settings" /></Fragment>
       </Story>
-
-      <Story title="For hams, too" example="nearest" shows="repeater" alt="The radio's screen: Ham, WW7SEA, Magnolia, 444.550, plus 5, tone 103.5, hearing.">
-        <p>
-          The repeaters around you, the nearest first, with their shift and tone. Hold the orange VFO/MR key to hear the others without the repeater. Hold the talk button, and the keys are touch tones.
-        </p>
-        <Untried what="tones">Touch tones and hearing without the repeater have only been tried on a simulated radio so far.</Untried>
-        <Fragment slot="keys"><Cap k="band" /> <Cap k="2" /> <Cap k="vfo" /> <Cap k="ptt" /></Fragment>
-        <Fragment slot="acts">
-          <button class="button quiet" type="button" data-example="direct">Without the repeater</button>
-          <button class="button quiet" type="button" data-example="tones">Touch tones</button>
-        </Fragment>
-      </Story>
-
-      <Story title="Messages from radio to radio" example="message" shows="message" alt="The radio's screen: Messages. On my way, delivered. KIM answers: Got it! See you soon.">
-        <p>
-          Up to 36 letters, without a phone and without a network. The other radio confirms by itself, and then yours says "delivered". Both need "Messages" open, on the same channel. You'll find it in the extras.
-        </p>
-        <Fragment slot="keys"><Cap k="menu" /></Fragment>
-      </Story>
-
-      <Story title="It reads Morse code for you" example="morse" shows="morse" alt="The radio's screen: SSB and Morse, 144.280, 2 m beacons. Written down: VVV DE W1XQZ BEACON = 10 WATTS AND A SMALL ANTENNA.">
-        <p>
-          Among the extras is a receiver for what hams do away from the repeaters, and for shortwave from 18 MHz on. The Morse code of hams and beacons appears on the screen as text.
-        </p>
-        <Fragment slot="keys"><Cap k="menu" /></Fragment>
-      </Story>
-
-      {
-        EXTRAS.includes("practice") && (
-          <Story title="Practice for your ham license" example="exam" shows="practice" alt="The radio's screen: License practice. A question with four answers.">
-            <p>
-              The official questions of all three U.S. ham exams are in the radio: Technician for the first license, then General and Extra. Keys 1 to 4 answer, and what you got wrong comes up again. In English only, like the official questions.
-            </p>
-            <p>You can practice right here, too: your browser remembers how far you are.</p>
-            <Untried what="exams">On real radios only the Technician exam has been tried so far.</Untried>
-            <Fragment slot="keys">
-              <Cap k="menu" />
-            </Fragment>
-          </Story>
-        )
-      }
 
       <Story title="Five taps for help" example="help" shows="help" alt="The radio's screen: Emergency. Loud alarm. Talk on any channel, only to save a life.">
         <p>
@@ -185,17 +217,17 @@ const LAYERS = [
         <div class="acts">
           <button class="button quiet" type="button" data-example="scan">Scan for voices</button>
           <button class="button quiet" type="button" data-example="heard">What's on the air?</button>
-          <button class="button quiet" type="button" data-example="two">Listen to two channels</button>
+          <button class="button quiet" type="button" data-example="message">Send a message</button>
+          <button class="button quiet" type="button" data-example="calls">Who was on the air?</button>
           <button class="button quiet" type="button" data-example="hands">Talk with your hands full</button>
           <button class="button quiet" type="button" data-example="train">Wait for a train</button>
           <button class="button quiet" type="button" data-example="frequency">Type a frequency</button>
           <button class="button quiet" type="button" data-example="weather">The weather</button>
           <button class="button quiet" type="button" data-example="band">See the band</button>
-          {EXTRAS.includes("find") && <button class="button quiet" type="button" data-example="hunt">Find a transmitter</button>}
-          {EXTRAS.includes("learn") && <button class="button quiet" type="button" data-example="learn">Learn Morse</button>}
-          {EXTRAS.includes("share") && <button class="button quiet" type="button" data-example="share">Share a channel</button>}
+          <button class="button quiet" type="button" data-example="hunt">Find a transmitter</button>
+          <button class="button quiet" type="button" data-example="share">Share a channel</button>
         </div>
-        <p class="next"><a class="arrow" href="/features/">Everything it can do</a> <a class="arrow" href="/keys/">What every key does</a></p>
+        <p class="next"><a class="arrow" href="/features/">Everything it can do</a> <a class="arrow" href="/apps/">All apps</a> <a class="arrow" href="/keys/">What every key does</a></p>
       </section>
     </div>
   </div>
@@ -207,8 +239,8 @@ const LAYERS = [
 
   <section class="night block" data-own-keys>
     <div class="wide">
-      <h2>More repeaters than a $750 radio</h2>
-      <p class="soft">How many each one has built in, and what it costs.</p>
+      <h2>A $40 radio with the brains of a $500 one</h2>
+      <p class="soft">And with more repeaters than one for $750: how many each radio has built in, and what it costs.</p>
       <div class="bars" id="bars">
         <div class="head" aria-hidden="true"><span></span><span>Price</span><span>Repeaters built in</span></div>
         <Fragment set:html={besideBars()} />

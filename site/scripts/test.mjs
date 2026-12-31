@@ -42,7 +42,7 @@ const caption = (p) => p.evaluate(() => document.querySelector("#stage .caption"
 const on = (p) => until(() => p.evaluate(() => !!document.getElementById("stage").radio));
 const shot = (p, name, more = {}) => out && p.screenshot({ path: path.join(out, name + ".png"), ...more });
 
-const PAGES = ["/", "/features/", "/keys/", "/compare/", "/install/", "/about/", "/404.html"];
+const PAGES = ["/", "/features/", "/apps/", "/keys/", "/compare/", "/install/", "/about/", "/404.html"];
 const SCREENS = { wide: { width: 1600, height: 1000 }, laptop: { width: 1366, height: 660 }, tablet: { width: 1024, height: 768 }, between: { width: 800, height: 1000 }, phone: { width: 390, height: 844 }, small: { width: 340, height: 640 } };
 
 const looks = Object.entries(SCREENS).map(([screen, viewport], i) => async () => {
@@ -142,7 +142,7 @@ const tests = [
   ...Array.from({ length: engine === "webkit" ? 1 : 3 }, (_, part, parts = engine === "webkit" ? 1 : 3) => async function stories() {
     const p = await open("the stories", "/", { reducedMotion: "reduce" });
     await on(p);
-    const EXPECT = { everyone: null, digital: /A fire department, in P25/, secret: /An encrypted call/, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, message: /Your friend writes back/, morse: /A beacon, far away/, band: null, hunt: /hidden a transmitter/, learn: null, exam: "answered", share: null, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/, language: null };
+    const EXPECT = { everyone: null, digital: /A fire department, in P25/, secret: /An encrypted call/, match: null, music: /An FM station|Somebody's family/, storm: /a warning/, nearest: null, direct: /without the repeater/, tones: /Touch tone 1/, message: /Your friend writes back/, morse: /A beacon, far away/, band: null, hunt: /hidden a transmitter/, learn: null, exam: "answered", share: null, help: /The alarm/, talk: /You're on the air/, drive: /A long drive later/, language: null, steps: null, lingo: null, words: /You're on the air/, spelling: null, two: /Somebody's family/, calls: null };
     for (const [name, what] of Object.entries(EXPECT).filter((_, i) => i % parts === part)) {
       await p.locator(`[data-example=${name}]`).click();
       if (what === "answered") {
@@ -182,7 +182,7 @@ const tests = [
     check("the radio acts out what one gets to", await until(async () => (await playing()) === "storm", 3), await playing());
     // Pressing a key oneself ends that, and nothing begins by itself for a while.
     await p.locator(".radio [data-k=exit]").click();
-    await p.locator(".story h2", { hasText: "For hams" }).evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    await p.locator(".story h2", { hasText: "The hams around you" }).evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
     await p.waitForTimeout(1300);
     check("nobody is interrupted at the keys", (await playing()) !== "nearest", await playing());
     // The computer's keys: the page's own, unless one is at the radio.
@@ -204,7 +204,7 @@ const tests = [
     const look = () => p.evaluate(() => document.querySelector("#stage canvas").toDataURL());
     await p.locator("[data-group='3']").click();
     check("the group Weather", await until(async () => /Weather radio/.test(await caption(p)), 14), await caption(p));
-    for (const [key, hold] of [["band", 0], ["band", 1], ["menu", 0], ["menu", 1], ["vfo", 0], ["side", 0], ["4", 1], ["0", 1], ["star", 1]]) {
+    for (const [key, hold] of [["band", 0], ["band", 1], ["menu", 0], ["menu", 1], ["vfo", 0], ["vfo", 1], ["ab", 0], ["ab", 1], ["side", 0], ["4", 1], ["0", 1], ["star", 1]]) {
       await p.evaluate(() => document.getElementById("stage").radio.steps([["exit", 1150, 300]]));
       await p.waitForTimeout(1700);
       const before = await look();
@@ -219,6 +219,34 @@ const tests = [
     await p.locator(".radio [data-k=exit]").click();
     await p.keyboard.press("*");
     check("the keyboard works the radio", await until(async () => /Weather radio/.test(await caption(p)), 6), await caption(p));
+  },
+  // Every app stands on its page with its picture, and a button opens it on the radio beside it. Three of them do, and what's on the screen then is what the picture of that app shows.
+  async function apps() {
+    const p = await open("the apps", "/apps/", { reducedMotion: "reduce" });
+    await on(p);
+    const { APPS } = await import("../src/lib/apps.js"), ids = await p.locator(".apps li").evaluateAll((all) => all.map((l) => l.id));
+    check("every app of the radio is on the page", APPS.length === ids.length && APPS.every((a) => ids.includes(a.id)), ids);
+    check("each with its picture and a button", (await p.locator(".apps li .app-icon").count()) === ids.length && (await p.locator(".apps li [data-example]").count()) === ids.length);
+    // How much of the upper half is alike.
+    const like = (name) => p.evaluate(async (name) => {
+      const small = (source) => { const c = document.createElement("canvas"); c.width = 160; c.height = 128; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(source, 0, 0, 160, 128); return x.getImageData(0, 0, 160, 64).data; };
+      const i = new Image();
+      i.src = `/screens/en/${name}.png`;
+      await i.decode();
+      const a = small(i), b = small(document.querySelector("#stage canvas"));
+      let far = 0;
+      for (let n = 0; n < a.length; n += 4) far += Math.abs(a[n] - b[n]) > 60;
+      return far / 160 / 64;
+    }, name);
+    let begins = 1;
+    check("the radio begins with its apps", await until(async () => (begins = await like("apps")) < 0.02, 10), begins);
+    for (const [example, shows] of [["lingo", "lingo"], ["spelling", "spelling"], ["exam", "practice"]]) {
+      await p.locator(`[data-example=${example}]`).click();
+      check(`${example}: its button shows that it's at work`, await until(() => p.locator(`[data-example=${example}].on`).count(), 2));
+      if (example === "exam") { check("the exams are there", await until(async () => !(await p.locator("[data-example=exam].on").count()), 40)); continue; }
+      let far = 1;
+      check(`the radio opens ${example}`, await until(async () => (far = await like(shows)) < 0.02, 30), far);
+    }
   },
   async function phone() {
     const p = await open("a phone", "/", { viewport: SCREENS.phone, ...handheld(true), deviceScaleFactor: 2 });

@@ -1,0 +1,272 @@
+[
+ {
+  "name": "steps",
+  "color": "2F9E57",
+  "rows": [
+   "..xx........",
+   ".xxxx.......",
+   ".xxxx...xx..",
+   ".xxxx..xxxx.",
+   "..xxx..xxxx.",
+   ".......xxxx.",
+   "..xx...xxx..",
+   "..xx........",
+   ".......xx...",
+   ".......xx...",
+   "............",
+   "............"
+  ]
+ },
+ {
+  "name": "phrases",
+  "color": "2E6FE0",
+  "rows": [
+   "............",
+   ".xxxxxxxxxx.",
+   "xxxxxxxxxxxx",
+   "xxxxxxxxxxxx",
+   "xx..x..x..xx",
+   "xx..x..x..xx",
+   "xxxxxxxxxxxx",
+   ".xxxxxxxxxx.",
+   "..xxx.......",
+   "..xx........",
+   "..x.........",
+   "............"
+  ]
+ },
+ {
+  "name": "lingo",
+  "color": "C2418A",
+  "rows": [
+   "............",
+   ".xxxx..xxxx.",
+   "xxxxxxxxxxxx",
+   "x...xxxx...x",
+   "xxxxx..xxxxx",
+   "x...x..x...x",
+   "xxxxx..xxxxx",
+   "x...x..x...x",
+   "xxxxxxxxxxxx",
+   ".xxxxxxxxxx.",
+   ".....xx.....",
+   "............"
+  ]
+ },
+ {
+  "name": "spell",
+  "color": "8450D8",
+  "rows": [
+   "............",
+   "..xxx.......",
+   ".x...x......",
+   ".x...x......",
+   ".xxxxx......",
+   ".x...x.xxxx.",
+   ".x...x....x.",
+   ".x...x...x..",
+   "........x...",
+   ".......x....",
+   ".......xxxx.",
+   "............"
+  ]
+ },
+ {
+  "name": "learn",
+  "color": "B07A08",
+  "rows": [
+   "............",
+   "............",
+   "............",
+   ".xx..xxxxxx.",
+   ".xx..xxxxxx.",
+   "............",
+   "............",
+   ".xxxxxx..xx.",
+   ".xxxxxx..xx.",
+   "............",
+   "............",
+   "............"
+  ]
+ },
+ {
+  "name": "exam",
+  "color": "3C55C8",
+  "rows": [
+   "............",
+   ".....xx.....",
+   "...xxxxxx...",
+   ".xxxxxxxxxx.",
+   "xxxxxxxxxxxx",
+   ".xxxxxxxxxx.",
+   "...xxxxxx..x",
+   "..x..xx..x.x",
+   "..xxx..xxx.x",
+   "..xxxxxxxx.x",
+   "....xxxx....",
+   "............"
+  ]
+ },
+ {
+  "name": "band",
+  "color": "0E8A94",
+  "rows": [
+   "............",
+   "......xx....",
+   "......xx....",
+   "......xx....",
+   "..xx..xx....",
+   "..xx..xx....",
+   "..xx..xx....",
+   "..xx..xx.xx.",
+   "x.xx..xx.xx.",
+   "x.xxx.xx.xxx",
+   "xxxxxxxxxxxx",
+   "............"
+  ]
+ },
+ {
+  "name": "calls",
+  "color": "5A5FD0",
+  "rows": [
+   "....xxxx....",
+   "..xx....xx..",
+   ".x........x.",
+   ".x...x....x.",
+   "x....x.....x",
+   "x....x.....x",
+   "x....xxxx..x",
+   "x..........x",
+   ".x........x.",
+   ".x........x.",
+   "..xx....xx..",
+   "....xxxx...."
+  ]
+ },
+ {
+  "name": "edit",
+  "color": "D06A14",
+  "rows": [
+   "............",
+   "xx.xxxxxxxxx",
+   "xx.xxxxxxxxx",
+   "............",
+   "............",
+   "xx.xxxxxxxxx",
+   "xx.xxxxxxxxx",
+   "............",
+   "............",
+   "xx.xxxxxxxxx",
+   "xx.xxxxxxxxx",
+   "............"
+  ]
+ },
+ {
+  "name": "texts",
+  "color": "259A48",
+  "rows": [
+   "............",
+   "............",
+   "xxxxxxxxxxxx",
+   "xx........xx",
+   "x.xx....xx.x",
+   "x...xxxx...x",
+   "x....xx....x",
+   "x..........x",
+   "x..........x",
+   "xxxxxxxxxxxx",
+   "............",
+   "............"
+  ]
+ },
+ {
+  "name": "sideband",
+  "color": "1A82B4",
+  "rows": [
+   "............",
+   "..xx........",
+   ".x..x.......",
+   ".x..x.......",
+   "x....x.....x",
+   "x....x.....x",
+   "......x...x.",
+   "......x...x.",
+   ".......x.x..",
+   ".......xxx..",
+   "........x...",
+   "............"
+  ]
+ },
+ {
+  "name": "finder",
+  "color": "D0402F",
+  "rows": [
+   ".....xx.....",
+   "...xxxxxx...",
+   "..xx.xx.xx..",
+   ".xx......xx.",
+   ".x........x.",
+   "xxx..xx..xxx",
+   "xxx..xx..xxx",
+   ".x........x.",
+   ".xx......xx.",
+   "..xx.xx.xx..",
+   "...xxxxxx...",
+   ".....xx....."
+  ]
+ },
+ {
+  "name": "hide",
+  "color": "E07818",
+  "rows": [
+   "xx........xx",
+   "xxx......xxx",
+   "xxxx....xxxx",
+   "xxxxxxxxxxxx",
+   "xxxxxxxxxxxx",
+   "xx..xxxx..xx",
+   "xx..xxxx..xx",
+   ".xxxxxxxxxx.",
+   "..xxxxxxxx..",
+   "...xx..xx...",
+   "....xxxx....",
+   ".....xx....."
+  ]
+ },
+ {
+  "name": "quiet",
+  "color": "5C6680",
+  "rows": [
+   "....xxxx....",
+   "..xxx.......",
+   ".xxx........",
+   ".xx.........",
+   "xxx.........",
+   "xxx.........",
+   "xxx.........",
+   "xxxx.......x",
+   ".xxx......xx",
+   ".xxxxx..xxx.",
+   "..xxxxxxxx..",
+   "....xxxx...."
+  ]
+ },
+ {
+  "name": "share",
+  "color": "4A5162",
+  "rows": [
+   "xxxxx.xxxxx.",
+   "x...x.x...x.",
+   "x.x.x.x.x.x.",
+   "x...x.x...x.",
+   "xxxxx.xxxxx.",
+   "......x.....",
+   "xxxxx..xx.xx",
+   "x...x.x..xx.",
+   "x.x.x..xx..x",
+   "x...x.xx.xx.",
+   "xxxxx..x.xxx",
+   "............"
+  ]
+ }
+]

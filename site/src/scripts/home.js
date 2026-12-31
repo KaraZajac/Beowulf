@@ -2,12 +2,10 @@
 import { lists, goTo, start, still, touched } from "./radio.js";
 import { read } from "./lists.js";
 import { around, drawMap, find } from "./map.js";
-import { EXAMPLES, press } from "../radio/player.js";
+import { press } from "../radio/player.js";
 import { small } from "./mini.js";
+import { plays } from "./play.js";
 import { say } from "./say.js";
-
-// One more than the player brings along: a ham channel, its options, the extras, and the first of them.
-EXAMPLES.band = [say("See the band"), () => [["exit", 1150, 250], ["band"], ["2"], ["1", 90, 1100], ["menu"], ...Array(3).fill(["up", 90, 330]), ["menu"], ["menu"]]];
 
 const $ = (q) => document.querySelector(q), all = (q) => [...document.querySelectorAll(q)];
 let zip = 60601, map = null, current = null;
@@ -103,18 +101,8 @@ new IntersectionObserver(([e], watch) => {
 }, { rootMargin: "600px" }).observe(mapBox);
 
 // ---- The stories. Each one has an example, and the radio plays it when one gets there.
-let waits = 0, turn = 0;
-const play = async (button) => {
-  const mine = ++turn, name = button.dataset.example;
-  all("[data-example].on").forEach((b) => b.classList.remove("on"));
-  button.classList.add("on");
-  if (name === "learn") radio.wake(); // it's the only one with a sound, and that has to begin with the click
-  await placing;
-  if (name === "exam") await radio.questions;
-  // Another one was chosen while this one waited, or its end is no longer this one's business.
-  if (mine === turn) await radio.play(name, zip);
-  if (mine === turn) button.classList.remove("on");
-};
+let waits = 0;
+const play = plays(radio, { zip: () => zip, ready: () => placing });
 all("[data-example]").forEach((b) => b.addEventListener("click", () => {
   current = b.closest(".story");
   play(b);

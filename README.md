@@ -1,10 +1,11 @@
 <p align="center">
-  <a href="https://beowulf.karazajac.io"><img src="site/public/og.png" width="820" alt="Beowulf gives your $40 radio the brains of a $500 one. A handheld radio asks: Where are you? 98101. Found it."></a>
+  <a href="https://beowulf.karazajac.io"><img src="site/public/og.png" width="820" alt="Beowulf makes a $40 radio your way into ham radio. A handheld radio shows its apps: First steps, What do I say?, Ham lingo, Spelling alphabet, Learn Morse."></a>
 </p>
 
 <p align="center">
   <a href="https://beowulf.karazajac.io"><b>Website</b></a> ·
   <a href="https://beowulf.karazajac.io/features/">Everything it can do</a> ·
+  <a href="https://beowulf.karazajac.io/apps/">Its apps</a> ·
   <a href="https://beowulf.karazajac.io/keys/">Press the keys</a> ·
   <a href="https://beowulf.karazajac.io/install/">Install it</a> ·
   <a href="https://beowulf.karazajac.io/compare/">Beside other radios</a>
@@ -12,19 +13,22 @@
 
 # Beowulf
 
-**Free firmware for the Baofeng UV-5RM handheld radio.** Type your ZIP code, and the radio knows the ham repeaters, airports, weather stations and FM stations around you. The lists of the
-whole United States are inside, so that takes no computer, no phone and no internet.
+**Free firmware for the Baofeng UV-5RM handheld radio, for everybody who wants to get into ham radio.** Type your ZIP code, and the radio knows the ham repeaters, airports, weather stations and FM stations around you. Listening takes no license, so there's something to
+hear from the first minute. And the radio itself helps with what comes next: what to say on the air, what hams mean by 73 or QSL, Morse code, and the official questions of all three license exams. All of it is inside, the lists of the whole United States too, so it takes no computer, no
+phone and no internet.
 
 <p align="center">
+  <img src="docs/img/apps.png" width="158" alt="Apps, each with a picture: First steps, What do I say?, Ham lingo, Spelling alphabet, Learn Morse">
   <img src="docs/img/near.png" width="158" alt="Near 98101: 40 repeaters, 16 airports, 4 weather stations">
-  <img src="docs/img/family.png" width="158" alt="Family channel 15, no code">
   <img src="docs/img/everyone.png" width="158" alt="All channels as bars. Somebody is talking on channel 19">
   <img src="docs/img/weather.png" width="158" alt="Weather radio Seattle, 162.550, hearing">
-  <br><sub>What's near you · Family radio by number · Who's talking? · The weather</sub>
+  <br><sub>The apps · What's near you · Who's talking? · The weather</sub>
 </p>
 
 ## What it does
 
+- **It teaches you ham radio,** with apps behind the orange key: first steps with a new radio, fifteen small adventures; the words for a first call, a goodbye or an emergency; 80 words of ham lingo explained; the spelling alphabet; Morse code, letter by letter; and practice for the
+  Technician, General and Extra exams, with their official questions.
 - **It sets itself up.** 10,266 ham repeaters, 5,078 airports, 1,031 weather stations and 21,445 FM transmitters fit into 0.6 megabytes of the radio's memory chip. The nearest come first, with name,
   distance and direction.
 - **Channels in ten groups:** family radio, ham, weather, aircraft, FM radio, boats, trains, emergency, your own, and whatever it hears by itself.
@@ -32,15 +36,15 @@ whole United States are inside, so that takes no computer, no phone and no inter
   code.
 - **It hears digital voices:** P25, which many police and fire departments and some hams use, the classic kind and that of systems with several towers. No wire has to be soldered for it. Encrypted calls stay silent.
   The newer Phase 2 is in it as a beginning: so far it only opens our own test signal, and a real system stays silent, with a padlock on the screen. [How all that's possible](docs/P25.md)
-- **It listens on 800 and 900 MHz, too,** where many of those systems are: 851 to 869 and 896 to 960 MHz. It never transmits there.
-- **It listens along:** a storm alert, music until a call comes in, two channels in turn. There's hands-free talking, too, touch tones, and a battery saver.
+- **It listens where the factory firmware can't:** everything from 18 to 620 MHz, and 851 to 869 and 896 to 960 MHz, where many of those digital systems are. All of that new part is for listening only.
+- **Your favorites have a key of their own,** the blue one: held, it puts a channel on the watch list, up to eight; pressed, it shows them, and once more, it scans just those.
+- **It listens along:** a storm alert, and music until a call comes in. There's hands-free talking, too, touch tones, and a battery saver.
 - **It knows the rules** of the United States. Talking is off at first, and the radio says which license a channel takes.
 - **In an emergency,** five taps and a yes sound an alarm and open every channel the radio can talk on, until it's turned off.
 - **It works with [CHIRP](https://chirpmyradio.com):** choose Baofeng 5RM, and edit your own channels on the computer, up to a thousand. [More about it](loader/README.md#chirp)
 - **It speaks sixteen languages,** English, Spanish, French and Japanese among them. The channels you entered stay, and no list ever overwrites them.
-- **And a list of extras:** a picture of the band, who was on the air, your channels changed on the radio itself, short messages from radio to radio, SSB and Morse to listen to, with the Morse written down as
-  text, a way to find a hidden transmitter and a way to be one, lessons in Morse, the official questions of all three ham exams to practice with, the quietest channel, and
-  any channel as a QR code for a friend's phone.
+- **And more apps:** a picture of the band, who was on the air, your channels changed on the radio itself, short messages from radio to radio, SSB and Morse to listen to, with the Morse written down as
+  text, a way to find a hidden transmitter and a way to be one, the quietest channel, and any channel as a QR code for a friend's phone.
 
 [All screens in one picture](docs/img/screens.png) · [All keys in one picture](design/keys.png) · [Beside radios for up to $750](docs/COMPARISON.md)
 

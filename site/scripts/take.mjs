@@ -16,6 +16,10 @@ const packed = (file, name) => Buffer.from(built(file, new RegExp(`window\\.${na
 // The parts of the project the program is made of, and those that are taken as they are.
 const SOURCES = ["firmware/core", "firmware/languages", "firmware/exam", "page/src", "page/Cargo.lock", "lists/us.pack"];
 const PARTS = ["page/player.js", "page/radio.html", "page/radio.css", "page/beside.js", "page/beside.css", "lists/us.pack"];
+// The pictures of the apps, as the radio has them: a name, a color, and twelve rows of twelve dots.
+const icons = [...fs.readFileSync(path.join(root, "firmware/core/src/ui/icons.txt"), "utf8").matchAll(/^(\w+) ([0-9A-F]{6})\n((?:[.x]{12}\n){12})/gm)]
+  .map(([, name, color, rows]) => ({ name, color, rows: rows.trim().split("\n") }));
+if (icons.length < 15) throw new Error("the drawings of the apps look different: firmware/core/src/ui/icons.txt");
 const dirty = git("status", "--porcelain", "--", ...SOURCES, ...PARTS);
 if (dirty) throw new Error(`commit these first, so that the site can say what it shows:\n${dirty}`);
 
@@ -24,6 +28,7 @@ const files = {
   "languages.pack": packed("lists.js", "LANGUAGES"),
   "exams.pack": packed("lists.js", "EXAMS"),
   "plain.js": fs.readFileSync(path.join(root, "page/build/plain.js")),
+  "icons.json": Buffer.from(JSON.stringify(icons, null, 1) + "\n"),
 };
 const pack = fs.readFileSync(path.join(root, "lists/us.pack"));
 if (!pack.equals(packed("lists.js", "LISTS"))) throw new Error("page/build is older than lists/us.pack: run page/build.sh");

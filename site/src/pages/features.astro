@@ -1,11 +1,13 @@
 ---
+import AppIcon from "../components/AppIcon.astro";
 import Cap from "../components/Cap.astro";
 import Screen from "../components/Screen.astro";
 import Untried from "../components/Untried.astro";
 import Base from "../layouts/Base.astro";
 import { day, lists, made, many, megabytes } from "../lib/facts.js";
 import { GROUPS } from "../lib/groups.js";
-import { CALLSIGN, EXTRAS, INSTALLS } from "../lib/stage.js";
+import { APPS } from "../lib/apps.js";
+import { INSTALLS } from "../lib/stage.js";
 import "../styles/features.css";
 
 // What each group looks like when one gets there, and that in words.
@@ -23,98 +25,29 @@ const LOOKS: Record<string, [string, string]> = {
 };
 const PARTS = [
   ["setup", "Setting up"],
+  ["apps", "Apps"],
   ["groups", "Groups"],
   ["listening", "Listening"],
   ["digital", "Digital voices"],
+  ["range", "The dial"],
   ["talking", "Talking"],
-  ["extras", "Extras"],
   ["emergency", "Emergency"],
   ["everyday", "Every day"],
   ["computer", "Computer"],
   ["numbers", "In numbers"],
   ["not", "What it can't do"],
 ];
-// The extras of the version on the site: each one's name on the radio, what it does, its picture, that in words, and what no real radio has shown of it yet: its word in UNTRIED and a note.
-const ALL: Record<string, { name: string; says: string[]; shows: string; alt: string; open?: [string, string] }> = {
-  band: {
-    name: "See the band",
-    says: ["Every signal from 144 to 148 MHz, for example, is a bar, whether it's in a list or not, and below it is the last half minute. The mark goes to the strongest one and says who it is."],
-    shows: "band",
-    alt: "144 to 148 MHz: a bar for everybody who is on the air, and below it the name and the frequency of the marked one.",
-  },
-  calls: {
-    name: "Who was on the air",
-    says: ["The last 32 calls the radio has heard: on which channel, how long ago, and how long each one was. The green key takes you there."],
-    shows: "calls",
-    alt: "Who was on the air: channel 22, just now, for 3 seconds. Then channels 20, 16 and 3.",
-  },
-  mychannels: {
-    name: "My channels",
-    says: ["Give your own channels another name, another frequency or another place in the list, or delete them: all on the radio itself."],
-    shows: "mychannels",
-    alt: "Magnolia, a channel of your own: name, frequency and tone, scan it, move, delete.",
-  },
-  messages: {
-    name: "Messages",
-    says: [
-      "Short texts from radio to radio, up to 36 letters. The other radio confirms by itself, and then yours says \"delivered\". Both need \"Messages\" open, on the same channel, without a repeater in between.",
-      "On family channels the FCC allows this only for radios whose antenna can't come off. This one's can, so the radio asks first.",
-    ],
-    shows: "message",
-    alt: "Messages: On my way, delivered. KIM answers: Got it! See you soon.",
-  },
-  sideband: {
-    name: "SSB and Morse",
-    says: ["A receiver for what hams do away from the repeaters, and for shortwave from 18 MHz on. The Morse code of hams and beacons appears on the screen as text. It takes a better antenna than the one on the radio."],
-    shows: "morse",
-    alt: "SSB and Morse, 144.280, 2 m beacons. Written down: VVV DE W1XQZ BEACON = 10 WATTS AND A SMALL ANTENNA.",
-  },
-  find: {
-    name: "Find a transmitter",
-    says: ["Shows how strong a signal is, large and in fine steps, and beeps faster the stronger it gets. That's for fox hunts, where hams look for a hidden radio, or for one that was lost and still transmits. To find the direction, hold the radio against your chest and turn slowly: when the signal is weakest, the transmitter is behind you."],
-    shows: "find",
-    alt: "Find a transmitter: how strong the signal is, as a large number.",
-  },
-  hide: {
-    name: "Hide a radio",
-    says: ["The other half of a fox hunt: this radio sends your call sign in Morse code again and again, and the others look for it. It takes a ham license, and you have to stay in control of the radio: any key ends it, and after an hour it stops by itself."],
-    shows: "hide",
-    alt: "Hide a radio: W7XYZ, on the air. Any key ends it.",
-  },
-  learn: {
-    name: "Learn Morse",
-    says: ["The radio plays a letter, and you pick the right one on the screen. It begins with two letters and adds the next one when you know those. Nothing goes on the air."],
-    shows: "learn",
-    alt: "Learn Morse: which letter was it, K or M?",
-  },
-  practice: {
-    name: "License practice",
-    says: [
-      "The official questions of all three U.S. ham exams: Technician for the first license, then General and Extra. You choose one, and the radio remembers for each how far you are. What you got wrong comes up again.",
-      "The lime key starts an exam like the real one: 35 questions, and 26 right answers pass. Extra has 50 questions, and takes 37. In English only, like the official questions.",
-    ],
-    shows: "exams",
-    alt: "License practice: Technician, General and Extra, and how many of their questions you know.",
-    open: ["exams", "On real radios only the Technician exam has been tried so far."],
-  },
-  quiet: {
-    name: "A quiet channel",
-    says: ["Listens for a minute to all family channels, or to the usual ones where hams talk without a repeater, and suggests the one with the least going on. It can't know who comes later."],
-    shows: "quiet",
-    alt: "A quiet channel: the one with the least going on.",
-  },
-  share: {
-    name: "Share this channel",
-    says: ["A QR code for the camera of any phone: the channel's frequency, and what else has to be set, such as its code or a repeater's tone. It takes no app and no internet."],
-    shows: "share",
-    alt: "Share this channel: a QR code.",
-  },
-};
-const extras = EXTRAS.map((k) => ALL[k]);
+// What the radio tunes, in MHz. The factory firmware's part: Baofeng's own pages, and CHIRP's driver for this radio. Beowulf's: the driver of the radio chip (../../../firmware/src/drivers/fd6818b.rs).
+const DIAL = [
+  { who: "From the factory", me: false, tunes: [[108, 174], [200, 260], [350, 390], [400, 520]] },
+  { who: "With Beowulf", me: true, tunes: [[18, 620], [851, 869], [896, 960]] },
+];
+const END = 1000;
 const [technician, general, extra] = made.exams, drawings = technician.drawings + general.drawings + extra.drawings;
 const NUMBERS = [
   ["Fits", "Baofeng UV-5RM with the radio chip FD6818. With an FD6818B it should fit, but nobody has tried it yet"],
   ["Version", `${made.version}, ${day(made.date)}`],
+  ["Apps", `${APPS.length}, all of them in the radio itself`],
   ["Tunes", "18 to 620, 851 to 869 and 896 to 960 MHz, in steps of 2.5 to 50 kHz. How well it hears away from its usual bands is up to the hardware"],
   ["Hears", "FM, wide and narrow. AM for aircraft, 108 to 137 MHz. SSB and Morse code. Digital voices in P25, Phase 1. FM stations through a chip of their own, 87.5 to 108 MHz"],
   ["Talks", "FM. Ham bands: 144.1 to 148, 222 to 225 and 420 to 450 MHz. Family radio, once you've switched that on: channels 1 to 22, and with a GMRS license its 8 repeater channels. The FCC hasn't approved this radio for those"],
@@ -128,7 +61,7 @@ const NUMBERS = [
 ];
 ---
 
-<Base title="Everything Beowulf can do" description="All functions of Beowulf, the free firmware for the Baofeng UV-5RM: setting up by ZIP code, ten groups of channels, listening, digital voices, talking, emergencies, and what it can't do.">
+<Base title="Everything Beowulf can do" description="All functions of Beowulf, the free firmware for the Baofeng UV-5RM: setting up by ZIP code, fifteen apps to learn and to use, ten groups of channels, digital voices, more frequencies to listen to, talking, emergencies, and what it can't do.">
   <div class="wide page features">
     <header class="opening lilac">
       <h1>Everything it can do</h1>
@@ -193,6 +126,29 @@ const NUMBERS = [
       </ul>
     </section>
 
+    <section id="apps">
+      <h2>Fifteen apps</h2>
+      <p>
+        They're in the radio itself, behind the orange key. The first six are for whoever wants to get into ham radio: what to do with a new radio, what to say, what the others mean, Morse code, and the real questions of the license exam.
+      </p>
+      <ul class="icons">
+        {
+          APPS.map(({ id, name, short }) => (
+            <li>
+              <a href={`/apps/#${id}`}>
+                <AppIcon id={id} />
+                <span>
+                  <b>{name}</b>
+                  {short}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="next"><a class="button arrow" href="/apps/">Try them</a></p>
+    </section>
+
     <section id="groups">
       <h2>Ten groups of channels</h2>
       <p>The lime key, and then a number. You don't have to know a single frequency.</p>
@@ -220,7 +176,7 @@ const NUMBERS = [
       <div class="shots">
         <Screen name="everyone" alt="All channels as bars, the tallest on channel 19. Talking now." />
         <Screen name="match" alt="Match a radio: channel 14, code 7, 85.4 hertz." />
-        <Screen name="two" alt="Family, channel 9. The bottom line says that channel 3 is watched, too." />
+        <Screen name="favorites" alt="Watch list, 6 of 8: channels with their numbers and frequencies." />
         <Screen name="storm" alt="Storm alert. Listen to what the station says." />
       </div>
       <ul class="can">
@@ -255,12 +211,11 @@ const NUMBERS = [
           <p class="caps"><Cap k="menu" /></p>
         </li>
         <li>
-          <h3>Two channels</h3>
+          <h3>Your favorites</h3>
           <div>
-            <p>This one and the one you were on before, in turn. Whoever talks gets the screen, and your answer goes to them.</p>
-            <Untried what="two" />
+            <p>Hold the blue key, and the channel you're on goes on your watch list, up to eight of them. Press it to see them all, with a number for each. Press it again, and the radio scans just those, for as long as you like: that saves the battery, too.</p>
           </div>
-          <p class="caps">Hold <Cap k="ab" /></p>
+          <p class="caps"><Cap k="ab" /></p>
         </li>
         <li>
           <h3>Weather</h3>
@@ -270,7 +225,7 @@ const NUMBERS = [
         <li>
           <h3>Storm alert</h3>
           <div>
-            <p>Every four seconds the radio looks in on the weather station, without a sound. When the station sends its alarm, the radio goes there and tells you. It doesn't look while it scans, while it shows all channels, or in most of the extras.</p>
+            <p>Every four seconds the radio looks in on the weather station, without a sound. When the station sends its alarm, the radio goes there and tells you. It doesn't look while it scans a whole group, while it shows all channels, or in apps that need the receiver themselves.</p>
             <Untried what="storm">So far only tried on a simulated radio. Until it has woken a real one once, don't rely on it.</Untried>
           </div>
           <p class="caps">Hold <Cap k="menu" /></p>
@@ -286,24 +241,23 @@ const NUMBERS = [
         <li>
           <h3>Without the repeater</h3>
           <div>
-            <p>On a repeater's channel it listens to the others directly. Whoever you hear that way is probably close enough to talk to without the repeater.</p>
+            <p>On a repeater's channel it can listen to the others directly: "Hear directly", in the options. Whoever you hear that way is probably close enough to talk to without the repeater.</p>
             <Untried what="direct" />
           </div>
-          <p class="caps">Hold <Cap k="vfo" /></p>
+          <p class="caps"><Cap k="menu" /></p>
         </li>
         <li>
           <h3>Any frequency</h3>
           <div><p>Type it in. If the lists know who's there, name, shift and tone are filled in for you.</p></div>
-          <p class="caps"><Cap k="vfo" /></p>
+          <p class="caps">Hold <Cap k="vfo" /></p>
         </li>
         <li>
-          <h3>800 and 900 MHz, too</h3>
+          <h3>Whose tone is that?</h3>
           <div>
-            <p>
-              From 851 to 869 and from 896 to 960 MHz: police and fire departments, companies, and hams on 33 centimeters. It hears less there than a receiver made for it, and it never transmits there.
-            </p>
+            <p>Many repeaters only open for the right tone. In frequency mode the radio finds out which one somebody has, and shows it at the bottom right. In the options it's chosen already: one press, and it's yours.</p>
+            <Untried what="tone" />
           </div>
-          <p class="caps"><Cap k="vfo" /></p>
+          <p class="caps">Hold <Cap k="vfo" /></p>
         </li>
         <li>
           <h3>Squelch</h3>
@@ -326,7 +280,7 @@ const NUMBERS = [
 
     <section id="digital">
       <h2>Digital voices</h2>
-      <p>Many police and fire departments talk in P25, and so do some hams. Beowulf plays it on any channel, without any extra hardware. There's nothing to switch on.</p>
+      <p>Many police and fire departments talk in P25, and so do some hams. The factory firmware can't play it. Beowulf does, on any channel and without any extra hardware, and there's nothing to switch on. It only listens: this radio can't talk in a digital voice.</p>
       <div class="shots few">
         <Screen name="digital" alt="860.625. P25 in green: somebody calls the group TG 1234." />
         <Screen name="secret" alt="860.550. P25 in gray, with a padlock: this call is encrypted." />
@@ -334,7 +288,7 @@ const NUMBERS = [
       <ul class="can">
         <li>
           <h3>It notices by itself</h3>
-          <div><p>A tenth of a second, and the radio knows that a voice is digital. Then it plays it, and the screen says "P25" and which group is called.</p></div>
+          <div><p>A tenth of a second, and the radio knows that a voice is digital. Then it plays it, and the screen says "P25", which group is called, and the number of the network, its NAC.</p></div>
         </li>
         <li>
           <h3>While it scans</h3>
@@ -365,6 +319,47 @@ const NUMBERS = [
       </ul>
     </section>
 
+    <section id="range">
+      <h2>More of the dial</h2>
+      <p>
+        The factory firmware tunes 108 to 174, 200 to 260, 350 to 390 and 400 to 520 MHz. Beowulf tunes everything from 18 to 620 MHz, and 851 to 869 and 896 to 960 on top. The new parts are for listening only: Beowulf never transmits there.
+      </p>
+      <figure class="dial night">
+        <div class="tracks">
+          {
+            DIAL.map(({ who, me, tunes }) => (
+              <div class:list={["track", { me }]}>
+                <b>{who}</b>
+                <div>
+                  {tunes.map(([from, to]) => (
+                    <i style={`left:${(from / END) * 100}%;width:${((to - from) / END) * 100}%`} title={`${who}: ${from} to ${to} MHz`} />
+                  ))}
+                </div>
+              </div>
+            ))
+          }
+          <div class="scale" aria-hidden="true">{[0, 200, 400, 600, 800, 1000].map((mhz) => <span style={`left:${(mhz / END) * 100}%`}>{mhz}</span>)}</div>
+        </div>
+        <figcaption>What the radio tunes, in MHz. FM stations come through a chip of their own, with either firmware.</figcaption>
+      </figure>
+      <ul class="can">
+        <li>
+          <h3>From 18 MHz on</h3>
+          <div><p>Shortwave, and the ham bands on 10 and 6 meters. For voices in SSB and for Morse code there's an app. It takes a better antenna than the one on the radio.</p></div>
+          <p class="caps">Hold <Cap k="vfo" /></p>
+        </li>
+        <li>
+          <h3>800 and 900 MHz</h3>
+          <div><p>Police and fire departments, companies, and hams on 33 centimeters. Many of them talk in P25 there, and Beowulf plays that, too.</p></div>
+          <p class="caps">Hold <Cap k="vfo" /></p>
+        </li>
+        <li>
+          <h3>How well it hears</h3>
+          <div><p>That's up to the hardware. Away from its usual bands it hears less than a receiver made for them. Between 620 and 851 MHz the radio chip is deaf, and the frequencies of cell phones are left out.</p></div>
+        </li>
+      </ul>
+    </section>
+
     <section id="talking">
       <h2>Talking</h2>
       <p>At first it only listens. On the ham bands it can talk once you've ticked your license, and family radio has a switch of its own. The radio knows the rules of the United States.</p>
@@ -388,19 +383,11 @@ const NUMBERS = [
           <h3>Only where it belongs</h3>
           <div><p>On the channels of aircraft, weather stations, boats, trains, police and fire departments it only listens. The one exception is an emergency, and even then it stays off the aircraft band.</p></div>
         </li>
-        {
-          CALLSIGN && (
-            <li>
-              <h3>Your call sign</h3>
-              <div>
-                <p>The radio asks a ham for it once, and after that it's in the settings. It's on the screen when you turn the radio on, and it goes out with every message. After ten minutes of talking on a ham channel the radio reminds you to say it.</p>
-              </div>
-              <p class="caps">
-                Hold <Cap k="menu" />
-              </p>
-            </li>
-          )
-        }
+        <li>
+          <h3>Your call sign</h3>
+          <div><p>The radio asks a ham for it once, and after that it's in the settings. It's on the screen when you turn the radio on, and it goes out with every message. After ten minutes of talking on a ham channel the radio reminds you to say it.</p></div>
+          <p class="caps">Hold <Cap k="menu" /></p>
+        </li>
         <li>
           <h3>Privacy codes</h3>
           <div><p>The 121 codes of family radios by their numbers. 1 to 38 are the same with most brands. A repeater's tone comes from the list. In spite of the name, a code keeps nobody from listening.</p></div>
@@ -432,27 +419,6 @@ const NUMBERS = [
           <div><p>One to five minutes, and two unless you change it. So a stuck button doesn't block a channel for long.</p></div>
           <p class="caps">Hold <Cap k="9" /></p>
         </li>
-      </ul>
-    </section>
-
-    <section id="extras">
-      <h2>Extras</h2>
-      <p>What nobody needs every day. Press the green key on any channel and choose "Extras".</p>
-      <ul class="groups extras">
-        {
-          extras.map(({ name, says, shows, alt, open }) => (
-            <li>
-              <Screen name={shows} alt={alt} />
-              <div>
-                <h3>{name}</h3>
-                {says.map((t) => (
-                  <p>{t}</p>
-                ))}
-                {open && <Untried what={open[0]}>{open[1]}</Untried>}
-              </div>
-            </li>
-          ))
-        }
       </ul>
     </section>
 
@@ -574,12 +540,12 @@ const NUMBERS = [
       <ul>
         <li>GPS, talking in a digital voice, Bluetooth, recording, a better receiver: that's hardware, and no firmware can add it.</li>
         <li>It hears no other digital voices than P25: no DMR, no D-STAR, no System Fusion.</li>
-        <li>Between 620 and 851 MHz it hears nothing, so the police channels around 770 MHz are out of its reach. The radio chip is deaf there. And as in every scanner sold in the United States, the frequencies of cell phones are left out.</li>
+        <li>Between 620 and 851 MHz it hears nothing, so the police channels around 770 MHz are out of its reach. As in every scanner sold in the United States, the frequencies of cell phones are left out.</li>
         <li>The factory firmware reads its menu aloud; Beowulf doesn't. And it doesn't turn itself off if you forget it.</li>
         <li>Its lists and its rules are those of the United States.</li>
         <li>The list of repeaters has gaps. <a href="/about/#lists">Where the lists come from</a></li>
       </ul>
-      <p class="next"><a class="button arrow" href="/compare/">Compare it with other radios</a> <a class="button quiet" href="/keys/">Try every key</a></p>
+      <p class="next"><a class="button arrow" href="/compare/">Compare it with other radios</a> <a class="button quiet" href="/apps/">Try the apps</a> <a class="button quiet" href="/keys/">Try every key</a></p>
     </section>
   </div>
 </Base>

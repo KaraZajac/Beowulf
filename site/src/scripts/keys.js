@@ -19,8 +19,6 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 document.querySelectorAll("[data-press]").forEach((b) => b.addEventListener("click", async () => {
   await ready(radio);
   const key = b.dataset.press, hold = "hold" in b.dataset;
-  // Without a repeater's channel, holding VFO/MR has nothing to show.
-  if (key === "vfo" && hold) await radio.steps([["exit", 1150, 250], ["band", 90, 300], ["2", 90, 300], ["4", 90, 700]]);
   radio.steps([[key, hold ? (key === "ptt" ? 2200 : 1150) : 90, 300]]);
 }));
 document.querySelectorAll("[data-group]").forEach((b) => b.addEventListener("click", async () => {

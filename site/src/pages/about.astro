@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { day, lists, made, many, newer, RELEASE, SOURCE } from "../lib/facts.js";
-import { CALLSIGN, FIRST_RADIO, ON_RADIOS, UNTRIED } from "../lib/stage.js";
+import { FIRST_RADIO, ON_RADIOS, UNTRIED } from "../lib/stage.js";
 import "../styles/about.css";
 
 // What it's built by: "Rules we build by" in ../../../docs/PLAN.md.
@@ -32,12 +32,13 @@ const SHOWN = [
   "When all channels are shown at once, noise isn't mistaken for a voice.",
   "Talking works.",
 ];
-SHOWN.push("The installer in the browser has put Beowulf on a tester's radio that still had the factory firmware, and updated both of ours.", "What versions 0.3.0 and 0.4.0 brought works: the languages, the call sign and all of the extras.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
+SHOWN.push("The installer in the browser has put Beowulf on a tester's radio that still had the factory firmware, and updated both of ours.", "What versions 0.3.0 and 0.4.0 brought works: the languages, the call sign, and the first eleven of the apps.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
 if (!UNTRIED.has("exams")) SHOWN.push("The license practice works with all three exams.");
 SHOWN.push(
   "The installer in the browser has also put the factory firmware back on one of ours.",
   "Digital voices in P25 come in, from a test transmitter of our own and from a real station. Encrypted calls stay silent, and a scan goes past them.",
   "On 800 and 900 MHz it hears what's there, but less than a receiver made for it.",
+  "The list of favorites behind the blue key, and its scan.",
 );
 const OPEN = [
   ...(UNTRIED.has("exams") ? ["The license practice with all three exams to choose from. With Technician alone it works."] : []),
@@ -46,17 +47,19 @@ const OPEN = [
   "Digital voices of a real system with several towers, or of one with Phase 2. Both have only come from our own transmitter so far.",
   "What the radio sends: its frequency, its width and its sound haven't been measured.",
   "Aircraft: none have been heard so far.",
-  "The battery saver, two channels in turn, hands-free talking, touch tones, and the squelch levels.",
+  "The battery saver, hands-free talking, touch tones, and the squelch levels.",
+  "Which tone somebody has, when a frequency was typed.",
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
   "Channels from a file, and a call that stops the music.",
   "Radios with a B at the end of their first line.",
   ...(UNTRIED.has("stock-python") ? ["The way back to the factory firmware with the program for Python. From the browser it works."] : []),
 ];
 const VERSIONS = [
+  ["0.7.0", "2026-12-31", "For everybody who wants to get into ham radio: first steps, what to say, 80 words of ham lingo, and the spelling alphabet. All fifteen apps have pictures now and open with the orange key. The blue key has a list of favorites, and scans it. When you've typed a frequency, the radio says which tone somebody has. And weak stations crackle less, digital voices are louder."],
   ["0.6.0", "2026-12-30", "Digital voices: it hears P25, which many police and fire departments talk in. And it listens on 800 and 900 MHz."],
   ["0.5.0", "2026-12-28", "License practice for all three U.S. ham exams: Technician, General and Extra."],
-  ...(CALLSIGN ? [["0.4.0", "2026-12-28", "More extras, and your call sign in the settings."]] : []),
-  ["0.3.0", "2026-12-27", "Sixteen languages, and the radio's first question is which one. A new list, the extras: a picture of the whole band, who was on the air, your own channels to rename, to move and to delete, messages from radio to radio, and a receiver for SSB and Morse code, with the Morse written out as text."],
+  ["0.4.0", "2026-12-28", "Six more apps, and your call sign in the settings."],
+  ["0.3.0", "2026-12-27", "Sixteen languages, and the radio's first question is which one. And the first five apps: a picture of the whole band, who was on the air, your own channels to rename, to move and to delete, messages from radio to radio, and a receiver for SSB and Morse code, with the Morse written out as text."],
   ["0.2.0", "2026-12-27", "What two real radios taught us in their first hours: the squelch opens at once, so a scan doesn't skip anybody. Noise isn't mistaken for a voice. FM stations play as soon as they're strong enough. And the nine squelch levels say how clean a signal has to be."],
   ["0.1.0", "2026-12-27", "The first version on a real radio."],
 ];
@@ -86,9 +89,9 @@ const LISTS = [
       <div>
         <h2>Why it exists</h2>
         <p>
-          A radio like this one can hear hams, weather stations, boats, trains and much more. But it comes nearly empty, and all of that has to be looked up and typed in. That's why radio is hard to get into.
+          A radio like this one can hear hams, weather stations, boats, trains and much more. But it comes nearly empty, and all of that has to be looked up and typed in. Then somebody says "QSL, 73", and there's an exam, too. That's why ham radio is hard to get into.
         </p>
-        <p>Beowulf brings the whole country's lists along. You type your ZIP code, and it's ready: simple enough for somebody's first radio, and right for an old hand who just wants one that works.</p>
+        <p>Beowulf is for people who want to get into it all the same. It brings the whole country's lists along: you type your ZIP code, and you hear who's around you. And it lets you practice what comes next, on the radio itself: what to say, what the others mean, Morse code, and the real questions of the exam. It's right for an old hand, too, who just wants a radio that works.</p>
       </div>
       <dl class="by">
         {

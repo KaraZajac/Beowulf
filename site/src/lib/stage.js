@@ -17,11 +17,6 @@ export const INSTALLS = true;
 /** true once the site is open, and the source code with it. They belong together: the pages carry the firmware, and what it's built on is under the GPL. */
 export const PUBLIC = true;
 
-/** What the extras of the version on the site are, in the order of the radio's own list. The pages show no others. */
-export const EXTRAS = ["band", "calls", "mychannels", "messages", "sideband", "find", "hide", "learn", "practice", "quiet", "share"];
-/** Whether that version has "My call sign" in its settings. */
-export const CALLSIGN = true;
-
 /**
  * What only the simulated radio has seen so far. Whoever takes a word out of here also takes the note away that stands beside that function on the front page and on
  * /features/. The two lists on /about/ are written by hand.
@@ -32,7 +27,7 @@ export const UNTRIED = new Set(later ? [] : [
   "moved", // it notices that it's somewhere else
   "sense", // the search for whoever is on the air
   "match", // finding a friend's channel and code
-  "two", // two channels in turn
+  "tone", // which tone somebody has, in frequency mode
   "storm", // the storm alert
   "direct", // hearing others without the repeater
   "squelch", // its nine steps

@@ -63,35 +63,59 @@ const press=(b,on,off)=>{
 
 // The examples: which key, how long, and how long to look at the result. Instead of a key there may be something to do and to undo again.
 const HOLD=1150,HOME=[['exit',HOLD,250],['band'],['1']],OPENED=[['exit',HOLD,250]],again=(n,step)=>Array(n).fill(step);
+// The apps, in the order of the radio's own list (firmware/core/src/ui/icons.txt). The orange key opens it, and then it's down to one of them, and in.
+const APPS='steps phrases lingo spell learn exam band calls edit texts sideband finder hide quiet share'.split(' '),app=(name,ms=900)=>[['vfo',90,500],...again(APPS.indexOf(name),['down',90,220]),['menu',90,ms]];
+// Whoever hasn't said yet that they're a ham does it now: the talk button asks.
+const ham=x=>x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]];
 const EXAMPLES={
  scan:[say("Scan for voices"),()=>[...HOME,['up',HOLD]]],
  everyone:[say("Everyone at once"),()=>[...HOME,['side']]],
  match:[say("Match a friend's radio"),x=>[...HOME,['menu'],['up'],['menu',90,1300],[x.friend,0,3400],['menu']]],
  nearest:[say("The nearest repeater"),()=>[...OPENED,['band'],['2'],['4']]],
- direct:[say("Hear them directly"),x=>[...OPENED,['band'],['2'],['4',90,1500],[()=>x.core.somebody_talks(),0,2300],['vfo',HOLD,3000],['vfo',HOLD]]],
- tones:[say("Dial with touch tones"),x=>[...OPENED,['band'],['2'],['4',90,1500],...x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],
+ direct:[say("Hear them directly"),x=>[...OPENED,['band'],['2'],['4',90,1500],[()=>x.core.somebody_talks(),0,1300],['menu',90,300],...again(4,['down',90,120]),['menu',90,3000],['exit']]],
+ tones:[say("Dial with touch tones"),x=>[...OPENED,['band'],['2'],['4',90,1500],...ham(x),
   [on=>on&&x.button(true),0,600],...'146#'.split('').map(k=>[k==='#'?'hash':k,220,330]),[on=>on&&x.button(false),0,100]]],
  // S, A, M: the radio only asks once who one is.
- message:[say("Send a message"),x=>[...OPENED,['band'],['2'],['1',90,1500],...x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]],
-  ['menu'],...again(3,['up',90,330]),['menu'],...again(3,['down',90,330]),['menu',90,900],...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,1300]],
+ message:[say("Send a message"),x=>[...OPENED,['band'],['2'],['1',90,1500],...ham(x),
+  ...app('texts'),...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,1300]],
   ['menu',90,900],...again(4,['down',90,500]),['menu',90,600]]],
- morse:[say("Read Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(4,['down',90,330]),['menu',90,1100],['menu']]],
+ morse:[say("Read Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],...app('sideband',1100),['menu']]],
  weather:[say("The weather"),()=>[...OPENED,['star']]],
- frequency:[say("Type a frequency"),x=>[...HOME,['vfo'],...String(Math.floor(x.info()[9]/1000)).split('').map(d=>[d,90,260])]],
+ // The first of fifteen: it says what to do, goes there, and has noticed after two seconds that somebody was heard.
+ steps:[say("First steps"),()=>[...OPENED,['band'],['2'],['1',90,1100],...app('steps',1200),['menu',90,1900],['menu',90,3000]]],
+ // The words for the first call, and they stay there while one says them. S, A, M, if it doesn't know yet who one is.
+ words:[say("What do I say?"),x=>[...OPENED,['band'],['2'],['1',90,1500],...ham(x),
+  ...app('phrases'),...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,900]],
+  ['menu',90,2600],['ptt',3600,1500]]],
+ // 7 goes to P, and once more to Q. From there it's seven lines down.
+ lingo:[say("What does QSL mean?"),()=>[...OPENED,['band'],['2'],['1',90,1100],...app('lingo',1100),['7',90,500],['7',90,700],...again(7,['down',90,170]),['menu',90,3000]]],
+ // K, A, T, E on the number keys.
+ spelling:[say("Spell a name"),()=>[...OPENED,['band'],['2'],['1',90,1100],...app('spell'),
+  ['5'],['5',90,1300],['2',90,1300],['8',90,1300],['3'],['3',90,2000]]],
+ frequency:[say("Type a frequency"),x=>[...HOME,['vfo',HOLD],...String(Math.floor(x.info()[9]/1000)).split('').map(d=>[d,90,260])]],
  // Who has switched talking on already sees it asked all the same.
  talk:[say("Talk for the first time"),x=>[...HOME,['5'],...x.info()[10]&1?[['menu'],['down'],['down'],['menu',90,900],['exit',90,900]]:[],['ptt',900,1600],['menu',90,2600],['menu'],['ptt',2600]]],
  heard:[say("What's on the air?"),()=>[...HOME,['band'],['0']]],
  // From 860.5 MHz on: the scan goes past an encrypted call and stops at one that everybody may hear. Then the encrypted one alone.
- digital:[say("Hear a digital voice"),()=>[...HOME,['vfo'],...'860500'.split('').map(d=>[d,90,260]),[()=>{},0,900],['up',HOLD]]],
- secret:[say("An encrypted call"),()=>[...HOME,['vfo'],...'860550'.split('').map(d=>[d,90,260])]],
+ digital:[say("Hear a digital voice"),()=>[...HOME,['vfo',HOLD],...'860500'.split('').map(d=>[d,90,260]),[()=>{},0,900],['up',HOLD]]],
+ secret:[say("An encrypted call"),()=>[...HOME,['vfo',HOLD],...'860550'.split('').map(d=>[d,90,260])]],
+ band:[say("See the band"),()=>[...OPENED,['band'],['2'],['1',90,1100],...app('band',600)]],
+ // The scan stops at somebody or other, and then they're on the list.
+ calls:[say("Who was on the air?"),()=>[...HOME,['up',HOLD,9000],['exit',HOLD,400],...app('calls',2500)]],
+ // Channel 5, kept, and what one can do with it.
+ channels:[say("Your own channels"),()=>[...HOME,['5',90,1100],['ab',HOLD,900],['exit'],...app('edit',1500),['menu',90,2500]]],
+ quiet:[say("A quiet channel"),()=>[...HOME,['5',90,1100],...app('quiet',9000)]],
+ // W7XYZ, which nobody can have: an X is never the first letter after the digit. Whatever stood there before is wiped first.
+ hide:[say("Hide a radio"),x=>[...OPENED,['band'],['2'],['1',90,1500],...ham(x),['menu',HOLD],...again(3,['up',90,250]),['menu',90,700],...again(8,['band',90,60]),['9',90,1200],...again(5,['7',90,110]),[()=>{},0,1100],
+  ...again(2,['9',90,110]),[()=>{},0,1100],...again(3,['9',90,110]),[()=>{},0,1100],...again(4,['9',90,110]),[()=>{},0,1100],['menu',90,700],['exit',HOLD,400],...app('hide',1500),['menu',90,6000],['exit']]],
  // The seventh line of the groups, over the end of the first page, and then through all of its channels.
- hunt:[say("Find a transmitter"),x=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(5,['down',90,260]),['menu',90,1100],[()=>x.core.hide(),0,100]]],
- learn:[say("Learn Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(7,['down',90,220]),['menu',90,1100]]],
- exam:[say("Practice for the license"),()=>[...OPENED,['band'],['2'],['1',90,1100],['menu'],...again(3,['up',90,330]),['menu'],...again(8,['down',90,200]),['menu',90,1500],['menu',90,3500],['1',90,3000]]],
- share:[say("Share a channel"),()=>[...HOME,['5',90,1100],['menu'],['up'],['up'],['menu'],...again(10,['down',90,180]),['menu',90,1100]]],
+ hunt:[say("Find a transmitter"),x=>[...OPENED,['band'],['2'],['1',90,1100],...app('finder',1100),[()=>x.core.hide(),0,100]]],
+ learn:[say("Learn Morse"),()=>[...OPENED,['band'],['2'],['1',90,1100],...app('learn',1100)]],
+ exam:[say("Practice for the license"),()=>[...OPENED,['band'],['2'],['1',90,1100],...app('exam',1500),['menu',90,3500],['1',90,3000]]],
+ share:[say("Share a channel"),()=>[...HOME,['5',90,1100],...app('share',1100)]],
  train:[say("Wait for a train"),()=>[...HOME,['band',90,900],...again(6,['down',90,330]),['menu',90,900],['up',HOLD]]],
- // Three and nine: two families.
- two:[say("Listen to two channels"),()=>[...HOME,['3'],['9'],['ab',HOLD]]],
+ // Three and nine, two families, go on the small list with the blue key held. One press shows it, another one scans it. Red closes what comes after holding it, whichever that is: whoever does this twice has them on it already.
+ two:[say("Scan your favorites"),()=>[...HOME,['3',90,1200],['ab',HOLD,900],['exit'],['9',90,1200],['ab',HOLD,900],['exit'],['ab',90,1900],['ab']]],
  hands:[say("Talk with your hands full"),x=>[...HOME,['5'],...x.info()[10]&1?[]:[['ptt',90,1600],['menu',90,2600],['menu',90,900]],['4',HOLD],['menu'],['menu',90,900],['exit',90,1200],
   [x.speak,0,3200]]],
  // A family talks on 3 now and then.

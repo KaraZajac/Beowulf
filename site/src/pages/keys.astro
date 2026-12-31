@@ -8,10 +8,10 @@ import "../styles/keys.css";
 // The keys in the order one meets them: what a tap does, and what holding them does. `press` is what the buttons press, where that isn't the key itself.
 const KEYS = [
   { k: "band", name: "Lime key", tap: "The groups: family, ham, weather and seven more", hold: "Your places: home, work, weekend, vacation, on the way" },
-  { k: "menu", name: "Green key", tap: "Options for what's on the screen, and the extras. Also: yes", hold: "Settings" },
-  { k: "exit", name: "Red key", tap: "Back", hold: "Everything back to normal" },
-  { k: "vfo", name: "VFO/MR", tap: "Type a frequency, and back", hold: "On a repeater's channel: hear the others directly, without the repeater" },
-  { k: "ab", name: "A/B", tap: "Back to the channel you were on before", hold: "Listen to both in turn, this one and the one before" },
+  { k: "menu", name: "Green key", tap: "Options for what's on the screen. Also: yes", hold: "Settings" },
+  { k: "exit", name: "Red key", tap: "Back. From the weather and from music, to your channel", hold: "Everything back to normal" },
+  { k: "vfo", name: "VFO/MR", tap: "The apps. Once more closes them", hold: "Type a frequency. Once more leads back" },
+  { k: "ab", name: "A/B", tap: "Your favorites. Once more scans them", hold: "Puts this channel on that list, or in the list takes it off" },
   { k: "arrows", press: "up", name: "▲ ▼", tap: "Next channel", hold: "Scan the group" },
   { k: "star", name: "✱", tap: "Weather. In a scan: leave this channel out", hold: "Lock the keys" },
   { k: "hash", name: "#", tap: "The channels of this group as a list. Repeaters, weather stations and airports: the nearest first", hold: "Scan" },
@@ -26,7 +26,7 @@ const NUMBERS = [
   ["4", "VOX", "Hands-free: your voice is the talk button"],
   ["5", "WN", "Wide or narrow, in frequency mode"],
   ["6", "ABR", "How long the light stays on"],
-  ["7", "TDR", "Watch two channels"],
+  ["7", "TDR", "Scan your favorites"],
   ["8", "BEEP", "Key beep"],
   ["9", "TOT", "Talk limit"],
   ["0", "SQL", "Squelch: how clean a signal has to be"],

@@ -177,3 +177,5 @@ a.flag:hover u{text-decoration-thickness:2px}
 @media print{.top,.caption,.mini{display:none}}
 
 .nb{white-space:nowrap}
+/* The picture of an app: as many dots as on the radio. */
+.app-icon{display:block;width:100%;height:auto;aspect-ratio:1}

@@ -18,8 +18,8 @@ b.big{display:block;font:400 184px/.78 "Jersey 20";margin-left:-5px}
 p{font:800 47px/1.1 "Red Hat Display";letter-spacing:-.022em;margin:44px 0 0}
 .at{position:absolute;right:74px;top:34px}
 .radio{--u:1.02px!important}
-canvas{background:url(${data("public/screens/en/where.png", "image/png")}) center/100% 100%!important;image-rendering:auto}
-</style><div class="text"><b class="big">Beowulf</b><p>gives your $40 radio<br>the brains of a $500 one.</p></div><div class="at">${fs.readFileSync(at("src/radio/radio.html"), "utf8")}</div>`;
+canvas{background:url(${data("public/screens/en/apps.png", "image/png")}) center/100% 100%!important;image-rendering:auto}
+</style><div class="text"><b class="big">Beowulf</b><p>makes a $40 radio<br>your way into ham radio.</p></div><div class="at">${fs.readFileSync(at("src/radio/radio.html"), "utf8")}</div>`;
 
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.setContent(html);

@@ -1,0 +1,14 @@
+---
+// The picture of an app, dot by dot as on the radio: sixteen by sixteen, with round corners, and twelve by twelve white ones in the middle.
+import { app } from "../lib/apps.js";
+interface Props {
+  id: string;
+}
+const { color, rows } = app(Astro.props.id)!;
+// Neighbors in a row are one piece, so there are no seams between them.
+const dots = rows.flatMap((row: string, y: number) => [...row.matchAll(/x+/g)].map((m) => `M${m.index! + 2} ${y + 2}h${m[0].length}v1h-${m[0].length}z`)).join("");
+---
+
+<svg class="app-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"
+  ><path fill={`#${color}`} d="M3 0h10v1h2v2h1v10h-1v2h-2v1H3v-1H1v-2H0V3h1V1h2z"></path><path fill="#fff" d={dots}></path></svg
+>

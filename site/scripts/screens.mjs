@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import zlib from "node:zlib";
 import made from "../src/radio/made.json" with { type: "json" };
-import { EXTRAS } from "../src/lib/stage.js";
+import icons from "../src/radio/icons.json" with { type: "json" };
 
 const here = path.join(import.meta.dirname, "../src/radio"), to = path.join(import.meta.dirname, "../public/screens");
 const file = (f) => fs.readFileSync(path.join(here, f));
@@ -81,8 +81,9 @@ function png(r) {
 }
 
 const HOLD = 1150, digits = (s) => [...s].map((d) => [d, 90, 170]), again = (n, s) => Array(n).fill(s);
-// On a ham channel: the options, and in them the extras, the third line from the end. There one goes down to `name`.
-const extra = (x, name) => x.steps(["band"], ["2"], ["1", 90, 1500], ["menu"], ...again(3, ["up", 90, 330]), ["menu", 90, 900], ...again(EXTRAS.indexOf(name), ["down", 90, 330]));
+// The orange key, and down to an app. On a ham channel, unless another one was chosen before.
+const app = (x, name) => x.steps(["vfo", 90, 500], ...again(icons.findIndex((i) => i.name === name), ["down", 90, 330]));
+const extra = (x, name) => app(x.steps(["band"], ["2"], ["1", 90, 1500]), name);
 const HAM = [["band"], ["2"], ["1", 90, 1500], ["ptt", 90, 1800], ["menu", 90, 900], ["down"], ["menu", 90, 900], ["exit", 90, 900]];
 // A letter with the number keys, as on an old telephone, and a call sign that nobody can have: after the digit it begins with X.
 const press = (key, times) => [...again(times - 1, [key, 90, 160]), [key, 90, 1300]];
@@ -103,10 +104,12 @@ const SCREENS = {
   ask: (x) => x.zip(98101).steps(["band"], ["1"], ["5"], ["ptt", 900, 700], ["menu", 90, 900]),
   elsewhere: (x) => { x.zip(60601).steps(["exit", HOLD, 3200]); x.core.turn_off(); x.run(300); x.core.drive(53202); x.core.turn_on(); return x.run(14_000); },
   groups: (x) => x.zip(98101).steps(["band", 90, 900]),
-  frequency: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo"], ...digits("146520")),
+  frequency: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo", HOLD], ...digits("146520")),
+  // Somebody whom no list knows, and which tone they have.
+  tone: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo", HOLD], ...digits("146595")).until((i) => i[1] > 0).run(1500),
   // Digital voices: one that everybody may hear, and one that's encrypted. Both are made up, in ../page/src/lib.rs.
-  digital: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo"], ...digits("860625")).until((i) => i[1] > 0).run(700),
-  secret: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo"], ...digits("860550")).until((i) => i[1] > 0).run(700),
+  digital: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo", HOLD], ...digits("860625")).until((i) => i[1] > 0).run(700),
+  secret: (x) => x.zip(98101).steps(["band"], ["1"], ["vfo", HOLD], ...digits("860550")).until((i) => i[1] > 0).run(700),
   sense: (x) => x.zip(98101).steps(["band"], ["1"], ["band"], ["0"]).until((i) => i[1] > 0).run(250),
   // The groups, as they look when one gets there. Nobody talks, so that they look alike.
   family: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900]),
@@ -120,27 +123,37 @@ const SCREENS = {
   mine: (x) => x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500], ["menu"], ["up"], ["up"], ["menu", 90, 2600], ["exit", HOLD, 400], ["band"], ["9", 90, 1200]),
   places: (x) => x.zip(98101).steps(["band", HOLD, 900]),
   // What's fetched from the memory chip.
-  extras: (x) => extra(x.zip(98101), "band"),
+  apps: (x) => x.zip(98101).steps(["band"], ["2"], ["1", 90, 1500], ["vfo", 90, 900]),
+  // The first of the fifteen has happened: somebody was heard at the weather station. The mark is at the next one.
+  steps: (x) => extra(x.zip(98101), "steps").steps(["menu", 90, 900], ["menu", 90, 900], ["menu", 90, 6000], ["menu", 90, 900]),
+  words: (x) => extra(x.zip(98101).steps(...HAM, ...CALL), "phrases").steps(["menu", 90, 900], ["menu", 90, 900]),
+  lingo: (x) => extra(x.zip(98101), "lingo").steps(["menu", 90, 700], ["7", 90, 400], ["7", 90, 400], ...again(7, ["down", 90, 170]), ["menu", 90, 700]),
+  spelling: (x) => extra(x.zip(98101), "spell").steps(["menu", 90, 900], ["5", 90, 160], ["5", 90, 1300], ["2", 90, 1300], ["8", 90, 1300], ["3", 90, 160], ["3", 90, 1500]),
   band: (x) => extra(x.zip(98101), "band").steps(["menu", 90, 700]).best([0xa4, 0xe2, 0xa4]),
   calls: (x) => extra(x.zip(98101).steps(["band"], ["1"], ["up", HOLD, 45_000], ["exit", HOLD, 400]), "calls").steps(["menu", 90, 900]),
-  mychannels: (x) => { x.zip(98101); for (const n of ["4", "6", "8"]) x.steps(["band"], ["2"], [n, 90, 1500], ["menu"], ["up"], ["up"], ["menu", 90, 2600], ["exit", HOLD, 400]); return extra(x, "mychannels").steps(["menu", 90, 900], ["menu", 90, 900]); },
-  message: (x) => extra(x.zip(98101).steps(...HAM), "messages").steps(["menu", 90, 900], ...again(4, ["7", 90, 160]), ["2", 90, 330], ["6", 90, 1300], ["menu", 90, 1300], ["menu", 90, 900], ...again(4, ["down", 90, 500]), ["menu", 90, 9000]),
+  mychannels: (x) => { x.zip(98101); for (const n of ["4", "6", "8"]) x.steps(["band"], ["2"], [n, 90, 1500], ["menu"], ["up"], ["up"], ["menu", 90, 2600], ["exit", HOLD, 400]); return extra(x, "edit").steps(["menu", 90, 900], ["menu", 90, 900]); },
+  message: (x) => extra(x.zip(98101).steps(...HAM), "texts").steps(["menu", 90, 900], ...again(4, ["7", 90, 160]), ["2", 90, 330], ["6", 90, 1300], ["menu", 90, 1300], ["menu", 90, 900], ...again(4, ["down", 90, 500]), ["menu", 90, 9000]),
   morse: (x) => extra(x.zip(98101), "sideband").steps(["menu", 90, 1100], ["menu", 90, 44_000]),
   // Somebody has hidden a transmitter: ten seconds they turn around, then they walk to it.
-  find: (x) => { extra(x.zip(98101), "find").steps(["menu", 90, 1100]); x.core.hide(); return x.run(21_000); },
+  find: (x) => { extra(x.zip(98101), "finder").steps(["menu", 90, 1100]); x.core.hide(); return x.run(21_000); },
   hide: (x) => extra(x.zip(98101).steps(...HAM, ...CALL), "hide").steps(["menu", 90, 1100], ["menu", 90, 2200]),
   // Two letters are new, and then the first questions.
   learn: (x) => extra(x.zip(98101), "learn").steps(["menu", 90, 2600], ...again(4, ["2", 90, 3000])),
   // First which exam, and behind each one how much of it one knows. Then a question: which one depends on the moment, and at this one it's short enough to be seen with all of its answers.
-  exams: (x) => extra(x.zip(98101).knows(312, 87, 0), "practice").steps(["menu", 90, 900]),
-  practice: (x) => extra(x.zip(98101), "practice").steps(["menu", 90, 1476], ["menu", 90, 3500]),
-  // A family channel: there the extras are the last line of the options but one.
-  quiet: (x) => x.zip(98101).steps(["band"], ["1"], ["5", 90, 1100], ["menu"], ["up"], ["up"], ["menu"], ...again(EXTRAS.indexOf("quiet"), ["down", 90, 330]), ["menu", 90, 75_000]),
-  share: (x) => x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500], ["menu"], ...again(3, ["up", 90, 330]), ["menu", 90, 900], ...again(EXTRAS.indexOf("share"), ["down", 90, 330]), ["menu", 90, 1500]),
+  exams: (x) => extra(x.zip(98101).knows(312, 87, 0), "exam").steps(["menu", 90, 900]),
+  practice: (x) => extra(x.zip(98101), "exam").steps(["menu", 90, 1476], ["menu", 90, 3500]),
+  quiet: (x) => app(x.zip(98101).steps(["band"], ["1"], ["5", 90, 1100]), "quiet").steps(["menu", 90, 75_000]),
+  share: (x) => app(x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500]), "share").steps(["menu", 90, 1500]),
   options: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900], ["menu", 90, 900]),
   settings: (x) => x.zip(98101).steps(["menu", HOLD, 900]),
   code: (x) => x.zip(98101).steps(["band"], ["1"], ["1", 90, 200], ["5", 90, 900], ["menu"], ["menu"], ...again(7, ["up", 90, 120]), [() => {}, 0, 500]),
-  two: (x) => x.zip(98101).steps(["band"], ["1"], ["3", 90, 3600], ["9", 90, 1600], ["ab", HOLD, 900]),
+  // Six channels on the list behind the blue key: two families, a calling channel, two repeaters and the weather. Red closes what the radio says about each one.
+  favorites: (x) => {
+    x.zip(98101);
+    for (const [group, ...number] of [["1", "1", "5"], ["1", "7"], ["2", "1"], ["2", "4"], ["2", "6"], ["3"]])
+      x.steps(["band"], [group, 90, 900], ...number.map((k, i) => [k, 90, i + 1 < number.length ? 160 : 1500]), ["ab", HOLD, 700], ["exit", 90, 400]);
+    return x.steps(["ab", 90, 900], ["down", 90, 500], ["down", 90, 500], ["down", 90, 900]);
+  },
   talking: (x) => { x.zip(98101).steps(["band"], ["1"], ["5"], ["ptt", 900, 700], ["menu", 90, 900], ["menu", 90, 900]); x.core.talk(1); return x.run(1500); },
   tones: (x) => { x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500], ["ptt", 90, 1800], ["menu", 90, 900], ["down"], ["menu", 90, 900], ["exit", 90, 900]); x.core.talk(1); x.run(500);
     for (const k of ["1", "4", "6"]) { x.core.key(CODE[k] ?? +k); x.run(220); x.core.key(255); x.run(200); } return x; },

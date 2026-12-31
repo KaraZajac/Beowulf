@@ -1,0 +1,84 @@
+---
+import AppIcon from "../components/AppIcon.astro";
+import Cap from "../components/Cap.astro";
+import Radio from "../components/Radio.astro";
+import Untried from "../components/Untried.astro";
+import Base from "../layouts/Base.astro";
+import { app, APPS } from "../lib/apps.js";
+import { screen } from "../lib/facts.js";
+import "../styles/apps.css";
+
+// The same six come first on the radio, too.
+const PARTS = [
+  ["start", "To get into ham radio", "From the first minute with a new radio to the license, and what comes after it.", ["steps", "phrases", "lingo", "spell", "learn", "exam"]],
+  ["everyday", "For every day", "Who's there, who was there, and your own channels.", ["band", "calls", "edit", "texts", "quiet", "share"]],
+  ["curious", "For the curious", "What there is beyond the usual channels.", ["sideband", "finder", "hide"]],
+] as const;
+const shown = PARTS.flatMap(([, , , ids]) => ids);
+if (shown.length !== APPS.length || !APPS.every((a) => (shown as readonly string[]).includes(a.id))) throw new Error("src/pages/apps.astro doesn't show every app of the radio");
+---
+
+<Base
+  title="Apps for your first radio: Beowulf"
+  description="Fifteen apps inside Beowulf, the free firmware for the Baofeng UV-5RM: first steps, what to say on the air, ham lingo, the spelling alphabet, Morse code, practice for all three ham exams, and more. Try each one in your browser."
+>
+  <div class="with-radio low wide page">
+    <header class="opening lilac">
+      <h1>Fifteen apps, already inside</h1>
+      <p class="lead">
+        Press the orange key, and there they are: on the radio itself, without a phone and without the internet. The first six are for people who are new to ham radio. Try any of them here, it's the same program.
+      </p>
+      <p class="caps"><Cap k="vfo" /> <Cap k="arrows" /> <Cap k="menu" /></p>
+    </header>
+    <Radio />
+    <div class="rest">
+      {
+        PARTS.map(([id, title, text, ids]) => (
+          <section id={id}>
+            <h2>{title}</h2>
+            <p>{text}</p>
+            <ul class="apps">
+              {ids.map((k) => {
+                const { name, says, example, shows, alt, open } = app(k)!;
+                return (
+                  <li id={k}>
+                    <AppIcon id={k} />
+                    <div>
+                      <h3>{name}</h3>
+                      {says.map((t: string) => (
+                        <p>{t}</p>
+                      ))}
+                      {open && <Untried what={open[0]}>{open[1]}</Untried>}
+                      <div class="acts">
+                        <button class="button" type="button" data-example={example} aria-label={`Show me: ${name}`}>
+                          <i class="play" aria-hidden="true" />
+                          Show me
+                        </button>
+                      </div>
+                      <noscript>
+                        <img class="shot" src={screen(shows)} width="320" height="256" alt={alt} loading="lazy" />
+                      </noscript>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
+      }
+      <section class="panel">
+        <h2>More to come</h2>
+        <p>
+          The apps lie in the radio's memory chip, and there's still room. What would have helped you with your first radio? <a href="https://github.com/KaraZajac/Beowulf/issues">Tell us on GitHub</a>
+        </p>
+        <p class="next"><a class="arrow" href="/features/">Everything else it can do</a> <a class="arrow" href="/install/">Put it on your radio</a></p>
+      </section>
+    </div>
+  </div>
+  <div class="mini night" aria-hidden="true">
+    <canvas data-screen width="160" height="128"></canvas>
+    <div data-caption><b></b><span></span></div>
+  </div>
+</Base>
+
+<script src="../scripts/apps.js"></script>
