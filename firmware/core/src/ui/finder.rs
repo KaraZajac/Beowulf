@@ -18,6 +18,8 @@ use crate::paint::{Canvas, W};
 
 /// The picture: so many bars, each two dots wide, a new one every fifth of a second, and so high at most.
 const BARS: usize = 76;
+/// Right beside it, for the first steps.
+const FOUND: u8 = 85;
 const EVERY: u32 = 200;
 const TALL: i16 = 48;
 const FLOOR: i16 = 106;
@@ -235,7 +237,18 @@ impl Ui {
     pub(super) fn finder_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         match go {
             Go::Side => self.home(m),
-            Go::Back => self.wants = Some(Part::List),
+            Go::Back => {
+                // Whoever was that close has found it.
+                let mut i = 0;
+                while i < BARS {
+                    if self.rooms.finder().past[i] >= FOUND {
+                        steps::mark(m, 1 << steps::FOX);
+                        break;
+                    }
+                    i += 1;
+                }
+                self.wants = Some(Part::List);
+            }
             Go::Lime => {
                 let f = self.rooms.finder();
                 f.voice = !f.voice;

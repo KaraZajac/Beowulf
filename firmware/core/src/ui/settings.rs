@@ -22,6 +22,10 @@ impl Ui {
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
     pub(super) fn settings_key<M: Memory>(&mut self, go: Go, m: &mut M) {
+        if self.goal & steps::LEADS != 0 {
+            // What's opened from here has nothing to do with the first steps any more.
+            self.goal = 0;
+        }
         let row = self.row;
         let lines = match self.screen {
             Screen::Options | Screen::Settings => self.rows().1,

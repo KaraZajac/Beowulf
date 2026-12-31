@@ -132,6 +132,12 @@ const PARTS = [
     // It has come to a question and answered it: the right answer is green then, and nothing else is, between the title and the keys.
     check(`${on}: a question of the exam, and its answer`, await p.evaluate(() => { const c = document.querySelector('canvas'), k = c.width / 160, d = c.getContext('2d').getImageData(0, 16 * k, c.width, 94 * k).data;
       let green = 0; for (let i = 0; i < d.length; i += 4) green += d[i + 1] > 200 && d[i] < 190 && d[i + 2] < 190; return green / k / k > 20; }));
+    await example(p, 'First steps');
+    await wait(p, 14_500);
+    await shot(p, on + '-steps');
+    // It has gone to the weather, somebody was heard there, and now a large green picture says that this one is done.
+    check(`${on}: the first of the first steps`, await p.evaluate(() => { const c = document.querySelector('canvas'), k = c.width / 160, d = c.getContext('2d').getImageData(56 * k, 16 * k, 48 * k, 38 * k).data;
+      let green = 0; for (let i = 0; i < d.length; i += 4) green += d[i + 1] > 200 && d[i] < 190 && d[i + 2] < 190; return green / k / k > 200; }));
     await example(p, 'Share a channel');
     await wait(p, 11_000);
     await shot(p, on + '-share');

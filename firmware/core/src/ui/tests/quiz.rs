@@ -292,10 +292,10 @@ fn each_exam_remembers_by_itself() {
         answer(&mut b, true);
         b.keys("x");
     }
-    // Everything it writes down is in its own four sectors.
+    // Everything it writes down is in its own four sectors, but for the ten right answers that are one of the first steps.
     let before = school().chip.bytes;
     let changed: Vec<u32> = (0..before.len() as u32 / SECTOR).filter(|i| before[(i * SECTOR) as usize..][..SECTOR as usize] != b.chip.bytes[(i * SECTOR) as usize..][..SECTOR as usize]).collect();
-    assert_eq!(changed, (KNOWN / SECTOR..=CHOICES / SECTOR).collect::<Vec<_>>());
+    assert_eq!(changed, (KNOWN / SECTOR..=CHOICES / SECTOR).chain([steps::DONE / SECTOR]).collect::<Vec<_>>());
     assert_eq!((CHOICES - KNOWN) / SECTOR, MOST as u32);
 }
 

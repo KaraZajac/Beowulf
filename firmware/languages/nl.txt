@@ -304,6 +304,54 @@ Passed         | 22 | Passed!                  | Geslaagd!
 NotPassed      | 22 | Not yet                  | Nog niet
 Enough         | 22 | # right ones pass.       | Je hebt er # nodig.
 AllKnown       | 22 | You know them all!       | Je kent ze allemaal!
+Steps          | 14 | First steps              | Eerste stappen
+StepWeather    | 18 | Hear the weather         | Het weer horen
+Weather1       | 22 | A voice reads it out     | Een stem leest het
+Weather2       | 22 | all day and all night.   | dag en nacht voor.
+StepMusic      | 18 | Play some music          | Muziek luisteren
+Music1         | 22 | It's an FM radio, too.   | Er zit ook FM in.
+Music2         | 22 | Calls still come in.     | Oproepen gaan voor.
+StepPilot      | 18 | Hear a pilot             | Een piloot horen
+Pilot1         | 22 | Planes call the tower    | Ze roepen de toren op
+Pilot2         | 22 | when they come and go.   | bij start en landing.
+StepHam        | 18 | Hear a ham               | Een zendamateur
+Ham1           | 22 | They talk just for fun   | Ze praten voor plezier
+Ham2           | 22 | on their own channels.   | op eigen kanalen.
+StepCatch      | 18 | Catch a voice            | Vang een stem
+Catch1         | 22 | Hold an arrow key: the   | Houd een pijl in: hij
+Catch2         | 22 | radio finds somebody.    | zoekt iemand.
+StepHelp       | 18 | Call for help            | Hulp roepen
+Taps1          | 22 | In danger: tap the key   | In gevaar: tik 5 keer
+Taps2          | 22 | for the light 5 times.   | op de lamptoets.
+StepKeep       | 18 | Keep a channel           | Kanaal bewaren
+Any1           | 22 | Any brand: it finds      | Elk merk: hij vindt
+Any2           | 22 | the channel and code.    | kanaal en code.
+StepTalk       | 18 | Talk to a friend         | Praat met iemand
+Talk1          | 22 | Both on one channel.     | Op hetzelfde kanaal.
+Talk2          | 22 | Press, wait, speak.      | Druk in, wacht, praat.
+StepName       | 18 | Who are you?             | Wie ben je?
+Name1          | 22 | Your call sign or name   | Roepletters of naam
+Name2          | 22 | goes with your texts.    | gaan met berichten mee
+StepText       | 18 | Send a text              | Bericht sturen
+Text1          | 22 | Another Beowulf radio    | Een andere Beowulf
+Text2          | 22 | gets it in a second.     | krijgt het meteen.
+StepFox        | 18 | Go on a fox hunt         | Op vossenjacht
+Fox1           | 22 | Somebody hides a radio   | Iemand verstopt een
+Fox2           | 22 | and you track it down.   | radio en jij zoekt.
+StepLetters    | 18 | Two Morse letters        | Twee morseletters
+Letters1       | 22 | K and M come first.      | Eerst de K en de M.
+Letters2       | 22 | Tell them by ear.        | Herken ze op gehoor.
+StepTen        | 18 | Ten exam questions       | Tien vragen
+Ten1           | 22 | Nobody sees mistakes,    | Van het examen. Fouten
+Ten2           | 22 | and they come back.      | ziet niemand.
+StepPass       | 18 | Practice exam            | Proefexamen
+Pass1          | 22 | 35 questions, like the   | 35 vragen, net als
+Pass2          | 22 | real one. 26 pass.       | echt. 26 is genoeg.
+DidIt          | 22 | Done!                    | Gelukt!
+DidAll1        | 22 | That's all of them!      | Alles gelukt!
+DidAll2        | 22 | Now you know it well.    | Nu ken je hem goed.
+KeyListen      |  8 | Listen                   | Luister
+KeyGotIt       |  8 | Got it                   | Snap ik
 About          | 14 | About                    | Over
 Lists          | 11 | Lists of                 | Lijsten van
 Free           | 22 | Free software, GPL 3     | Vrije software, GPL 3

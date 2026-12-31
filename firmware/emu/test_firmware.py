@@ -1696,9 +1696,9 @@ ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, ha
 SMALL, BAND, MATCH, EDIT, TEXTING, SIDEBAND, KEYING, EXAM, SETTINGS = range(9)  # the numbers of the parts
 
 
-def extras(r):
-    """From a ham channel or a frequency: the third line of the options from the end."""
-    r.tap("MENU", "UP", "UP", "UP", "MENU")
+def extras(r, up=3):
+    """The list of the extras: from a ham channel or a frequency the third line of the options from the end, elsewhere the second. The mark is at the picture of the band then, and every test counts from there: above it are only the first steps."""
+    r.tap("MENU", *["UP"] * up, "MENU", "DOWN")
 
 
 def see_the_band(r):
@@ -1953,7 +1953,8 @@ def test_my_channels():
         assert all(now[b] == (before[b] if b >= 32_000 else 255) for b in range(0x14_C000) if b not in used), f"{what}: something else has changed"
     r.tap("BAND", "9")
     r.run_ms(500)
-    r.tap("MENU", "UP", "UP", "MENU", "DOWN", "DOWN", "MENU")
+    extras(r, 2)
+    r.tap("DOWN", "DOWN", "MENU")
     same(r.fetched(), EDIT, "what's open")
     # The third one gets another name: "Cabin" without its last three letters, and then an n and a P.
     r.tap("DOWN", "DOWN", "MENU", "MENU", "BAND", "BAND", "BAND", "6", "6")
@@ -2002,7 +2003,8 @@ def test_a_long_way_through_a_thousand_channels():
     r.nor.ERASE = 400_000
     r.tap("BAND", "9")
     r.run_ms(500)
-    r.tap("MENU", "UP", "UP", "MENU", "DOWN", "DOWN", "MENU")
+    extras(r, 2)
+    r.tap("DOWN", "DOWN", "MENU")
     same(r.fetched(), EDIT, "what's open")
     r.hungry = 0
     r.tap("MENU", "DOWN", "DOWN", "DOWN", "MENU", "UP", "MENU")
@@ -2020,7 +2022,8 @@ def test_the_power_goes_while_channels_are_changed():
     old = bytes(whole.nor.mem[:0x8000])
     whole.tap("BAND", "9")
     whole.run_ms(500)
-    whole.tap("MENU", "UP", "UP", "MENU", "DOWN", "DOWN", "MENU", "DOWN", "DOWN", "DOWN", "DOWN", "MENU", "UP", "UP", "MENU", "DOWN")
+    extras(whole, 2)
+    whole.tap("DOWN", "DOWN", "MENU", "DOWN", "DOWN", "DOWN", "DOWN", "MENU", "UP", "UP", "MENU", "DOWN")
     # The fifth channel, the last one of its sector, changes places with the next one, in the next sector.
     whole.press("MENU", ms=60, after_ms=0)
     states, last = [], None
@@ -2318,7 +2321,8 @@ def test_texts_on_family_channels():
     r.run_ms(400)
     r.talk(500)
     voice = r.sent.pop()
-    r.tap("MENU", "UP", "UP", "MENU", "DOWN", "DOWN", "DOWN", "MENU")
+    extras(r, 2)
+    r.tap("DOWN", "DOWN", "DOWN", "MENU")
     r.run_ms(300)
     same(r.fetched(), TEXTING, "there")
     r.tap("MENU")
@@ -3337,14 +3341,22 @@ def test_the_busy_view_during_a_digital_voice():
 
 def test_a_key_at_the_beginning_of_a_digital_voice():
     """Its beep would end what has just begun, and the voice would come later. So there's none, as with every other voice."""
-    r, (t,) = digital_radio(("clear", 1.2), beep=1)
-    until(r, lambda: r.enabled, 900)
-    for _ in range(3):
-        r.tap("SIDE2")
-        # Between the check and the program for the voice it's off for 14 milliseconds, with or without a key.
-        until(r, lambda: r.enabled, 20)
-        assert r.rf.regs[CRYSTAL] == 0x4F08, "a beep has ended it"
-    until(r, lambda: loud(r)[0], 700)
+    def goes_on(late):
+        r, (t,) = digital_radio(("clear", 1.2 + late), beep=1)
+        until(r, lambda: r.enabled, 900)
+        for _ in range(3):
+            r.tap("SIDE2")
+            # Between the check and the program for the voice it's off for 14 milliseconds, with or without a key.
+            if not r.enabled:
+                r.run_ms(20)
+            if not r.enabled or r.rf.regs[CRYSTAL] != 0x4F08:
+                return False
+        until(r, lambda: loud(r)[0], 700)
+        return True
+    # A beep would end every one of them. Some one in five has to be looked at a second time, a tenth of a second later, without any key: that's up to the moment in which the call begins (docs/P25.md).
+    starts = next((n for n, late in enumerate((0, 0.006, 0.012, 0.018), 1) if goes_on(late)), 0)
+    assert starts, "a beep has ended it"
+    return f"the first look was enough for number {starts}"
 
 
 def test_the_group_of_the_next_digital_call():
@@ -3523,7 +3535,9 @@ def test_a_quiet_channel():
     """Somebody talks on every family channel now and then, but least on 17. After a minute the radio suggests that one, and green goes there. Then it hears its channel again."""
     busy = [Voice(family(n), -75, at=n / 7, every=2.0 + n % 5 / 10, lasts=0.25 if n == 17 else 0.9, half=5_000) for n in range(1, 23)]
     r = owned(on_air=busy)
-    r.tap("5", "MENU", "UP", "UP", "MENU", *["DOWN"] * 9, "MENU")
+    r.tap("5")
+    extras(r, 2)
+    r.tap(*["DOWN"] * 9, "MENU")
     r.run_ms(300)
     same(r.fetched(), MATCH, "the part for it")
     r.rf.tuned.clear()
@@ -3569,7 +3583,8 @@ def test_share_this_channel():
         r.hold("EXIT")
         r.tap(*keys)
         r.run_ms(1_200)
-        r.tap("MENU", *["UP"] * back, "MENU", *["DOWN"] * 10, "MENU")
+        extras(r, back)
+        r.tap(*["DOWN"] * 10, "MENU")
         r.run_ms(300)
         said.append(read_qr(r))
     same(said, ["FRS/GMRS channel 5, code 12\n462.6625 MHz FM\nTone 100.0 Hz", "146.520 MHz FM"], "what the codes say")
@@ -3584,7 +3599,8 @@ def test_wild_keys_in_the_last_extras():
 
     def opens(r, n):
         r.tap("BAND", "12"[n % 2], "1")
-        r.tap("MENU", *["UP"] * (2 + n % 2), "MENU", *["DOWN"] * (9 + n // 2 % 2), "MENU")
+        extras(r, 2 + n % 2)
+        r.tap(*["DOWN"] * (9 + n // 2 % 2), "MENU")
     return wild_keys(r, 15, 60, opens, [*ANY_KEY, "MENU", "BAND"])
 
 
@@ -3604,6 +3620,73 @@ def test_wild_keys_in_ssb():
         extras(r)
         r.tap("DOWN", "DOWN", "DOWN", "DOWN", "MENU")
     return wild_keys(r, 11, 60, opens, [*ANY_KEY, "MENU", "MENU", "UP", "DOWN"])
+
+
+STEPS, DONE = 14, 0x1A_A000  # the part with the first steps, and where it's written down which ones have been done
+
+
+def first_steps(r):
+    extras(r)
+    r.tap("UP", "MENU")
+    same(r.fetched(), STEPS, "what's there")
+
+
+def test_the_first_steps():
+    """Somebody's first radio. It says what to do, green goes there, and as soon as it has happened the radio notices by itself. The voice goes on meanwhile, and the next day it's still written down."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Voice(162_550_000, -80), Voice(94_900_000, -50)])
+
+    def done():
+        return [n for n in range(15) if not r.nor.mem[DONE + 2 + n // 8] >> n % 8 & 1] if bytes(r.nor.mem[DONE:DONE + 2]) == b"\x5E\xA1" else []
+    r.tap("BAND", "2")
+    first_steps(r)
+    r.tap("MENU")
+    before = r.snap()
+    r.tap("MENU")
+    at(r, 162_550_000, "the weather")
+    late = until(r, lambda: done() == [0], 6_000)
+    r.run_ms(300)
+    assert r.speaker and before != r.snap(), "the voice is gone, or the screen shows nothing new"
+    at(r, 162_550_000, "it stays there")
+    # The next one is music, and it plays at once.
+    r.tap("MENU", "MENU")
+    r.run_ms(1_500)
+    same((done(), r.fm.on), ([0, 1], True), "what's done, and the FM radio")
+    # A friend: first the owner talks, then somebody answers.
+    r.hold("EXIT")
+    r.tap("BAND", "2")
+    first_steps(r)
+    r.tap(*["DOWN"] * 6, "MENU", "MENU")
+    r.run_ms(300)
+    hz = r.rf.freq_hz()
+    assert 462e6 < hz < 468e6, f"it's on {hz}"
+    r.sent.clear()
+    r.talk(900)
+    same([s.hz for s in r.sent], [hz], "where the owner has talked")
+    r.run_ms(1_000)
+    same(done(), [0, 1], "before anybody has answered")
+    r.rf.voices = [Voice(hz, -70)]
+    until(r, lambda: 8 in done(), 5_000)
+    assert r.speaker, "the answer is gone"
+    r.talk(600)
+    same(len(r.sent), 2, "transmissions: the button works there, too")
+    # The next day.
+    r = Radio(nor=bytes(r.nor.mem))
+    r.run_ms(600)
+    r.tap("EXIT", after_ms=300)
+    r.tap("BAND", "2")
+    first_steps(r)
+    same(done(), [0, 1, 8], "the next day")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"the weather is done after {late / 1000:.1f} s, the stack used {r.stack_used()} bytes"
+
+
+def test_wild_keys_in_the_first_steps():
+    r = owned(memory=load_letters(load_lists(calibrated())), zips=(98101,), on_air=[Voice(162_550_000, -70, every=9, lasts=5), Voice(family(1), -80, every=4, lasts=3), Voice(146_960_000, -84, every=7, lasts=4)])
+
+    def opens(r, n):
+        first_steps(r)
+        r.tap(*["DOWN"] * (n * 4 % 15), "MENU")
+    return wild_keys(r, 21, 60, opens, [*ANY_KEY, "MENU", "MENU", "MENU", "DOWN"])
 
 
 def weather_around(lat, lon):

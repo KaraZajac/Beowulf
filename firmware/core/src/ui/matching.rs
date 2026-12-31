@@ -16,6 +16,8 @@ impl Ui {
     pub(super) fn match_key<M: Memory>(&mut self, go: Go, m: &mut M) {
         match go {
             Go::Ok if self.rooms.copying().phase == Phase::Done => self.copied(m),
+            // To the first steps, if they've opened it.
+            Go::Back if self.goal & steps::LEADS != 0 => self.wants = Some(Part::List),
             Go::Back => self.home(m),
             _ => {}
         }
@@ -27,6 +29,7 @@ impl Ui {
         let (hz, tone) = (self.rooms.copying().hz, self.rooms.copying().ear.tone);
         // A family channel, or through a repeater if the owner has those.
         let n = family::on(hz).map(|n| if hz == family::hears(n) || !self.kept.owner.gmrs { n } else { n.max(23) });
+        steps::mark(m, 1 << steps::MATCHED);
         self.go(Screen::Channel);
         match n.filter(|&n| family::talks(n) == hz && codes::number(tone).is_some()) {
             Some(n) => {

@@ -304,6 +304,54 @@ Passed         | 22 | Passed!                  | Сдано!
 NotPassed      | 22 | Not yet                  | Ещё нет
 Enough         | 22 | # right ones pass.       | Нужно # верных.
 AllKnown       | 22 | You know them all!       | Вы знаете все!
+Steps          | 14 | First steps              | Первые шаги
+StepWeather    | 18 | Hear the weather         | Послушать погоду
+Weather1       | 22 | A voice reads it out     | Голос читает её днём
+Weather2       | 22 | all day and all night.   | и ночью.
+StepMusic      | 18 | Play some music          | Включить музыку
+Music1         | 22 | It's an FM radio, too.   | Это ещё и FM-радио.
+Music2         | 22 | Calls still come in.     | Вызовы не пропадут.
+StepPilot      | 18 | Hear a pilot             | Услышать пилота
+Pilot1         | 22 | Planes call the tower    | Они говорят с вышкой
+Pilot2         | 22 | when they come and go.   | при взлёте и посадке.
+StepHam        | 18 | Hear a ham               | Услышать любителя
+Ham1           | 22 | They talk just for fun   | Они общаются просто
+Ham2           | 22 | on their own channels.   | так, на своих каналах.
+StepCatch      | 18 | Catch a voice            | Поймать голос
+Catch1         | 22 | Hold an arrow key: the   | Держите стрелку: рация
+Catch2         | 22 | radio finds somebody.    | найдёт кого-нибудь.
+StepHelp       | 18 | Call for help            | Позвать на помощь
+Taps1          | 22 | In danger: tap the key   | В беде: 5 нажатий на
+Taps2          | 22 | for the light 5 times.   | кнопку фонаря.
+StepKeep       | 18 | Keep a channel           | Сохранить канал
+Any1           | 22 | Any brand: it finds      | Любая марка: найдёт
+Any2           | 22 | the channel and code.    | канал и код.
+StepTalk       | 18 | Talk to a friend         | Связь с другом
+Talk1          | 22 | Both on one channel.     | Оба на одном канале.
+Talk2          | 22 | Press, wait, speak.      | Нажать, ждать, сказать
+StepName       | 18 | Who are you?             | Кто вы?
+Name1          | 22 | Your call sign or name   | Позывной или имя видно
+Name2          | 22 | goes with your texts.    | в ваших сообщениях.
+StepText       | 18 | Send a text              | Послать сообщение
+Text1          | 22 | Another Beowulf radio    | Другая рация Beowulf
+Text2          | 22 | gets it in a second.     | получит его сразу.
+StepFox        | 18 | Go on a fox hunt         | Охота на лису
+Fox1           | 22 | Somebody hides a radio   | Кто-то прячет рацию,
+Fox2           | 22 | and you track it down.   | а вы её ищете.
+StepLetters    | 18 | Two Morse letters        | Две буквы Морзе
+Letters1       | 22 | K and M come first.      | Сначала K и M.
+Letters2       | 22 | Tell them by ear.        | Различите их на слух.
+StepTen        | 18 | Ten exam questions       | Десять вопросов
+Ten1           | 22 | Nobody sees mistakes,    | С экзамена. Ошибок
+Ten2           | 22 | and they come back.      | никто не увидит.
+StepPass       | 18 | Practice exam            | Пробный экзамен
+Pass1          | 22 | 35 questions, like the   | 35 вопросов, как на
+Pass2          | 22 | real one. 26 pass.       | настоящем. Хватит 26.
+DidIt          | 22 | Done!                    | Готово!
+DidAll1        | 22 | That's all of them!      | Всё готово!
+DidAll2        | 22 | Now you know it well.    | Теперь вы её знаете.
+KeyListen      |  8 | Listen                   | Слушать
+KeyGotIt       |  8 | Got it                   | Понятно
 About          | 14 | About                    | О рации
 Lists          | 11 | Lists of                 | Списки от
 Free           | 22 | Free software, GPL 3     | Свободное ПО, GPL 3

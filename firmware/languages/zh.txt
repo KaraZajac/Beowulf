@@ -304,6 +304,54 @@ Passed         | 13 | Passed!                  | 通过了！
 NotPassed      | 13 | Not yet                  | 还没通过
 Enough         | 13 | # right ones pass.       | 需要答对#题。
 AllKnown       | 13 | You know them all!       | 您全会了！
+Steps          |  8 | First steps              | 新手入门
+StepWeather    | 11 | Hear the weather         | 听天气
+Weather1       | 13 | A voice reads it out     | 人声全天播报，
+Weather2       | 13 | all day and all night.   | 白天黑夜都有。
+StepMusic      | 11 | Play some music          | 听音乐
+Music1         | 13 | It's an FM radio, too.   | 它也能收FM广播，
+Music2         | 13 | Calls still come in.     | 呼叫照样能收到。
+StepPilot      | 11 | Hear a pilot             | 听飞行员
+Pilot1         | 13 | Planes call the tower    | 飞机起降时
+Pilot2         | 13 | when they come and go.   | 会呼叫塔台。
+StepHam        | 11 | Hear a ham               | 听业余电台
+Ham1           | 13 | They talk just for fun   | 他们在自己的频道
+Ham2           | 13 | on their own channels.   | 聊天，只为兴趣。
+StepCatch      | 11 | Catch a voice            | 捕捉人声
+Catch1         | 13 | Hold an arrow key: the   | 长按方向键，
+Catch2         | 13 | radio finds somebody.    | 自动找到通话的人。
+StepHelp       | 11 | Call for help            | 呼救
+Taps1          | 13 | In danger: tap the key   | 遇险时，快速按
+Taps2          | 13 | for the light 5 times.   | 手电键五次。
+StepKeep       | 11 | Keep a channel           | 保存频道
+Any1           | 13 | Any brand: it finds      | 任何品牌都行，
+Any2           | 13 | the channel and code.    | 频道和代码自动找。
+StepTalk       | 11 | Talk to a friend         | 和朋友通话
+Talk1          | 13 | Both on one channel.     | 两台调到同一频道。
+Talk2          | 13 | Press, wait, speak.      | 按住，稍等再说话。
+StepName       | 11 | Who are you?             | 你是谁？
+Name1          | 13 | Your call sign or name   | 呼号或名字
+Name2          | 13 | goes with your texts.    | 会随消息发出。
+StepText       | 11 | Send a text              | 发送消息
+Text1          | 13 | Another Beowulf radio    | 另一台Beowulf
+Text2          | 13 | gets it in a second.     | 马上就能收到。
+StepFox        | 11 | Go on a fox hunt         | 猎狐游戏
+Fox1           | 13 | Somebody hides a radio   | 有人藏起对讲机，
+Fox2           | 13 | and you track it down.   | 由你来找到它。
+StepLetters    | 11 | Two Morse letters        | 两个摩尔斯字母
+Letters1       | 13 | K and M come first.      | 先学K和M，
+Letters2       | 13 | Tell them by ear.        | 用耳朵分辨。
+StepTen        | 11 | Ten exam questions       | 十道考题
+Ten1           | 13 | Nobody sees mistakes,    | 答错也没人看见，
+Ten2           | 13 | and they come back.      | 以后还会再出现。
+StepPass       | 11 | Practice exam            | 模拟考试
+Pass1          | 13 | 35 questions, like the   | 和真的一样，35题。
+Pass2          | 13 | real one. 26 pass.       | 答对26题就通过。
+DidIt          | 13 | Done!                    | 完成了！
+DidAll1        | 13 | That's all of them!      | 全部完成！
+DidAll2        | 13 | Now you know it well.    | 你已经很熟练了。
+KeyListen      |  4 | Listen                   | 收听
+KeyGotIt       |  4 | Got it                   | 明白
 About          |  8 | About                    | 关于
 Lists          |  6 | Lists of                 | 列表
 Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3

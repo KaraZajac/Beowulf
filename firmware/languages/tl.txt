@@ -304,6 +304,54 @@ Passed         | 22 | Passed!                  | Pasado!
 NotPassed      | 22 | Not yet                  | Hindi pa
 Enough         | 22 | # right ones pass.       | Kailangan ng # tama.
 AllKnown       | 22 | You know them all!       | Alam mo na lahat!
+Steps          | 14 | First steps              | Unang hakbang
+StepWeather    | 18 | Hear the weather         | Ulat ng panahon
+Weather1       | 22 | A voice reads it out     | May boses na nagbabasa
+Weather2       | 22 | all day and all night.   | araw at gabi.
+StepMusic      | 18 | Play some music          | Magpatugtog
+Music1         | 22 | It's an FM radio, too.   | FM radio rin ito.
+Music2         | 22 | Calls still come in.     | Pasok pa rin ang tawag
+StepPilot      | 18 | Hear a pilot             | Makinig sa piloto
+Pilot1         | 22 | Planes call the tower    | Tumatawag sila sa
+Pilot2         | 22 | when they come and go.   | tore bago lumapag.
+StepHam        | 18 | Hear a ham               | Makinig sa ham
+Ham1           | 22 | They talk just for fun   | Nag-uusap sila sa
+Ham2           | 22 | on their own channels.   | sarili nilang channel.
+StepCatch      | 18 | Catch a voice            | Humuli ng boses
+Catch1         | 22 | Hold an arrow key: the   | I-hold ang arrow key:
+Catch2         | 22 | radio finds somebody.    | hahanap ito ng tao.
+StepHelp       | 18 | Call for help            | Humingi ng tulong
+Taps1          | 22 | In danger: tap the key   | Sa panganib: 5 pindot
+Taps2          | 22 | for the light 5 times.   | sa key ng ilaw.
+StepKeep       | 18 | Keep a channel           | Magtabi ng channel
+Any1           | 22 | Any brand: it finds      | Hahanapin nito ang
+Any2           | 22 | the channel and code.    | channel at code nila.
+StepTalk       | 18 | Talk to a friend         | Makipag-usap
+Talk1          | 22 | Both on one channel.     | Sa iisang channel.
+Talk2          | 22 | Press, wait, speak.      | Pindot, hintay, salita
+StepName       | 18 | Who are you?             | Sino ka?
+Name1          | 22 | Your call sign or name   | Call sign o pangalan
+Name2          | 22 | goes with your texts.    | mo sa mga mensahe.
+StepText       | 18 | Send a text              | Magpadala ng text
+Text1          | 22 | Another Beowulf radio    | Matatanggap agad ng
+Text2          | 22 | gets it in a second.     | ibang Beowulf radio.
+StepFox        | 18 | Go on a fox hunt         | Mag-fox hunt
+Fox1           | 22 | Somebody hides a radio   | May magtatago ng radyo
+Fox2           | 22 | and you track it down.   | at hahanapin mo.
+StepLetters    | 18 | Two Morse letters        | 2 letra ng Morse
+Letters1       | 22 | K and M come first.      | K at M ang una.
+Letters2       | 22 | Tell them by ear.        | Kilalanin sa pandinig.
+StepTen        | 18 | Ten exam questions       | Sampung tanong
+Ten1           | 22 | Nobody sees mistakes,    | Mula sa exam. Walang
+Ten2           | 22 | and they come back.      | makakakita ng mali.
+StepPass       | 18 | Practice exam            | Subukan ang exam
+Pass1          | 22 | 35 questions, like the   | 35 tanong, gaya ng
+Pass2          | 22 | real one. 26 pass.       | totoo. 26 ang pasado.
+DidIt          | 22 | Done!                    | Tapos na!
+DidAll1        | 22 | That's all of them!      | Tapos na lahat!
+DidAll2        | 22 | Now you know it well.    | Kabisado mo na ito.
+KeyListen      |  8 | Listen                   | Makinig
+KeyGotIt       |  8 | Got it                   | Sige
 About          | 14 | About                    | Tungkol
 Lists          | 11 | Lists of                 | Listahan
 Free           | 22 | Free software, GPL 3     | Free software, GPL 3

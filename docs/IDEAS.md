@@ -2,7 +2,7 @@
 
 Collected with Kara on 2026-12-26 and sorted out since. **Nothing here is decided,** except that Kara wants the data link one day. What has been built is in [the plan](PLAN.md).
 
-What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). Where they lie there's room for one more like the ones there are, and elsewhere in the chip 150 KB are free.
+What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). Where they lie there's room for three more like the ones there are, and elsewhere in the chip 96 KB are free. The program itself hardly notices a new one, but it has only 0.3 KB left, so one that has to know what the radio is doing, as "First steps" does, has to be frugal there. The place for the parts' English words is nearly full, 157 of 170: it can grow downwards, into the 48 KB before it (`AT` in `firmware/core/src/extra_words.rs`).
 
 "License" means sending, which takes a ham license. Listening takes none.
 
@@ -28,14 +28,27 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 | **Email by radio** (Winlink) | yes | AIOC, a gateway nearby | exists |
 | **Radio voicemail:** the computer records the calls one misses | no | AIOC | to build |
 
+## For somebody's first radio
+
+Kara, 2026-12-31: the radio itself is done, and what it needs now are small programs that fit a first radio, like the exams, learning Morse and the questions about licenses that are there already. No games.
+
+| Idea | Needs | State |
+|---|---|---|
+| **First steps:** fifteen small adventures. It says what to do, goes there, and notices by itself when it has happened | firmware | built on 2026-12-31, ["First steps"](PLAN.md#the-screens) |
+| **What do I say?** The words for the first call, an answer, a radio check, a repeater, an emergency, with one's own call sign in them, for hams and for families | firmware | next |
+| **Spelling alphabet:** type a name, and there stands "Kilo, Alfa, Romeo, Alfa". And to practice: the radio shows a K, one thinks "Kilo", and the next key says whether that's right. The Q codes, too | firmware | next |
+| **How far can I talk?** What's realistic in town, in the open, from a hill, for the channel one is on, and what helps: outside, higher, the antenna upright | firmware | to build |
+| **They can't hear me:** checks battery, channel, shift and tone, and repairs what's wrong | firmware | to build |
+| **Which license do I need?** Three questions, and what fits: none, GMRS or ham, what it costs, whether there's an exam, and a QR code to the official page | firmware, and somebody who looks the rules up again now and then | to build |
+| **Which repeaters work here?** The radio lies on the windowsill for an hour, listens to the nearest ones in turn, and then shows which ones it has really heard, and how strong | firmware | to build |
+| **Sending Morse, to practice (Kara, 2026-12-28):** the other half of "Learn Morse". One keys a letter or a word with a side key and hears it, and the radio writes down what it understood, and whether the dashes are long enough. With one key by hand, or with two, one for dots and one for dashes, whose lengths the radio makes. Not the talk button, so that nobody gets used to pressing it without meaning to talk | firmware | to build. The keys are looked at every 4 ms and a dot lasts 100 or more, and what reads Morse is there: some 500 bytes, and that part has 1,500 left |
+| **Lend mode:** locked to one channel with a huge name, so that anybody can use the radio | firmware | to build |
+
 ## Listening only
 
 | Idea | Needs | State |
 |---|---|---|
-| **Sending Morse, to practice (Kara, 2026-12-28):** the other half of "Learn Morse". One keys a letter or a word with a side key and hears it, and the radio writes down what it understood, and whether the dashes are long enough. With one key by hand, or with two, one for dots and one for dashes, whose lengths the radio makes. Not the talk button, so that nobody gets used to pressing it without meaning to talk | firmware | to build. The keys are looked at every 4 ms and a dot lasts 100 or more, and what reads Morse is there: some 500 bytes, and that part has 1,500 left |
-| **Which repeaters work here?** The radio lies on the windowsill for an hour, listens to the nearest ones in turn, and then shows which ones it has really heard, and how strong | firmware | to build |
 | **Antenna test:** a weather station sends all day with the same strength. Measured with one antenna, then with the other, and the difference is on the screen | firmware | to build; the meter of "Find a transmitter" is there |
-| **Spelling alphabet and Q codes:** the radio shows a K, one thinks "Kilo", and the next key says whether that's right | firmware | to build, a small one |
 | **Morse from a repeater:** they give their call sign that way, as a tone in an ordinary FM channel. "SSB and Morse" reads only what switches the wave itself on and off | firmware | to build, if the chip says how loud a tone is |
 | **P25,** the digital voice of many police and fire departments, and of some hams (Kara, 2026-12-28) | nothing after all | **built in on 2026-12-29:** [P25.md](P25.md). The radio chip's modem brings half of the signal to the processor, and that's enough. Still ideas: following a large system from its control channel to the voice, and learning a Phase 2 system's three numbers there. Without them its calls stay closed, so Phase 2 only opens our own test signal so far ([where it stands](P25.md#phase-2-where-it-stands)) |
 | **Less hiss** between two words of a weak station. The radio chip could do it by itself, but it swallows the soft sounds of the words with it. The processor could do it better: 12 dB lower, and nearly every word is still understood ([worked out](HARDWARE.md#what-the-plain-chip-does-to-a-voice)). First comes better reception (Kara, 2026-12-31): a filter against noise is built, and a little less treble would be possible | firmware | later, if it's still wanted |
@@ -44,10 +57,8 @@ What isn't needed every day is fetched from the memory chip instead of filling u
 | **What the FM stations play:** their own text, RDS | firmware | the FM chip should be able to read it |
 | **Emergency channels in the radio's own language:** on a Spanish radio they still say "Rescue teams" and "Coast Guard", because the list has only one name for each | the lists, firmware | to build |
 | **Share a channel:** a QR code with name, frequency, shift and tone, for any phone | firmware | built, "Share this channel" |
-| **They can't hear me:** checks battery, channel, shift and tone, and repairs what's wrong | firmware | to build |
 | **Missed calls:** who called meanwhile, by name. Ordinary Baofengs can send an ID number | firmware | Kestrel shows the digits |
 | **Quiet channel:** listens to all family channels for a minute, and suggests a free one | firmware | built, "A quiet channel", for hams as well |
-| **Lend mode:** locked to one channel with a huge name, so that anybody can use the radio | firmware | to build |
 | **What's that?** a best guess at an unknown signal, from its frequency, width, rhythm and tones | firmware | to build |
 | **Train detector:** freight trains' rear units on 457.9375 MHz, 1,200 baud | firmware | the chip lists a mode that looks right, unproven; packets in [PyEOT](https://github.com/ereuter/PyEOT) |
 | **Trucker mode:** CB channel 19 (27.185 MHz, AM) for road talk | firmware | Kestrel tunes 26.965 to 27.405; the small antenna won't hear far |

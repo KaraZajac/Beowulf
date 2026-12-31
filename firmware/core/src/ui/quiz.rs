@@ -219,6 +219,12 @@ impl Quiz {
                 self.knows += 1;
                 m.write(self.at + 2 + i as u32, &[self.known[i]]);
             }
+            // Two of the first steps.
+            let ten = (self.knows >= 10) as u16;
+            let passed = (self.exam > 0 && self.exam == self.of.groups && self.hits >= self.of.passes) as u16;
+            if ten | passed != 0 {
+                steps::mark(m, ten << steps::TEN | passed << steps::PASS);
+            }
         } else if self.exam == 0 {
             (self.wrong, self.wait) = (self.q, AGAIN);
         }

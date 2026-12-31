@@ -22,6 +22,7 @@ mod quiz;
 mod settings;
 mod share;
 mod sideband;
+mod steps;
 pub mod texts;
 mod typist;
 #[cfg(test)]
@@ -556,6 +557,9 @@ pub struct Ui {
     texted: u16,
     /// The owner has just chosen another language.
     relearn: bool,
+    /// The first steps (`steps.rs`): what the radio waits for, so that one of them has been done, and which one that is.
+    goal: u8,
+    step: u8,
 }
 
 impl Ui {
@@ -642,6 +646,8 @@ impl Ui {
             texted: 0,
             languages: 0,
             relearn: false,
+            goal: 0,
+            step: 0,
             now: 0,
             since: 0,
             arrived: 0,
@@ -1060,6 +1066,10 @@ impl Ui {
         self.touched = self.now;
         if !pressed {
             if self.screen == Screen::Talking {
+                if self.goal == steps::TALKS {
+                    // Now somebody has to answer.
+                    self.goal = steps::ANSWER | (self.kept.group as u8 + 1);
+                }
                 self.go(Screen::Channel);
                 self.remind(m);
             }
@@ -1177,6 +1187,16 @@ impl Ui {
             let there = if self.music() != 0 { self.kept.last } else { self.on() };
             let there = self.logged(there);
             self.heard.mark(there, self.now, ms);
+            // A first step that's about hearing somebody has come true: a scan has stopped, or this is the group it's about. The voice goes on under it.
+            let scans = self.screen == Screen::Scan;
+            let meant = there >> 12 == (self.goal as u32 & 15).wrapping_sub(1) && self.heard.list[0].1 & LONG >= steps::ENOUGH;
+            if (meant || scans && self.goal == steps::CATCHES) && (scans || self.screen == Screen::Channel) {
+                if scans {
+                    self.take(m);
+                }
+                self.came = Screen::Channel;
+                self.open_extra(Part::Steps, m);
+            }
         }
         let here = self.now.wrapping_sub(self.since);
         match self.screen {
@@ -1269,6 +1289,8 @@ impl Ui {
             self.tune(Place { group: Group::Emergency, n: 1 }, m);
         }
         (self.alarm, self.guest, self.torch, self.open) = (true, false, false, false);
+        // Nothing may come over this screen now.
+        self.goal = 0;
     }
 
     /// Somebody is on this channel day and night.
@@ -1491,7 +1513,9 @@ impl Ui {
             self.ask_after(s, m);
         }
         if let Some(p) = self.wants {
-            self.open_extra(p, m);
+            // Whoever came from the first steps goes back there.
+            let back = p == Part::List && self.goal & steps::LEADS != 0 && self.screen == Screen::Extra;
+            self.open_extra(if back { Part::Steps } else { p }, m);
         }
     }
 

@@ -177,8 +177,8 @@ impl Bench {
 #[test]
 fn the_list_has_what_is_there() {
     let all: Vec<Part> = (0..).map_while(|n| Ui::other(n, !0)).map(|(_, p)| p).collect();
-    assert_eq!(all.len(), 11);
-    for gone in 0..10 {
+    assert_eq!((all.len(), all[0]), (12, Part::Steps));
+    for gone in (0..10).chain([14]) {
         let some: Vec<Part> = (0..).map_while(|n| Ui::other(n, !(1 << gone))).map(|(_, p)| p).collect();
         assert_eq!(some, all.iter().copied().filter(|p| p.number() != gone).collect::<Vec<_>>());
     }
@@ -4517,4 +4517,280 @@ fn anything_at_any_time() {
         Screen::Zip, Screen::Found, Screen::Places, Screen::Scan, Screen::Busy, Screen::Extra, Screen::Settings, Screen::Notice];
     let missing: Vec<_> = all.iter().filter(|s| !seen.contains(s)).collect();
     assert!(missing.is_empty(), "nobody saw {missing:?}");
+}
+
+// --- the first steps (`steps.rs`) ---
+
+impl Bench {
+    /// What's done, what's on the screen, and the line it's at.
+    fn steps(&mut self) -> (Vec<u8>, steps::View, u8) {
+        assert_eq!((self.ui.screen, self.ui.part), (Screen::Extra, Part::Steps));
+        let (done, view) = self.ui.rooms.steps().now();
+        ((0..steps::MANY).filter(|n| done >> n & 1 != 0).collect(), view, self.ui.row)
+    }
+    /// Off and on again.
+    fn again(&mut self) {
+        self.ui = Ui::start(self.ui.kept, &mut self.chip);
+        self.ui.settle(&mut self.chip);
+        self.keys("x");
+        assert_eq!(self.ui.screen, Screen::Channel);
+    }
+    /// From wherever the radio is to one of them, and off it goes.
+    fn step(&mut self, n: u8) {
+        self.hold(Key::Exit);
+        self.open(Part::Steps);
+        self.check(&SILENCE);
+        self.keys(&"d".repeat(((n + steps::MANY - self.ui.row) % steps::MANY) as usize));
+        self.check(&SILENCE);
+        self.keys("m");
+        self.check(&SILENCE);
+        assert_eq!((self.steps().1, self.ui.row), (steps::View::One, n));
+        self.keys("m");
+    }
+}
+
+/// A radio without channels of its owner's.
+fn beginner() -> Bench {
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+    b.chip.bytes[..32_000].fill(0xFF);
+    b.chip.bytes[crate::exam::EXAMS as usize..][..crate::exam::pack::PACK.len()].copy_from_slice(&crate::exam::pack::PACK);
+    b.again();
+    b
+}
+
+/// Each one leads to the right place, and is done as soon as it has happened there. The radio stays on that channel meanwhile, and what's on it goes on.
+#[test]
+fn the_first_steps_that_listen() {
+    use steps::{View, CATCH, HAM, MUSIC, PILOT, WEATHER};
+    let mut b = beginner();
+    b.step(WEATHER);
+    assert_eq!((b.ui.screen, b.at().0), (Screen::Channel, Group::Weather));
+    let hears = b.ui.tuning().hears;
+    b.speech(1);
+    assert_eq!(b.ui.screen, Screen::Channel, "a crackle is no voice");
+    b.speech(2);
+    b.check(&SPEECH);
+    assert_eq!((b.steps(), b.ui.tuning().hears), ((vec![WEATHER], View::Did, WEATHER), hears));
+    // The next one. Music plays at once, and that was all of it.
+    b.keys("m");
+    b.check(&SPEECH);
+    assert_eq!(b.steps(), (vec![WEATHER], View::One, MUSIC));
+    b.keys("m");
+    b.check(&SILENCE);
+    assert_eq!(b.steps(), (vec![WEATHER, MUSIC], View::Did, MUSIC));
+    assert_ne!(b.ui.music(), 0);
+    // Pilots and hams are somewhere among their channels, so it goes looking for them.
+    for (n, group) in [(PILOT, Group::Aircraft), (HAM, Group::Ham)] {
+        b.keys("mm");
+        assert_eq!((b.ui.screen, b.ui.pick.group), (Screen::Scan, group));
+        for _ in 0..25 {
+            b.wait(100, &SILENCE);
+        }
+        b.speech(1);
+        assert_eq!((b.ui.screen, b.ui.pick.group), (Screen::Scan, group));
+        let hears = b.ui.tuning().hears;
+        b.speech(2);
+        b.check(&SPEECH);
+        assert_eq!((b.steps().1, b.ui.row, b.at().0, b.ui.tuning().hears), (View::Did, n, group, hears));
+    }
+    // To catch a voice, the owner holds an arrow. Whoever is on the channel before that doesn't count.
+    b.keys("mm");
+    assert_eq!((b.ui.screen, b.at().0), (Screen::Channel, Group::Ham));
+    b.speech(4);
+    assert_eq!(b.ui.screen, Screen::Channel);
+    b.wait(3_000, &SILENCE);
+    b.hold(Key::Up);
+    assert_eq!(b.ui.screen, Screen::Scan);
+    for _ in 0..5 {
+        b.wait(100, &SILENCE);
+    }
+    b.wait(100, &SPEECH);
+    assert_eq!(b.steps(), (vec![WEATHER, MUSIC, PILOT, HAM, CATCH], View::Did, CATCH));
+    // It's written down for good, and whoever does one again isn't told once more.
+    b.hold(Key::Exit);
+    b.again();
+    b.step(WEATHER);
+    b.speech(5);
+    assert_eq!((b.ui.screen, b.at().0), (Screen::Channel, Group::Weather));
+    b.step(MUSIC);
+    assert_eq!((b.ui.screen, b.at().0), (Screen::Channel, Group::Music));
+    b.open(Part::Steps);
+    assert_eq!(b.steps(), (vec![WEATHER, MUSIC, PILOT, HAM, CATCH], View::List, steps::HELP));
+}
+
+/// Talking to a friend takes both: the owner has talked, and somebody has answered.
+#[test]
+fn a_friend_has_to_answer() {
+    use steps::{View, TALK};
+    let mut b = beginner();
+    b.step(TALK);
+    assert_eq!((b.ui.screen, b.at().0), (Screen::Channel, Group::Family));
+    b.speech(5);
+    b.wait(3_000, &SILENCE);
+    assert_eq!(b.ui.screen, Screen::Channel, "nobody has answered, somebody just talks there");
+    b.talk(true);
+    assert_eq!(b.ui.screen, Screen::Talking);
+    b.wait(2_000, &SILENCE);
+    b.talk(false);
+    b.wait(1_000, &SILENCE);
+    assert_eq!(b.ui.screen, Screen::Channel);
+    b.speech(3);
+    b.check(&SPEECH);
+    assert_eq!(b.steps(), (vec![TALK], View::Did, TALK));
+    // The talk button works there, too, and nothing else opens it again.
+    b.talk(true);
+    assert_eq!(b.ui.screen, Screen::Talking);
+    b.talk(false);
+    b.speech(9);
+    assert_eq!(b.ui.screen, Screen::Channel);
+    // Looking whether it's done yet doesn't do it. Nor does somebody on another channel.
+    let mut b = beginner();
+    b.step(TALK);
+    b.talk(true);
+    b.wait(2_000, &SILENCE);
+    b.talk(false);
+    b.keys("b1");
+    b.keys("b3");
+    b.speech(9);
+    assert_eq!(b.ui.screen, Screen::Channel);
+    b.open(Part::Steps);
+    assert_eq!(b.steps().0, [steps::WEATHER]);
+}
+
+/// The other extras open from here, back leads here, and what they've seen is done.
+#[test]
+fn the_first_steps_that_do_something() {
+    use steps::{View, FOX, HELP, KEEP, LETTERS, MATCHED, NAME, PASS, TEN, TEXT};
+    let mut b = beginner();
+    b.step(HELP);
+    assert_eq!((b.steps(), b.ui.alarms()), ((vec![HELP], View::Did, HELP), false));
+    for (n, part) in [(MATCHED, Part::Match), (FOX, Part::Finder), (LETTERS, Part::Learn), (TEN, Part::Exam), (PASS, Part::Exam)] {
+        b.step(n);
+        assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, part));
+        b.check(&SILENCE);
+        b.keys("x");
+        b.check(&SILENCE);
+        assert_eq!(b.steps(), (vec![HELP], View::One, n), "nothing has happened there");
+    }
+    // From the list of the extras, back leads to that list as ever.
+    b.hold(Key::Exit);
+    b.open(Part::Finder);
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::List));
+    b.keys("xx");
+    // And whoever leaves one of them for good, and opens another one later, has nothing to do with them any more.
+    b.step(MATCHED);
+    b.hold(Key::Exit);
+    b.option(Row::Match);
+    b.keys("x");
+    assert_eq!(b.ui.screen, Screen::Channel);
+    // Their name, and then a text needs none any more.
+    b.step(NAME);
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Asks));
+    b.write("KJ7XQZ");
+    b.keys("m");
+    b.check(&SILENCE);
+    assert_eq!((b.steps(), b.call()), ((vec![HELP, NAME], View::Did, NAME), Some("KJ7XQZ".into())));
+    b.step(TEXT);
+    assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::Texts));
+    b.ui.texted_at = b.ui.now;
+    b.keys("x");
+    assert_eq!(b.steps(), (vec![HELP, NAME, TEXT], View::Did, TEXT));
+    // A channel in "Mine".
+    b.step(KEEP);
+    assert_eq!(b.ui.screen, Screen::Channel);
+    b.keys("b2");
+    b.option(Row::Keep);
+    b.keys("x");
+    b.open(Part::Steps);
+    assert_eq!(b.steps(), (vec![HELP, KEEP, NAME, TEXT], View::Did, KEEP));
+    // Eight right answers bring the third letter.
+    b.chip.bytes[super::keying::LEARNED as usize..][..2].copy_from_slice(&[super::keying::SIGN, 3]);
+    b.step(LETTERS);
+    b.keys("x");
+    assert_eq!((b.steps().0, b.steps().1), (vec![HELP, KEEP, NAME, TEXT, LETTERS], View::One), "it was done when the list was opened");
+    // Ten questions, and an exam of 35: every answer is the right one here.
+    let right = |b: &mut Bench| {
+        let (_, right, ..) = b.ui.rooms.quiz().now();
+        b.keys(&right.to_string());
+        b.keys("m");
+    };
+    b.step(TEN);
+    b.keys("m");
+    for n in 0..10 {
+        assert_eq!(b.chip.bytes[steps::DONE as usize + 3] >> (TEN - 8) & 1, 1, "after {n}");
+        right(&mut b);
+    }
+    b.keys("xx");
+    assert_eq!((b.steps().1, b.ui.row), (View::Did, TEN));
+    b.keys("m");
+    b.keys("u".repeat(((b.ui.row + steps::MANY - PASS) % steps::MANY) as usize).as_str());
+    b.keys("mmb");
+    for _ in 0..35 {
+        right(&mut b);
+    }
+    b.keys("mxx");
+    assert_eq!((b.steps().1, b.ui.row), (View::Did, PASS));
+}
+
+/// Whoever calls for help sees the channel, and nothing else.
+#[test]
+fn no_first_step_in_an_emergency() {
+    let mut b = beginner();
+    b.step(steps::HAM);
+    b.call_for_help();
+    b.keys("m");
+    assert!(b.ui.alarms());
+    b.wait(1_000, &SILENCE);
+    b.speech(9);
+    assert_eq!(b.ui.screen, Screen::Channel);
+}
+
+/// The place in the memory chip may hold anything on a radio that never had them. And the last one of all is something to be proud of.
+#[test]
+fn all_of_the_first_steps() {
+    use steps::{View, DONE, HELP, MANY};
+    let mut b = beginner();
+    b.chip.bytes[DONE as usize..][..4_096].fill(0x5A);
+    b.open(Part::Steps);
+    assert_eq!(b.steps(), (vec![], View::List, 0));
+    b.keys("x");
+    b.step(HELP);
+    assert_eq!(b.chip.bytes[DONE as usize..][..5], [0x5E, 0xA1, !(1 << HELP), 0xFF, 0xFF]);
+    b.chip.bytes[DONE as usize + 2..][..2].copy_from_slice(&[1 << HELP, 0x80]);
+    b.step(HELP);
+    b.check(&SILENCE);
+    assert_eq!(b.steps(), ((0..MANY).collect(), View::Did, HELP));
+    // Whatever one presses then, it leads to the list, and all of them are ticked there.
+    b.keys("m");
+    b.check(&SILENCE);
+    assert_eq!(b.steps().1, View::List);
+    for _ in 0..MANY {
+        b.keys("d");
+        b.check(&SILENCE);
+    }
+}
+
+/// Their names stand in the list, and in larger letters over what they're about.
+#[test]
+fn the_first_steps_fit_in_every_language() {
+    for id in crate::tongues::ids() {
+        let mut b = beginner();
+        b.ui.speak(crate::tongues::lang(id));
+        for n in 0..steps::MANY {
+            let mut t = Line::new();
+            t.say(steps::SAYS[n as usize][0], &mut b.chip);
+            let (small, large) = (crate::font::font(0).width(t.text()), crate::font::font(1).width(t.text()));
+            assert!(small <= 132 && large <= 156, "{id}: number {n} takes {small} and {large} dots");
+        }
+        // And all of their letters are there, in both sizes.
+        b.open(Part::Steps);
+        b.keys("m");
+        for _ in 0..steps::MANY {
+            b.check(&SILENCE);
+            b.keys("d");
+        }
+        b.step(steps::HELP);
+        b.check(&SILENCE);
+    }
 }

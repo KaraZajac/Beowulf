@@ -304,6 +304,54 @@ Passed         | 22 | Passed!                  | Geçtin!
 NotPassed      | 22 | Not yet                  | Henüz değil
 Enough         | 22 | # right ones pass.       | # doğru gerekir.
 AllKnown       | 22 | You know them all!       | Hepsini biliyorsun!
+Steps          | 14 | First steps              | İlk adımlar
+StepWeather    | 18 | Hear the weather         | Hava durumu dinle
+Weather1       | 22 | A voice reads it out     | Bir ses gece gündüz
+Weather2       | 22 | all day and all night.   | onu okur.
+StepMusic      | 18 | Play some music          | Müzik çal
+Music1         | 22 | It's an FM radio, too.   | FM radyo da var.
+Music2         | 22 | Calls still come in.     | Çağrılar yine gelir.
+StepPilot      | 18 | Hear a pilot             | Bir pilot duy
+Pilot1         | 22 | Planes call the tower    | Kalkarken ve inerken
+Pilot2         | 22 | when they come and go.   | kuleyi ararlar.
+StepHam        | 18 | Hear a ham               | Bir amatör duy
+Ham1           | 22 | They talk just for fun   | Kendi kanallarında
+Ham2           | 22 | on their own channels.   | zevk için konuşurlar.
+StepCatch      | 18 | Catch a voice            | Bir ses yakala
+Catch1         | 22 | Hold an arrow key: the   | Ok tuşunu basılı tut:
+Catch2         | 22 | radio finds somebody.    | telsiz birini bulur.
+StepHelp       | 18 | Call for help            | Yardım çağır
+Taps1          | 22 | In danger: tap the key   | Tehlikede: ışık tuşuna
+Taps2          | 22 | for the light 5 times.   | 5 kez bas.
+StepKeep       | 18 | Keep a channel           | Kanal kaydet
+Any1           | 22 | Any brand: it finds      | Her marka: kanalını ve
+Any2           | 22 | the channel and code.    | kodunu bulur.
+StepTalk       | 18 | Talk to a friend         | Arkadaşınla konuş
+Talk1          | 22 | Both on one channel.     | İkiniz de aynı kanalda
+Talk2          | 22 | Press, wait, speak.      | Bas, bekle, konuş.
+StepName       | 18 | Who are you?             | Kimsin?
+Name1          | 22 | Your call sign or name   | Çağrı işaretin ya da
+Name2          | 22 | goes with your texts.    | adın mesajlarla gider.
+StepText       | 18 | Send a text              | Mesaj gönder
+Text1          | 22 | Another Beowulf radio    | Başka bir Beowulf onu
+Text2          | 22 | gets it in a second.     | hemen alır.
+StepFox        | 18 | Go on a fox hunt         | Tilki avına çık
+Fox1           | 22 | Somebody hides a radio   | Biri telsiz saklar,
+Fox2           | 22 | and you track it down.   | sen bulursun.
+StepLetters    | 18 | Two Morse letters        | İki Mors harfi
+Letters1       | 22 | K and M come first.      | Önce K ve M.
+Letters2       | 22 | Tell them by ear.        | Kulaktan ayırt et.
+StepTen        | 18 | Ten exam questions       | On sınav sorusu
+Ten1           | 22 | Nobody sees mistakes,    | Yanlışları kimse
+Ten2           | 22 | and they come back.      | görmez.
+StepPass       | 18 | Practice exam            | Deneme sınavı
+Pass1          | 22 | 35 questions, like the   | Gerçeği gibi 35 soru.
+Pass2          | 22 | real one. 26 pass.       | 26 doğru yeter.
+DidIt          | 22 | Done!                    | Tamam!
+DidAll1        | 22 | That's all of them!      | Hepsi tamam!
+DidAll2        | 22 | Now you know it well.    | Artık onu tanıyorsun.
+KeyListen      |  8 | Listen                   | Dinle
+KeyGotIt       |  8 | Got it                   | Anladım
 About          | 14 | About                    | Hakkında
 Lists          | 11 | Lists of                 | Listeler
 Free           | 22 | Free software, GPL 3     | Özgür yazılım, GPL 3

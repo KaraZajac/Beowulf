@@ -111,6 +111,10 @@ impl Ui {
                 if go == Go::Ok || b[0] == 0 {
                     keep_owner(b, m);
                 }
+                if self.goal & steps::LEADS != 0 {
+                    self.wants = Some(Part::List);
+                    return;
+                }
                 return if self.asking { self.ask_after(Screen::Extra, m) } else { self.back() };
             }
             (_, Go::Back) => {}

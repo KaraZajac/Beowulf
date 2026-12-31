@@ -132,7 +132,7 @@ const FASTEST: u8 = 30;
 const USUAL: u8 = 18;
 /// Where it's written down how far one has got: a sign, how many letters, how fast, and a checksum.
 pub const LEARNED: u32 = 0x1A_5000;
-const SIGN: u8 = 0xB5;
+pub(super) const SIGN: u8 = 0xB5;
 /// How long it waits before the next letter, in milliseconds.
 const SOON: u32 = 800;
 

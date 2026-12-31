@@ -44,6 +44,9 @@ What everything goes through:
   small better shares a part with another one, as "Find a transmitter" does with "Match a radio" (`two_open` and the four after it).
 - **The questions of the license exams** are in `exam/`, a text file for each exam, as the examiners wrote them, with their source. `core/src/exam.rs` packs them into `build/exams.pack` and unpacks one at a time on the
   radio. New questions, for General in July 2027, are a new text file and new dates in `FILES`: what somebody has practiced so far counts only for the questions it was made with, and nothing of the other exams gets lost.
+- **First steps:** `core/src/ui/steps.rs`. While one of them is waiting for something, `Ui::goal` says what: somebody in a group, a scan that stops, an answer. The program only compares that when somebody is heard (`tick`), and opens
+  the part again; what has been done is worked out in there, from who was heard, the owner's name, the channels and the letters of Morse. The other extras tick off what only they can know with `steps::mark`. Their bits are in the
+  order of the list, for good. A new one goes to the end of it and needs three words and a picture of 16 by 16 dots.
 - **Morse out of the radio:** `core/src/ui/keying.rs` says in every round whether the key is down, and `Radio::key`, behind that part's sixth door, makes a tone of it, on the air or in the speaker. `Ui::hides` is a radio that's
   hidden: the main loop leaves the transmitter's sound to the part then, and the display dark.
 - **The QR code:** `core/src/qr.rs` makes the one kind this radio needs, 33 dots wide, and its test reads it like a phone, without knowing how it was made.

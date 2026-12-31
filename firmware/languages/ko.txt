@@ -304,6 +304,54 @@ Passed         | 13 | Passed!                  | 합격!
 NotPassed      | 13 | Not yet                  | 아직입니다
 Enough         | 13 | # right ones pass.       | #개를 맞혀야 합니다.
 AllKnown       | 13 | You know them all!       | 전부 맞히셨습니다!
+Steps          |  8 | First steps              | 첫걸음
+StepWeather    | 11 | Hear the weather         | 날씨 듣기
+Weather1       | 13 | A voice reads it out     | 밤낮으로 목소리가
+Weather2       | 13 | all day and all night.   | 읽어 줍니다.
+StepMusic      | 11 | Play some music          | 음악 듣기
+Music1         | 13 | It's an FM radio, too.   | FM 라디오도 됩니다.
+Music2         | 13 | Calls still come in.     | 호출은 계속 들어옵니다.
+StepPilot      | 11 | Hear a pilot             | 조종사 듣기
+Pilot1         | 13 | Planes call the tower    | 이착륙할 때
+Pilot2         | 13 | when they come and go.   | 관제탑을 부릅니다.
+StepHam        | 11 | Hear a ham               | 아마추어 듣기
+Ham1           | 13 | They talk just for fun   | 자기들 채널에서
+Ham2           | 13 | on their own channels.   | 즐겁게 이야기합니다.
+StepCatch      | 11 | Catch a voice            | 목소리 잡기
+Catch1         | 13 | Hold an arrow key: the   | 화살표 키를 길게 누르면
+Catch2         | 13 | radio finds somebody.    | 누군가를 찾습니다.
+StepHelp       | 11 | Call for help            | 도움 요청
+Taps1          | 13 | In danger: tap the key   | 위험할 때 손전등 키를
+Taps2          | 13 | for the light 5 times.   | 다섯 번 누르세요.
+StepKeep       | 11 | Keep a channel           | 채널 저장
+Any1           | 13 | Any brand: it finds      | 어느 제품이든 채널과
+Any2           | 13 | the channel and code.    | 코드를 찾아냅니다.
+StepTalk       | 11 | Talk to a friend         | 친구와 대화
+Talk1          | 13 | Both on one channel.     | 같은 채널에서 누르고,
+Talk2          | 13 | Press, wait, speak.      | 잠깐 뒤에 말하세요.
+StepName       | 11 | Who are you?             | 누구세요?
+Name1          | 13 | Your call sign or name   | 호출부호나 이름이
+Name2          | 13 | goes with your texts.    | 메시지에 붙습니다.
+StepText       | 11 | Send a text              | 메시지 보내기
+Text1          | 13 | Another Beowulf radio    | 다른 Beowulf가
+Text2          | 13 | gets it in a second.     | 바로 받습니다.
+StepFox        | 11 | Go on a fox hunt         | 여우 사냥
+Fox1           | 13 | Somebody hides a radio   | 숨겨 둔 무전기를
+Fox2           | 13 | and you track it down.   | 찾아냅니다.
+StepLetters    | 11 | Two Morse letters        | 모스 두 글자
+Letters1       | 13 | K and M come first.      | K와 M부터 시작합니다.
+Letters2       | 13 | Tell them by ear.        | 귀로 구별하세요.
+StepTen        | 11 | Ten exam questions       | 시험 문제 10개
+Ten1           | 13 | Nobody sees mistakes,    | 틀려도 괜찮습니다.
+Ten2           | 13 | and they come back.      | 다시 나옵니다.
+StepPass       | 11 | Practice exam            | 모의시험
+Pass1          | 13 | 35 questions, like the   | 진짜처럼 35문제.
+Pass2          | 13 | real one. 26 pass.       | 26개면 합격입니다.
+DidIt          | 13 | Done!                    | 해냈어요!
+DidAll1        | 13 | That's all of them!      | 모두 해냈어요!
+DidAll2        | 13 | Now you know it well.    | 이제 잘 아시네요.
+KeyListen      |  4 | Listen                   | 듣기
+KeyGotIt       |  4 | Got it                   | 확인
 About          |  8 | About                    | 정보
 Lists          |  6 | Lists of                 | 목록
 Free           | 13 | Free software, GPL 3     | 자유 소프트웨어 GPL 3

@@ -304,6 +304,54 @@ Passed         | 22 | Passed!                  | Lulus!
 NotPassed      | 22 | Not yet                  | Belum
 Enough         | 22 | # right ones pass.       | Perlu # yang benar.
 AllKnown       | 22 | You know them all!       | Anda tahu semua!
+Steps          | 14 | First steps              | Langkah awal
+StepWeather    | 18 | Hear the weather         | Dengarkan cuaca
+Weather1       | 22 | A voice reads it out     | Suara membacakannya
+Weather2       | 22 | all day and all night.   | siang dan malam.
+StepMusic      | 18 | Play some music          | Putar musik
+Music1         | 22 | It's an FM radio, too.   | Ini juga radio FM.
+Music2         | 22 | Calls still come in.     | Panggilan tetap masuk.
+StepPilot      | 18 | Hear a pilot             | Dengarkan pilot
+Pilot1         | 22 | Planes call the tower    | Mereka memanggil
+Pilot2         | 22 | when they come and go.   | menara bandara.
+StepHam        | 18 | Hear a ham               | Dengarkan amatir
+Ham1           | 22 | They talk just for fun   | Mereka mengobrol di
+Ham2           | 22 | on their own channels.   | kanal mereka sendiri.
+StepCatch      | 18 | Catch a voice            | Tangkap suara
+Catch1         | 22 | Hold an arrow key: the   | Tahan tombol panah:
+Catch2         | 22 | radio finds somebody.    | radio mencari orang.
+StepHelp       | 18 | Call for help            | Minta tolong
+Taps1          | 22 | In danger: tap the key   | Dalam bahaya: tekan
+Taps2          | 22 | for the light 5 times.   | tombol senter 5 kali.
+StepKeep       | 18 | Keep a channel           | Simpan kanal
+Any1           | 22 | Any brand: it finds      | Merek apa pun: kanal
+Any2           | 22 | the channel and code.    | dan kodenya ditemukan.
+StepTalk       | 18 | Talk to a friend         | Bicara ke teman
+Talk1          | 22 | Both on one channel.     | Di kanal yang sama.
+Talk2          | 22 | Press, wait, speak.      | Tekan, tunggu, bicara.
+StepName       | 18 | Who are you?             | Siapa Anda?
+Name1          | 22 | Your call sign or name   | Tanda panggil / nama
+Name2          | 22 | goes with your texts.    | ikut di pesan Anda.
+StepText       | 18 | Send a text              | Kirim pesan
+Text1          | 22 | Another Beowulf radio    | Radio Beowulf lain
+Text2          | 22 | gets it in a second.     | langsung menerimanya.
+StepFox        | 18 | Go on a fox hunt         | Berburu rubah
+Fox1           | 22 | Somebody hides a radio   | Radio disembunyikan,
+Fox2           | 22 | and you track it down.   | Anda mencarinya.
+StepLetters    | 18 | Two Morse letters        | Dua huruf Morse
+Letters1       | 22 | K and M come first.      | K dan M lebih dulu.
+Letters2       | 22 | Tell them by ear.        | Kenali dari bunyinya.
+StepTen        | 18 | Ten exam questions       | Sepuluh soal
+Ten1           | 22 | Nobody sees mistakes,    | Tak ada yang melihat
+Ten2           | 22 | and they come back.      | kesalahan Anda.
+StepPass       | 18 | Practice exam            | Ujian percobaan
+Pass1          | 22 | 35 questions, like the   | 35 soal, seperti ujian
+Pass2          | 22 | real one. 26 pass.       | asli. Cukup 26 benar.
+DidIt          | 22 | Done!                    | Berhasil!
+DidAll1        | 22 | That's all of them!      | Semua berhasil!
+DidAll2        | 22 | Now you know it well.    | Kini Anda paham.
+KeyListen      |  8 | Listen                   | Dengar
+KeyGotIt       |  8 | Got it                   | Paham
 About          | 14 | About                    | Tentang
 Lists          | 11 | Lists of                 | Daftar
 Free           | 22 | Free software, GPL 3     | Software bebas, GPL 3

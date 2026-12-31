@@ -304,6 +304,54 @@ Passed         | 13 | Passed!                  | 合格！
 NotPassed      | 13 | Not yet                  | まだです
 Enough         | 13 | # right ones pass.       | #問の正解が必要です。
 AllKnown       | 13 | You know them all!       | 全問覚えました！
+Steps          |  8 | First steps              | はじめの一歩
+StepWeather    | 11 | Hear the weather         | 天気を聞く
+Weather1       | 13 | A voice reads it out     | 音声が昼も夜も
+Weather2       | 13 | all day and all night.   | 読み上げています。
+StepMusic      | 11 | Play some music          | 音楽を聞く
+Music1         | 13 | It's an FM radio, too.   | FMラジオにもなります。
+Music2         | 13 | Calls still come in.     | 呼び出しも入ります。
+StepPilot      | 11 | Hear a pilot             | パイロットを聞く
+Pilot1         | 13 | Planes call the tower    | 離着陸のとき
+Pilot2         | 13 | when they come and go.   | 管制塔と話します。
+StepHam        | 11 | Hear a ham               | アマ無線を聞く
+Ham1           | 13 | They talk just for fun   | 専用の周波数で
+Ham2           | 13 | on their own channels.   | 楽しく話しています。
+StepCatch      | 11 | Catch a voice            | 声をつかまえる
+Catch1         | 13 | Hold an arrow key: the   | 矢印キーを長押しで
+Catch2         | 13 | radio finds somebody.    | 誰かを探します。
+StepHelp       | 11 | Call for help            | 助けを呼ぶ
+Taps1          | 13 | In danger: tap the key   | 危険なときはライトの
+Taps2          | 13 | for the light 5 times.   | キーを5回押します。
+StepKeep       | 11 | Keep a channel           | チャンネルを保存
+Any1           | 13 | Any brand: it finds      | どのメーカーでも
+Any2           | 13 | the channel and code.    | 設定を見つけます。
+StepTalk       | 11 | Talk to a friend         | 友だちと話す
+Talk1          | 13 | Both on one channel.     | 同じチャンネルで、
+Talk2          | 13 | Press, wait, speak.      | 押して一息おいて話す。
+StepName       | 11 | Who are you?             | あなたは誰？
+Name1          | 13 | Your call sign or name   | コールサインか名前が
+Name2          | 13 | goes with your texts.    | メッセージに付きます。
+StepText       | 11 | Send a text              | メッセージを送る
+Text1          | 13 | Another Beowulf radio    | 別のBeowulf機に
+Text2          | 13 | gets it in a second.     | すぐ届きます。
+StepFox        | 11 | Go on a fox hunt         | フォックスハント
+Fox1           | 13 | Somebody hides a radio   | 隠された無線機を
+Fox2           | 13 | and you track it down.   | 見つけ出します。
+StepLetters    | 11 | Two Morse letters        | モールス2文字
+Letters1       | 13 | K and M come first.      | 最初はKとMです。
+Letters2       | 13 | Tell them by ear.        | 耳で聞き分けます。
+StepTen        | 11 | Ten exam questions       | 試験問題を10問
+Ten1           | 13 | Nobody sees mistakes,    | 間違えても大丈夫。
+Ten2           | 13 | and they come back.      | また出題されます。
+StepPass       | 11 | Practice exam            | 模擬試験
+Pass1          | 13 | 35 questions, like the   | 本番と同じ35問。
+Pass2          | 13 | real one. 26 pass.       | 26問正解で合格です。
+DidIt          | 13 | Done!                    | できました！
+DidAll1        | 13 | That's all of them!      | 全部できました！
+DidAll2        | 13 | Now you know it well.    | もう使いこなせます。
+KeyListen      |  4 | Listen                   | 聞く
+KeyGotIt       |  4 | Got it                   | 了解
 About          |  8 | About                    | 情報
 Lists          |  6 | Lists of                 | リスト
 Free           | 13 | Free software, GPL 3     | 自由ソフトウェア、GPL 3

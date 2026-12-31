@@ -32,7 +32,9 @@ const FILES: &[(&str, &str)] = &[
 /// The letters of all of them, as `tools/languages.py` has drawn them.
 const LETTERS: &str = include_str!("../../languages/letters.txt");
 /// Words that are text somewhere and a heading somewhere else.
-const HEADINGS: [&str; 2] = ["OptBoth", "SetStorm"];
+const HEADINGS: [&str; 17] = [
+    "OptBoth", "SetStorm", "MatchTitle", "StepWeather", "StepMusic", "StepPilot", "StepHam", "StepCatch", "StepHelp", "StepKeep", "StepTalk", "StepName", "StepText", "StepFox", "StepLetters", "StepTen", "StepPass",
+];
 
 /// A letter's width and its rows from the top.
 type Glyph = (usize, Vec<u32>);

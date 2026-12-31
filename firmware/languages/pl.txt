@@ -304,6 +304,54 @@ Passed         | 22 | Passed!                  | Zdane!
 NotPassed      | 22 | Not yet                  | Jeszcze nie
 Enough         | 22 | # right ones pass.       | Trzeba # dobrych.
 AllKnown       | 22 | You know them all!       | Znasz wszystkie!
+Steps          | 14 | First steps              | Pierwsze kroki
+StepWeather    | 18 | Hear the weather         | Posłuchaj pogody
+Weather1       | 22 | A voice reads it out     | Głos czyta ją dzień
+Weather2       | 22 | all day and all night.   | i noc.
+StepMusic      | 18 | Play some music          | Włącz muzykę
+Music1         | 22 | It's an FM radio, too.   | To też radio FM.
+Music2         | 22 | Calls still come in.     | Rozmowy i tak dojdą.
+StepPilot      | 18 | Hear a pilot             | Usłysz pilota
+Pilot1         | 22 | Planes call the tower    | Wołają wieżę przed
+Pilot2         | 22 | when they come and go.   | startem i lądowaniem.
+StepHam        | 18 | Hear a ham               | Usłysz amatora
+Ham1           | 22 | They talk just for fun   | Rozmawiają dla frajdy
+Ham2           | 22 | on their own channels.   | na swoich kanałach.
+StepCatch      | 18 | Catch a voice            | Złap głos
+Catch1         | 22 | Hold an arrow key: the   | Przytrzymaj strzałkę:
+Catch2         | 22 | radio finds somebody.    | radio kogoś znajdzie.
+StepHelp       | 18 | Call for help            | Wezwij pomoc
+Taps1          | 22 | In danger: tap the key   | W niebezpieczeństwie
+Taps2          | 22 | for the light 5 times.   | 5 razy klawisz latarki
+StepKeep       | 18 | Keep a channel           | Zapisz kanał
+Any1           | 22 | Any brand: it finds      | Każda marka: znajdzie
+Any2           | 22 | the channel and code.    | kanał i kod.
+StepTalk       | 18 | Talk to a friend         | Pogadaj z kimś
+Talk1          | 22 | Both on one channel.     | Na tym samym kanale.
+Talk2          | 22 | Press, wait, speak.      | Wciśnij, czekaj, mów.
+StepName       | 18 | Who are you?             | Kim jesteś?
+Name1          | 22 | Your call sign or name   | Znak lub imię jest
+Name2          | 22 | goes with your texts.    | w twoich wiadomościach
+StepText       | 18 | Send a text              | Wyślij wiadomość
+Text1          | 22 | Another Beowulf radio    | Drugie radio Beowulf
+Text2          | 22 | gets it in a second.     | dostanie ją od razu.
+StepFox        | 18 | Go on a fox hunt         | Łowy na lisa
+Fox1           | 22 | Somebody hides a radio   | Ktoś chowa radio,
+Fox2           | 22 | and you track it down.   | a ty je znajdujesz.
+StepLetters    | 18 | Two Morse letters        | Litery K i M
+Letters1       | 22 | K and M come first.      | Tak zaczyna się Morse.
+Letters2       | 22 | Tell them by ear.        | Rozpoznaj je ze słuchu
+StepTen        | 18 | Ten exam questions       | Dziesięć pytań
+Ten1           | 22 | Nobody sees mistakes,    | Z egzaminu. Błędów
+Ten2           | 22 | and they come back.      | nikt nie zobaczy.
+StepPass       | 18 | Practice exam            | Egzamin próbny
+Pass1          | 22 | 35 questions, like the   | 35 pytań jak naprawdę,
+Pass2          | 22 | real one. 26 pass.       | wystarczy 26.
+DidIt          | 22 | Done!                    | Udało się!
+DidAll1        | 22 | That's all of them!      | Wszystko zrobione!
+DidAll2        | 22 | Now you know it well.    | Teraz znasz to radio.
+KeyListen      |  8 | Listen                   | Słuchaj
+KeyGotIt       |  8 | Got it                   | Jasne
 About          | 14 | About                    | O radiu
 Lists          | 11 | Lists of                 | Listy z
 Free           | 22 | Free software, GPL 3     | Wolny program, GPL 3

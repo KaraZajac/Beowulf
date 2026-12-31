@@ -304,6 +304,54 @@ Passed         | 22 | Passed!                  | Складено!
 NotPassed      | 22 | Not yet                  | Ще ні
 Enough         | 22 | # right ones pass.       | Треба # правильних.
 AllKnown       | 22 | You know them all!       | Ви знаєте всі!
+Steps          | 14 | First steps              | Перші кроки
+StepWeather    | 18 | Hear the weather         | Послухати погоду
+Weather1       | 22 | A voice reads it out     | Голос читає її вдень
+Weather2       | 22 | all day and all night.   | і вночі.
+StepMusic      | 18 | Play some music          | Увімкнути музику
+Music1         | 22 | It's an FM radio, too.   | Це ще й FM-радіо.
+Music2         | 22 | Calls still come in.     | Виклики не зникнуть.
+StepPilot      | 18 | Hear a pilot             | Почути пілота
+Pilot1         | 22 | Planes call the tower    | Вони говорять з вежею
+Pilot2         | 22 | when they come and go.   | на зльоті й посадці.
+StepHam        | 18 | Hear a ham               | Почути аматора
+Ham1           | 22 | They talk just for fun   | Вони спілкуються на
+Ham2           | 22 | on their own channels.   | своїх каналах.
+StepCatch      | 18 | Catch a voice            | Спіймати голос
+Catch1         | 22 | Hold an arrow key: the   | Тримайте стрілку:
+Catch2         | 22 | radio finds somebody.    | рація когось знайде.
+StepHelp       | 18 | Call for help            | Виклик допомоги
+Taps1          | 22 | In danger: tap the key   | У біді: 5 натискань
+Taps2          | 22 | for the light 5 times.   | на кнопку ліхтаря.
+StepKeep       | 18 | Keep a channel           | Зберегти канал
+Any1           | 22 | Any brand: it finds      | Будь-яка марка: знайде
+Any2           | 22 | the channel and code.    | канал і код.
+StepTalk       | 18 | Talk to a friend         | Зв'язок із другом
+Talk1          | 22 | Both on one channel.     | Обоє на одному каналі.
+Talk2          | 22 | Press, wait, speak.      | Натисніть і зачекайте.
+StepName       | 18 | Who are you?             | Хто ви?
+Name1          | 22 | Your call sign or name   | Позивний або ім'я є
+Name2          | 22 | goes with your texts.    | у ваших повідомленнях.
+StepText       | 18 | Send a text              | Надіслати текст
+Text1          | 22 | Another Beowulf radio    | Інша рація Beowulf
+Text2          | 22 | gets it in a second.     | отримає його одразу.
+StepFox        | 18 | Go on a fox hunt         | Полювання на лиса
+Fox1           | 22 | Somebody hides a radio   | Хтось ховає рацію,
+Fox2           | 22 | and you track it down.   | а ви її шукаєте.
+StepLetters    | 18 | Two Morse letters        | Дві літери Морзе
+Letters1       | 22 | K and M come first.      | Спершу K і M.
+Letters2       | 22 | Tell them by ear.        | Розрізніть на слух.
+StepTen        | 18 | Ten exam questions       | Десять питань
+Ten1           | 22 | Nobody sees mistakes,    | З іспиту. Помилок
+Ten2           | 22 | and they come back.      | ніхто не побачить.
+StepPass       | 18 | Practice exam            | Пробний іспит
+Pass1          | 22 | 35 questions, like the   | 35 питань, як на
+Pass2          | 22 | real one. 26 pass.       | справжньому. Досить 26
+DidIt          | 22 | Done!                    | Готово!
+DidAll1        | 22 | That's all of them!      | Усе готово!
+DidAll2        | 22 | Now you know it well.    | Тепер ви її знаєте.
+KeyListen      |  8 | Listen                   | Слухати
+KeyGotIt       |  8 | Got it                   | Ясно
 About          | 14 | About                    | Про рацію
 Lists          | 11 | Lists of                 | Списки від
 Free           | 22 | Free software, GPL 3     | Вільна програма, GPL 3
