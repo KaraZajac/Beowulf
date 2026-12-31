@@ -1,13 +1,14 @@
 //! Phase 2's voice from what the radio hears of it: AMBE+2 at half rate, 49 bits for every 20 milliseconds. A piece's 36 signs give the first word whole, the second but for one question, and seven bits of the
 //! third; for the rest, the tables have the mean of what it could be (`tables.bin`, made from mbelib's by `tools/p25_two_tables.py`). It's said with the radio's own voice (`voice.rs`).
 //!
-//! As mbelib's decoder does it (`mbe_decodeAmbe2450Parms`), but in whole numbers, with logarithms in 2048ths of a power of two. Where the low bits of the pitch aren't heard, it stays where it was, as far as
+//! As mbelib's decoder does it (`mbe_decodeAmbe2450Parms`), but in whole numbers, with logarithms in 2048ths of a power of two. Where the low bits of the pitch aren't heard, it stays about where it was, as far as
 //! the heard ones let it.
 
 use crate::p25::voice::{cosine, mul, power, Voice, MOST};
 use crate::p25::{of, some, to};
 
-use super::{net, tables};
+use super::{tables, NET};
+use crate::p25::vcw::{turned, Heard, OPEN};
 
 const PITCH: usize = 0;
 const BANDS: usize = 60;
@@ -27,6 +28,8 @@ const LEVEL: i32 = -4_096;
 /// What the net sees, how many units it has, and their weights (`tools/p25_two_net.py`).
 pub const IN: usize = 33;
 const UNITS: usize = 16;
+/// How much better another sign than the heard one has to sound: the net's measure is the odds' logarithm, times 2^18.
+const DOUBT: i32 = 7 << 16;
 
 #[inline(always)]
 fn byte(i: usize) -> i32 {
@@ -58,16 +61,14 @@ fn exp2(x: i32) -> i32 {
     power(x - (n << 11)) >> 22 - n
 }
 
-/// The eight sums that the first strengths stand for: what the coder's 3 + 4 numbers say, turned back (2048ths).
+/// The eight sums that the first strengths `s` stand for, turned back (2048ths).
 #[inline(never)]
 #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
-fn eight(b: &[u16; 9]) -> [i32; 8] {
-    let mut s = [0; 7];
-    seven(b, &mut s);
+fn eight(s: &[i32; 7]) -> [i32; 8] {
     let mut g = [0i32; 8];
     let mut i = 0;
     while i < 7 {
-        *to(&mut g, 1 + i) = of(&s, i) * 32;
+        *to(&mut g, 1 + i) = of(s, i) * 32;
         i += 1;
     }
     let mut r = [0i32; 8];
@@ -96,8 +97,8 @@ fn turns(x: &[i32; 8], i: usize, back: bool) -> i32 {
 /// The strengths of `many` harmonics as the piece says them, without what comes from the one before, and without their mean (2048ths).
 #[inline(never)]
 #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
-fn shape(b: &[u16; 9], many: usize, t: &mut [i32; MOST]) {
-    let r = eight(b);
+fn shape(b: &[u16; 9], s: &[i32; 7], many: usize, t: &mut [i32; MOST]) {
+    let r = eight(s);
     let (mut at, mut sum, mut i) = (0, 0, 0);
     while i < 4 {
         let long = of(tables(), BLOCKS + 4 * (many - 9) + i) as usize;
@@ -177,7 +178,11 @@ impl Half {
     #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
     fn sizes(&self, b0: u16) -> (i32, usize, usize, i32) {
         let g = 4 * (b0 as usize >> 3);
-        let pitch = self.pitch.max(word(PITCH + g)).min(word(PITCH + g + 2));
+        // The three bits below those aren't heard, so it's only known within two semitones. It stays where it was, as far as it may, and goes a quarter of the way to the middle. That's half a semitone off in the mean,
+        // and moves like a voice. Without that quarter it would cling to the edges, a whole semitone off, and always in the middle it would jump.
+        let (low, high) = (word(PITCH + g), word(PITCH + g + 2));
+        let pitch = self.pitch.max(low).min(high);
+        let pitch = pitch + ((low + high >> 1) - pitch >> 2);
         let many = ((exp2(-2_048 - pitch) + 128 >> 8) * 9_254 / 10_000).max(9).min(MOST as i32) as usize;
         let height = (exp2(2_048 - pitch) - 9_984 >> 8).max(0).min(207) as usize;
         (pitch, many, height, exp2(pitch + 4 * 2_048))
@@ -271,7 +276,7 @@ impl Half {
         self.features(b, &mut x);
         let (mut score, mut h) = (0, 0);
         while h < UNITS {
-            let (w, at) = (net(), UNITS * IN + 4 * h);
+            let (w, at) = (&NET, UNITS * IN + 4 * h);
             let mut sum = i32::from_le_bytes([of(w, at), of(w, at + 1), of(w, at + 2), of(w, at + 3)]);
             let mut i = 0;
             while i < IN {
@@ -284,16 +289,63 @@ impl Half {
         score
     }
 
-    /// Which of the two answers to the open question it is: true for the first.
-    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
-    pub fn first(&self, a: &[u16; 9], b: &[u16; 9]) -> bool {
-        self.likes(a) >= self.likes(b)
-    }
-
-    /// A piece of voice: into `v` for the speaker, and remembered for the next one.
+    /// What a piece says, as well as that can be told, and in `s` its first seven strengths. The second word has two answers that fit equally well, and any of its signs that weren't certain may be the wrong one. So all of
+    /// that is tried, and the net says how much each sounds like speech behind the last piece. Nobody has to bet on one of them: the strengths are the mean of all, each as far as it's likely.
     #[inline(never)]
     #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+    pub fn read(&self, h: &Heard, s: &mut [i32; 7]) -> [u16; 9] {
+        let (mut best, mut most, mut all, mut j) = (h.numbers(h.u1), i32::MIN, 0, 11);
+        loop {
+            if j == 11 || h.unsure >> j & 1 != 0 {
+                let mut u = h.u1 ^ if j == 11 { 0 } else { turned(j) };
+                let mut k = 0;
+                while k < 2 {
+                    let b = h.numbers(u);
+                    let score = self.likes(&b) - if j == 11 { 0 } else { DOUBT };
+                    // What there was so far counts less if this is more likely, and this if it's less: to the power of e, in 256ths, from the net's 2^18ths.
+                    let by = if most == i32::MIN { score } else { most };
+                    let (old, new) = (weight(by - score.max(by)), weight(score - score.max(by)));
+                    let mut t = [0; 7];
+                    seven(&b, &mut t);
+                    all = (all * old >> 8) + new;
+                    let mut i = 0;
+                    while i < 7 {
+                        let x = to(s, i);
+                        // The mean so far, moved toward this one.
+                        *x = if most == i32::MIN { of(&t, i) * 16 } else { *x + (of(&t, i) * 16 - *x) * new / some(all as usize) as i32 };
+                        i += 1;
+                    }
+                    if score > most {
+                        (best, most) = (b, score);
+                    }
+                    u ^= OPEN;
+                    k += 1;
+                }
+            }
+            if j == 0 {
+                break;
+            }
+            j -= 1;
+        }
+        let mut i = 0;
+        while i < 7 {
+            *to(s, i) = of(s, i) + 8 >> 4;
+            i += 1;
+        }
+        best
+    }
+
+    /// A piece whose numbers are all certain, for studies and tests.
     pub fn learn(&mut self, b: &[u16; 9], v: &mut Voice) {
+        let mut s = [0; 7];
+        seven(b, &mut s);
+        self.say(b, &s, v);
+    }
+
+    /// A piece of voice, with its first seven strengths in `s`: into `v` for the speaker, and remembered for the next one.
+    #[inline(never)]
+    #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+    pub fn say(&mut self, b: &[u16; 9], s: &[i32; 7], v: &mut Voice) {
         if of(b, 0) >= NO_VOICE {
             // Silence, a tone, or nothing that's heard: quiet, and the gain fades.
             self.gain = self.gain * 4 / 5;
@@ -303,7 +355,7 @@ impl Half {
         let (pitch, many, height, apart) = self.sizes(of(b, 0));
         self.pitch = pitch;
         let mut t = [0i32; MOST];
-        shape(b, many, &mut t);
+        shape(b, s, many, &mut t);
         // What the last piece makes likely, one harmonic after the other: there's no room on the stack for all of them at once.
         let mean = self.mean(many);
         self.gain = word(GAIN + 2 * (of(b, 2) as usize >> 1)) + (self.gain >> 1);
@@ -331,14 +383,20 @@ impl Half {
             k += 1;
         }
         (v.height, v.many, v.toned) = (height, many, toned);
-        let mut s = [0; 7];
-        seven(b, &mut s);
         let mut i = 0;
         while i < 7 {
-            *to(&mut self.last, i) = of(&s, i) as i16;
+            *to(&mut self.last, i) = of(s, i) as i16;
             i += 1;
         }
     }
+}
+
+/// How much something counts beside the likeliest, in 256ths, if the net likes it so much less: `x` is the logarithm of the odds times 2^18, and not above nothing.
+#[inline(never)]
+#[cfg_attr(target_arch = "arm", link_section = ".extra13")]
+fn weight(x: i32) -> i32 {
+    // From the natural logarithm to 2048ths of a power of two.
+    exp2((x.max(-12 << 18) >> 7) * 185 / 128)
 }
 
 #[cfg(test)]
@@ -346,7 +404,7 @@ mod tests {
     use super::*;
     use crate::p25::two::slots::tests::{heard, MOON};
     use crate::p25::two::tests::{slots_of, CALL};
-    use crate::p25::vcw::readings;
+    use crate::p25::vcw::words;
     use crate::p25::voice::FRAME;
 
     /// Two to the power of anything that's asked, also of less than nothing: how far apart the harmonics are is a small number, and for every voice below 250 hertz it was nonsense once.
@@ -366,11 +424,10 @@ mod tests {
         let sent = &sent[sent.len() - pieces.len()..];
         let (mut half, mut v, mut right, mut loud) = (Half::NEW, Voice::NEW, 0, vec![]);
         for (&p, s) in pieces.iter().zip(sent) {
-            let (h, o, whole) = readings(p);
-            assert!(whole);
-            let b = if half.first(&h, &o) { h } else { o };
+            let mut seven = [0; 7];
+            let b = half.read(&words(p).unwrap(), &mut seven);
             right += (b[3] == s[3] && b[4] == s[4]) as usize;
-            half.learn(&b, &mut v);
+            half.say(&b, &seven, &mut v);
             v.speak();
             loud.push((v.out[..FRAME].iter().map(|&x| (x as i64).pow(2)).sum::<i64>() / FRAME as i64) as f64);
         }

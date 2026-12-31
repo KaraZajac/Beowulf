@@ -3,15 +3,15 @@
 //! Phase 2 sends each symbol as two bits, but the modem hears only the first, its sign ([signs.rs](signs)). A voice frame is 72 bits over 36 symbols, in four words: a Golay(24, 12) `c0`, a Golay(23, 12)
 //! `c1` with a scrambler of `c0` laid over it, 11 raw bits `c2`, and 14 raw bits `c3`. The signs give 18 of `c0`'s 24, 11 of `c1`'s 23, 7 of `c2`'s 11, and none of `c3`.
 //!
-//! Eighteen bits are enough to get all twelve of `c0` back: six are missing, and Golay(24, 12) stands seven. Eleven bits of `c1` leave one question open: two words fit equally well, and they differ in seven bits
-//! (`0xC75`). `c2` keeps its seven. What's missing of `c2` and `c3` the voice's tables have to average over. No errors can be mended once so much is gone, so it wants a strong signal.
+//! Eighteen bits are enough to get all twelve of `c0` back, and there are six to spare: a sign that's wrong shows, and which one it is, too, since each of them changes the six checks in its own way (`mend`). That's what
+//! counts most, because the wrong ones are nearly always those that the symbol clock wasn't sure of. Without that, a piece in twenty was lost on a strong signal, and a piece in three on a weak one (at 16 dB).
 //!
-//! **The open question isn't answered here:** `decode` takes the word that ends with a zero, which is the wrong one half of the time, and `readings` gives both, for `two/half.rs` to choose. That costs a lot: 0.57 on the scale of understanding (STOI) instead of 0.69 if it's always
-//! answered right, on a computer and with every sign right. Nothing uses this yet.
+//! Eleven bits of `c1` leave one question open: two words fit equally well, and they differ in seven bits (`OPEN`). Nor can they say whether one of them is wrong. `two/half.rs` chooses. `c2` keeps its seven. What's
+//! missing of `c2` and `c3` the voice's tables have to average over.
 //!
 //! The order of the bits, the scrambler and the nine numbers are those of OP25's `p25p2_vf.cc` (GPL-3.0). The matrices below were worked out from its codes and are checked in `tests`.
 
-use super::of;
+use super::{of, to};
 
 /// For each of the 36 heard symbols, in the order they come, which word its sign belongs to (0 = `c0`, 1 = `c1`, 2 = `c2`) and which bit of that word. From OP25's interleaving, the odd halves dropped.
 static WHERE: [u8; 36] = [
@@ -49,62 +49,90 @@ fn scrambler(u0: u16) -> u32 {
     m
 }
 
-/// From the thirty-six signs (bit `k` is the `k`-th symbol's, 1 where it's below the middle) to the nine numbers of an AMBE+2 frame, `b[0]` to `b[8]`. The ones that weren't heard come out as zero, which is
-/// what the averaged tables expect.
-#[inline(never)]
-pub fn decode(heard: u64) -> [u16; 9] {
-    let (mut c0, mut c1, mut c2) = (0u32, 0u32, 0u32);
-    let mut k = 0;
-    while k < 36 {
-        if heard >> k & 1 != 0 {
-            let w = of(&WHERE, k);
-            let (which, bit) = (w >> 5, w & 31);
-            let one = 1u32 << bit;
-            match which {
-                0 => c0 |= one,
-                1 => c1 |= one,
-                _ => c2 |= one,
-            }
-        }
-        k += 1;
-    }
-    let u0 = parities(&ROWS, c0 >> 6);
-    let u1 = parities(&ROWS, ((c1 ^ scrambler(u0)) & 0x7FF) << 18);
-    let u2 = c2 as u16;
-    unpack(u0, u1, u2, 0)
-}
-
 /// The first word's six checks: a sign that's wrong in it shows. Over its eighteen heard bits, as `c0 >> 6` has them.
 static CHECKS: [u32; 6] = [0x2_93E0, 0x3_DA10, 0x1_ED08, 0x0_F684, 0x0_7B42, 0x2_AE41];
 
-/// Both answers to the open question, the nine numbers for each, and whether the first word is as it can be.
+/// The two answers to the open question differ in these bits of the second word.
+pub const OPEN: u16 = 0xC75;
+
+/// In a piece's 64 bits, its 36 signs are the lower ones. Above them stands which of them weren't certain: all eighteen of the first word, and ten of the second word's eleven. Where that is for symbol `k`, or 0.
+#[inline(always)]
+pub const fn mark(k: u32) -> u64 {
+    match (k & 1, k / 2) {
+        (0, i) => 1 << (53 - i),
+        (_, i) if i < 10 => 1 << (63 - i),
+        _ => 0,
+    }
+}
+
+/// What a piece's signs say: the first word, mended if it had to be, the second as it was heard, and the third. `unsure` are the second one's signs that weren't certain, each at its place in that word.
+pub struct Heard {
+    u0: u16,
+    pub u1: u16,
+    u2: u16,
+    pub unsure: u16,
+}
+
+impl Heard {
+    /// The nine numbers of an AMBE+2 frame, `b[0]` to `b[8]`, if the second word is `u1`. What wasn't heard is zero, and that's what the averaged tables expect.
+    #[inline(never)]
+    pub fn numbers(&self, u1: u16) -> [u16; 9] {
+        unpack(self.u0, u1, self.u2, 0)
+    }
+}
+
+/// What the second word would be the other way round if its heard sign number `j` were (0 to 10).
+#[inline(always)]
+pub fn turned(j: u32) -> u16 {
+    parities(&ROWS, 1 << (18 + j))
+}
+
+/// From a piece's signs (bit `k` is the `k`-th symbol's, 1 where it's below the middle) and marks to its words. None if the first one is too damaged: then nothing of the piece is worth anything.
 #[inline(never)]
-pub fn readings(heard: u64) -> ([u16; 9], [u16; 9], bool) {
-    let (mut c0, mut c1, mut c2) = (0u32, 0u32, 0u32);
-    let (mut h, mut k) = (heard, 0);
+pub fn words(piece: u64) -> Option<Heard> {
+    let (mut c, mut h, mut k) = ([0u32; 3], piece, 0);
     while k < 36 {
         if h & 1 != 0 {
             let w = of(&WHERE, k);
-            let one = 1u32 << (w & 31);
-            match w >> 5 {
-                0 => c0 |= one,
-                1 => c1 |= one,
-                _ => c2 |= one,
-            }
+            *to(&mut c, (w >> 5) as usize) |= 1 << (w & 31);
         }
         h >>= 1;
         k += 1;
     }
-    let whole = parities(&CHECKS, c0 >> 6) == 0;
-    let u0 = parities(&ROWS, c0 >> 6);
-    let u1 = parities(&ROWS, ((c1 ^ scrambler(u0)) & 0x7FF) << 18);
-    (three(u0, u1, c2 as u16), three(u0, u1 ^ 0xC75, c2 as u16), whole)
+    let u0 = parities(&ROWS, mend(c[0] >> 6, (piece >> 36) as u32 & 0x3_FFFF)?);
+    let u1 = parities(&ROWS, ((c[1] ^ scrambler(u0)) & 0x7FF) << 18);
+    Some(Heard { u0, u1, u2: c[2] as u16, unsure: (piece >> 54) as u16 * 2 })
 }
 
-/// The nine numbers from the three words that are heard: `unpack` only once in the program.
+/// The first word's heard bits, put right. If one of them alone can be what's wrong it is, unless two that weren't certain can be, too, and it was. Two only if there's no doubt which. If too many weren't certain, it's
+/// noise, and nothing is mended: one word in three would become a good one.
 #[inline(never)]
-fn three(u0: u16, u1: u16, u2: u16) -> [u16; 9] {
-    unpack(u0, u1, u2, 0)
+fn mend(h: u32, unsure: u32) -> Option<u32> {
+    let wrong = parities(&CHECKS, h);
+    if wrong == 0 {
+        return Some(h);
+    }
+    if unsure.count_ones() > 9 {
+        return None;
+    }
+    let (mut one, mut two, mut many, mut i) = (0, 0, 0, 0);
+    while i < 18 {
+        let a = parities(&CHECKS, 1 << i);
+        if a == wrong {
+            one = 1 << i;
+        }
+        let mut j = 0;
+        while j < i {
+            let pair = 1 << i | 1 << j;
+            if unsure & pair == pair && a ^ parities(&CHECKS, 1 << j) == wrong {
+                (two, many) = (pair, many + 1);
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    let by = if one != 0 && (one & unsure != 0 || many == 0) { one } else if many == 1 { two } else { 0 };
+    (by != 0).then_some(h ^ by)
 }
 
 /// A bit for each row of a matrix, the first on top: the parity of the heard bits that the row picks. For the twelve bits of a word, and for the six checks.
@@ -149,16 +177,64 @@ mod tests {
         (0xb_370a_4247, [104, 2, 0, 276, 96, 10, 6, 0, 0]),
     ];
 
+    fn numbers(piece: u64) -> [u16; 9] {
+        let h = words(piece).unwrap();
+        h.numbers(h.u1)
+    }
+
     #[test]
     fn matches_the_math() {
         for (heard, want) in VECTORS {
-            assert_eq!(decode(heard), want, "heard {heard:#011x}");
+            assert_eq!(numbers(heard), want, "heard {heard:#011x}");
         }
     }
 
     // A frame of all zeros isn't all-zero signs: the scrambler lies over the second word. These are the signs of a real zero frame, and they have to give the zeros back.
     #[test]
     fn silence() {
-        assert_eq!(decode(0x0002_8080a), [0; 9]);
+        assert_eq!(numbers(0x0002_8080a), [0; 9]);
+    }
+
+    /// The first word's signs are every second one. Any of them alone may be wrong, whether it's marked or not. Of two, both have to be marked, and others may be, too: most of them come out right, the rest is lost, and next to
+    /// none is taken for something else.
+    #[test]
+    fn mended() {
+        let (mut right, mut lost, mut wrong) = (0, 0, 0);
+        for (heard, want) in VECTORS {
+            for a in 0..18 {
+                let one = heard ^ 1 << (2 * a);
+                assert_eq!(numbers(one), want);
+                assert_eq!(numbers(one | mark(2 * a)), want);
+                for b in 0..a {
+                    let marks = mark(2 * a) | mark(2 * b) | mark((2 * a + 14) % 36);
+                    match words(one ^ 1 << (2 * b) | marks) {
+                        Some(h) if h.numbers(h.u1) == want => right += 1,
+                        Some(_) => wrong += 1,
+                        None => lost += 1,
+                    }
+                }
+            }
+        }
+        assert!(right > 850 && wrong < 30, "{right} right, {lost} lost, {wrong} wrong");
+        // Noise: nothing's certain, and only what's whole by chance goes through, one in 64.
+        let (mut r, mut through) = (1u64, 0);
+        for _ in 0..20_000 {
+            r = r.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            through += words(r >> 28 | 0x7FF << 40).is_some() as usize;
+        }
+        assert!(through < 450, "{through} of 20,000");
+    }
+
+    /// Every sign's mark has a place of its own, but for the second word's last sign.
+    #[test]
+    fn marks() {
+        let all = (0..36).fold(0u64, |m, k| {
+            assert!(m & mark(k) == 0 && (mark(k) != 0) == (k % 2 == 0 || k < 20), "{k}");
+            m | mark(k)
+        });
+        assert_eq!(all, 0xFFFF_FFF0_0000_0000);
+        for j in 1..11 {
+            assert_eq!(words(VECTORS[0].0 | mark(2 * (10 - j) + 1)).unwrap().unsure, 1 << j);
+        }
     }
 }

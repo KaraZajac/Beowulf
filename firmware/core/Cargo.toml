@@ -45,3 +45,7 @@ required-features = ["two"]
 [[example]]
 name = "p25_two_kit"
 required-features = ["two"]
+
+[[example]]
+name = "p25_two_damaged"
+required-features = ["two"]

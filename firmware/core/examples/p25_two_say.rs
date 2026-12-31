@@ -12,7 +12,7 @@ fn main() {
     let d = std::fs::read(&a[1]).unwrap();
     let (mut half, mut v, mut out) = (Half::NEW, Voice::NEW, vec![]);
     for f in d.chunks_exact(7) {
-        let (h, _) = features::heard(f);
+        let h = features::heard(f, 0);
         half.learn(&h, &mut v);
         v.speak();
         out.extend(v.out[..FRAME].iter().flat_map(|x| x.to_le_bytes()));

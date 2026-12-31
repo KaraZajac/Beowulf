@@ -5,6 +5,7 @@
 //! rest, and the rest has the pattern over it. Only the first bit of each symbol is heard, its sign, so the kind has no protection left: the order in which a call's slots come has to help.
 
 use crate::p25::frames::ones;
+use crate::p25::vcw::mark;
 use crate::p25::{of, to};
 
 pub const SLOT: u16 = 180;
@@ -28,6 +29,8 @@ const NEVER: u32 = 30;
 const NONE: u16 = u16::MAX;
 /// Which call is followed: nobody yet.
 pub const NOBODY: u8 = 0xFF;
+/// A sign is marked in its piece if the symbol clock is no surer of it than this (`Sign::sure`). One in six of them is wrong, and next to none of the others.
+pub const UNSURE: u8 = 5;
 /// So many slots of the call's own in a row without a voice, and it's over.
 const GONE: u8 = 3;
 
@@ -174,10 +177,10 @@ impl Slots {
         self.mask = r;
     }
 
-    /// One more sign. At the end of a slot of the call that's followed, its pieces are in `pieces`. On the radio this is in the part with the rest of Phase 2, and only `sign` in the program.
+    /// One more sign, and how sure it is. At the end of a slot of the call that's followed, its pieces are in `pieces`. On the radio this is in the part with the rest of Phase 2, and only `sign` in the program.
     #[inline(always)]
-    pub fn hear(&mut self, below: bool) -> Said {
-        match self.sign(below) {
+    pub fn hear(&mut self, below: bool, sure: u8) -> Said {
+        match self.sign(below, sure) {
             Said::Slot(slot) => self.over(slot),
             said => said,
         }
@@ -185,7 +188,7 @@ impl Slots {
 
     /// The sign's place: the pattern, the kind, the pieces and what says whether it's encrypted. `Slot` when one is over.
     #[inline(never)]
-    fn sign(&mut self, below: bool) -> Said {
+    fn sign(&mut self, below: bool, sure: u8) -> Said {
         self.last = self.last << 1 | below as u32;
         let w = self.last & 0xF_FFFF;
         if self.at == NONE {
@@ -220,17 +223,16 @@ impl Slots {
             self.kind = self.kind << 1 | sign as u8;
         } else {
             let x = sign as u32 ^ a;
-            // The first sign comes to the lowest bit.
-            let j = match p {
-                21..=56 => 0,
-                58..=93 => 1,
-                106..=141 => 2,
-                143..=178 => 3,
-                _ => 4,
+            // The first sign of a piece is its lowest bit, and those that aren't certain are marked above the signs.
+            let (j, k) = match p {
+                21..=56 => (0, p - 21),
+                58..=93 => (1, p - 58),
+                106..=141 => (2, p - 106),
+                143..=178 => (3, p - 143),
+                _ => (0, 64),
             };
-            if j < 4 {
-                let piece = to(&mut self.pieces, j);
-                *piece = *piece >> 1 | (x as u64) << 35;
+            if k < 36 {
+                *to(&mut self.pieces, j) |= (x as u64) << k | if sure <= UNSURE { mark(k as u32) } else { 0 };
             }
             if p >= SAYS {
                 let k = (p - SAYS - (p > 142) as u16) as usize;
@@ -337,7 +339,7 @@ pub(crate) mod tests {
         let sent: Vec<[u16; 9]> = MOON.chunks_exact(7).take(126).map(heard).collect();
         assert!(pieces.len() >= 112 && pieces.len() <= 126, "{} pieces", pieces.len());
         // The first word comes whole, and the other two, but the second's last bit, which the radio doesn't hear.
-        let got: Vec<[u16; 9]> = pieces.iter().map(|&h| crate::p25::vcw::decode(h)).collect();
+        let got: Vec<[u16; 9]> = pieces.iter().map(|&p| crate::p25::vcw::words(p).unwrap()).map(|h| h.numbers(h.u1)).collect();
         let k = sent.len() - got.len();
         let right = got.iter().zip(&sent[k..]).filter(|(g, s)| g[0] == s[0] && g[1] == s[1] && g[2] == s[2] && g[5] == s[5] && g[6] == s[6]).count();
         assert!(right >= got.len() - 2, "{right} of {} pieces right", got.len());

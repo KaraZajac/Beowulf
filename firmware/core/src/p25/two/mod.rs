@@ -8,27 +8,29 @@ pub mod half;
 pub mod slots;
 
 use crate::p25::signs::{Signs, MICRO};
-use crate::p25::vcw::readings;
+use crate::p25::vcw::words;
 use crate::p25::voice::{Voice, FADE, FRAME};
 use crate::p25::{of, to, Open, LOST, MIDDLE};
-use half::Half;
+use half::{Half, NO_VOICE};
 use slots::{Said, Slots};
 
 /// The system that the version for tests knows, the one that `emu/p25_two.py` sends: WACN, system and NAC. Without such numbers the pattern over the slots can't be taken off (docs/P25.md).
 pub const TEST_SYSTEM: (u32, u16, u16) = (0xB_EE00, 0x1A4, 0x293);
 
 /// What's fetched from the memory chip when a Phase 2 voice begins, into the place of whatever was fetched last: the way in for the slow interrupt, all that's remembered while somebody talks, and the voice's
-/// tables and its net (`half.rs`). Its program is behind it, in the same part: all but the slots and the readings of a piece, which are in the program's own.
+/// tables (`half.rs`). Its program is behind it, in the same part: all but the slots and the words of a piece, which are in the program's own, and so is the net: the part is full.
 #[repr(C, align(4))]
 pub struct Kit {
     pub work: fn(&mut Two, *const u32),
     pub two: Two,
     tables: [u8; 1_332],
-    net: [u8; 608],
 }
 
+/// What the net of the voice has learned (`tools/p25_two_net.py`).
+static NET: [u8; 608] = *include_bytes!("net.bin");
+
 impl Kit {
-    pub const NEW: Kit = Kit { work: Two::work, two: Two::NEW, tables: *include_bytes!("tables.bin"), net: *include_bytes!("net.bin") };
+    pub const NEW: Kit = Kit { work: Two::work, two: Two::NEW, tables: *include_bytes!("tables.bin") };
 
     /// Where it is on the radio, once it has been fetched.
     #[cfg(target_arch = "arm")]
@@ -41,23 +43,12 @@ fn tables() -> &'static [u8; 1_332] {
     unsafe { &*core::ptr::addr_of!((*Kit::HERE).tables) }
 }
 
-#[cfg(target_arch = "arm")]
-#[inline(always)]
-fn net() -> &'static [u8; 608] {
-    unsafe { &*core::ptr::addr_of!((*Kit::HERE).net) }
-}
-
 #[cfg(not(target_arch = "arm"))]
 static HERE: Kit = Kit::NEW;
 
 #[cfg(not(target_arch = "arm"))]
 fn tables() -> &'static [u8; 1_332] {
     &HERE.tables
-}
-
-#[cfg(not(target_arch = "arm"))]
-fn net() -> &'static [u8; 608] {
-    &HERE.net
 }
 
 /// 10 milliseconds of what the modem says: there's never much to do at once, only a piece of voice at a time, and that takes some two.
@@ -68,6 +59,8 @@ pub const SOUND: usize = FRAME + 80;
 const PAUSE: usize = 40;
 /// Pieces wait here to be said: a slot brings four at once, and a round has its last voice 90 milliseconds before the next one's first. Then six are waiting at most.
 const WAIT: usize = 8;
+/// A piece whose first word is too damaged is the last good one once more, but only so many times. Then it's quiet.
+const AGAIN: u8 = 3;
 
 pub struct Two {
     /// What the quick interrupt has heard: each time a byte, and above it when that was, in microseconds. Only that interrupt writes in here and counts `came`.
@@ -83,11 +76,13 @@ pub struct Two {
     at: u32,
     signs: Signs,
     pub slots: Slots,
-    /// The pieces that wait, and what the last one that was whole said: a damaged one is said like that.
+    /// The pieces that wait, what the last one that was whole said, and how many damaged ones have come since.
     queue: [u64; WAIT],
     first: u8,
     waiting: u8,
+    damaged: u8,
     whole: [u16; 9],
+    first_seven: [i32; 7],
     half: Half,
     voice: Voice,
     /// For the program: so many pieces have been said, and slots have begun as they should; may they be heard?
@@ -111,7 +106,9 @@ impl Two {
         queue: [0; WAIT],
         first: 0,
         waiting: 0,
+        damaged: 0,
         whole: [0; 9],
+        first_seven: [0; 7],
         half: Half::NEW,
         voice: Voice::NEW,
         pieces: 0,
@@ -156,7 +153,7 @@ impl Two {
             self.signs.calm = self.slots.found();
             self.signs.hear(v as u8, self.at);
             while let Some(s) = self.signs.next() {
-                let said = self.slots.hear(s.below);
+                let said = self.slots.hear(s.below, s.sure);
                 self.heads = self.heads.wrapping_add(self.slots.begun() as u8);
                 match said {
                     Said::Nothing | Said::Slot(_) => continue,
@@ -193,14 +190,15 @@ impl Two {
     fn feed(&mut self, played: usize) {
         let ahead = self.ahead(played);
         if self.waiting > 0 && ahead <= SOUND - FRAME {
-            let (h, o, whole) = readings(of(&self.queue, self.first as usize));
+            let heard = words(of(&self.queue, self.first as usize));
             (self.first, self.waiting) = ((self.first + 1) & WAIT as u8 - 1, self.waiting - 1);
-            // A piece whose first word is damaged: the last one once more.
-            if whole {
-                self.whole = if self.half.first(&h, &o) { h } else { o };
+            self.damaged = self.damaged.saturating_add(1);
+            if let Some(h) = heard {
+                (self.whole, self.damaged) = (self.half.read(&h, &mut self.first_seven), 0);
+            } else if self.damaged > AGAIN {
+                self.whole[0] = NO_VOICE;
             }
-            let b = self.whole;
-            self.half.learn(&b, &mut self.voice);
+            self.half.say(&self.whole, &self.first_seven, &mut self.voice);
             self.voice.speak();
             self.say(0, FRAME);
             self.pieces = self.pieces.wrapping_add(1);
@@ -271,7 +269,7 @@ pub(crate) mod tests {
             s.calm = i > 60;
             s.hear(b, at);
             while let Some(x) = s.next() {
-                match slots.hear(x.below) {
+                match slots.hear(x.below, x.sure) {
                     Said::Voice => pieces.extend(slots.pieces[..slots.many as usize].iter().copied()),
                     Said::Open(c) => {
                         pieces.extend(slots.pieces[..slots.many as usize].iter().copied());
