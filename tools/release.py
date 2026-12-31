@@ -26,7 +26,7 @@ DOES IT FIT YOUR RADIO?
 
 Turn the radio off, hold 8, turn it on, and read the first line.
 
-  5RHNRF     fits. It runs on two radios that say exactly this.
+  5RHNRF     fits. It runs on three radios that say exactly this.
   5RHNRFB    is made for it, too, also with a space or with something behind it, but it hasn't been on a real one yet.
              Nobody has a copy of the factory firmware for that board, so there's no way back to it.
   Others     no. Beowulf would start, but neither hear nor talk.
@@ -49,8 +49,8 @@ BACK TO BAOFENG'S FIRMWARE
 
   python3 beowulf.py stock
 
-For radios that say 5RHNRF, without a B. It gets Baofeng's V0.22 from the internet. Your channels stay. This way back has
-worked in the simulation, and a part of it on a real radio.
+For radios that say 5RHNRF, without a B. It gets Baofeng's V0.22 from the internet. Your channels stay. This program's way
+back has worked in the simulation, and a part of it on a real radio. The one on the website has worked on a real one.
 
 
 EVERYTHING ELSE IT CAN DO

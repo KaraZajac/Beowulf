@@ -4,8 +4,8 @@
 
 **Beowulf gives your $40 radio the brains of a $500 one.** Chosen by Kara on 2026-12-26. It says what a firmware is, the brains, and promises nothing about the rest.
 
-An honest second line makes it stronger: *GPS, digital voice, a better receiver: that's hardware, and no firmware can add it.* Not "a $500 radio with similar features": the
-first ham who reads that asks about GPS, digital voice and the receiver, and is right.
+An honest second line makes it stronger: *GPS, talking in a digital voice, a better receiver: that's hardware, and no firmware can add it.* Not "a $500 radio with similar features": the
+first ham who reads that asks about GPS, digital voice and the receiver, and is right. (Until 0.6.0 that line said "digital voice" as a whole. Since then Beowulf hears P25, and nobody else's firmware for this radio does.)
 
 ## The chart
 

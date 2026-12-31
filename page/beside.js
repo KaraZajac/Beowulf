@@ -41,7 +41,7 @@ const FEATURES=[
  [say("Free and open source"),yes(),no(),yes(),no(),no(),no(),no()],
  [say("Needs other hardware")],
  [say("GPS, sends your position"),no(),no(),no(),yes(),yes(),yes(),yes()],
- [say("Digital voice"),no(),no(),no(),no(),yes("C4FM"),yes("D-STAR"),yes("D-STAR")],
+ [say("Digital voice"),some("P25"),no(),no(),no(),yes("C4FM"),yes("D-STAR"),yes("D-STAR")],
  [say("Bluetooth"),no(),no(),no(),yes(),yes(),yes(),yes()],
  [say("Records what was said"),no(),no(),no(),no(),yes(),yes(),yes()],
  [say("Survives water"),no(),no(),no(),yes(say("a dip")),yes(say("a dip")),some(say("splashes")),yes(say("a dip"))]];
