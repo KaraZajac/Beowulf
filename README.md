@@ -46,10 +46,9 @@ whole United States are inside, so that takes no computer, no phone and no inter
 
 ## Where it stands
 
-**Beowulf 0.4.0 runs on three real radios since December 28, 2026,** put there from the browser. Two are ours, and had 0.2.0 before. The third is a tester's and still had Baofeng's own firmware. Its owner says that everything
-worked perfectly. Part of what Beowulf does has only been tried in an emulator so far, the storm alert and the emergency mode among it. Until those have worked on a real radio, don't rely on them. What's new since 0.2.0, the
-sixteen languages, the call sign and all of the extras, works on our two: a message and its receipt, for example, have gone from one to the other. The installer on the website has 0.5.0 since the same day, with the questions of
-all three ham exams. That one has passed every test in the emulator, and as far as we know it hasn't been on a real radio yet.
+**Beowulf 0.6.0 runs on a real radio since December 30, 2026,** one of ours. It followed every one of 48 digital test calls there. 0.4.0 has been on three radios since December 28, put there from the browser: two are ours, and the third is a
+tester's and still had Baofeng's own firmware. Its owner says that everything worked perfectly. Part of what Beowulf does has only been tried in an emulator so far, the storm alert and the emergency mode among it. Until those have
+worked on a real radio, don't rely on them.
 [What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens)
 
 ## Does it fit your radio?

@@ -3,10 +3,12 @@
 Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it is and what's decided: [docs/PLAN.md](docs/PLAN.md). Read that first, then
 [docs/FIRST-RADIO.md](docs/FIRST-RADIO.md): what has been tried on real radios, and what hasn't.
 
-## Where it stands (2026-12-28)
+## Where it stands (2026-12-30)
 
-- **Both of Kara's radios run Beowulf 0.4.0 since 2026-12-28.** Kara put it on them with the page in the browser. Before that they had 0.2.0.
-- **A third radio runs Beowulf since the same day, the first one that isn't Kara's.** A tester put it on with the page in the browser, over Baofeng's own firmware. It says `5RHNRF`, too, and got 0.4.0, in
+- **0.6.0 is the last release on GitHub** (Kara's yes of 2026-12-30, "with phase 2"): digital voices (P25, [docs/P25.md](docs/P25.md)), 800 and 900 MHz, all three ham exams. **One of Kara's radios runs it since then,** put there with
+  the loader from the release's zip file. The other one had 0.4.0 the last we heard, since 2026-12-28.
+- **Phase 2 only opens our own test signal.** It needs a real system's three numbers (WACN, system, NAC), and there's no way to type them in yet. That's the next step.
+- **A third radio runs Beowulf since 2026-12-28, the first one that isn't Kara's.** A tester put it on with the page in the browser, over Baofeng's own firmware. It says `5RHNRF`, too, and got 0.4.0, in
   the morning, before 0.5.0 was out. "Everything worked perfectly", Kara passed on.
 - Kara has two radios. Both say `5RHNRF`, `V0.22`, `Factory`: the board **without** the B, radio chip FD6818. Beowulf fits both boards and asks the chip. **Kestrel doesn't fit Kara's.**
 - **Both have the same calibration, byte for byte.** Programs that tell radios apart need more than that ([how](docs/HARDWARE.md#two-real-radios)).
@@ -16,11 +18,11 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
 - **The program has some room again:** 2 of its 60 KB are free. Digital voices (P25, [docs/P25.md](docs/P25.md)) had filled it to the last ten bytes, and since 2026-12-30 it's built for size as a whole (`firmware/build.sh`). A check that can't fail costs some ten bytes each: `of`, `to` and `some` in `firmware/core/src/p25/mod.rs` leave them out on the radio and look in the tests. What isn't needed all the time is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in
   `firmware/README.md`): the animation, all of the extras, and now also the settings, the first questions and the lists of groups and channels, which Kara wanted out of the program to make room for them.
-  The parts are a file of their own, `apps.pack` at `0x1E8000`, which both loaders write. That's in the source, not in a release yet. Besides English there are fifteen languages. No voice.
-- **0.5.0 is online since 2026-12-28, website and installer (Kara's yes of that day), and as far as we know isn't on a real radio yet:** "License practice" with all three ham exams, and one chooses which. The questions have a file and a place of
-  their own in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write. The release on GitHub stays at 0.4.0 until Kara wants a new one.
-- **0.4.0 is the last release on GitHub** (Kara's yes of 2026-12-28). It runs on both radios, and Kara says that all the new functions work there. Two of them use what nobody had tried on this board before, as far as we know:
-  [the plain chip's modem](docs/HARDWARE.md#the-modem), which works (a text went from one radio to the other, and its receipt back), and [its SSB](docs/HARDWARE.md#ssb-and-morse). Nobody has measured either. The installer on the website has the newest version that passed every test, `install/test_whole.py` included.
+  The parts are a file of their own, `apps.pack` at `0x1E8000`, which both loaders write. Besides English there are fifteen languages. No voice.
+- **The website and its installer have 0.5.0** (online since 2026-12-28) until the session that looks after them takes 0.6.0. It still says that no firmware can add digital voice (`site/src/pages/compare.astro`, `features.astro`,
+  `src/radio/beside.js`): since 0.6.0 that's no longer so. The questions of the license exams have a file and a place of their own in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write.
+- [The plain chip's modem](docs/HARDWARE.md#the-modem) and [its SSB](docs/HARDWARE.md#ssb-and-morse) work on both radios since 0.4.0: a text went from one to the other, and its receipt back. Nobody has measured either. The installer on the
+  website gets a new version once it has passed every test, `install/test_whole.py` included.
 
 - `site/` is the website, beowulf.karazajac.io. Another session looks after it and puts it on the server.
 
