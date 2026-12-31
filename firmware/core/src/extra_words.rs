@@ -220,6 +220,11 @@ extra_words! {
     SpellHint    BODY 148  "Say it, then look.";
     KeyPractice  BODY  56  "Practice";
     KeyShow      BODY  56  "Show";
+    // the watch list
+    Few1         BODY 156  "Hold the blue key on a";
+    Few2         BODY 156  "channel you like.";
+    FewOff       BODY 156  "Hold blue: on or off";
+    KeyScan      BODY  56  "Scan";
     // about the radio
     About        BODY 100  "About";
     Lists        BODY  77  "Lists of";

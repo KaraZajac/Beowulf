@@ -174,8 +174,9 @@ Elsewhere      | 21 | Somewhere new?           | Inne miejsce?
 Elsewhere1     | 22 | The weather stations     | Stacje pogodowe są
 Elsewhere2     | 22 | aren't the usual ones.   | inne niż zwykle.
 BackAgain      | 21 | Back again?              | Z powrotem?
-Both1          | 22 | Mark channels first:     | Najpierw kanały:
-Both2          | 22 | green key, "Watch it"    | zielony, "Obserwuj"
+Watched        | 21 | On your list: #          | Obserwowane: #
+Watched1       | 22 | The blue key shows it    | Niebieski pokazuje
+Watched2       | 22 | and scans it.            | listę i ją skanuje.
 Full           | 21 | No room left             | Brak miejsca
 Full1          | 22 | Mine is full.            | Moje jest pełne.
 Open           |  7 | Open                     | Otwarte
@@ -195,7 +196,6 @@ SquelchMid     | 22 | Weak ones drop out       | Odcina słabe
 SquelchHigh    | 22 | Only strong signals      | Tylko silne sygnały
 KeyChannel     |  8 | Channel                  | Kanał
 KeyOptions     |  8 | Options                  | Opcje
-Watching       | 17 | Watching #               | Obserwuje #
 KeyBack        |  7 | Back                     | Wstecz
 KeyOpen        |  8 | Open                     | Otwórz
 KeyChoose      |  8 | Choose                   | Wybierz
@@ -391,6 +391,10 @@ Spelling       | 20 | Spelling alphabet        | Alfabet fonetyczny
 SpellHint      | 21 | Say it, then look.       | Powiedz i sprawdź.
 KeyPractice    |  8 | Practice                 | Ćwicz
 KeyShow        |  8 | Show                     | Pokaż
+Few1           | 22 | Hold the blue key on a   | Przytrzymaj niebieski
+Few2           | 22 | channel you like.        | na dobrym kanale.
+FewOff         | 22 | Hold blue: on or off     | Niebieski dłużej: +/-
+KeyScan        |  8 | Scan                     | Skanuj
 About          | 14 | About                    | O radiu
 Lists          | 11 | Lists of                 | Listy z
 Free           | 22 | Free software, GPL 3     | Wolny program, GPL 3

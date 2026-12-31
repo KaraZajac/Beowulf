@@ -174,8 +174,9 @@ Elsewhere      | 12 | Somewhere new?           | 到了新地方？
 Elsewhere1     | 13 | The weather stations     | 这里的天气台
 Elsewhere2     | 13 | aren't the usual ones.   | 和平常不同。
 BackAgain      | 12 | Back again?              | 又回来了？
-Both1          | 13 | Mark channels first:     | 请先选频道：
-Both2          | 13 | green key, "Watch it"    | 绿键，“守候”
+Watched        | 12 | On your list: #          | 守候列表：#
+Watched1       | 13 | The blue key shows it    | 按蓝键查看，
+Watched2       | 13 | and scans it.            | 再按一次开始扫描。
 Full           | 12 | No room left             | 没有空位了
 Full1          | 13 | Mine is full.            | “我的”已满。
 Open           |  4 | Open                     | 常开
@@ -195,7 +196,6 @@ SquelchMid     | 13 | Weak ones drop out       | 滤掉弱信号
 SquelchHigh    | 13 | Only strong signals      | 只听强信号
 KeyChannel     |  4 | Channel                  | 频道
 KeyOptions     |  4 | Options                  | 选项
-Watching       | 10 | Watching #               | 守候 # 个频道
 KeyBack        |  4 | Back                     | 返回
 KeyOpen        |  4 | Open                     | 打开
 KeyChoose      |  4 | Choose                   | 选择
@@ -391,6 +391,10 @@ Spelling       | 11 | Spelling alphabet        | 字母拼读表
 SpellHint      | 12 | Say it, then look.       | 先说，再看答案。
 KeyPractice    |  4 | Practice                 | 练习
 KeyShow        |  4 | Show                     | 显示
+Few1           | 13 | Hold the blue key on a   | 在喜欢的频道上
+Few2           | 13 | channel you like.        | 长按蓝键。
+FewOff         | 13 | Hold blue: on or off     | 长按蓝键：加入或移除
+KeyScan        |  4 | Scan                     | 扫描
 About          |  8 | About                    | 关于
 Lists          |  6 | Lists of                 | 列表
 Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3

@@ -174,8 +174,9 @@ Elsewhere      | 21 | Somewhere new?           | ¿Otro lugar?
 Elsewhere1     | 22 | The weather stations     | Las emisoras de aquí
 Elsewhere2     | 22 | aren't the usual ones.   | no son las de siempre.
 BackAgain      | 21 | Back again?              | ¿De vuelta?
-Both1          | 22 | Mark channels first:     | Primero marca canales:
-Both2          | 22 | green key, "Watch it"    | verde, "Vigilar"
+Watched        | 21 | On your list: #          | Vigilancia: #
+Watched1       | 22 | The blue key shows it    | La tecla azul la
+Watched2       | 22 | and scans it.            | muestra y la recorre.
 Full           | 21 | No room left             | No queda sitio
 Full1          | 22 | Mine is full.            | Míos está lleno.
 Open           |  7 | Open                     | Abierto
@@ -195,7 +196,6 @@ SquelchMid     | 22 | Weak ones drop out       | Omite las débiles
 SquelchHigh    | 22 | Only strong signals      | Solo señales fuertes
 KeyChannel     |  8 | Channel                  | Canal
 KeyOptions     |  8 | Options                  | Opciones
-Watching       | 17 | Watching #               | Vigilando #
 KeyBack        |  7 | Back                     | Atrás
 KeyOpen        |  8 | Open                     | Abrir
 KeyChoose      |  8 | Choose                   | Elegir
@@ -391,6 +391,10 @@ Spelling       | 20 | Spelling alphabet        | Alfabeto fonético
 SpellHint      | 21 | Say it, then look.       | Dilo y luego mira.
 KeyPractice    |  8 | Practice                 | Práctica
 KeyShow        |  8 | Show                     | Mostrar
+Few1           | 22 | Hold the blue key on a   | Mantén la tecla azul
+Few2           | 22 | channel you like.        | en un canal que guste.
+FewOff         | 22 | Hold blue: on or off     | Azul largo: sí o no
+KeyScan        |  8 | Scan                     | Buscar
 About          | 14 | About                    | Acerca de
 Lists          | 11 | Lists of                 | Listas de
 Free           | 22 | Free software, GPL 3     | Software libre, GPL 3

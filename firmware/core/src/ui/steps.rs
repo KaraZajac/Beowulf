@@ -128,7 +128,7 @@ pub(super) static SAYS: [[Say; 3]; MANY as usize] = [
     [Say::StepHam, Say::Ham1, Say::Ham2],
     [Say::StepCatch, Say::Catch1, Say::Catch2],
     [Say::StepHelp, Say::Taps1, Say::Taps2],
-    [Say::StepKeep, Say::HowTo1, Say::HowTo2],
+    [Say::StepKeep, Say::Few1, Say::Few2],
     [Say::MatchTitle, Say::Any1, Say::Any2],
     [Say::StepTalk, Say::Talk1, Say::Talk2],
     [Say::StepName, Say::Name1, Say::Name2],

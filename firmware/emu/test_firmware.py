@@ -67,6 +67,12 @@ def started(nor=None, **k):
     return r
 
 
+def frequency(r, *typed):
+    """The orange key, held: frequency mode, or back from it. And perhaps a frequency."""
+    r.hold("VM")
+    r.tap(*typed)
+
+
 def owned(owner=GMRS | HAM | FAMILY, memory=None, **k):
     """A radio with a calibration, whose owner has said what they may."""
     air = {x: k.pop(x) for x in ("on_air", "battery_adc", "holding", "works", "chip") if x in k}
@@ -154,9 +160,10 @@ def test_quick_fingers():
     def quick(*keys):
         for k in keys:
             r.press(k, ms=40, after_ms=40)
-    quick("VM", *"446000")
+    r.hold("VM")
+    quick(*"446000")
     at(r, 446_000_000, "typed")
-    quick("MENU", "DOWN", "DOWN", "EXIT", "VM", "BAND", "1", "UP", "UP", "MENU", "DOWN", "DOWN", "DOWN", "EXIT", "UP")
+    quick("MENU", "DOWN", "DOWN", "EXIT", "VM", "VM", "BAND", "1", "UP", "UP", "MENU", "DOWN", "DOWN", "DOWN", "EXIT", "UP")
     at(r, family(4), "through the options and three channels up")
     quick("BAND", "DOWN", "MENU", "#", "DOWN", "DOWN", "UP", "MENU")
     second = r.mhz
@@ -399,12 +406,12 @@ def test_groups():
     r.run_ms(300)
     assert r.speaker and r.rf.voice(), "aircraft talk in AM"
     r.tap("BAND", "9")
-    at(r, 146_910_000, "the owner's first channel")
+    at(r, 146_910_000, "the owner's first channel, in the list")
     assert not r.rf.am() and r.rf.regs[0x47] & 0x0F00 != 0x0700, "still AM"
-    r.tap("UP")
+    r.tap("DOWN")
     at(r, 155_700_000, "the owner's second channel")
-    r.tap("AB")
-    at(r, 121_500_000, "the blue key goes back to where it was typed")
+    r.tap("MENU", "BAND", "4")
+    at(r, 121_500_000, "aircraft, where it was typed")
     r.tap("BAND", "1")
     at(r, family(1), "family radio, where it was")
     # Boats and trains are called by their usual numbers.
@@ -953,7 +960,7 @@ def test_match_a_ham_radio():
 def test_frequency_mode():
     """In Washington, 146.910: the radio knows the repeater there, its shift and its tone."""
     r = owned(memory=load_lists(calibrated()), zips=(20001,))
-    r.tap("VM", *"146910")
+    frequency(r, *"146910")
     at(r, 146_910_000, "typed")
     if LISTS.exists():
         r.talk(200)
@@ -969,7 +976,7 @@ def test_frequency_mode():
     n = len(r.sent)
     r.talk(200)
     same([(s.hz, s.tone, s.wide) for s in r.sent[n:]], [(446_000_000, None, True)], "talks right there")
-    r.tap("VM")
+    r.hold("VM")
     at(r, family(1), "back to family radio")
 
 
@@ -978,7 +985,7 @@ def test_above_620_megahertz():
     Nor does it go where cell phones are, or where the chip is deaf."""
     hz = 851_012_500
     r = owned(on_air=[Voice(hz, -80)])
-    r.tap("VM", *"851012")
+    frequency(r, *"851012")
     at(r, hz, "typed")
     until(r, lambda: r.speaker, 600)
     same(r.rf.regs[0x33] & 0x78, 0x20, "the antenna's switches")
@@ -999,10 +1006,10 @@ def test_above_620_megahertz():
     r.talk(1_000)
     same([s.hz for s in r.sent], [family(1)], "a call for help")
     for typed, hz in (("851012", 851_012_500), ("902500", 902_500_000)):
-        r.tap("VM", *typed)
+        frequency(r, *typed)
         r.run_ms(200)
         if r.rf.freq_hz() != hz:
-            r.tap("VM", *typed)
+            frequency(r, *typed)
         at(r, hz, "typed in an emergency")
         r.talk(1_000)
     same([s.hz for s in r.sent], [family(1)], "transmissions")
@@ -1011,7 +1018,7 @@ def test_above_620_megahertz():
 def test_turned_off_in_the_middle_of_a_scan():
     """Frequency mode comes back as it was before the scan, by the power switch and also when a computer takes over."""
     r = owned(memory=load_lists(calibrated()), zips=(98101,), group=1)
-    r.tap("VM", *"146500")
+    frequency(r, *"146500")
     r.run_ms(3_000)
     for _ in range(2):
         at(r, 146_500_000, "before the scan")
@@ -1179,22 +1186,23 @@ def listed(memory):
 
 
 def test_the_watch_list():
-    """Hold the blue key, and the channels on the list and the one that was chosen take turns. Whoever talks gets the screen, and the talk button answers there."""
+    """The blue key shows the list, and pressed again it scans just that, with the battery saver at work. Whoever talks gets the screen, and the talk button answers there. After that one is on that channel, and
+    it takes two more presses to go on."""
     mhz = lambda n: 146_000_000 + n * 100_000
-    talks = [Voice(mhz(7), -85, every=1_000, lasts=2, at=16.0), Voice(mhz(3), -85, every=1_000, lasts=2, at=31.3), Voice(mhz(1), -85, every=1_000, lasts=2, at=46.7), Voice(mhz(6), -85)]
+    talks = [Voice(mhz(7), -85, every=1_000, lasts=2, at=16.0), Voice(mhz(3), -85, every=1_000, lasts=2, at=31.3), Voice(mhz(9), -85, every=1_000, lasts=2, at=46.7), Voice(mhz(6), -85)]
     r = owned(on_air=talks, memory=on_the_list(2, 3, 5, 7, 8, 9), group=8, at=(1, 1, 1, 1, 1, 16, 7, 1, 1))
     r.run_ms(2_500)
     at(r, mhz(1), "the channel that was chosen")
-    r.hold("AB")
-    r.run_ms(2_200)
+    r.tap("AB", "AB")
+    r.run_ms(200)
     r.rf.tuned.clear()
     r.run_ms(3_500)
-    turns, order = r.rf.tuned[:], [mhz(n) for n in (1, 2, 3, 5, 7, 8, 9)]
+    turns, order = r.rf.tuned[:], [mhz(n) for n in (2, 3, 5, 7, 8, 9)]
     first = order.index(turns[0])
-    assert 30 <= len(turns) <= 36 and turns == [order[(first + i) % 7] for i in range(len(turns))], turns
+    assert 30 <= len(turns) <= 36 and turns == [order[(first + i) % 6] for i in range(len(turns))], turns
     # The battery saver is at work each time.
     late = []
-    for n, t in ((7, 16.0), (3, 31.3), (1, 46.7)):
+    for n, t in ((7, 16.0), (3, 31.3), (9, 46.7)):
         before = asleep(r)
         until(r, lambda: r.t_us > t * 1e6, 20_000)
         assert asleep(r) - before > 500, "the battery saver never came"
@@ -1203,9 +1211,13 @@ def test_the_watch_list():
         r.run_ms(2_500)
         r.talk(300, after_ms=100)
         same(r.sent[-1].hz, mhz(n), "where the answer goes")
-    # Off, and it stays where it is.
-    r.hold("AB")
+        r.run_ms(300)
+        at(r, mhz(n), "still there")
+        r.tap("AB", "AB")
+    # Red ends it, and the radio is where it was before.
+    r.tap("EXIT")
     r.run_ms(500)
+    at(r, mhz(9), "the channel from before")
     r.rf.tuned.clear()
     r.run_ms(1_000)
     same(r.rf.tuned, [], "where it goes when it's switched off")
@@ -1234,9 +1246,10 @@ def test_the_watch_list_in_the_memory_chip():
     same([i for i in range(len(now)) if now[i] != before[i]], [32 + 16], "the bytes that have changed since the beginning")
     # Off and on again: the list is there, and the radio goes through it.
     r.tap("EXIT")
-    r.hold("AB", after_ms=4_000)
+    r.run_ms(4_000)
     r = started(nor=r.turn_off())
-    r.run_ms(3_000)
+    r.run_ms(500)
+    r.tap("AB", "AB")
     r.rf.tuned.clear()
     r.run_ms(1_500)
     same(set(r.rf.tuned), {146_200_000, 146_400_000}, "where it listens the next day")
@@ -1247,52 +1260,63 @@ def test_a_repeater_on_the_watch_list():
     r = owned(memory=load_lists(calibrated()), zips=(98101,), group=1, at=(1, 4))
     r.run_ms(2_000)
     hears = round(r.mhz * 1e6)
-    r.tap("MENU", "DOWN", "DOWN", "DOWN", "MENU", after_ms=200)
+    r.hold("AB", after_ms=300)
     m = r.nor.mem
     same(listed(m), [1], "the list")
     same(int(bytes(reversed(m[:4])).hex()) * 10, hears, "the channel that was kept")
-    r.tap("EXIT", "BAND", "9")
+    r.tap("BAND", "9")
     r.run_ms(500)
-    at(r, hears, "the same one, among the owner's own")
+    at(r, hears, "the same one, among the owner's own, and it's heard in the list already")
     r.talk(300, after_ms=100)
     same((r.sent[-1].hz - hears) in (5_000_000, -5_000_000, 600_000, -600_000), True, "it talks to the repeater")
 
 
-def test_watching_two_channels():
-    """Hold the blue key: this channel and the last one in turn. Whoever talks gets the screen, and the talk button answers there."""
-    talks = [Voice(family(3), -85, every=20, lasts=2), Voice(family(12), -85, every=33, lasts=2)]
-    r = owned(on_air=talks)
+def test_two_channels_on_the_watch_list():
+    """Go to a channel, hold the blue key, go to the next one, hold it again: two presses more, and the radio goes back and forth between them. Whoever talks gets the screen, and the talk button answers there."""
+    talks = [Voice(family(3), -85, every=1_000, lasts=2, at=30), Voice(family(12), -85, every=1_000, lasts=2, at=40)]
+    r = owned(on_air=talks, memory=load_lists(calibrated()))
     r.run_ms(2_500)
-    r.tap("3")
-    r.run_ms(1_200)
-    r.tap("1", "2")
+    for n in ("3", "12"):
+        r.tap(*n)
+        r.run_ms(1_200)
+        r.hold("AB")
+        at(r, family(int(n)), "it stays there")
+    same(len(listed(r.nor.mem)), 2, "how many are on the list")
+    r.tap("AB", after_ms=200)
+    at(r, family(12), "the list is on the screen, and nothing else has changed")
+    # Once what's new has been written down, nothing is read while the list is on the screen: that could be heard.
+    r.run_ms(4_000)
+    before = r.nor_bytes
+    r.run_ms(1_000)
+    assert r.nor_bytes - before < 100, f"{r.nor_bytes - before} bytes are read from the memory chip in a second"
+    r.tap("AB")
     r.run_ms(200)
-    at(r, family(12), "the second channel")
-    r.hold("AB")
-    r.run_ms(2_200)
     r.rf.tuned.clear()
     r.run_ms(2_000)
     turns = r.rf.tuned[:]
     assert set(turns) == {family(3), family(12)} and 18 <= len(turns) <= 24 and all(a != b for a, b in zip(turns, turns[1:])), turns
-    # Channel 3 at 20 seconds, with the battery saver at work.
-    until(r, lambda: r.t_us > 20_000_000, 20_000)
+    # Channel 3 at 30 seconds, with the battery saver at work.
+    until(r, lambda: r.t_us > 30_000_000, 20_000)
     assert asleep(r) > 1_000
     late = until(r, lambda: r.speaker, 900)
     at(r, family(3), "the channel with the voice")
     r.run_ms(3_000)
     r.talk(300, after_ms=100)
     same([s.hz for s in r.sent], [family(3)], "the answer")
-    # Channel 12 at 33.
-    until(r, lambda: r.t_us > 33_000_000, 20_000)
+    # Channel 12 at 40.
+    r.tap("AB", "AB")
+    until(r, lambda: r.t_us > 40_000_000, 20_000)
     late = max(late, until(r, lambda: r.speaker, 900))
     r.talk(300, after_ms=100)
     same([s.hz for s in r.sent], [family(3), family(12)], "the answers")
-    # Off again: it stays where it is.
-    r.hold("AB")
-    r.run_ms(500)
-    r.rf.tuned.clear()
-    r.run_ms(3_000)
-    assert family(3) not in r.rf.tuned, "it still looks at the other one"
+    # A press of the button while nobody talks sends nothing: it only ends the scan. The next one talks where the radio was before.
+    r.tap("AB", "AB")
+    r.run_ms(6_000)
+    r.talk(300, after_ms=300)
+    same(len(r.sent), 2, "transmissions, with nobody there")
+    at(r, family(12), "back where it was")
+    r.talk(300, after_ms=100)
+    same([s.hz for s in r.sent[2:]], [family(12)], "and from there")
     return f"hears either one after {late:.0f} ms at most"
 
 
@@ -1382,23 +1406,28 @@ def test_touch_tones():
     return f"tones of {tones[0][1]} ms for a key that's down for 40"
 
 
+def directly(r):
+    """On a repeater's channel: the fifth line of its options."""
+    r.tap("MENU", *["DOWN"] * 4, "MENU")
+
+
 def test_hear_directly():
-    """The nearest repeater, and somebody who talks through it from close by: the orange key, held, hears them without it. Talking goes through the repeater, and
+    """The nearest repeater, and somebody who talks through it from close by: "Hear directly" in the options hears them without it. Talking goes through the repeater, and
     after that it listens there again."""
     out, into = 444_550_000, 449_550_000
     r = owned(memory=load_lists(calibrated()), zips=[98101], group=1, at=(1, 4), on_air=[Voice(into, -95, tone=1035)])
     r.run_ms(2_500)
     at(r, out, "the repeater")
     assert not r.speaker
-    r.hold("VM")
+    directly(r)
     until(r, lambda: r.speaker, 700)
     at(r, into, "the other person")
     r.talk(400)
     same([(s.hz, s.tone) for s in r.sent], [(into, 1035)], "how it answers")
     at(r, out, "after talking")
-    r.hold("VM")
+    directly(r)
     until(r, lambda: r.speaker, 700)
-    r.hold("VM")
+    directly(r)
     r.run_ms(300)
     at(r, out, "back again")
     assert not r.speaker
@@ -1458,7 +1487,7 @@ def test_music_after_the_weather():
     r.tap("BAND", str(MUSIC))
     r.run_ms(30)
     assert not r.speaker and not r.green, "it still hears the weather"
-    r.tap("VM", "9", "0", "3")
+    frequency(r, "9", "0", "3")
     until(r, lambda: music(r) == kexp, 2_800)
     r.run_ms(500)
     strong = r.snap()
@@ -1480,7 +1509,7 @@ def test_a_call_in_a_menu():
     r.run_ms(1_500)
     r.tap("5")
     r.run_ms(4_000)
-    r.tap("VM", "9", "0", "3")
+    frequency(r, "9", "0", "3")
     until(r, lambda: music(r) == kexp, 2_800)
     r.tap("MENU")
     r.run_ms(200)
@@ -1507,15 +1536,16 @@ def test_an_open_squelch():
     r.tap("5")
     r.run_ms(4_000)
     assert r.speaker, "no noise"
-    r.tap("VM", "9", "0", "3")
+    frequency(r, "9", "0", "3")
     until(r, lambda: music(r) == 90_300_000, 2_800)
     r.run_ms(3_000)
     same(music(r), 90_300_000, "the music")
     r.tap("BAND", "1")
-    until(r, lambda: r.t_us > 20_000_000, 20_000)
-    assert r.speaker, "no noise"
+    until(r, lambda: r.t_us > 19_000_000, 20_000)
+    # Not in the middle of a glance at the weather station: that takes less than half a second, and there's no sound.
+    until(r, lambda: r.speaker, 600)
     at(r, family(5), "where it is before the storm")
-    r.run_ms(6_000)
+    until(r, lambda: r.t_us > 26_000_000, 10_000)
     for _ in range(20):
         r.run_ms(100)
         at(r, station.hz, "where it is six seconds later")
@@ -1546,7 +1576,7 @@ def test_storm_alert():
     at(r, station.hz, "where it is")
     r.run_ms(12_000)
     assert r.speaker, "it doesn't stay for the message"
-    r.tap("AB")
+    r.tap("EXIT")
     r.run_ms(100)
     at(r, family(5), "back again")
     return f"{late / 1000:.1f} s after the alarm begins, of the ten it lasts"
@@ -1567,7 +1597,7 @@ def test_storm_alert_while_the_battery_saver_sleeps():
         late.append(until(r, lambda: r.speaker, 6_500))
         at(r, station.hz, "where it is")
         r.run_ms(12_000)
-        r.tap("AB")
+        r.tap("EXIT")
         r.run_ms(100)
         at(r, family(5), "back again")
     assert min(share) > 0.5, f"asleep {share}"
@@ -1588,7 +1618,7 @@ def test_music_by_hand():
     """Frequency mode, 9 0 3: the station at 90.3. With the arrow held it goes on to the next one there is."""
     r = owned(on_air=[Voice(90_300_000, -50), Voice(91_700_000, -72)])
     r.run_ms(2_000)
-    r.tap("VM", "9", "0", "3")
+    frequency(r, "9", "0", "3")
     until(r, lambda: music(r) == 90_300_000, 2_800)
     r.hold("UP")
     until(r, lambda: music(r) == 91_700_000, 7_000)
@@ -1605,9 +1635,13 @@ def test_noise_alone_never_transmits():
     r = owned(uses=7)
     r.mic = 0xFFF
     for keys in ("7", "UP", "MENU", "EXIT", "BAND", "2", "EXIT", "VM", "146520", "SIDE1", "EXIT", "#", "DOWN", "EXIT", "*", "AB", "BAND", "0", "EXIT"):
+        if keys == "VM":
+            r.hold("VM")
         r.tap(*([keys] if len(keys) < 6 else keys))
         r.run_ms(400)
+    # Its channel goes on the watch list, and then that's scanned.
     r.hold("AB")
+    r.tap("AB", "AB")
     r.run_ms(11_000)
     r.hold("EXIT")
     r.tap("BAND", "1", "1")
@@ -1696,9 +1730,9 @@ ON_TWO_METERS = [Voice(146_960_000, -84, half=9_000), Voice(145_330_000, -97, ha
 SMALL, BAND, MATCH, EDIT, TEXTING, SIDEBAND, KEYING, EXAM, SETTINGS = range(9)  # the numbers of the parts
 
 
-def extras(r, up=3):
-    """The list of the extras: from a ham channel or a frequency the third line of the options from the end, elsewhere the second. The mark is at the picture of the band then, and every test counts from there. Above it is what's for somebody's first radio."""
-    r.tap("MENU", *["UP"] * up, "MENU", *["DOWN"] * 3)
+def extras(r):
+    """The orange key. The mark is at the picture of the band then, and every test counts from there. Above it is what's for somebody's first radio."""
+    r.tap("VM", *["DOWN"] * 3)
 
 
 def see_the_band(r):
@@ -1733,8 +1767,10 @@ def test_the_picture_of_the_band():
     r.run_ms(600)
     at(r, 145_330_000, "the next one down")
     assert r.speaker, "nothing to hear there"
-    r.tap("VM")
-    at(r, 146_960_000, "orange leads back")
+    r.hold("VM")
+    # Somebody talks there, so it looks for a digital voice first, and for that it listens a little lower.
+    r.run_ms(600)
+    at(r, 146_960_000, "orange, held, leads back")
     # Red, the side key, and the talk button lead out of it. Red goes back step by step: the list, the options, the channel.
     see_the_band(r)
     r.run_ms(400)
@@ -1953,7 +1989,7 @@ def test_my_channels():
         assert all(now[b] == (before[b] if b >= 32_000 else 255) for b in range(0x14_C000) if b not in used), f"{what}: something else has changed"
     r.tap("BAND", "9")
     r.run_ms(500)
-    extras(r, 2)
+    extras(r)
     r.tap("DOWN", "DOWN", "MENU")
     same(r.fetched(), EDIT, "what's open")
     # The third one gets another name: "Cabin" without its last three letters, and then an n and a P.
@@ -2003,7 +2039,7 @@ def test_a_long_way_through_a_thousand_channels():
     r.nor.ERASE = 400_000
     r.tap("BAND", "9")
     r.run_ms(500)
-    extras(r, 2)
+    extras(r)
     r.tap("DOWN", "DOWN", "MENU")
     same(r.fetched(), EDIT, "what's open")
     r.hungry = 0
@@ -2022,7 +2058,7 @@ def test_the_power_goes_while_channels_are_changed():
     old = bytes(whole.nor.mem[:0x8000])
     whole.tap("BAND", "9")
     whole.run_ms(500)
-    extras(whole, 2)
+    extras(whole)
     whole.tap("DOWN", "DOWN", "MENU", "DOWN", "DOWN", "DOWN", "DOWN", "MENU", "UP", "UP", "MENU", "DOWN")
     # The fifth channel, the last one of its sector, changes places with the next one, in the next sector.
     whole.press("MENU", ms=60, after_ms=0)
@@ -2053,7 +2089,7 @@ def test_who_was_on_the_air():
     r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Voice(family(5), -80, every=600, lasts=6), Voice(146_580_000, -90, every=12, lasts=8, at=2)])
     r.tap("5")
     r.run_ms(6_000)
-    r.tap("VM", *"146580")
+    frequency(r, *"146580")
     r.run_ms(14_500 - r.t_us / 1000)
     extras(r)
     r.tap("DOWN", "MENU")
@@ -2321,7 +2357,7 @@ def test_texts_on_family_channels():
     r.run_ms(400)
     r.talk(500)
     voice = r.sent.pop()
-    extras(r, 2)
+    extras(r)
     r.tap("DOWN", "DOWN", "DOWN", "MENU")
     r.run_ms(300)
     same(r.fetched(), TEXTING, "there")
@@ -2428,8 +2464,7 @@ def test_ssb_beside_an_fm_station():
 def test_frequency_mode_leaves_the_memory_chip_alone():
     """While somebody talks there, nothing is read from it: that could be heard."""
     r = owned(memory=load_lists(calibrated()), zips=(98101,), group=1, on_air=[Voice(146_550_000, -60)])
-    r.tap("VM")
-    r.tap(*"146550")
+    frequency(r, *"146550")
     r.run_ms(3_000)
     assert r.speaker and r.lights == (False, True), "nobody is heard"
     before = r.nor_bytes
@@ -2958,14 +2993,14 @@ def test_a_digital_channel_with_nothing_but_data():
     return f"a scan stays {stayed:.0f} ms"
 
 
-def test_watching_two_and_a_digital_voice():
+def test_the_scan_of_two_and_a_digital_voice():
     """The one with the voice gets the screen. The second time the battery saver is at work, too."""
-    r, talks = digital_radio(("clear", 8.0), ("clear", 24.0))
-    r.run_ms(4_000 - r.t_us / 1000)
-    # The next one in the list. It has been here long enough to come back to it.
-    r.tap("UP")
-    r.run_ms(200)
+    r, talks = digital_radio(("clear", 9.0), ("clear", 24.0))
+    r.run_ms(3_000 - r.t_us / 1000)
     r.hold("AB")
+    r.tap("UP", after_ms=200)
+    r.hold("AB")
+    r.tap("AB", "AB")
     r.run_ms(1_000)
     assert CALLS in r.rf.tuned[-2:] and len(set(r.rf.tuned[-6:])) == 2, r.rf.tuned[-6:]
     for t in talks:
@@ -2973,20 +3008,18 @@ def test_watching_two_and_a_digital_voice():
         until(r, lambda: r.enabled and loud(r, t.at * 1000)[0], 1_700)
         r.run_ms(t.ends * 1000 + 500 - r.t_us / 1000)
         assert loud(r, t.at * 1000)[1] > t.ends * 1000 - 200, "it went on too early"
-        # Whoever answers does it there, and then it's back to the other one with the blue key.
-        if t is talks[0]:
-            r.tap("AB")
     assert asleep(r) > 1_000, "the battery saver never came"
 
 
 def test_the_watch_list_and_a_digital_voice():
-    """Four channels take turns, and on one of them somebody calls in P25, with the battery saver at work. The radio finds that out in the middle of the round, and stays."""
+    """Three channels take turns, and on one of them somebody calls in P25, with the battery saver at work. The radio finds that out in the middle of the round, and stays."""
     r, (t,) = digital_radio(("clear", 24.0))
-    # The first three ham channels, each in the fourth line of its options. Then the nearest repeater.
+    # The first three ham channels: hold blue, and on to the next one.
     for _ in range(3):
-        r.tap("MENU", "DOWN", "DOWN", "DOWN", "MENU", "EXIT", "UP", after_ms=150)
+        r.hold("AB", after_ms=150)
+        r.tap("UP", after_ms=150)
     same(len(listed(r.nor.mem)), 3, "how many are on the list")
-    r.hold("AB")
+    r.tap("AB", "AB")
     assert r.t_us < 12e6, "that took too long"
     r.run_ms(t.at * 1000 - r.t_us / 1000)
     assert asleep(r) > 500, "the battery saver never came"
@@ -2996,21 +3029,25 @@ def test_the_watch_list_and_a_digital_voice():
     r.run_ms(t.ends * 1000 + 300 - r.t_us / 1000)
     assert loud(r, t.at * 1000)[1] > t.ends * 1000 - 200, "it went on too early"
     r.run_ms(3_000)
-    assert len(set(r.rf.tuned[-8:])) >= 4, "it doesn't go on after the call"
+    assert len(set(r.rf.tuned[-8:])) >= 3, "it doesn't go on after the call"
     return f"in the speaker after {late:.0f} ms"
 
 
-def test_watching_two_and_ordinary_voices():
-    """Where nobody has been heard yet the speaker waits a moment, and the radio stays that long, also with somebody who flutters. And whoever answers the owner is heard at once, wherever it was looking when the talk button
-    was pressed."""
+def test_the_scan_of_two_and_ordinary_voices():
+    """Where nobody has been heard yet the speaker waits a moment, and the scan stays that long, also with somebody who flutters. And whoever answers the owner is heard at once."""
     r, _ = digital_radio()
     r.run_ms(3_500 - r.t_us / 1000)
+    r.hold("AB")
     r.tap("UP")
     here = r.rf.freq_hz()
     r.run_ms(200)
     r.hold("AB")
+    r.tap("AB", "AB")
     r.run_ms(3_000)
     until(r, lambda: r.rf.freq_hz() == CALLS, 400)
+    # Nobody means whichever channel that is just now. The first press ends the scan, the second one talks.
+    r.talk(300)
+    same(r.sent, [], "transmissions out of a running scan")
     r.talk(300)
     same([s.hz for s in r.sent], [here], "where it talks")
     r.run_ms(300)
@@ -3019,6 +3056,7 @@ def test_watching_two_and_ordinary_voices():
     assert answer < 80, f"an answer is heard after {answer:.0f} ms"
     r.rf.voices.clear()
     r.run_ms(3_000)
+    r.tap("AB", "AB")
     r.rf.voices.append(Voice(CALLS, -80, every=.08, lasts=.05))
     late = until(r, lambda: r.speaker, 2_000)
     at(r, CALLS, "the one with the voice")
@@ -3538,7 +3576,7 @@ def test_a_quiet_channel():
     busy = [Voice(family(n), -75, at=n / 7, every=2.0 + n % 5 / 10, lasts=0.25 if n == 17 else 0.9, half=5_000) for n in range(1, 23)]
     r = owned(on_air=busy)
     r.tap("5")
-    extras(r, 2)
+    extras(r)
     r.tap(*["DOWN"] * 9, "MENU")
     r.run_ms(300)
     same(r.fetched(), MATCH, "the part for it")
@@ -3585,7 +3623,7 @@ def test_share_this_channel():
         r.hold("EXIT")
         r.tap(*keys)
         r.run_ms(1_200)
-        extras(r, back)
+        extras(r)
         r.tap(*["DOWN"] * 10, "MENU")
         r.run_ms(300)
         said.append(read_qr(r))
@@ -3601,7 +3639,7 @@ def test_wild_keys_in_the_last_extras():
 
     def opens(r, n):
         r.tap("BAND", "12"[n % 2], "1")
-        extras(r, 2 + n % 2)
+        extras(r)
         r.tap(*["DOWN"] * (9 + n // 2 % 2), "MENU")
     return wild_keys(r, 15, 60, opens, [*ANY_KEY, "MENU", "BAND"])
 
@@ -4208,7 +4246,7 @@ def test_the_small_letters_will_do():
         r.press("5", after_ms=300)
         shown = [r.snap()]
         for k in ("MENU", "EXIT", "BAND", "EXIT", "#", "EXIT", "VM"):
-            r.press(k, after_ms=200)
+            r.press(k, ms=1_150 if k == "VM" else 60, after_ms=200)
             shown.append(r.snap())
         # Without the top line: who knows that there are languages has one more line in the settings, and so one more page.
         r.hold("MENU")

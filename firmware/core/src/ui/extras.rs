@@ -471,6 +471,10 @@ impl Ui {
         // Back from one of them: the mark is still at its line.
         self.row = if self.part == Part::List { self.extra_row } else { 0 };
         if self.part == Part::List {
+            if self.goal & steps::LEADS != 0 {
+                // What's opened from here has nothing to do with the first steps any more.
+                self.goal = 0;
+            }
             let (there, mut many) = (extra::there(m), 0);
             while Ui::other(many, there).is_some() {
                 many += 1;
@@ -515,6 +519,8 @@ impl Ui {
                 }
                 self.wants = Some(if asks { Part::Asks } else { part });
             }
+            // The orange key has opened it, and closes it again.
+            (Part::List, Go::Other) => self.home(m),
             (Part::List, _) => {}
             _ => self.back(),
         }

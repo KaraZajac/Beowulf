@@ -174,8 +174,9 @@ Elsewhere      | 21 | Somewhere new?           | Ergens anders?
 Elsewhere1     | 22 | The weather stations     | De weerzenders zijn
 Elsewhere2     | 22 | aren't the usual ones.   | niet de gewone.
 BackAgain      | 21 | Back again?              | Weer terug?
-Both1          | 22 | Mark channels first:     | Kies eerst kanalen:
-Both2          | 22 | green key, "Watch it"    | groen, "Volgen"
+Watched        | 21 | On your list: #          | Volglijst: #
+Watched1       | 22 | The blue key shows it    | De blauwe toets toont
+Watched2       | 22 | and scans it.            | en scant hem.
 Full           | 21 | No room left             | Geen plaats meer
 Full1          | 22 | Mine is full.            | Eigen is vol.
 Open           |  7 | Open                     | Open
@@ -195,7 +196,6 @@ SquelchMid     | 22 | Weak ones drop out       | Zwakke vallen weg
 SquelchHigh    | 22 | Only strong signals      | Alleen sterke
 KeyChannel     |  8 | Channel                  | Kanaal
 KeyOptions     |  8 | Options                  | Opties
-Watching       | 17 | Watching #               | Volgt # kanalen
 KeyBack        |  7 | Back                     | Terug
 KeyOpen        |  8 | Open                     | Openen
 KeyChoose      |  8 | Choose                   | Kiezen
@@ -391,6 +391,10 @@ Spelling       | 20 | Spelling alphabet        | Spelalfabet
 SpellHint      | 21 | Say it, then look.       | Zeg het en kijk dan.
 KeyPractice    |  8 | Practice                 | Oefenen
 KeyShow        |  8 | Show                     | Toon
+Few1           | 22 | Hold the blue key on a   | Houd de blauwe toets
+Few2           | 22 | channel you like.        | in op een fijn kanaal.
+FewOff         | 22 | Hold blue: on or off     | Blauw lang: aan of uit
+KeyScan        |  8 | Scan                     | Scannen
 About          | 14 | About                    | Over
 Lists          | 11 | Lists of                 | Lijsten van
 Free           | 22 | Free software, GPL 3     | Vrije software, GPL 3

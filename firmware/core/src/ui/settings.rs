@@ -81,6 +81,12 @@ impl Ui {
                 self.go(if self.kept.zip().is_some() { Screen::Found } else { Screen::Uses });
             }
 
+            (_, Go::Label(d)) if d >= LISTS => self.lists_it(d > LISTS, m),
+            // Once this key had it watch two channels. That's what the small list and its scan are for.
+            (_, Go::Label(7)) => {
+                self.favorites(m);
+                self.blue(Press::Tap, m);
+            }
             // The mark goes there.
             (_, Go::Label(d)) => {
                 let what = match d {
@@ -90,7 +96,6 @@ impl Ui {
                     4 => Row::Voice,
                     5 => Row::Width,
                     6 => Row::Light,
-                    7 => Row::Both,
                     8 => Row::Beep,
                     _ => Row::Limit,
                 };
@@ -145,7 +150,7 @@ impl Ui {
         #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
         static KINDS: [u8; 11] = [F, H, L, L, P, L, L, L, M, V, C];
         #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
-        static ALL: [(Row, u8); 27] = [
+        static ALL: [(Row, u8); 26] = [
             (Row::Code, F),
             (Row::Shift, V),
             (Row::Tone, V),
@@ -155,8 +160,7 @@ impl Ui {
             (Row::Talking, F),
             (Row::License, F | H),
             (Row::Squelch, F | H | L | M | V | P | C),
-            (Row::Watch, F | H | L | M | V | C),
-            (Row::Both, F | H | L | M | V | C),
+            (Row::Watch, F | H | L | M | V | P | C),
             (Row::Direct, F | H | M | V | C),
             (Row::Extras, F | H | L | M | V | P | C),
             (Row::Match, F | V),
@@ -186,8 +190,8 @@ impl Ui {
                 Row::Language => self.languages != 0,
                 Row::Direct => self.direct || self.relayed(),
                 Row::Storm => place == S || group == Group::Weather,
-                // Somebody who never stops talking would keep the radio for good. And a channel that's being changed isn't one yet.
-                Row::Watch => !self.here.never_quiet() && self.mends == 0,
+                // A channel that's being changed isn't one yet.
+                Row::Watch => self.mends == 0,
                 _ => true,
             };
             if places & place != 0 && choice && n < ROWS {
@@ -201,9 +205,7 @@ impl Ui {
     /// What the green key does on a line. Another part never comes from in here: that's asked for with `wants`, because it would take the place of this one.
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
     pub(super) fn change<M: Memory>(&mut self, row: Row, m: &mut M) {
-        // These two have keys of their own, so they're in the program.
         match row {
-            Row::Both => return self.watch_both(m),
             Row::Direct => return self.hear_directly(m),
             _ => {}
         }
@@ -283,25 +285,12 @@ impl Ui {
                 self.tell(if n == 0 { Notice::Full } else { Notice::Kept(n) });
             }
             Row::Watch => {
-                let mut n = self.watched(m);
+                let n = self.watched(m);
                 if n == 0 && self.book.marks() >= MARKS {
                     // That's what the line says.
                     return;
                 }
-                if n == 0 {
-                    n = self.same_as_here(m);
-                }
-                if n == 0 {
-                    // Only the owner's own channels stay what they are: the lists have others in the next town.
-                    n = self.keep_here(m);
-                }
-                if n == 0 {
-                    self.tell(Notice::Full);
-                } else if !self.book.turn_mark(m, n) {
-                    (self.value, self.extra_row) = (n, edit::REMARK);
-                    self.wants = Some(Part::Edit);
-                }
-                self.settles_on(self.kept.here());
+                self.turns(n, m);
                 self.repaint();
             }
             Row::Edit if k.group == Group::Mine => {
@@ -324,7 +313,7 @@ impl Ui {
             Row::Saver => k.saver = !k.saver,
             Row::Voice => k.hands_free = (k.hands_free + 1) % 4,
             Row::Storm => k.storm = !k.storm,
-            Row::Both | Row::Direct => {}
+            Row::Direct => {}
             Row::Language => self.wants = Some(Part::Tongues),
             Row::Call => {
                 self.value = asks::CALL;
@@ -362,6 +351,45 @@ impl Ui {
             Some(n) => n,
             None => 0,
         }
+    }
+
+    /// The blue key, held. From a channel: it goes on the watch list. `inside` that list: the marked one is taken off, and as long as nobody has chosen one, that's the channel the radio is on.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
+    fn lists_it<M: Memory>(&mut self, inside: bool, m: &mut M) {
+        self.look_again(m);
+        let n = if inside && self.pick.n > 0 { self.book.real(self.pick).n } else { self.watched(m) };
+        // The list says it all if this one is on it already, or if there's no room, or if one is gone from it.
+        self.favorites(m);
+        if n == 0 && self.book.marks() < MARKS && self.mends == 0 {
+            if self.turns(0, m) && self.wants.is_none() {
+                self.tell(Notice::Watched(self.book.marks()));
+            }
+        } else if inside && n != 0 {
+            self.turns(n, m);
+        }
+    }
+
+    /// Takes this one of the owner's channels off the watch list. 0: puts the one that the radio is on there. False: there's no room for it among the owner's channels.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
+    fn turns<M: Memory>(&mut self, mut n: u16, m: &mut M) -> bool {
+        if n == 0 {
+            n = self.same_as_here(m);
+        }
+        if n == 0 {
+            // Only the owner's own channels stay what they are: the lists have others in the next town.
+            n = self.keep_here(m);
+        }
+        if n == 0 {
+            self.tell(Notice::Full);
+            return false;
+        }
+        if !self.book.turn_mark(m, n) {
+            (self.value, self.extra_row) = (n, edit::REMARK);
+            self.wants = Some(Part::Edit);
+        }
+        // The lines of the list have other numbers now, so whoever was left out of its scan isn't any more.
+        self.left_in = Group::Vfo;
+        true
     }
 
     /// Is this one of the owner's channels the one that the radio is on, or one that's the same?
@@ -504,7 +532,6 @@ impl Ui {
                     (Word::OptKeep, Word::Blank)
                 }
                 Row::Edit => (Word::OptEdit, Word::Blank),
-                Row::Both => (Word::OptBoth, Ui::on_or_off(kept.both)),
                 Row::Watch if self.value != 0 => (Word::OptWatch, Word::On),
                 Row::Watch => (Word::OptWatch, if self.book.marks() < MARKS { Word::Off } else { Word::ListFull }),
                 Row::Direct => (Word::OptDirect, Word::Blank),

@@ -71,8 +71,8 @@ key(60, y, three, h, "Side, orange", "Busy view", "hear everything", "#d9600f")
 key(60 + three + GAP, y, three, h, "Side, big", "Talk", "", "#3a3a43")
 key(60 + 2 * (three + GAP), y, three, h, "Side, small", "Flashlight", "emergency", "#3a3a43", how="Five quick taps: ")
 y += h + GAP + 6
-key(60, y, three, h, "VFO/MR", "Frequency mode", "hear directly", "#d9600f")
-key(60 + three + GAP, y, three, h, "A/B", "Last channel", "watch two", "#1c6fe0")
+key(60, y, three, h, "VFO/MR", "Extras: the apps", "frequency mode", "#d9600f")
+key(60 + three + GAP, y, three, h, "A/B", "Your favorites", "add this one", "#1c6fe0")
 key(60 + 2 * (three + GAP), y, three, h, "band", "Groups", "places", "#6ea31a")
 y += h + GAP + 6
 key(60, y, COL, h, "menu", "Options here", "settings")
@@ -80,7 +80,7 @@ key(60 + COL + GAP, y, 2 * COL + GAP, h, "up", "Next channel", "scan the group")
 key(60 + 3 * (COL + GAP), y, COL, h, "exit", "Back", "all normal")
 rows = ((("1", "STEP", "step"), ("2", "TXP", "power"), ("3", "SAVE", "battery saver"), ("*", "", "key lock")),
         (("4", "VOX", "voice talk"), ("5", "WN", "wide, narrow"), ("6", "ABR", "backlight"), ("0", "SQL", "squelch")),
-        (("7", "TDR", "watch two"), ("8", "BEEP", "key beep"), ("9", "TOT", "talk limit"), ("#", "", "scan")))
+        (("7", "TDR", "scan favorites"), ("8", "BEEP", "key beep"), ("9", "TOT", "talk limit"), ("#", "", "scan")))
 for r in rows:
     y += h + GAP
     for i, (cap, printed, hold) in enumerate(r):

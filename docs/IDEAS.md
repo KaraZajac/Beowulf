@@ -92,7 +92,7 @@ As [Quansheng Dock](https://github.com/nicsure/QuanshengDock) does it for the UV
   answers and its sound come through one.
 - What such a program can't be is a receiver of its own: the radio gives away the sound it hears, not the signal. A receiver stick beside it could, with 2.4 MHz at once, and the radio would do the talking.
 - **What Kara has in mind (2026-12-28):** type a ZIP code or click the exact spot, and a map shows what's nearby. A click tunes the radio, and one sees it on the picture of the radio in the program and on the radio itself. The program keeps the lists up to date, and there's room for messages, APRS, email and talking.
-  **The click works with 0.4.0 as it is,** without any app in the radio: over the normal cable a computer presses the orange key and types the frequency. On the emulated radio that takes a tenth of a second, the picture of the screen half a second more, and the radio adds shift, tone and AM from its own lists.
+  **The click works with 0.4.0 as it is,** without any app in the radio: over the normal cable a computer presses the orange key (since 2026-12-31 it has to hold it) and types the frequency. On the emulated radio that takes a tenth of a second, the picture of the screen half a second more, and the radio adds shift, tone and AM from its own lists.
   Talking, APRS and email need the sound, so the AIOC. The map should be drawn from shapes of its own, so it works without the internet, and nobody else learns where one is.
 
 ## Apps that one chooses (Kara, 2026-12-28)
@@ -131,4 +131,3 @@ Found by reading on 2026-12-28, and not repaired yet. None of them does any harm
     (`TMR17` in `src/digital.rs`).
   - When nothing comes, the speaker's ring isn't always looked after every two milliseconds, because the looks are 21 microseconds apart and the window has 16: `2_048 - 2 * AGAIN`.
   - An encrypted station that takes over is heard some 6 milliseconds longer, 46 at most, while the ring runs empty: `follow` could ask whether it's secret (`src/radio.rs`).
-- **Digital voices, watching two channels:** while there's an encrypted call on the other one, the radio looks there again and again, for up to half a second each time, and hears this channel only in between (2026-12-29).

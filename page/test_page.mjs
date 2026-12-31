@@ -45,6 +45,13 @@ const says = async (p, what, seconds = 30) => {
   return false;
 };
 const shot = async (p, name, o = {}) => out && p.screenshot({ path: path.join(out, name + '.png'), ...o });
+// Is there a blue key in the bottom line of its display? Only the small list has one there.
+const blue = p => p.evaluate(() => {
+  const c = document.querySelector('#screen'), high = c.height >> 3, d = c.getContext('2d').getImageData(0, c.height - high, c.width, high).data;
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) n += d[i] < 90 && d[i + 1] < 160 && d[i + 2] > 190;
+  return n > 40;
+});
 const example = (p, name) => p.getByRole('button', { name, exact: true }).click();
 
 // The examples in three parts, each in a browser window of its own, all at the same time.
@@ -186,10 +193,15 @@ const PARTS = [
     await shot(p, on + '-secret');
   },
   async (p, on) => {
-    await example(p, 'Listen to two channels');
-    await wait(p, 6000);
+    await example(p, 'Scan your favorites');
+    check(`${on}: no small list yet`, !await blue(p));
+    await wait(p, 12_800);
+    await shot(p, on + '-list');
+    check(`${on}: the small list is on the screen`, await blue(p));
+    await wait(p, 2_600);
+    check(`${on}: and then its scan`, !await blue(p));
     await shot(p, on + '-two');
-    check(`${on}: one of two channels talks`, await says(p, /family/i, 14));
+    check(`${on}: one of the two favorites talks`, await says(p, /family/i, 16));
     await example(p, 'Talk with your hands full');
     check(`${on}: a voice switches the transmitter on`, await says(p, /hands-free.*Both my hands.*462\.6625/s));
     await shot(p, on + '-hands-free');

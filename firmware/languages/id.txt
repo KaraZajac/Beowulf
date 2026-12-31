@@ -174,8 +174,9 @@ Elsewhere      | 21 | Somewhere new?           | Tempat baru?
 Elsewhere1     | 22 | The weather stations     | Stasiun cuacanya bukan
 Elsewhere2     | 22 | aren't the usual ones.   | yang biasa.
 BackAgain      | 21 | Back again?              | Kembali lagi?
-Both1          | 22 | Mark channels first:     | Tandai kanal dulu:
-Both2          | 22 | green key, "Watch it"    | hijau, "Pantau"
+Watched        | 21 | On your list: #          | Pantauan: #
+Watched1       | 22 | The blue key shows it    | Tombol biru membuka
+Watched2       | 22 | and scans it.            | dan memindainya.
 Full           | 21 | No room left             | Tidak ada ruang
 Full1          | 22 | Mine is full.            | Milikku penuh.
 Open           |  7 | Open                     | Terbuka
@@ -195,7 +196,6 @@ SquelchMid     | 22 | Weak ones drop out       | Buang yang lemah
 SquelchHigh    | 22 | Only strong signals      | Hanya sinyal kuat
 KeyChannel     |  8 | Channel                  | Kanal
 KeyOptions     |  8 | Options                  | Opsi
-Watching       | 17 | Watching #               | Memantau #
 KeyBack        |  7 | Back                     | Kembali
 KeyOpen        |  8 | Open                     | Buka
 KeyChoose      |  8 | Choose                   | Pilih
@@ -391,6 +391,10 @@ Spelling       | 20 | Spelling alphabet        | Alfabet ejaan
 SpellHint      | 21 | Say it, then look.       | Ucapkan, lalu lihat.
 KeyPractice    |  8 | Practice                 | Latihan
 KeyShow        |  8 | Show                     | Lihat
+Few1           | 22 | Hold the blue key on a   | Tahan tombol biru di
+Few2           | 22 | channel you like.        | kanal yang disukai.
+FewOff         | 22 | Hold blue: on or off     | Tahan biru: ya/tidak
+KeyScan        |  8 | Scan                     | Pindai
 About          | 14 | About                    | Tentang
 Lists          | 11 | Lists of                 | Daftar
 Free           | 22 | Free software, GPL 3     | Software bebas, GPL 3

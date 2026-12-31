@@ -174,8 +174,9 @@ Elsewhere      | 12 | Somewhere new?           | 새로운 곳인가요?
 Elsewhere1     | 13 | The weather stations     | 날씨 방송이 평소와
 Elsewhere2     | 13 | aren't the usual ones.   | 다릅니다.
 BackAgain      | 12 | Back again?              | 돌아오셨나요?
-Both1          | 13 | Mark channels first:     | 먼저 채널을 고르세요:
-Both2          | 13 | green key, "Watch it"    | 녹색 키, "대기에 넣기"
+Watched        | 12 | On your list: #          | 대기 목록: #
+Watched1       | 13 | The blue key shows it    | 파란 키로 보고,
+Watched2       | 13 | and scans it.            | 다시 누르면 스캔.
 Full           | 12 | No room left             | 자리가 없습니다
 Full1          | 13 | Mine is full.            | 내 채널이 찼습니다.
 Open           |  4 | Open                     | 열림
@@ -195,7 +196,6 @@ SquelchMid     | 13 | Weak ones drop out       | 약한 신호는 제외
 SquelchHigh    | 13 | Only strong signals      | 강한 신호만
 KeyChannel     |  4 | Channel                  | 채널
 KeyOptions     |  4 | Options                  | 메뉴
-Watching       | 10 | Watching #               | #채널 대기 중
 KeyBack        |  4 | Back                     | 뒤로
 KeyOpen        |  4 | Open                     | 열기
 KeyChoose      |  4 | Choose                   | 선택
@@ -391,6 +391,10 @@ Spelling       | 11 | Spelling alphabet        | 철자 알파벳
 SpellHint      | 12 | Say it, then look.       | 말하고 나서 보세요.
 KeyPractice    |  4 | Practice                 | 연습
 KeyShow        |  4 | Show                     | 보기
+Few1           | 13 | Hold the blue key on a   | 마음에 드는 채널에서
+Few2           | 13 | channel you like.        | 파란 키를 길게.
+FewOff         | 13 | Hold blue: on or off     | 파란 키 길게: 넣기/빼기
+KeyScan        |  4 | Scan                     | 스캔
 About          |  8 | About                    | 정보
 Lists          |  6 | Lists of                 | 목록
 Free           | 13 | Free software, GPL 3     | 자유 소프트웨어 GPL 3

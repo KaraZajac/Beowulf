@@ -174,8 +174,9 @@ Elsewhere      | 21 | Somewhere new?           | Un autre endroit ?
 Elsewhere1     | 22 | The weather stations     | Les stations météo
 Elsewhere2     | 22 | aren't the usual ones.   | ne sont plus les mêmes
 BackAgain      | 21 | Back again?              | De retour ?
-Both1          | 22 | Mark channels first:     | Marquez des canaux :
-Both2          | 22 | green key, "Watch it"    | vert, "Suivre"
+Watched        | 21 | On your list: #          | Suivi : #
+Watched1       | 22 | The blue key shows it    | La touche bleue le
+Watched2       | 22 | and scans it.            | montre et le balaie.
 Full           | 21 | No room left             | Plus de place
 Full1          | 22 | Mine is full.            | Perso est plein.
 Open           |  7 | Open                     | Ouvert
@@ -195,7 +196,6 @@ SquelchMid     | 22 | Weak ones drop out       | Coupe les faibles
 SquelchHigh    | 22 | Only strong signals      | Signaux forts seuls
 KeyChannel     |  8 | Channel                  | Canal
 KeyOptions     |  8 | Options                  | Options
-Watching       | 17 | Watching #               | Suit # canaux
 KeyBack        |  7 | Back                     | Retour
 KeyOpen        |  8 | Open                     | Ouvrir
 KeyChoose      |  8 | Choose                   | Choisir
@@ -391,6 +391,10 @@ Spelling       | 20 | Spelling alphabet        | Alphabet radio
 SpellHint      | 21 | Say it, then look.       | Dites, puis regardez.
 KeyPractice    |  8 | Practice                 | Exercice
 KeyShow        |  8 | Show                     | Voir
+Few1           | 22 | Hold the blue key on a   | Tenez la touche bleue
+Few2           | 22 | channel you like.        | sur un bon canal.
+FewOff         | 22 | Hold blue: on or off     | Bleu tenu : oui, non
+KeyScan        |  8 | Scan                     | Balayer
 About          | 14 | About                    | À propos
 Lists          | 11 | Lists of                 | Listes du
 Free           | 22 | Free software, GPL 3     | Logiciel libre, GPL 3

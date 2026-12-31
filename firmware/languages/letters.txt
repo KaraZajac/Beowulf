@@ -534,6 +534,9 @@ ja 2 ワ 17 0 0 0 0 0 0 63f0 3e30 3030 1830 1860 1860 c0 c0 180 300 600 c00 0 0 
 ja 0 ン 12 0 600 184 4 4 8 8 10 20 c0 700
 ja 1 ン 13 0 0 0 0 e00 38c c c 18 18 30 60 1c0 f00 0
 ja 2 ン 17 0 0 0 0 0 0 0 3800 c18 618 30 30 60 c0 180 3700 1c00 0 0 0 0
+ja 0 ・ 12 0 0 0 0 0 60 60 0 0 0 0
+ja 1 ・ 13 0 0 0 0 0 0 0 0 e0 e0 0 0 0 0 0
+ja 2 ・ 17 0 0 0 0 0 0 0 0 0 700 f80 f80 700 0 0 0 0 0 0 0 0
 ja 0 ー 12 0 0 0 0 0 7fc 0 0 0 0 0
 ja 1 ー 13 0 0 0 0 0 0 0 0 ffc 0 0 0 0 0 0
 ja 2 ー 17 0 0 0 0 0 0 0 0 0 0 c1f8 7f00 0 0 0 0 0 0 0 0 0
@@ -1083,6 +1086,9 @@ ja 2 着 17 0 0 0 c30 660 7ffe 180 3ffc 180 ffff 600 ffc 1c0c 2ffc ec0c ffc c0c 
 ja 0 矢 12 200 3fc 440 840 40 ffe 40 a0 110 208 c06
 ja 1 矢 13 0 0 0 600 7fc cc0 18c0 c0 1ffe c0 160 330 618 1c0e 0
 ja 2 矢 17 0 0 0 c00 c00 1ffc 1980 3180 6180 180 ffff 180 2c0 2c0 660 c30 381c e007 0 0 0
+ja 0 示 12 7fc 0 0 ffe 40 40 248 244 442 842 1c0
+ja 1 示 13 0 0 0 ffc 0 0 1ffe c0 c0 6d8 6cc cc6 18c6 3c0 0
+ja 2 示 17 0 0 0 0 3ffc 0 0 0 ffff 180 180 1980 1998 318c 6186 c183 180 780 0 0 0
 ja 0 秒 12 110 e10 254 252 f52 290 632 704 a08 230 2c0
 ja 1 秒 13 0 0 0 330 1e30 6ac 6b6 1eb6 5b0 e76 f0c 1618 670 5c0 0
 ja 2 秒 17 0 0 0 1c60 f060 3158 316c fb66 3663 3060 7866 6c66 acec b00c 3018 3030 30e0 3380 0 0 0
@@ -1296,6 +1302,9 @@ ja 2 離 17 0 0 0 186c 186c ff58 ff abd8 dad8 aafe fed8 18d8 fed8 dafe aad8 f6d8
 ja 0 電 12 7fc 40 ffe 952 7fc 444 7fc 444 7fc 42 3e
 ja 1 電 13 0 0 0 ffc c0 1ffe 1ab6 ffc ccc ffc ccc ffc c6 7e 0
 ja 2 電 17 0 0 0 0 7ffe 180 ffff c183 bd7b 0 3ffc 318c 3ffc 318c 318c 3ffb 183 ff 0 0 0
+ja 0 青 12 40 7fc 40 7fc 40 ffe 208 3f8 208 3f8 208
+ja 1 青 13 0 0 0 c0 ffc c0 ffc c0 1ffe 618 7f8 618 7f8 618 0
+ja 2 青 17 0 0 0 180 180 7ffe 180 3ffc 180 ffff 0 1ff8 1818 1ff8 1818 1ff8 1818 1878 0 0 0
 ja 0 静 12 210 f9c 224 fbe 20a ffe 48a 7be 488 788 498
 ja 1 静 13 0 0 0 630 1fbc 66c 1f7e 616 1ffe d96 f7e d98 f98 db8 0
 ja 2 静 17 0 0 0 1830 1830 ff7c 18cc 7d98 18fe ff36 1ff 7e36 6636 7efe 6630 7e30 6630 6e70 0 0 0
@@ -1623,6 +1632,9 @@ ko 2 떻 17 0 0 0 0 0 778c 660c 660c 667c 660c 660c 3b8c c 0 7e0 0 3ffc 1818 ff0
 ko 0 라 12 fc4 44 44 44 fc4 806 804 804 804 fe4 4
 ko 1 라 13 0 0 0 1fcc cc cc cc 1fcc 180e 180c 180c 180c 1fec c 0
 ko 2 라 17 0 0 0 0 0 c 7f8c 18c 18c 18c 7f0f 600c 600c 600c 600c 3f8c c c c 0 0
+ko 0 란 12 fc4 44 fc4 806 804 fe4 4 404 400 400 7fc
+ko 1 란 13 0 0 0 1fcc cc 1fcc 180e 180c 1fec c c0c c00 c00 ffc 0
+ko 2 란 17 0 0 0 0 0 7f8c 18c 18c 7f0f 600c 600c 3f8c c c 300c 3000 3000 3000 1ffc 0 0
 ko 0 람 12 fc4 44 fc6 804 804 fe4 0 7fc 404 404 7fc
 ko 1 람 13 0 0 0 1fcc cc 1fce 180c 180c 1fec 0 ffc c0c c0c ffc 0
 ko 2 람 17 0 0 0 0 0 7f8c 18c 18c 7f0f 600c 600c 3f8c c 0 3ffc 300c 300c 300c 1ffc 0 0
@@ -1797,6 +1809,9 @@ ko 2 붙 17 0 0 0 0 0 300c 300c 3ffc 300c 1ffc 0 ffff 180 180 3ffc 3000 3ff8 300
 ko 0 비 12 824 824 824 824 fe4 824 824 824 824 fe4 4
 ko 1 비 13 0 0 0 186c 186c 186c 186c 1fec 186c 186c 186c 186c 1fec c 0
 ko 2 비 17 0 0 0 0 0 c 618c 618c 618c 618c 7f8c 618c 618c 618c 618c 3f8c c c c 0 0
+ko 0 빼 12 a94 a94 a94 a94 f94 a9c a94 a94 a94 f94 14
+ko 1 빼 13 0 0 0 15ac 15ac 15ac 15ac 1fac 15bc 15ac 15ac 15ac 1fac 2c 0
+ko 2 빼 17 0 0 0 0 0 36 6db6 6db6 6db6 6db6 7fbe 6db6 6db6 6db6 6db6 3fb6 36 36 36 0 0
 ko 0 삐 12 aa4 aa4 aa4 aa4 ee4 aa4 aa4 aa4 aa4 ee4 4
 ko 1 삐 13 0 0 0 156c 156c 156c 156c 1dec 156c 156c 156c 156c 1dec c 0
 ko 2 삐 17 0 0 0 0 0 c 6d8c 6d8c 6d8c 6d8c 7f8c 6d8c 6d8c 6d8c 6d8c 3f8c c c c 0 0
@@ -3471,6 +3486,9 @@ zh 2 船 17 0 0 0 1800 30f8 7ed8 66d8 76d8 56d8 559e 1ff00 6600 75fc 558c 558c 6
 zh 0 获 12 110 ffe 110 a00 414 a12 2fe 610 a28 244 c82
 zh 1 获 13 0 0 0 330 1ffe 330 1600 c2c 1636 5fe e30 1658 6cc 1d86 0
 zh 2 获 17 0 0 0 1860 1860 1fffe 1860 ccc0 58b0 30d8 58c0 dffe 1b8c0 5960 d960 19b30 1b30 b618 6c0e 0 0
+zh 0 蓝 12 110 ffe 110 20 93e 948 904 7fc 4a4 4a4 ffe
+zh 1 蓝 13 0 0 0 330 1ffe 330 60 1b7e 1ad8 1b0c ffc d6c d6c 1ffe 0
+zh 2 蓝 17 0 0 0 1860 1860 1fffe 1860 d80 6d80 6dfc 6d60 6b30 0 7ff8 6cd8 6cd8 6cd8 1fffe 0 0 0
 zh 0 藏 12 110 ffe 110 a bfe aa8 efa 29a ef4 aa4 afa
 zh 1 藏 13 0 0 0 330 1ffe 330 16 17fe 1558 1df6 5b6 1dec 156c 15f6 0
 zh 2 藏 17 0 0 0 cc0 1fffe cd8 6c 3ffe b060 af60 eb6c 2f6c 1ed58 af58 ab30 1ab36 6f56 60ce c186 0 0

@@ -148,7 +148,9 @@ fn main() {
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, owner: me, zips: [98101, 0, 0, 0, 0], ..Kept::NEW });
         let hold = |r: &mut Radio, k| r.ui.key(k, Press::Hold, &mut r.chip);
         // A ham who hasn't told it a call sign yet: that's the first question.
-        r.press(&[Exit, Menu, Vfo]).save("80-frequency", &QUIET).press(&[d(1), d(4), d(6), d(9)]).save("81-typing", &QUIET).press(&[d(6), d(0)]).save("82-known", &VOICE);
+        r.press(&[Exit, Menu, Exit]);
+        r.ui.key(Vfo, Press::Hold, &mut r.chip);
+        r.save("80-frequency", &QUIET).press(&[d(1), d(4), d(6), d(9)]).save("81-typing", &QUIET).press(&[d(6), d(0)]).save("82-known", &VOICE);
         r.press(&[Menu]).save("83-options", &QUIET).press(&[Down, Menu]).save("84-tone", &QUIET).press(&[d(8), d(8), d(5), Menu]);
         r.press(&[Menu, Down, Down, Down, Down, Down]).save("85-options-2", &QUIET).press(&[Down, Down, Menu]).save("86-kept", &QUIET).press(&[Exit]);
         r.press(&[d(1), d(2), d(0), d(1), d(0), d(0)]).save("87-air", &QUIET).press(&[Band, d(1), d(7)]);
@@ -211,7 +213,7 @@ fn main() {
         r.press(&[Band, d(1), d(5), Menu, Up, Up, Menu, Down, Down, Down, Down, Down, Down, Menu, Menu]).save("d1-family", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
         // "Long Lake" is a repeater.
-        r.press(&[Band, d(9), Menu, Up, Up, Menu, Down, Down, Down, Down, Down, Down, Menu, Menu]).save("d2-repeater", &QUIET);
+        r.press(&[Band, d(9), Menu, Vfo, Down, Down, Down, Down, Down, Down, Menu, Menu]).save("d2-repeater", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
         // SSB and Morse: a beacon.
         r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 7]).press(&[Menu]).save("e0-ssb", &QUIET).press(&[Menu]);
@@ -248,7 +250,7 @@ fn main() {
         r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 9]).press(&[Menu]).save("f0-hide", &QUIET).press(&[Menu]);
         r.keys_it(3_000).save("f1-on-air", &QUIET).keys_it(14_000).save("f2-waits", &QUIET).press(&[Exit]);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
-        r.press(&[Band, d(9), Menu, Up, Up, Menu]).press(&[Down; 9]).press(&[Menu]).save("f3-repeater", &QUIET);
+        r.press(&[Band, d(9), Menu, Vfo]).press(&[Down; 9]).press(&[Menu]).save("f3-repeater", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
         // Learning Morse: a new letter, a question, a wrong answer, a right one.
         r.press(&[Band, d(2), d(1), Menu, Up, Up, Up, Menu]).press(&[Down; 10]).save("f4-extras-2", &QUIET).press(&[Menu]);
@@ -300,7 +302,7 @@ fn main() {
         r.press(&[Band, d(1), d(5), Menu, Up, Up, Menu, Up, Menu]).save("h3-share", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
         // "Long Lake", with an offset and a tone.
-        r.press(&[Band, d(9), Menu, Up, Up, Menu, Up, Menu]).save("h4-share", &QUIET).press(&[Exit]).save("h5-extras-3", &QUIET);
+        r.press(&[Band, d(9), Menu, Vfo, Up, Menu]).save("h4-share", &QUIET).press(&[Exit]).save("h5-extras-3", &QUIET);
         // The first steps: the list, what one of them is about, and what it looks like when the radio has heard somebody.
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, zips: [98101, 0, 0, 0, 0], uses: beowulf_core::kept::Uses::ALL, ..Kept::NEW });
         r.press(&[d(1), Menu, Up, Up, Menu]).save("i0-extras", &QUIET).press(&[Menu]).save("i1-steps", &QUIET).press(&[Menu]).save("i2-weather", &QUIET);
@@ -336,6 +338,21 @@ fn main() {
             r.wait(1_100, &QUIET).press(&[d(2)]).wait(1_100, &QUIET).press(&[d(7), d(7), d(7)]).wait(1_100, &QUIET).press(&[d(2)]).wait(1_100, &QUIET).save(&format!("k{kind}-kara"), &QUIET);
             r.press(&[Band, Band, Band, Band]).save(&format!("k{kind}-empty"), &QUIET).press(&[Menu]).save(&format!("k{kind}-asks"), &QUIET).press(&[Menu]).save(&format!("k{kind}-told"), &QUIET);
         }
+        // The watch list: empty, then one channel after the other with the blue key held, the list itself, its scan, and "Mine", which begins with it. And how red leads back from the weather.
+        let mut r = Radio::new(&dir, lang, Kept { set_up: true, zips: [98101, 0, 0, 0, 0], uses: beowulf_core::kept::Uses::ALL, owner: me, ..Kept::NEW });
+        r.press(&[Exit, Exit, Ab]).save("l0-empty", &QUIET).press(&[Exit]);
+        for (n, keys) in [&[Band, d(1), d(5)][..], &[Band, d(2), d(1)], &[Band, d(2), d(4)], &[Band, d(2), d(6)], &[Star], &[Band, d(5)], &[Band, d(1), d(7)], &[Band, d(2), d(9)]].into_iter().enumerate() {
+            r.press(keys).wait(1_000, &QUIET).wait(2_100, &QUIET);
+            r.ui.key(Ab, Press::Hold, &mut r.chip);
+            r.save(&format!("l1-{}", n + 1), &QUIET).wait(2_600, &QUIET);
+            if n == 2 || n == 5 {
+                r.press(&[Ab]).save(&format!("l2-list-{}", n + 1), &QUIET).press(&[Down]).save(&format!("l2-next-{}", n + 1), &VOICE).press(&[Exit]);
+            }
+        }
+        r.press(&[Ab]).save("l3-full", &QUIET).press(&[Down, Down]).save("l3-heard", &VOICE).press(&[Ab]).save("l4-scan", &QUIET).wait(120, &QUIET).wait(120, &QUIET).save("l4-scan-2", &QUIET);
+        r.wait(300, &VOICE).save("l4-stops", &VOICE).press(&[Exit]);
+        r.press(&[Band, d(9)]).save("l5-mine", &QUIET).press(&[Hash]).save("l5-mine-2", &QUIET).press(&[Hash]).save("l5-mine-3", &QUIET).press(&[Exit]);
+        r.press(&[Band, d(1), d(5)]).wait(1_000, &QUIET).wait(3_100, &QUIET).press(&[Star]).save("l6-weather", &VOICE).press(&[Vfo]).save("l7-extras", &QUIET);
         let mut r = Radio::new(&dir, lang, Kept { set_up: true, uses: beowulf_core::kept::Uses::ALL, ..Kept::NEW });
         for i in 0..5 {
             r.save(&format!("00-start{i}"), &QUIET).wait(230, &QUIET);

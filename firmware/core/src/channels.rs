@@ -29,8 +29,10 @@ pub enum Group {
     Mine,
     /// Frequency mode: one channel, dialed by hand. Not in the list of groups; it has a key of its own.
     Vfo,
-    /// What radio sense has found on the air since the radio was turned on. The last one, because it's gone when the radio is turned off.
+    /// What radio sense has found on the air since the radio was turned on. The last one in the list of groups, because it's gone when the radio is turned off.
     Caught,
+    /// The watch list. Its channels are really in `Mine` (`Book::real`), so the radio is never on one of these: they're only for the small list behind the blue key, and for its scan.
+    Watch,
 }
 
 impl Group {
@@ -39,7 +41,7 @@ impl Group {
         [Group::Family, Group::Ham, Group::Weather, Group::Aircraft, Group::Music, Group::Boats, Group::Trains, Group::Emergency, Group::Mine, Group::Caught];
 
     pub fn word(self) -> Word {
-        [Word::Family, Word::Ham, Word::Forecast, Word::Aircraft, Word::Music, Word::SomeBoats, Word::Trains, Word::Emergency, Word::Mine, Word::Frequency, Word::Caught]
+        [Word::Family, Word::Ham, Word::Forecast, Word::Aircraft, Word::Music, Word::SomeBoats, Word::Trains, Word::Emergency, Word::Mine, Word::Frequency, Word::Caught, Word::OptBoth]
             [self as usize]
     }
 
@@ -477,6 +479,15 @@ impl Book {
         self.mine.watched.get(i as usize).copied().unwrap_or(0)
     }
 
+    /// Where a channel of the watch list really is. All others are where they are.
+    pub fn real(&self, p: Place) -> Place {
+        if p.group == Group::Watch {
+            Place { group: Group::Mine, n: self.mark((p.n as u8).wrapping_sub(1)) }
+        } else {
+            p
+        }
+    }
+
     /// Puts one of the owner's channels on the watch list, or takes it off. False: that has been done too often, and now it has to be written anew.
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
     pub fn turn_mark<M: Memory>(&mut self, m: &mut M, n: u16) -> bool {
@@ -565,6 +576,7 @@ impl Book {
             Group::Emergency => self.lists.map_or(0, |l| l.calls as u16),
             Group::Mine => MINE,
             Group::Caught => self.finds as u16,
+            Group::Watch => self.marks() as u16,
             Group::Vfo => 1,
         }
     }
@@ -632,7 +644,7 @@ impl Book {
     /// The channel at a place. Family codes come from the owner's table, power for Family and Ham from the group's setting.
     pub fn at<M: Memory>(&self, m: &mut M, p: Place, kept: &Kept) -> Option<Channel> {
         let mut c = Channel::PLAIN;
-        self.fill(m, p, kept, &mut c)?;
+        self.fill(m, self.real(p), kept, &mut c)?;
         if kept.owner.anywhere && c.talks == 0 {
             c.talks = c.hears;
         }

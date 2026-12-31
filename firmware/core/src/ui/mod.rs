@@ -75,6 +75,9 @@ pub enum Press {
     Repeat,
 }
 
+/// See `Go::Label`.
+const LISTS: u8 = 10;
+
 /// What a key press means on any screen but the channel's own.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Go {
@@ -90,7 +93,7 @@ enum Go {
     Star,
     /// Side key 1.
     Side,
-    /// A number that was held on the channel: the setting printed on it in blue.
+    /// A number that was held on the channel: the setting printed on it in blue. `LISTS` is the blue key itself, and one more is the same in the small list.
     Label(u8),
     /// Not a key, but what the program wants from the part that knows places: look around, go to this one.
     Around,
@@ -239,8 +242,8 @@ pub enum Notice {
     /// The radio isn't where it thinks it is. Perhaps at another of the owner's places.
     Elsewhere,
     BackAgain(u8),
-    /// There's no second channel to watch yet.
-    OnlyOne,
+    /// This channel is on the watch list now, and with it so many.
+    Watched(u8),
     /// The weather station has sent its alarm.
     Storm,
     /// From now on the radio is stronger on this channel than the rules allow, because the owner says so.
@@ -282,7 +285,6 @@ enum Row {
     Voice,
     Storm,
     Watch,
-    Both,
     Direct,
     Language,
     Call,
@@ -324,9 +326,6 @@ const NAP: u32 = 300;
 const AWAKE: u32 = 120;
 /// How long it can take until a digital voice is in the speaker.
 const DIGITAL_WAIT: u32 = 1_300;
-/// Watching two channels: how long to wait for the right code when somebody is there, or until it's certain that this is no digital voice (`HOLD` in `src/radio.rs`). Not longer, because the other one goes unheard in the
-/// meantime.
-const CODE_WAIT: u32 = 500;
 /// Hands-free, for a low, a medium and a high sensitivity: how loud it takes, of 255 (Kestrel, on real radios), and how much softer one may go on. So many
 /// loud moments in a row are a voice and not a click, a pause may be this long, and for a while after anything else it's deaf.
 const LOUD: [u8; 4] = [255, 117, 84, 62];
@@ -438,13 +437,8 @@ pub struct Ui {
     texting: bool,
     /// Where it is: the weather channel it's reading. `check` is when to read them again.
     reading: u8,
-    /// The scan has stopped on somebody, or watching several stays with this one for a moment.
+    /// The scan has stopped on somebody.
     stopped: bool,
-    /// The radio listens to another channel right now, because it watches several: to the one in `there`.
-    other: bool,
-    /// The watch list: whose turn it is, and which turn the channel on the screen has. 0 is `base`, and then come the marked ones.
-    turn: u8,
-    first: u8,
     /// A call has interrupted the music.
     guest: bool,
     alarm: bool,
@@ -516,11 +510,9 @@ pub struct Ui {
     /// The words on the screen.
     lang: Lang,
     book: Book,
-    /// The channel the radio is on: the one at `on()`. And the one the blue key goes to, or while it watches a list the one whose turn it is.
+    /// The channel the radio is on: the one at `on()`. And the one it was on before, which is still heard beside music.
     here: Channel,
     there: Channel,
-    /// The channel that the owner has chosen. It's watched with those of the list, also while one of them is on the screen.
-    base: Place,
     /// What the notice says, if that's the screen.
     notice: Notice,
     /// The chosen channel of the list.
@@ -583,10 +575,6 @@ impl Ui {
             book: Book::new(),
             here: Channel::first(&kept),
             there: Channel::first(&kept),
-            base: Place::FIRST,
-            other: false,
-            turn: 0,
-            first: 0,
             screen: Screen::Start,
             notice: Notice::Empty,
             came: Screen::Channel,
@@ -684,7 +672,7 @@ impl Ui {
             Some(c) => self.here = c,
             None => p = Place::FIRST,
         }
-        (self.kept.group, self.base) = (p.group, p);
+        self.kept.group = p.group;
         if let Some(at) = self.kept.at.get_mut(p.group as usize) {
             *at = p.n;
         }
@@ -718,8 +706,9 @@ impl Ui {
 
     /// The place of the channel in the speaker.
     fn on(&self) -> Place {
-        if matches!(self.screen, Screen::List | Screen::Scan) {
-            self.pick
+        // In the small list it's still the radio's own one, until somebody chooses another.
+        if self.screen == Screen::Scan || self.screen == Screen::List && self.pick.n != 0 {
+            self.book.real(self.pick)
         } else {
             self.kept.here()
         }
@@ -751,7 +740,7 @@ impl Ui {
         } else if self.music() != 0 {
             self.wanted(&self.there)
         } else {
-            self.wanted(if self.other { &self.there } else { &self.here })
+            self.wanted(&self.here)
         }
     }
 
@@ -771,7 +760,7 @@ impl Ui {
 
     fn wanted(&self, c: &Channel) -> Tuning {
         // At 0 the squelch never closes, and everybody is heard. That's no use to whatever has to know when it's quiet.
-        let closes = self.alarm || self.screen == Screen::Scan || self.music() != 0 || self.guest || self.kept.both || self.kept.hands_free > 0;
+        let closes = self.alarm || self.screen == Screen::Scan || self.music() != 0 || self.guest || self.kept.hands_free > 0;
         let level = self.kept.squelch.max(closes as u8);
         // A weather station talks all the time, so a weak one is worth more than silence: never stricter than Baofeng is.
         let mut t = Tuning { hears: c.hears, wide: c.wide, am: c.am, tone: c.wants, squelch: if c.never_quiet() { level.min(USUAL) } else { level } };
@@ -849,7 +838,7 @@ impl Ui {
 
     /// The receiver only waits for somebody, and has time for something else. In an extra, too: those that have it for themselves ask for it in every round, and short texts need it all the time.
     fn idle(&self) -> bool {
-        !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Talking | Screen::Cable) && !self.texts() && self.reading == READ && !self.alarm
+        (self.sweeps() || !matches!(self.screen, Screen::Start | Screen::Scan | Screen::Busy | Screen::Talking | Screen::Cable)) && !self.texts() && self.reading == READ && !self.alarm
     }
 
     /// Looks at the weather station every few seconds, and says when it sends its alarm. True while the receiver is there and not on its channel.
@@ -888,70 +877,19 @@ impl Ui {
             // The other chip does it all.
             return true;
         }
-        // Every channel it watches gets a turn, the first one with the time it takes to wake up.
-        let round = NAP + if self.both() { (self.book.marks().max(1) as u32 + 1) * HOP + 20 } else { AWAKE };
+        // Every channel of the watch list gets a turn, the first one with the time it takes to wake up.
+        let round = NAP + if self.sweeps() { self.book.marks() as u32 * HOP + 20 } else { AWAKE };
         self.saves() && (self.calm() - CALM) % round < NAP
     }
 
-    /// Several channels in turn: those of the watch list and the one the owner has chosen. If nobody is on the list it's this one and the last. Not where somebody is never quiet.
-    fn both(&self) -> bool {
-        let others = self.book.marks() > 0 || self.has_other() && !self.there.never_quiet();
-        self.kept.both && !self.alarm && self.screen == Screen::Channel && others && !self.here.never_quiet()
+    /// The scan of the watch list. It may go on all day, so it saves the battery and looks out for the weather like the channel's own screen does.
+    fn sweeps(&self) -> bool {
+        self.screen == Screen::Scan && self.pick.group == Group::Watch
     }
 
-    /// Is there another channel the blue key goes to?
+    /// Is there another channel that the radio was on before? Beside music that one is still heard.
     fn has_other(&self) -> bool {
         self.kept.last != self.kept.here() && self.book.exists(self.kept.last, self.kept.owner.gmrs)
-    }
-
-    /// Whoever talks first on one of them gets the screen, and the talk button answers there.
-    fn watch<M: Memory>(&mut self, st: &Status, m: &mut M) {
-        if self.naps() {
-            // Awake again, it begins with this one.
-            (self.other, self.stopped, self.hopped, self.turn) = (false, false, self.now, self.first);
-        } else if st.audio {
-            if self.other {
-                self.swap(self.whose_turn(), m);
-            }
-            self.stay();
-        } else if self.now.wrapping_sub(self.hopped) >= self.waits(st, if st.signal { CODE_WAIT } else { HOP }) {
-            (self.other, self.stopped, self.hopped) = (self.next_turn(m), false, self.now);
-        }
-    }
-
-    /// Where the channel is that has its turn.
-    fn whose_turn(&self) -> Place {
-        if self.book.marks() == 0 {
-            return self.kept.last;
-        }
-        match self.turn {
-            0 => self.base,
-            i => Place { group: Group::Mine, n: self.book.mark(i - 1) },
-        }
-    }
-
-    /// The next one's turn. True: that's another one than the one on the screen, and it's in `there` now.
-    fn next_turn<M: Memory>(&mut self, m: &mut M) -> bool {
-        let many = self.book.marks();
-        if many == 0 {
-            return !self.other;
-        }
-        for _ in 0..many {
-            self.turn = if self.turn < many { self.turn + 1 } else { 0 };
-            if self.turn == self.first {
-                break;
-            }
-            let p = self.whose_turn();
-            // The one that the owner has chosen may be on the list, too, or the same as somebody there. Once is enough.
-            if self.turn > 0 && p == self.base {
-                continue;
-            }
-            if let Some(c) = self.book.at(m, p, &self.kept).filter(|c| !c.never_quiet() && (c.hears, c.wants) != (self.here.hears, self.here.wants)) {
-                self.there = c;
-                return true;
-            }
-        }
-        false
     }
 
     /// How long it stays on a channel where nothing is in the speaker, if that's usual for one.
@@ -972,9 +910,9 @@ impl Ui {
         self.meant();
     }
 
-    /// Watching several, it stays with this one for a moment: somebody may answer.
+    /// It stays with this one for a moment: somebody may answer.
     fn stay(&mut self) {
-        (self.other, self.stopped, self.hopped, self.outlook) = (false, true, self.now, 0);
+        (self.stopped, self.hopped, self.outlook) = (true, self.now, 0);
     }
 
     /// A voice would switch the transmitter on here. Never in an emergency: every channel is open then, and rescuers may be on this one.
@@ -1080,8 +1018,8 @@ impl Ui {
             }
             return;
         }
-        if self.wanders() {
-            // It isn't on any channel. The button leads back to the one it was on, and works there the next time.
+        if self.screen == Screen::Scan && !self.stopped {
+            // Nobody has talked for a moment, so it's on its way, and nobody means whichever channel that is just now. The button leads back to the one the radio was on, and works there the next time.
             return self.home(m);
         }
         // A number being tried out counts as chosen, and so does a channel of the list.
@@ -1172,11 +1110,6 @@ impl Ui {
         let st = if away { &nobody } else { st };
         if st.signal {
             self.busy = self.now;
-        }
-        if self.both() && !away {
-            self.watch(st, m);
-        } else {
-            self.other = false;
         }
         if self.screen == Screen::Channel && (self.guest || self.guards()) {
             // A call is on the screen when no finger goes from station to station: the next press would change its channel instead.
@@ -1341,7 +1274,7 @@ impl Ui {
             self.go(Screen::Channel);
         }
         self.touched = self.now;
-        if self.other || self.outlook != 0 {
+        if self.outlook != 0 {
             // Whatever the key does, it does it to the channel on the screen.
             self.stay();
         }
@@ -1375,11 +1308,11 @@ impl Ui {
         if key == Key::Exit && press == Press::Hold {
             // Everything back to normal, wherever you are. The first questions count as answered.
             self.kept.set_up |= self.asking;
-            (self.asking, self.open, self.kept.both, self.kept.hands_free) = (false, false, false, 0);
+            (self.asking, self.open, self.kept.hands_free) = (false, false, 0);
             self.home(m);
             if self.kept.group == Group::Vfo {
                 // Out of frequency mode, as with the orange key.
-                self.channel_key(Key::Vfo, Press::Tap, m);
+                self.channel_key(Key::Vfo, Press::Hold, m);
             }
             return;
         }
@@ -1417,11 +1350,20 @@ impl Ui {
         if self.screen == Screen::Channel {
             return self.channel_key(key, press, m);
         }
+        if key == Key::Ab && matches!(self.screen, Screen::List | Screen::Scan) {
+            return self.blue(press, m);
+        }
+        if press == Press::Hold && self.screen == Screen::List && !matches!(key, Key::Up | Key::Down) {
+            // Held, all others do in a list what they do on the channel.
+            self.home(m);
+            return self.channel_key(key, press, m);
+        }
         // A hidden radio is ended by any key, however long somebody holds it.
         let Some(go) = in_a_menu(key, press).or(self.hides().then_some(Go::Hash)) else { return };
         // Some keys do here what they do on the channel: a number, the lime key.
         let passes = match self.screen {
-            Screen::List => !matches!(go, Go::Up | Go::Down | Go::Hash | Go::Ok | Go::Back),
+            // In the small one a number is a line.
+            Screen::List => !matches!(go, Go::Up | Go::Down | Go::Hash | Go::Ok | Go::Back) && !(self.is_small() && matches!(go, Go::Digit(_))),
             Screen::Busy => !matches!(go, Go::Up | Go::Down | Go::Side | Go::Ok | Go::Back),
             Screen::Options | Screen::Settings => go == Go::Lime,
             _ => false,
@@ -1526,17 +1468,8 @@ impl Ui {
         }
     }
 
-    /// Watching several channels, on or off.
-    fn watch_both<M: Memory>(&mut self, m: &mut M) {
-        self.look_again(m);
-        self.kept.both = !self.kept.both;
-        if self.kept.both && !self.has_other() && self.book.marks() == 0 {
-            self.tell(Notice::OnlyOne);
-        }
-        self.look_again(m);
-    }
-
     /// Past the repeater, straight to whoever talks into it, or back again.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
     fn hear_directly<M: Memory>(&mut self, m: &mut M) {
         let through = self.relayed();
         self.look_again(m);
@@ -1564,7 +1497,7 @@ impl Ui {
 
     /// The channel that was only looked at becomes the one the radio is on.
     fn take<M: Memory>(&mut self, m: &mut M) {
-        let p = self.pick;
+        let p = self.book.real(self.pick);
         self.from = self.kept.vfo;
         self.home(m);
         self.tune(p, m);
@@ -1605,8 +1538,13 @@ impl Ui {
                 self.row = 0;
                 self.go(if press == Press::Tap { Screen::Options } else { Screen::Settings });
             }
-            // Orange: frequency mode and back.
+            // Orange: the extras.
             (Key::Vfo, Press::Tap) => {
+                (self.came, self.came_row, self.extra_row) = (Screen::Channel, 0, 0);
+                self.open_extra(Part::List, m);
+            }
+            // Held: frequency mode and back.
+            (Key::Vfo, _) => {
                 let to = if dial {
                     Place { group: self.kept.left, n: self.kept.at[self.kept.left as usize % 11] }
                 } else {
@@ -1625,7 +1563,6 @@ impl Ui {
                 self.go(Screen::Busy);
             }
             (Key::Side1, Press::Hold) => (self.open, self.guest) = (!self.open, false),
-            (Key::Vfo, Press::Hold) => self.hear_directly(m),
             (Key::Band, Press::Tap) => {
                 let (groups, n) = self.groups();
                 self.row = groups[..n].iter().position(|&g| g == here.group).unwrap_or(0) as u8;
@@ -1647,17 +1584,54 @@ impl Ui {
                 self.tune(Place { group: Group::Weather, n }, m);
                 self.meant();
             }
-            (Key::Ab, Press::Tap) => {
-                if self.book.exists(self.kept.last, gmrs) {
-                    self.swap(self.kept.last, m);
-                }
-            }
-            (Key::Ab, Press::Hold) => self.watch_both(m),
+            (Key::Ab, _) => self.blue(press, m),
             (Key::Exit, _) => {
                 self.typing.stop();
                 self.digits = 0;
+                // Whoever hears the others directly has the repeater again.
+                self.look_again(m);
+                if self.leads_back() {
+                    self.swap(self.kept.last, m);
+                }
             }
             _ => {}
+        }
+    }
+
+    /// The weather, or music: that's for a while, and the red key leads back to the channel the radio was on before.
+    fn leads_back(&self) -> bool {
+        self.here.never_quiet() && self.has_other()
+    }
+
+    /// The small list, the owner's favorites, is on the screen: it's a list like that of a group, only of the watch list.
+    fn is_small(&self) -> bool {
+        self.screen == Screen::List && self.pick.group == Group::Watch
+    }
+
+    /// Shows it. As long as nobody has chosen a line, none has a number (`on`), and the radio's own channel is heard, also after a scan.
+    fn favorites<M: Memory>(&mut self, m: &mut M) {
+        self.pick = Place { group: Group::Watch, n: 0 };
+        self.go(Screen::List);
+        // Another list may be on the screen.
+        self.repaint();
+        self.look_again(m);
+    }
+
+    /// The blue key: the small list, and in there its scan. Held, it puts the channel in the speaker on it, and in there it takes the marked one off.
+    fn blue<M: Memory>(&mut self, press: Press, m: &mut M) {
+        let small = self.is_small();
+        if press == Press::Tap {
+            if !small {
+                self.favorites(m);
+            } else if self.book.marks() > 0 {
+                self.wander(true, m);
+            }
+        } else if self.screen != Screen::Scan || self.stopped {
+            if !small && self.screen != Screen::Channel {
+                // From another list or a scan: that's the channel now.
+                self.take(m);
+            }
+            self.label(LISTS + small as u8, m);
         }
     }
 
@@ -1738,6 +1712,7 @@ impl Ui {
         self.go(if matches!(d, 1 | 2 | 5 | 7) { Screen::Options } else { Screen::Settings });
         if self.at_home(m) {
             self.extra_key(Go::Label(d), m);
+            self.goes_on(m);
         }
     }
 
@@ -1784,7 +1759,7 @@ impl Ui {
                 // Repeater channels sound the same as 15 to 22.
                 let twice = self.pick.group == Group::Family && n > family::CHANNELS as usize;
                 let out = self.left_out.get(n / 8).is_some_and(|b| b >> (n % 8) & 1 != 0);
-                if !twice && !out && self.book.at(m, self.pick, &self.kept).is_some_and(|c| c.scan && (!c.never_quiet() || matches!(self.pick.group, Group::Weather | Group::Music))) {
+                if !twice && !out && self.book.at(m, self.pick, &self.kept).is_some_and(|c| (c.scan || self.pick.group == Group::Watch) && (!c.never_quiet() || matches!(self.pick.group, Group::Weather | Group::Music))) {
                     break;
                 }
             }
@@ -1800,6 +1775,11 @@ impl Ui {
     }
 
     fn scan_on<M: Memory>(&mut self, st: &Status, m: &mut M) {
+        if self.naps() || self.outlook != 0 {
+            // Asleep, or at the weather station for a moment. Whoever's turn it is has all of it afterwards.
+            self.hopped = self.now;
+            return;
+        }
         let here = self.now.wrapping_sub(self.hopped);
         if self.wanders() {
             match self.rover.found() {
@@ -1818,6 +1798,11 @@ impl Ui {
             if !self.sure && here >= SURE {
                 // Something of the radio's own, or of a computer nearby.
                 self.book.drop_newest();
+                // The last one stands in its place now. Perhaps that's where the radio was before the scan.
+                let own = &mut self.kept.at[Group::Caught as usize];
+                if *own > self.book.last(Group::Caught, false) {
+                    *own = self.pick.n;
+                }
                 return self.hop(m);
             }
             if self.now.wrapping_sub(self.since) >= ENOUGH {
@@ -1894,7 +1879,7 @@ impl Ui {
         (out, n)
     }
 
-    /// Opens a group on the channel it was left on.
+    /// Opens a group on the channel it was left on. "Mine" opens at the top, if there's a watch list.
     fn enter<M: Memory>(&mut self, group: Group, m: &mut M) {
         if group == Group::Mine && self.book.mine() == 0 {
             return self.tell(Notice::Empty);
@@ -1909,11 +1894,19 @@ impl Ui {
             return self.wander(true, m);
         }
         let mut p = Place { group, n: self.kept.at[group as usize] };
+        if group == Group::Mine && self.book.marks() > 0 {
+            // Those begin with the watch list, and whoever goes there sees that first.
+            p.n = self.book.mark(0);
+        }
         if !self.book.exists(p, self.kept.owner.gmrs) {
             p = self.book.step(p, true, self.kept.owner.gmrs);
         }
         self.go(Screen::Channel);
         self.tune(p, m);
+        if group == Group::Mine {
+            // All of them, the watch list first. The one that's in the speaker is marked.
+            self.channel_key(Key::Hash, Press::Tap, m);
+        }
     }
 
     /// There's a repeater on this channel: it talks on another frequency than it hears.
@@ -2046,8 +2039,8 @@ impl Ui {
         let Some(c) = self.book.at(m, p, &self.kept) else { return };
         let stayed = self.now.wrapping_sub(self.arrived) >= STAYED;
         if p != was {
-            // From one music station to the next, calls still come in on the same channel.
-            if stayed && !(self.here.is_music() && c.is_music()) {
+            // From one music station to the next, calls still come in on the same channel. And from the weather, too, the red key leads back to the last one that wasn't like that.
+            if stayed && !(self.here.never_quiet() && c.never_quiet()) {
                 self.kept.last = was;
             }
             self.arrived = self.now;
@@ -2062,20 +2055,9 @@ impl Ui {
             self.mends = 0;
         }
         self.here = c;
-        if self.other {
-            // Somebody on the watch list has begun to talk.
-            self.first = self.turn;
-        } else {
-            self.settles_on(p);
-        }
         (self.guest, self.direct) = (false, false);
         self.stay();
         self.look_there(m);
-    }
-
-    /// The owner has chosen this channel, or the list has changed: from here on it goes round anew.
-    fn settles_on(&mut self, p: Place) {
-        (self.base, self.turn, self.first) = (p, 0, 0);
     }
 
     fn look_there<M: Memory>(&mut self, m: &mut M) {
@@ -2153,7 +2135,7 @@ impl Notice {
             Notice::Full => [Word::Full, Word::Full1, Word::Blank],
             Notice::Elsewhere => [Word::Elsewhere, Word::Elsewhere1, Word::Elsewhere2],
             Notice::BackAgain(i) => [Word::BackAgain, PLACES[i as usize % 5], Word::Blank],
-            Notice::OnlyOne => [Word::OptBoth, Word::Both1, Word::Both2],
+            Notice::Watched(_) => [Word::Watched, Word::Watched1, Word::Watched2],
             Notice::Storm => [Word::SetStorm, Word::Storm1, Word::Storm2],
             Notice::Loud => [Word::Loud, Word::Loud1, Word::Loud2],
             Notice::Emergency => [Word::Help, Word::Help1, Word::Help2],

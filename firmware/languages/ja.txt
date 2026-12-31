@@ -174,8 +174,9 @@ Elsewhere      | 12 | Somewhere new?           | 移動しましたか？
 Elsewhere1     | 13 | The weather stations     | 天気放送局がいつもと
 Elsewhere2     | 13 | aren't the usual ones.   | 違います。
 BackAgain      | 12 | Back again?              | 戻りましたか？
-Both1          | 13 | Mark channels first:     | 先にチャンネルを選択:
-Both2          | 13 | green key, "Watch it"    | 緑キー、「待受する」
+Watched        | 12 | On your list: #          | 待受リスト：#
+Watched1       | 13 | The blue key shows it    | 青キーで表示、
+Watched2       | 13 | and scans it.            | もう一度でスキャン。
 Full           | 12 | No room left             | 空きがありません
 Full1          | 13 | Mine is full.            | マイCHが一杯です。
 Open           |  4 | Open                     | 開放
@@ -195,7 +196,6 @@ SquelchMid     | 13 | Weak ones drop out       | 弱い信号は除外
 SquelchHigh    | 13 | Only strong signals      | 強い信号だけ受信
 KeyChannel     |  4 | Channel                  | CH
 KeyOptions     |  4 | Options                  | メニュー
-Watching       | 10 | Watching #               | 待受中 #
 KeyBack        |  4 | Back                     | 戻る
 KeyOpen        |  4 | Open                     | 開く
 KeyChoose      |  4 | Choose                   | 選択
@@ -391,6 +391,10 @@ Spelling       | 11 | Spelling alphabet        | 通話表
 SpellHint      | 12 | Say it, then look.       | 言ってから見ます。
 KeyPractice    |  4 | Practice                 | 練習
 KeyShow        |  4 | Show                     | 見る
+Few1           | 13 | Hold the blue key on a   | 好きなチャンネルで
+Few2           | 13 | channel you like.        | 青キーを長押しします。
+FewOff         | 13 | Hold blue: on or off     | 青長押し：入れる・外す
+KeyScan        |  4 | Scan                     | スキャン
 About          |  8 | About                    | 情報
 Lists          |  6 | Lists of                 | リスト
 Free           | 13 | Free software, GPL 3     | 自由ソフトウェア、GPL 3

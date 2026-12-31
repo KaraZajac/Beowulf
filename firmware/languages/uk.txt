@@ -174,8 +174,9 @@ Elsewhere      | 21 | Somewhere new?           | Нове місце?
 Elsewhere1     | 22 | The weather stations     | Станції погоди тут
 Elsewhere2     | 22 | aren't the usual ones.   | не ті, що завжди.
 BackAgain      | 21 | Back again?              | Знову тут?
-Both1          | 22 | Mark channels first:     | Позначте канали:
-Both2          | 22 | green key, "Watch it"    | зелена, "Стежити"
+Watched        | 21 | On your list: #          | Стеження: #
+Watched1       | 22 | The blue key shows it    | Синя кнопка покаже
+Watched2       | 22 | and scans it.            | список і обійде його.
 Full           | 21 | No room left             | Немає місця
 Full1          | 22 | Mine is full.            | Мої заповнено.
 Open           |  7 | Open                     | Відкр.
@@ -195,7 +196,6 @@ SquelchMid     | 22 | Weak ones drop out       | Слабкі відсікає
 SquelchHigh    | 22 | Only strong signals      | Лише сильні сигнали
 KeyChannel     |  8 | Channel                  | Канал
 KeyOptions     |  8 | Options                  | Меню
-Watching       | 17 | Watching #               | Стежить за #
 KeyBack        |  7 | Back                     | Назад
 KeyOpen        |  8 | Open                     | Увійти
 KeyChoose      |  8 | Choose                   | Вибрати
@@ -391,6 +391,10 @@ Spelling       | 20 | Spelling alphabet        | Фонетична абетка
 SpellHint      | 21 | Say it, then look.       | Скажіть і перевірте.
 KeyPractice    |  8 | Practice                 | Вчити
 KeyShow        |  8 | Show                     | Показати
+Few1           | 22 | Hold the blue key on a   | Тримайте синю кнопку
+Few2           | 22 | channel you like.        | на потрібному каналі.
+FewOff         | 22 | Hold blue: on or off     | Тримати синю: так, ні
+KeyScan        |  8 | Scan                     | Пошук
 About          | 14 | About                    | Про рацію
 Lists          | 11 | Lists of                 | Списки від
 Free           | 22 | Free software, GPL 3     | Вільна програма, GPL 3

@@ -309,7 +309,6 @@ impl Ui {
         }
         self.look_again(m);
         // The watch list has other numbers now.
-        self.settles_on(self.kept.here());
         match job {
             Job::Mark => self.back(),
             Job::Tune => {

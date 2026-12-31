@@ -202,7 +202,7 @@ impl Ui {
         self.at_home(m);
         // The meter would come and go with the receiver, or show the other channel's noise. So it waits until somebody is there.
         let mut seen = if st.audio { *st } else { self.heard_here(st) };
-        if self.music() == 0 && (self.other || self.outlook != 0 || !st.signal && st.digital == Digital::None && (self.both() || self.saves())) {
+        if self.music() == 0 && (self.outlook != 0 || !st.signal && st.digital == Digital::None && self.saves()) {
             (seen.audio, seen.signal, seen.dbm, seen.digital) = (false, false, -125, Digital::None);
         }
         let st = &seen;
@@ -287,22 +287,19 @@ impl Ui {
         if fresh {
             fill(c, 5, 72, 150, 1, LINE);
         }
-        let list = if self.both() { self.book.marks() as u32 } else { 0 };
-        let both = self.both() || self.guards();
-        if self.shown.new(KEYS, if both { self.kept.last.key() as u32 | list << 16 } else { 0 }) {
+        let back = self.leads_back();
+        if self.shown.new(KEYS, if back { self.kept.last.key() as u32 } else { 0 }) {
             if scan {
                 self.keys(c, Cap::Menu, Word::KeyStay, Cap::Exit, Word::KeyStop);
-            } else if both {
-                // The other channel it watches, where the blue key goes, or how many are on its list.
+            } else if back {
+                // The channel that the red key leads back to.
                 let mut t = Line::new();
-                if list > 0 {
-                    t.word(Word::Watching, self.lang, list);
-                } else if self.kept.last.group == Group::Vfo {
+                if self.kept.last.group == Group::Vfo {
                     t.frequency(self.there.hears);
                 } else {
                     self.name_of(&mut t, self.kept.last, &self.there);
                 }
-                keycaps::line(c, &[(Cap::Ab, t.text())]);
+                keycaps::line(c, &[(Cap::Exit, t.text())]);
             } else {
                 self.keys(c, Cap::UpDown, Word::KeyChannel, Cap::Menu, Word::KeyOptions);
             }
@@ -648,7 +645,7 @@ impl Ui {
             fill(c, 86, 24, 3, 8, SOFT);
             fill(c, 68, 31, 24, 17, ORANGE);
             fill(c, 79, 36, 2, 7, PAPER);
-        } else if let Notice::Kept(_) = n {
+        } else if let Notice::Kept(_) | Notice::Watched(_) = n {
             fill(c, 69, 24, 22, 24, GREEN);
             fill(c, 68, 25, 24, 22, GREEN);
             check(c, 75, 29, PAPER);
@@ -662,7 +659,12 @@ impl Ui {
         }
         let [title, one, two] = n.says();
         let mut t = Line::new();
-        t.word(title, self.lang, if let Notice::Kept(n) = n { n as u32 } else { 0 });
+        let number = match n {
+            Notice::Kept(n) => n as u32,
+            Notice::Watched(n) => n as u32,
+            _ => 0,
+        };
+        t.word(title, self.lang, number);
         put(c, t.text(), at(W / 2, 67).head().mid());
         self.say(c, one, at(W / 2, 86).mid().ink(SOFT));
         self.say(c, two, at(W / 2, 100).mid().ink(SOFT));

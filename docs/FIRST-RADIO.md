@@ -32,8 +32,8 @@ perfectly. What exactly was tried on it we don't know.
 - **Digital voices** in the version for everybody, and of real stations, above all of systems with several towers. And talking right after one: the radio chip gets its usual speed back and two milliseconds to settle, and nobody has measured yet whether that's enough.
 - **The storm alert,** and **the emergency mode:** until they've worked on a real radio, nobody should rely on them. Every Wednesday between 11 and noon the weather stations test their alarm.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
-- A call while the battery saver sleeps, and on the second of two channels. And one that has to stop the music.
-- **The watch list** (since 2026-12-30, in no release yet): only in the emulator so far.
+- A call while the battery saver sleeps, and in the scan of the watch list. And one that has to stop the music.
+- **The new keys,** blue for one's favorites and orange for the extras (since 2026-12-31, in no release yet): only in the emulator so far.
 - **First steps, "What do I say?" and the spelling alphabet** (since 2026-12-31, in no release yet): only in the emulator so far.
 - A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
 - The nine steps of the squelch, touch tones, hands-free talking.
@@ -63,7 +63,7 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 
 1. The picture is the right way round, light on black, the marked line light blue, the battery green. Names and headings are large: those letters come from the memory chip.
 2. Tick all three answers and type your ZIP code. Is what it finds near you right?
-3. Lime: groups. Green: options. Red: back. Orange: frequency. Blue: last channel. Arrows: next channel. `*`: weather. `#`: the list.
+3. Lime: groups. Green: options. Red: back. Orange: extras. Blue: your favorites. Arrows: next channel. `*`: weather. `#`: the list.
 4. `1` and `5`, quickly: channel 15. Hold `0`: squelch.
 5. The orange side key shows all channels, the small black one is the flashlight.
 6. `*`: is the weather station clear, and does the knob change how loud it is?
@@ -72,12 +72,12 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 9. Turn it off and on: the same channel.
 10. `BAND 0`, the group "Heard", for five minutes: what does it find? And `BAND 7` near a railroad, an arrow held.
 11. Leave it alone for ten seconds, then talk to it from another radio: how much of the first word is missing? Hold `3`: the battery saver off, and once more.
-12. Two channels: `BAND 1 5`, `1 2`, hold the blue key. The bottom line says "Channel 5". Talk on 5 from another radio: it shows that within a second.
-    The watch list: on three channels green key, "Watch it". Hold the blue key: "Watching 3". Talk on each of them from another radio, also after half a minute without a key.
+12. Your favorites: `BAND 1 5`, hold the blue key: "On your list: 1". `1 2`, hold it again, and on a third channel. Press blue: are they all there? Press it again: the radio scans them. Talk on each of them from another radio, also after half a minute without a key: it
+    stops there within a second, and your talk button answers.
 13. With an ordinary walkie-talkie: green key, "Match a radio", and hold down talk on the other one right beside it.
-14. FM radio: `BAND 5`. Are the stations right, without a hum or a whistle? A call from another radio on the channel beside the blue key has to stop the music, and then it comes back.
+14. FM radio: `BAND 5`. Are the stations right, without a hum or a whistle? A call from another radio on the channel beside the red key has to stop the music, and then it comes back.
 15. The storm alert: hold the green key, "Storm alert" on. The channel must stay quiet, without a click every four seconds. On a Wednesday between 11 and noon: does the radio go to the weather station?
-16. On a repeater's channel, hold orange: "Direct" on the screen, and its other frequency. Hold it again: back.
+16. On a repeater's channel: green key, "Hear directly": "Direct" on the screen, and its other frequency. Red: back.
 17. On a ham channel: green key, "Extras", "See the band". Within two seconds every signal is a bar, and the mark is at the strongest one. Does the name fit? The arrows go to the next one, lime zooms, green
     goes there. Is every station a single thin bar, or does a strong one smear over its neighbors?
 18. Then "Extras", "Who was on the air". Is every call in the list, on the right channel, about as long as it was? Leave it open while somebody talks: the seconds count up, without a click in the speaker.

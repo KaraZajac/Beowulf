@@ -174,8 +174,9 @@ Elsewhere      | 21 | Somewhere new?           | Woanders?
 Elsewhere1     | 22 | The weather stations     | Die Wettersender sind
 Elsewhere2     | 22 | aren't the usual ones.   | nicht die üblichen.
 BackAgain      | 21 | Back again?              | Wieder da?
-Both1          | 22 | Mark channels first:     | Erst Kanäle aussuchen:
-Both2          | 22 | green key, "Watch it"    | grün, "Mithören"
+Watched        | 21 | On your list: #          | Hörliste: #
+Watched1       | 22 | The blue key shows it    | Die blaue Taste zeigt
+Watched2       | 22 | and scans it.            | sie und sucht sie ab.
 Full           | 21 | No room left             | Kein Platz mehr
 Full1          | 22 | Mine is full.            | "Meine" ist voll.
 Open           |  7 | Open                     | Offen
@@ -195,7 +196,6 @@ SquelchMid     | 22 | Weak ones drop out       | Ohne schwache Signale
 SquelchHigh    | 22 | Only strong signals      | Nur starke Signale
 KeyChannel     |  8 | Channel                  | Kanal
 KeyOptions     |  8 | Options                  | Optionen
-Watching       | 17 | Watching #               | Hört # Kanäle ab
 KeyBack        |  7 | Back                     | Zurück
 KeyOpen        |  8 | Open                     | Öffnen
 KeyChoose      |  8 | Choose                   | Wählen
@@ -391,6 +391,10 @@ Spelling       | 20 | Spelling alphabet        | Buchstabieralphabet
 SpellHint      | 21 | Say it, then look.       | Sag es, dann schau.
 KeyPractice    |  8 | Practice                 | Üben
 KeyShow        |  8 | Show                     | Zeigen
+Few1           | 22 | Hold the blue key on a   | Halt auf einem Kanal
+Few2           | 22 | channel you like.        | die blaue Taste.
+FewOff         | 22 | Hold blue: on or off     | Blau halten: an, aus
+KeyScan        |  8 | Scan                     | Suchen
 About          | 14 | About                    | Info
 Lists          | 11 | Lists of                 | Listen vom
 Free           | 22 | Free software, GPL 3     | Freie Software, GPL 3

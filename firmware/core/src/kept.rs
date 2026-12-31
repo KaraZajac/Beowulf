@@ -39,8 +39,8 @@ pub struct Kept {
     pub beep: bool,
     /// While nobody talks the receiver sleeps most of the time.
     pub saver: bool,
-    /// Listens to the channel the blue key goes to, too, in turn.
-    pub both: bool,
+    /// Nothing any more: until 0.6.0 it was whether the radio watched two channels. Its place in the record stays, or all behind it would be somewhere else.
+    pub spare: bool,
     /// Looks at the weather station now and then, for its alarm.
     pub storm: bool,
     /// The code of each family channel, 0 for none.
@@ -215,7 +215,7 @@ impl Kept {
         areas: [UNKNOWN; 5],
         saver: true,
         hands_free: 0,
-        both: false,
+        spare: false,
         storm: false,
     };
 
@@ -299,7 +299,7 @@ mod tests {
             areas: [0x0123_4567, 0x0FFF_FFFF, UNKNOWN, 0, 0x000F_0000],
             saver: false,
             hands_free: 3,
-            both: true,
+            spare: true,
             storm: true,
         };
         for i in 0..30 {

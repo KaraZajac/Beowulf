@@ -174,8 +174,9 @@ Elsewhere      | 21 | Somewhere new?           | Yeni bir yer mi?
 Elsewhere1     | 22 | The weather stations     | Hava istasyonları
 Elsewhere2     | 22 | aren't the usual ones.   | alışılmış değil.
 BackAgain      | 21 | Back again?              | Geri mi döndün?
-Both1          | 22 | Mark channels first:     | Önce kanal seç:
-Both2          | 22 | green key, "Watch it"    | yeşil, "İzle"
+Watched        | 21 | On your list: #          | İzleme: #
+Watched1       | 22 | The blue key shows it    | Mavi tuş listeyi
+Watched2       | 22 | and scans it.            | gösterir ve tarar.
 Full           | 21 | No room left             | Yer kalmadı
 Full1          | 22 | Mine is full.            | Benim dolu.
 Open           |  7 | Open                     | Açık
@@ -195,7 +196,6 @@ SquelchMid     | 22 | Weak ones drop out       | Zayıfları keser
 SquelchHigh    | 22 | Only strong signals      | Yalnız güçlüler
 KeyChannel     |  8 | Channel                  | Kanal
 KeyOptions     |  8 | Options                  | Menü
-Watching       | 17 | Watching #               | İzlenen: #
 KeyBack        |  7 | Back                     | Geri
 KeyOpen        |  8 | Open                     | Aç
 KeyChoose      |  8 | Choose                   | Seç
@@ -391,6 +391,10 @@ Spelling       | 20 | Spelling alphabet        | Kodlama alfabesi
 SpellHint      | 21 | Say it, then look.       | Söyle, sonra bak.
 KeyPractice    |  8 | Practice                 | Alıştır
 KeyShow        |  8 | Show                     | Göster
+Few1           | 22 | Hold the blue key on a   | Sevdiğin bir kanalda
+Few2           | 22 | channel you like.        | mavi tuşu basılı tut.
+FewOff         | 22 | Hold blue: on or off     | Mavi basılı: aç, kapa
+KeyScan        |  8 | Scan                     | Tara
 About          | 14 | About                    | Hakkında
 Lists          | 11 | Lists of                 | Listeler
 Free           | 22 | Free software, GPL 3     | Özgür yazılım, GPL 3

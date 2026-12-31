@@ -174,8 +174,9 @@ Elsewhere      | 21 | Somewhere new?           | Outro lugar?
 Elsewhere1     | 22 | The weather stations     | As emissoras do tempo
 Elsewhere2     | 22 | aren't the usual ones.   | não são as de sempre.
 BackAgain      | 21 | Back again?              | De volta?
-Both1          | 22 | Mark channels first:     | Marque canais antes:
-Both2          | 22 | green key, "Watch it"    | verde, "Vigiar"
+Watched        | 21 | On your list: #          | Vigiados: #
+Watched1       | 22 | The blue key shows it    | A tecla azul mostra
+Watched2       | 22 | and scans it.            | a lista e a percorre.
 Full           | 21 | No room left             | Sem espaço
 Full1          | 22 | Mine is full.            | Meus está cheio.
 Open           |  7 | Open                     | Aberto
@@ -195,7 +196,6 @@ SquelchMid     | 22 | Weak ones drop out       | Corta os fracos
 SquelchHigh    | 22 | Only strong signals      | Só sinais fortes
 KeyChannel     |  8 | Channel                  | Canal
 KeyOptions     |  8 | Options                  | Opções
-Watching       | 17 | Watching #               | Vigiando #
 KeyBack        |  7 | Back                     | Voltar
 KeyOpen        |  8 | Open                     | Abrir
 KeyChoose      |  8 | Choose                   | Escolher
@@ -391,6 +391,10 @@ Spelling       | 20 | Spelling alphabet        | Alfabeto fonético
 SpellHint      | 21 | Say it, then look.       | Diga e depois veja.
 KeyPractice    |  8 | Practice                 | Treinar
 KeyShow        |  8 | Show                     | Mostrar
+Few1           | 22 | Hold the blue key on a   | Segure a tecla azul
+Few2           | 22 | channel you like.        | num canal que goste.
+FewOff         | 22 | Hold blue: on or off     | Segurar azul: sim, não
+KeyScan        |  8 | Scan                     | Buscar
 About          | 14 | About                    | Sobre
 Lists          | 11 | Lists of                 | Listas de
 Free           | 22 | Free software, GPL 3     | Software livre, GPL 3
