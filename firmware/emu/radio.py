@@ -510,8 +510,8 @@ class Chip(base.Rf):
                 return round(v.tone * COUNTS[self.kind]) if v and isinstance(v.tone, int) else 0x8000
             if not v or not isinstance(v.tone, str):
                 return 0x8000
-            # The code goes round and round, so it's caught at any point.
-            w, turn = digital(v.tone), v.hz // 100 % 23
+            # The code goes round and round, so it's caught at any point. Upside down, all its bits are the other way round.
+            w, turn = digital(v.tone) ^ (0x7F_FFFF if v.tone.endswith("i") else 0), v.hz // 100 % 23
             w = (w << turn | w >> (23 - turn)) & 0x7F_FFFF
             return w >> 12 if a == 0x69 else w & 0xFFF
         if a in (CALLED, WORD):

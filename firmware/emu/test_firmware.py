@@ -2463,16 +2463,16 @@ def test_ssb_beside_an_fm_station():
 
 
 def test_the_tone_of_whoever_talks():
-    """Frequency mode, and three people on one frequency: with a tone, with a digital code, and without. The radio finds out which it is while they talk, says so until the next one begins, and offers it in
+    """Frequency mode, and four people on one frequency: with a tone, with a digital code, with that one upside down, which is the same as another one, and without. The radio finds out which it is while they talk, says so until the next one begins, and offers it in
     the options: green, and it's sent. The voice is in the speaker all the time."""
-    air = [Voice(146_580_000, -80, tone=1035, at=6, every=600, lasts=3), Voice(146_580_000, -80, tone="023", at=16, every=600, lasts=3), Voice(146_580_000, -80, at=26, every=600, lasts=3),
-           Voice(146_580_000, -80, tone=1318, at=36, every=600, lasts=0.4)]
+    air = [Voice(146_580_000, -80, tone=1035, at=6, every=600, lasts=3), Voice(146_580_000, -80, tone="023", at=16, every=600, lasts=3),
+           Voice(146_580_000, -80, tone="023i", at=26, every=600, lasts=3), Voice(146_580_000, -80, at=36, every=600, lasts=3), Voice(146_580_000, -80, tone=1318, at=46, every=600, lasts=0.4)]
     r = owned(group=1, on_air=air)
     frequency(r, *"146580")
     r.run_ms(2_600)
     corner = lambda: [r.snap()[160 * y + 130:160 * y + 157] for y in range(96, 109)]
     plain, found = corner(), []
-    for k, v in enumerate(air[:3]):
+    for k, v in enumerate(air[:4]):
         until(r, lambda: r.speaker, 20_000)
         r.run_ms(200)
         same(corner() == plain, True, "nothing is known about the next one yet")
@@ -2488,13 +2488,13 @@ def test_the_tone_of_whoever_talks():
         r.tap("EXIT", after_ms=300)
         n = len(r.sent)
         r.talk(200)
-        same([s.tone for s in r.sent[n:]], [(1035, "023", None)[k]], "what is sent now")
+        same([s.tone for s in r.sent[n:]], [(1035, "023", "047", None)[k]], "what is sent now")
         # None again, for the next one.
         r.tap("MENU", "DOWN", "MENU", "0", after_ms=80)
         r.run_ms(1_200)
         r.tap("MENU", "EXIT", after_ms=150)
         r.run_ms(500)
-    same(found, [True, True, False], "what the screen has said")
+    same(found, [True, True, True, False], "what the screen has said")
     # Gone before anybody could know.
     until(r, lambda: r.speaker, 12_000)
     until(r, lambda: not r.speaker, 2_000)
