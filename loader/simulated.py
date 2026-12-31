@@ -299,8 +299,7 @@ class Body:
 
     def whole(self, app):
         """A Beowulf runs only if all of it is there. What follows the program in the flash is left over from the one before."""
-        n = len(self.image)
-        return app[:n] in (self.image, getattr(self, "old", b"-"))
+        return any(app.startswith(p) for p in (self.image, getattr(self, "old", self.image)))
 
     # The loader's end of the cable.
 
