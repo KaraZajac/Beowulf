@@ -42,7 +42,7 @@ LISTS, LISTS_ROOM = 0x1_0000, 640 * 1024
 # Behind the lists: the words of the apps and the large letters. The languages have a place of their own, and so do the questions of the license exams, and the apps: that's what the program
 # fetches from the memory chip when somebody needs it, the settings and the first questions among them.
 WORDS, WORDS_ROOM = 0xB_0000, 64 * 1024
-# Behind those, since 0.8.2: police, fire, towns and counties. From here on the factory has the picture it starts with and its voice.
+# Behind those, since 0.9.0: police, fire, towns and counties. From here on the factory has the picture it starts with and its voice.
 SAFETY, SAFETY_ROOM = 0xC_0000, 560 * 1024
 LANGUAGES, LANGUAGES_ROOM = 0x16_0000, 256 * 1024
 EXAMS, EXAMS_ROOM = 0x1B_0000, 224 * 1024

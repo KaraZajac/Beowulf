@@ -281,6 +281,6 @@ checked for the right version before anybody flashes it.
 ## After a dump
 
 A full restore file needs both parts: the firmware at `0x08001000` and the data block at
-`0x1FFFE400`. The factory firmware also needs its letters in the memory chip, from `0x010000` on, where Beowulf has its lists. Only Beowulf can write there, so they go back before the firmware does. Since 0.8.2 the same goes for the picture it starts with and its voice, from `0x0C0000` to `0x14BFFF`: they were the same in all three copies of Kara's two radios, and police, fire and towns are there now.
+`0x1FFFE400`. The factory firmware also needs its letters in the memory chip, from `0x010000` on, where Beowulf has its lists. Only Beowulf can write there, so they go back before the firmware does. Since 0.9.0 the same goes for the picture it starts with and its voice, from `0x0C0000` to `0x14BFFF`: they were the same in all three copies of Kara's two radios, and police, fire and towns are there now.
 
 Manual: [RM_AT32F421 V2.04](https://www.arterychip.com/download/RM/RM_AT32F421_EN_V2.04.pdf).

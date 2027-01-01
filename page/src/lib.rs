@@ -731,10 +731,19 @@ pub extern "C" fn lists_at() -> u32 {
     AT
 }
 
-/// Police, fire and towns.
+/// Police, fire and towns. A page may put them there when the radio is on already, and tell it so with `lists_came`.
 #[no_mangle]
 pub extern "C" fn safety_at() -> u32 {
     around::AT
+}
+
+#[no_mangle]
+pub extern "C" fn lists_came() {
+    if let Some(p) = page().filter(|p| p.on) {
+        p.ui.lists_came(&mut p.chip);
+        // Who's on the air there, too.
+        p.settle(p.ui.kept.zip());
+    }
 }
 
 #[no_mangle]

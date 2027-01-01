@@ -206,7 +206,7 @@ to `0xA2BF` and `0xD000` to `0xD03F`, and nothing else. The factory firmware ans
 
 ### The factory's voice
 
-Beowulf doesn't speak ([why](PLAN.md)), and since 0.8.2 it has [police, fire and towns](LISTS.md#police-fire-and-towns) in this place. Both loaders put the voice back on the way to Baofeng's firmware. In case somebody wants to know how the factory firmware does it: V0.14 played these recordings in the emulator, from a copy of a real radio's memory chip, and every
+Beowulf doesn't speak ([why](PLAN.md)), and since 0.9.0 it has [police, fire and towns](LISTS.md#police-fire-and-towns) in this place. Both loaders put the voice back on the way to Baofeng's firmware. In case somebody wants to know how the factory firmware does it: V0.14 played these recordings in the emulator, from a copy of a real radio's memory chip, and every
 register was written down (2026-12-27).
 
 - **122 recordings from `0x0D0000` on,** the same in both of Kara's radios: a table with 8 bytes for each, its length and where it begins behind `0x0D0000`, and from `0x0D0800` the recordings, one behind the

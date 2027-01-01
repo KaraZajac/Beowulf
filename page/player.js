@@ -122,6 +122,8 @@ const EXAMPLES={
  music:[say("Music, until a call comes"),()=>[...HOME,['3',90,3300],['band'],['5'],['up'],['up']]],
  // Five, where nobody talks: the radio only looks in on the weather when it's quiet.
  storm:[say("A storm warning"),x=>[...HOME,['5'],...x.info()[10]&2?[]:[['menu',HOLD],...again(5,['up']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
+ // The second one in the list has dozens of channels, and somebody talks on one of them now and then.
+ police:[say("Police and fire around you"),()=>[...OPENED,['band'],['8',90,900],['up',90,2600]]],
  // The second time the radio doesn't ask any more: every channel is open until it's turned off.
  help:[say("Call for help"),x=>[...OPENED,['band'],['8'],...again(4,['torch',90,180]),...x.info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['up',90,1700],
   [on=>on&&x.button(true),0,2600],[on=>on&&x.button(false),0,300],[()=>x.core.somebody_talks(),0,100]]],
@@ -236,6 +238,8 @@ async function mountRadio(box,{core,lists,safety,words,exams,keeps='beowulf.',to
   // An example by its name. The questions of the first start are answered for whoever hasn't.
   async play(name,zip=60601){stop();lend();shown=name;if(r.answer_questions(zip))skip(2100);return x.steps(EXAMPLES[name][1](x))},
   knob(){mine();if(on())r.turn_off();else turnOn()},
+  // Police, fire and towns, for a page that fetches them when the radio is on already.
+  nearby(b){put(r.safety_at(),b);r.lists_came()},
   // As it comes from the shop.
   fresh(){stop();lent=null;shown='';for(const[k,at,n]of parts()){chip(at,n).fill(255);kept.set(k,null)}turnOn()}};
 

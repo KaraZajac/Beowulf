@@ -2,7 +2,7 @@
 
 `lists/build.py` packs ZIP codes, ham repeaters, airports, weather stations and FM stations of the whole United States into one file, `lists/us.pack`,
 **594 KB**. It goes into the memory chip at `0x010000`, where the factory keeps a Chinese font. The radio reads it as it is, nothing is
-unpacked. `firmware/core/src/lists.rs` reads it. Since 0.8.2 there's a second file, [police, fire and towns](#police-fire-and-towns).
+unpacked. `firmware/core/src/lists.rs` reads it. Since 0.9.0 there's a second file, [police, fire and towns](#police-fire-and-towns).
 
 | List | Entries | From | Allowed |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Where several lists have a repeater, ours wins over Indiana's, and that one over
 both, all with the same tone; 81 were missing in HearHam.
 
 **Left out of HearHam's list:** other countries, digital only but for P25, off the air, other bands, and 949 entries without a shift: nearly all of them are
-internet nodes, not repeaters. A repeater with an unusual shift is in, but only to listen: a wrong shift would transmit where it shouldn't. So are 28 that only speak P25, since 0.8.2: the radio hears them, but it sends ordinary FM.
+internet nodes, not repeaters. A repeater with an unusual shift is in, but only to listen: a wrong shift would transmit where it shouldn't. So are 28 that only speak P25, since 0.9.0: the radio hears them, but it sends ordinary FM.
 **Left out of the FAA's:** private strips, helipads, clearance and company channels.
 
 **The emergency channels** are the same in the whole country: where hams call, what rescue teams use between each other, boats 16 and the Coast Guard, the channels fire, medical and police

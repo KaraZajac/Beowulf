@@ -737,6 +737,13 @@ impl Ui {
         self.look_again(m);
     }
 
+    /// For a page in the browser, which fetches some of the lists when its radio is on already: it looks around once more.
+    #[cfg(not(target_arch = "arm"))]
+    pub fn lists_came<M: Memory>(&mut self, m: &mut M) {
+        self.looked = false;
+        self.settle(m);
+    }
+
     /// Has something done by the part that knows places (`area.rs`): it looks around, or goes to another one. Without it there's nothing near, as there is without the lists.
     fn around<M: Memory>(&mut self, go: Go, m: &mut M) {
         self.looked = true;
