@@ -364,6 +364,9 @@ Danger1        | 21 | Say twice where you      | Diga duas vezes onde
 Danger2        | 21 | are. Speak slowly.       | está. Fale devagar.
 YourName       | 21 | (your name)              | (seu nome)
 TheirCall      | 21 | (their call sign)        | (o indicativo)
+Real           | 22 | Others will hear you     | Outros ouvirão você
+Real1          | 22 | when you hold the talk   | ao segurar o botão
+Real2          | 22 | button. It sends on:     | falar. Transmite em:
 Spelling       | 19 | Spelling alphabet        | Alfabeto fonético
 SpellHint      | 21 | Say it, then look.       | Diga e depois veja.
 KeyPractice    |  8 | Practice                 | Treinar

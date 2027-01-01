@@ -3820,7 +3820,8 @@ def test_what_do_i_say():
         app(r, name, after_ms=200)
         same(r.fetched(), PHRASES, what)
         if name == "phrases":
-            r.tap("MENU", after_ms=200)
+            # First it says that it's for real, then come the ten pages.
+            r.tap("MENU", "MENU", after_ms=200)
         low, high = 16, 72
         page, whole = light(low, high), r.snap()
         assert len(page) > 300, f"only {len(page)} light dots"

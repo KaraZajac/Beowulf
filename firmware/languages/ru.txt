@@ -364,6 +364,9 @@ Danger1        | 21 | Say twice where you      | Дважды скажите, г
 Danger2        | 21 | are. Speak slowly.       | вы, и медленно.
 YourName       | 21 | (your name)              | (ваше имя)
 TheirCall      | 21 | (their call sign)        | (чужой позывной)
+Real           | 22 | Others will hear you     | Вас услышат другие
+Real1          | 22 | when you hold the talk   | когда нажата передача.
+Real2          | 22 | button. It sends on:     | Вы передаёте здесь:
 Spelling       | 19 | Spelling alphabet        | Алфавит связистов
 SpellHint      | 21 | Say it, then look.       | Скажите и проверьте.
 KeyPractice    |  8 | Practice                 | Учить

@@ -364,6 +364,9 @@ Danger1        | 21 | Say twice where you      | Sag zweimal, wo du
 Danger2        | 21 | are. Speak slowly.       | bist. Sprich langsam.
 YourName       | 21 | (your name)              | (dein Name)
 TheirCall      | 21 | (their call sign)        | (ihr Rufzeichen)
+Real           | 22 | Others will hear you     | Andere hören dich
+Real1          | 22 | when you hold the talk   | Die Sprechtaste sendet
+Real2          | 22 | button. It sends on:     | wirklich, und zwar auf
 Spelling       | 19 | Spelling alphabet        | Buchstabieralphabet
 SpellHint      | 21 | Say it, then look.       | Sag es, dann schau.
 KeyPractice    |  8 | Practice                 | Üben

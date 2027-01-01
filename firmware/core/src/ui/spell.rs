@@ -144,7 +144,8 @@ impl Ui {
             if n == 0 {
                 self.rooms.phrases().spell.typed.draw_keys(c, 57);
             } else {
-                Flow::new(54, PAPER).spell(c, &self.rooms.phrases().name);
+                Flow::new(51, PAPER).spell(c, &self.rooms.phrases().name);
+                self.draw_where(c);
             }
         }
     }

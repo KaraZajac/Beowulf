@@ -83,10 +83,10 @@ const EXAMPLES={
  weather:[say("The weather"),()=>[...OPENED,['star']]],
  // The first of fifteen: it says what to do, goes there, and has noticed after two seconds that somebody was heard.
  steps:[say("First steps"),()=>[...OPENED,['band'],['2'],['1',90,1100],...app('steps',1200),['menu',90,1900],['menu',90,3000]]],
- // The words for the first call, and they stay there while one says them. S, A, M, if it doesn't know yet who one is.
+ // The words for the first call, and they stay there while one says them. S, A, M, if it doesn't know yet who one is. Before them it says that others will hear it, and where.
  words:[say("What do I say?"),x=>[...OPENED,['band'],['2'],['1',90,1500],...ham(x),
-  ...app('phrases'),...x.info()[10]&8?[]:[...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,900]],
-  ['menu',90,2600],['ptt',3600,1500]]],
+  ...x.info()[10]&8?app('phrases',3200):[...app('phrases'),...again(4,['7',90,160]),['2',90,330],['6',90,1300],['menu',90,3200]],
+  ['menu'],['menu',90,2600],['ptt',3600,1500]]],
  // 7 goes to P, and once more to Q. From there it's seven lines down.
  lingo:[say("What does QSL mean?"),()=>[...OPENED,['band'],['2'],['1',90,1100],...app('lingo',1100),['7',90,500],['7',90,700],...again(7,['down',90,170]),['menu',90,3000]]],
  // K, A, T, E on the number keys.

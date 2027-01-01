@@ -364,6 +364,9 @@ Danger1        | 21 | Say twice where you      | Двічі скажіть, де
 Danger2        | 21 | are. Speak slowly.       | Говоріть повільно.
 YourName       | 21 | (your name)              | (ваше ім'я)
 TheirCall      | 21 | (their call sign)        | (чужий позивний)
+Real           | 22 | Others will hear you     | Вас почують інші
+Real1          | 22 | when you hold the talk   | коли тиснете передачу.
+Real2          | 22 | button. It sends on:     | Ви передаєте тут:
 Spelling       | 19 | Spelling alphabet        | Фонетична абетка
 SpellHint      | 21 | Say it, then look.       | Скажіть і перевірте.
 KeyPractice    |  8 | Practice                 | Вчити

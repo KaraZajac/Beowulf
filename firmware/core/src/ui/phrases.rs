@@ -1,5 +1,6 @@
 //! What do I say? The words for the first call, an answer, a test and so on, with the owner's call sign or name in them, and large enough to be read aloud. Whoever holds the talk button here has them on the screen
-//! while they talk, and comes back here afterwards.
+//! while they talk, and comes back here afterwards. That's for real, and somebody with their first radio could take it for a practice (Kara, 2026-12-31). So where one may talk, the app begins with a page that
+//! says so, and there and under all the words stands the name of the channel where the button sends. In the spelling alphabet it stands under the words, too.
 //!
 //! What's said is in English, whatever the radio speaks: that's what whoever answers will understand, and call signs have to be said that way (47 CFR 97.119 and 95.1751). A call for help is as ships have to make it (47 CFR 80.314). The headings and the hints are in the owner's language.
 //! `phrases.txt` has the words, a line for each, and in it what one says on family channels, to hams directly, and through a repeater; without the last ones the one before them counts. `/` begins a new line, as every sentence does. `%` is the owner, `*` is whoever has called,
@@ -25,12 +26,14 @@ pub(super) const MANY: u8 = 10;
 /// The spelling alphabet, one word behind the other: each begins with a capital letter.
 #[cfg_attr(target_arch = "arm", link_section = ".extra15")]
 static ALFA: [u8; 139] = *b"AlfaBravoCharlieDeltaEchoFoxtrotGolfHotelIndiaJuliettKiloLimaMikeNovemberOscarPapaQuebecRomeoSierraTangoUniformVictorWhiskeyX-rayYankeeZulu";
-/// What a page can hold: four lines of large letters, and where the first one stands. Then there's room for two lines of any script below them.
+/// What a page can hold: four lines of large letters, and where the first one stands. Then there's room for two lines of any script below them, and for the channel.
 const LINES: i16 = 4;
-const TOP: i16 = 30;
+const TOP: i16 = 28;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum View {
+    /// Where one may talk, that comes first: others will hear it, and where.
+    Real,
     List,
     One,
 }
@@ -136,7 +139,10 @@ impl Flow {
     }
 }
 const LEFT: i16 = 8;
-const DOWN: i16 = 17;
+const DOWN: i16 = 15;
+/// Waves to both sides of a dot, for what's on the air: how far each one is to the right, and how tall.
+#[cfg_attr(target_arch = "arm", link_section = ".extra15")]
+static WAVES: [(i8, i8); 5] = [(0, 9), (3, 5), (6, 2), (9, 5), (12, 9)];
 const SPACE: i16 = 7;
 
 /// How a letter is spelled.
@@ -158,10 +164,21 @@ pub(super) fn spelled(b: u8, t: &mut Line) {
 }
 
 impl Ui {
+    /// The channel where the talk button sends. While music plays, that's the one from before.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra15")]
+    pub(super) fn airs(&self) -> (Place, &Channel) {
+        if self.music() != 0 && self.has_other() {
+            (self.kept.last, &self.there)
+        } else {
+            (self.on(), &self.here)
+        }
+    }
+
     /// 0: a family channel. 1: hams, directly. 2: hams, through a repeater.
     #[cfg_attr(target_arch = "arm", link_section = ".extra15")]
     pub(super) fn kind(&self) -> u8 {
-        let (talks, hears) = (self.here.talks, self.here.hears);
+        let (_, c) = self.airs();
+        let (talks, hears) = (c.talks, c.hears);
         let of = rules::used_for(talks);
         if of == Use::Ham {
             1 + (talks != hears) as u8
@@ -187,6 +204,8 @@ impl Ui {
         self.row = 0;
         if self.part == Part::Spell {
             self.spell_open();
+        } else if self.is_real() {
+            self.rooms.phrases().view = View::Real;
         }
     }
 
@@ -199,11 +218,16 @@ impl Ui {
             return self.spell_key(go);
         }
         let view = self.rooms.phrases().view;
-        if go == Go::Back && view == View::List {
+        if go == Go::Back && view != View::One {
             self.wants = Some(Part::List);
             return;
         }
-        if go == Go::Up || go == Go::Down || go == Go::Ok && view == View::One {
+        if view == View::Real {
+            if go != Go::Ok {
+                return;
+            }
+            self.rooms.phrases().view = View::List;
+        } else if go == Go::Up || go == Go::Down || go == Go::Ok && view == View::One {
             self.row = (self.row + if go == Go::Up { MANY - 1 } else { 1 }) % MANY;
             if view == View::List {
                 return;
@@ -223,6 +247,39 @@ impl Ui {
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra15")]
     pub(super) fn phrases_answer(&mut self, _: Answer, _: u32) {}
+
+    /// The talk button would send.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra15")]
+    pub(super) fn is_real(&self) -> bool {
+        let (_, c) = self.airs();
+        c.talks != 0 && rules::permit(c.talks, c.wide, c.power, c.sends, &self.kept.owner).is_ok()
+    }
+
+    /// If the talk button sends, the name of the channel at the lower edge, under what there is to read aloud.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra15")]
+    pub(super) fn draw_where<C: Canvas>(&self, c: &mut C) {
+        if self.is_real() {
+            self.draw_air(c, 101, 12, false);
+        }
+    }
+
+    /// A band with that name, in large letters or small ones.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra15")]
+    fn draw_air<C: Canvas>(&self, c: &mut C, y: i16, tall: i16, large: bool) {
+        fill(c, 0, y, W, tall, GLOW);
+        let (mut t, (place, channel)) = (Line::new(), self.airs());
+        self.name_of(&mut t, place, channel);
+        t.fit(font(large as usize), W - 32);
+        let left = if large { (W - 20 - font(1).width(t.text())) / 2 } else { LEFT };
+        let mut i = 0;
+        while i < WAVES.len() {
+            let (x, h) = (WAVES[i].0 as i16, WAVES[i].1 as i16);
+            fill(c, left + x, y + (tall - h) / 2, 2, h, ORANGE);
+            i += 1;
+        }
+        let p = at(left + 20, y + (tall + if large { 10 } else { 7 }) / 2).on(GLOW);
+        put(c, t.text(), if large { p.head() } else { p });
+    }
 
     /// The words themselves.
     #[cfg_attr(target_arch = "arm", link_section = ".extra15")]
@@ -301,7 +358,19 @@ impl Ui {
         if self.part == Part::Spell {
             return self.draw_spell(c, m, fresh);
         }
-        if self.rooms.phrases().view == View::List {
+        let view = self.rooms.phrases().view;
+        if view == View::Real {
+            if fresh {
+                bar(c, Line::new().say(Say::What, m).text(), b"");
+                put(c, Line::new().say(Say::Real, m).text(), at(W / 2, 37).head().mid().ink(ORANGE));
+                put(c, Line::new().say(Say::Real1, m).text(), at(W / 2, 56).mid());
+                put(c, Line::new().say(Say::Real2, m).text(), at(W / 2, 70).mid());
+                self.draw_air(c, 82, 22, true);
+                self.more_keys(c, m, Cap::Menu, Say::KeyGotIt, Cap::Exit, Say::KeyBack);
+            }
+            return;
+        }
+        if view == View::List {
             if fresh {
                 self.keys(c, Cap::Menu, Word::KeyOpen, Cap::Exit, Word::KeyBack);
             }
@@ -324,8 +393,9 @@ impl Ui {
         bar(c, Line::new().say(TITLES[row as usize % TITLES.len()], m).text(), pages(row as u32, MANY as u32).text());
         self.draw_words(c, m, PAPER);
         let hint = &HINTS[if row == BYE && self.kind() == 0 { MANY } else { row } as usize % HINTS.len()];
-        put(c, Line::new().say(hint[0], m).text(), at(LEFT, 95).ink(SOFT));
-        put(c, Line::new().say(hint[1], m).text(), at(LEFT, 109).ink(SOFT));
+        put(c, Line::new().say(hint[0], m).text(), at(LEFT, 85).ink(SOFT));
+        put(c, Line::new().say(hint[1], m).text(), at(LEFT, 97).ink(SOFT));
+        self.draw_where(c);
         self.keys(c, Cap::Menu, Word::KeyNext, Cap::Exit, Word::KeyBack);
     }
 }

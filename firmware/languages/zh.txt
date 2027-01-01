@@ -364,6 +364,9 @@ Danger1        | 12 | Say twice where you      | 说两遍你在哪里，
 Danger2        | 12 | are. Speak slowly.       | 慢慢说。
 YourName       | 12 | (your name)              | （你的名字）
 TheirCall      | 12 | (their call sign)        | （对方呼号）
+Real           | 13 | Others will hear you     | 别人会听到你
+Real1          | 13 | when you hold the talk   | 按住发射键时，
+Real2          | 13 | button. It sends on:     | 会在这里发射：
 Spelling       | 11 | Spelling alphabet        | 字母拼读表
 SpellHint      | 12 | Say it, then look.       | 先说，再看答案。
 KeyPractice    |  4 | Practice                 | 练习

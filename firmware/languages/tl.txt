@@ -364,6 +364,9 @@ Danger1        | 21 | Say twice where you      | Sabihin nang dalawang
 Danger2        | 21 | are. Speak slowly.       | beses kung nasaan ka.
 YourName       | 21 | (your name)              | (pangalan mo)
 TheirCall      | 21 | (their call sign)        | (call sign nila)
+Real           | 22 | Others will hear you     | Maririnig ka ng iba
+Real1          | 22 | when you hold the talk   | kapag hinold ang talk.
+Real2          | 22 | button. It sends on:     | Nagpapadala ito sa:
 Spelling       | 19 | Spelling alphabet        | Spelling alphabet
 SpellHint      | 21 | Say it, then look.       | Sabihin, saka tingnan
 KeyPractice    |  8 | Practice                 | Praktis

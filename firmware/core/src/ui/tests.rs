@@ -177,6 +177,14 @@ impl Bench {
         assert_eq!((self.ui.screen, self.ui.part), (Screen::Extra, part));
     }
 
+    /// What there is to say, behind the page that says that it's for real.
+    fn words(&mut self) {
+        self.open(Part::Phrases);
+        assert_eq!(self.ui.rooms.phrases().view(), phrases::View::Real);
+        self.check(&SILENCE);
+        self.keys("m");
+    }
+
     /// Painting part by part must give the same picture as painting everything new.
     fn check(&mut self, st: &Status) {
         self.ui.draw(&mut self.p, st, &mut self.chip);
@@ -5119,7 +5127,7 @@ fn what_there_is_to_say() {
                         b.keys(keys);
                         b.wait(1_000, &SILENCE);
                         assert_eq!(b.ui.kind() as usize, kind, "{keys}");
-                        b.open(Part::Phrases);
+                        b.words();
                         for n in 0..MANY {
                             assert_eq!((b.ui.row, b.ui.rooms.phrases().view()), (n, View::List));
                             b.check(&SILENCE);
@@ -5292,6 +5300,70 @@ fn every_app_in_every_language() {
     });
 }
 
+/// The talk button sends there, too, and somebody with their first radio could take it for a practice. So first comes a page that says so, with the channel where the button sends, and that stays under all the
+/// words. While music plays it's the channel from before. Where nobody may talk, or the owner not yet, nothing is claimed.
+#[test]
+fn the_words_are_for_real() {
+    use phrases::{View, MANY};
+    const LISTENS: Owner = Owner { gmrs: false, ham: false, family_talk: false, anywhere: false };
+    const FAMILY: Owner = Owner { family_talk: true, ..LISTENS };
+    let band = |b: &Bench, top: i16, tall: i16| (top..top + tall).all(|y| b.p.at(W - 1, y) == draw::GLOW.color());
+    for (owner, keys, real) in [
+        (EVERYTHING, "b15", true),
+        (EVERYTHING, "b21", true),
+        (EVERYTHING, "b24", true),
+        (EVERYTHING, "b15 b5", true),
+        (EVERYTHING, "b24 b5", true),
+        (EVERYTHING, "b15 *", false),
+        (EVERYTHING, "b4", false),
+        (FAMILY, "b15", true),
+        (FAMILY, "b21", false),
+        (FAMILY, "b21 b5", false),
+        (LISTENS, "b15", false),
+        (Owner { anywhere: true, ..LISTENS }, "b21", true),
+    ] {
+        let mut b = beginner();
+        b.ui.kept.owner = owner;
+        b.sign("KJ7XQZ");
+        for k in keys.split(' ') {
+            b.keys(k);
+            b.wait(STAYED, &SILENCE);
+        }
+        b.open(Part::Phrases);
+        b.check(&SILENCE);
+        assert_eq!(b.ui.rooms.phrases().view(), if real { View::Real } else { View::List }, "{keys}");
+        if real {
+            assert!(band(&b, 82, 22), "{keys}");
+            // Only green leads on, and red back to the apps.
+            b.keys("ud5*");
+            assert_eq!((b.ui.part, b.ui.rooms.phrases().view()), (Part::Phrases, View::Real));
+            b.keys("x");
+            assert_eq!(b.ui.part, Part::List);
+            b.keys("m");
+            b.keys("m");
+        }
+        let (place, hz) = (b.ui.airs().0, b.ui.airs().1.talks);
+        b.keys("m");
+        for _ in 0..MANY {
+            b.check(&SILENCE);
+            assert_eq!((b.ui.rooms.phrases().view(), band(&b, 101, 12)), (View::One, real), "{keys}");
+            b.keys("d");
+        }
+        b.talk(true);
+        b.check(&SILENCE);
+        assert_eq!((b.ui.permit().map(|p| p.hz()), !real || b.ui.kept.here() == place), (real.then_some(hz), true), "{keys}: it says one channel and sends on another");
+        b.talk(false);
+        // And under the owner's name, spelled out. While somebody types there's nothing to read aloud yet.
+        b.hold(Key::Exit);
+        b.open(Part::Spell);
+        b.check(&SILENCE);
+        assert_eq!(band(&b, 101, 12), b.ui.is_real(), "{keys}");
+        b.keys(&"b".repeat(6));
+        b.check(&SILENCE);
+        assert!(!band(&b, 101, 12));
+    }
+}
+
 /// Whoever presses the talk button there has the same words on the screen while they talk, and the same page afterwards. Everywhere else the button does what it always did.
 #[test]
 fn the_words_stay_while_talking() {
@@ -5302,7 +5374,7 @@ fn the_words_stay_while_talking() {
     for keys in THREE {
         b.keys(keys);
         b.wait(1_000, &SILENCE);
-        b.open(Part::Phrases);
+        b.words();
         b.keys("dm");
         b.check(&SILENCE);
         let (before, at) = (ink(&b), b.at());
@@ -5504,3 +5576,4 @@ fn spelling() {
         assert_eq!((b.ui.screen, b.ui.part), (Screen::Extra, Part::List));
     }
 }
+

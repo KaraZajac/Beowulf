@@ -364,6 +364,9 @@ Danger1        | 21 | Say twice where you      | Zeg twee keer waar je
 Danger2        | 21 | are. Speak slowly.       | bent. Praat langzaam.
 YourName       | 21 | (your name)              | (je naam)
 TheirCall      | 21 | (their call sign)        | (hun roepletters)
+Real           | 22 | Others will hear you     | Anderen horen je
+Real1          | 22 | when you hold the talk   | als je de zendknop
+Real2          | 22 | button. It sends on:     | indrukt. Je zendt op:
 Spelling       | 19 | Spelling alphabet        | Spelalfabet
 SpellHint      | 21 | Say it, then look.       | Zeg het en kijk dan.
 KeyPractice    |  8 | Practice                 | Oefenen

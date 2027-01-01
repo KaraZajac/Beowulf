@@ -364,6 +364,9 @@ Danger1        | 12 | Say twice where you      | 어디인지 두 번,
 Danger2        | 12 | are. Speak slowly.       | 천천히 말하세요.
 YourName       | 12 | (your name)              | (내 이름)
 TheirCall      | 12 | (their call sign)        | (상대 호출부호)
+Real           | 13 | Others will hear you     | 다른 사람이 듣습니다
+Real1          | 13 | when you hold the talk   | 송신 버튼을 누르면
+Real2          | 13 | button. It sends on:     | 여기서 송신됩니다:
 Spelling       | 11 | Spelling alphabet        | 철자 알파벳
 SpellHint      | 12 | Say it, then look.       | 말하고 나서 보세요.
 KeyPractice    |  4 | Practice                 | 연습

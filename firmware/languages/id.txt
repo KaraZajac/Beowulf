@@ -364,6 +364,9 @@ Danger1        | 21 | Say twice where you      | Sebut lokasi dua kali
 Danger2        | 21 | are. Speak slowly.       | dan bicara pelan.
 YourName       | 21 | (your name)              | (nama Anda)
 TheirCall      | 21 | (their call sign)        | (tanda panggil)
+Real           | 22 | Others will hear you     | Orang lain mendengar
+Real1          | 22 | when you hold the talk   | bila tombol bicara
+Real2          | 22 | button. It sends on:     | ditahan. Memancar di:
 Spelling       | 19 | Spelling alphabet        | Alfabet ejaan
 SpellHint      | 21 | Say it, then look.       | Ucapkan, lalu lihat.
 KeyPractice    |  8 | Practice                 | Latihan

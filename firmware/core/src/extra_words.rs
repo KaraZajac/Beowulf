@@ -218,6 +218,10 @@ extra_words! {
     Danger2      BODY 148  "are. Speak slowly.";
     YourName     HEAD 148  "(your name)";
     TheirCall    HEAD 148  "(their call sign)";
+    /// Before all of that, where one may talk: it's no practice. The name of the channel stands behind it.
+    Real         HEAD 156  "Others will hear you";
+    Real1        BODY 156  "when you hold the talk";
+    Real2        BODY 156  "button. It sends on:";
     Spelling     BODY 133  "Spelling alphabet";
     SpellHint    BODY 148  "Say it, then look.";
     KeyPractice  BODY  56  "Practice";

@@ -364,6 +364,9 @@ Danger1        | 21 | Say twice where you      | Nerede olduğunu iki
 Danger2        | 21 | are. Speak slowly.       | kez ve yavaş söyle.
 YourName       | 21 | (your name)              | (adın)
 TheirCall      | 21 | (their call sign)        | (çağrı işareti)
+Real           | 22 | Others will hear you     | Başkaları seni duyar
+Real1          | 22 | when you hold the talk   | mandala bastığında.
+Real2          | 22 | button. It sends on:     | Yayın yaptığın kanal:
 Spelling       | 19 | Spelling alphabet        | Kodlama alfabesi
 SpellHint      | 21 | Say it, then look.       | Söyle, sonra bak.
 KeyPractice    |  8 | Practice                 | Alıştır

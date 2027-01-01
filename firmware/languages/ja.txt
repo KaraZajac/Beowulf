@@ -364,6 +364,9 @@ Danger1        | 12 | Say twice where you      | 場所を二回、
 Danger2        | 12 | are. Speak slowly.       | ゆっくり言います。
 YourName       | 12 | (your name)              | （あなたの名前）
 TheirCall      | 12 | (their call sign)        | （相手）
+Real           | 13 | Others will hear you     | 他の人に聞こえます
+Real1          | 13 | when you hold the talk   | 送信ボタンを押すと、
+Real2          | 13 | button. It sends on:     | ここで送信されます：
 Spelling       | 11 | Spelling alphabet        | 通話表
 SpellHint      | 12 | Say it, then look.       | 言ってから見ます。
 KeyPractice    |  4 | Practice                 | 練習
