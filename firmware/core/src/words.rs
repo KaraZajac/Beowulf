@@ -573,11 +573,11 @@ impl Line {
         }
     }
 
-    /// Shortens the text until it fits: by whole words, or by letters if it's one long word.
+    /// Shortens the text until it fits: by whole words, or by letters if that would leave less than eight of them. "Port of Seatt" says more than "Port of".
     pub fn fit(&mut self, f: &Font, room: i16) {
         while f.width(self.text()) > room && self.n > 0 {
             match self.b[..self.n].iter().rposition(|&c| c == b' ') {
-                Some(space) if space > 2 => self.n = space,
+                Some(space) if space > 7 => self.n = space,
                 _ => {
                     self.n -= 1;
                     self.whole();
@@ -643,6 +643,7 @@ mod tests {
             t.add(s.as_bytes()).fit(&BODY, room);
             t.as_str().to_string()
         };
+        assert_eq!((fit("Port of Seattle", 97), fit("San Francisco", 90), fit("Virginia Mason", 90)), ("Port of Seatt".into(), "San Francisc".into(), "Virginia".into()));
         assert_eq!((fit("Kenmore Air Hbr", 105), fit("Kenmore Air Hbr", 90), fit("Aerodromo", 28), fit("St Louis", 50), fit("x", 0)), ("Kenmore Air Hbr".into(), "Kenmore Air".into(), "Aero".into(), "St Loui".into(), "".into()));
         assert_eq!(Line::new().number(0, 1).number(7, 3).as_str(), "0007");
         // English fits into the working memory, and packed it's a lot smaller.
