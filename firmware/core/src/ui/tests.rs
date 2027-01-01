@@ -1684,11 +1684,10 @@ fn a_scan_through_the_fm_stations() {
         b.wait(2_000, &SILENCE);
         b.hold(way);
         let mut seen = vec![];
-        for _ in 0..3_500 {
-            if seen.last() != Some(&b.ui.kept.vfo.hz) {
-                seen.push(b.ui.kept.vfo.hz);
-            }
-            b.wait(20, &SILENCE);
+        for _ in 0..210 {
+            seen.push(b.ui.kept.vfo.hz);
+            b.wait(200, &SILENCE);
+            b.ui.finds(-95, &mut b.chip);
         }
         assert_eq!(seen[..3], next, "{typed}");
         assert!(seen.len() > 205 && seen[..205].iter().collect::<std::collections::BTreeSet<_>>().len() == 205, "{typed}: every one of them once in a round, {}", seen.len());
@@ -3534,6 +3533,16 @@ fn a_digital_voice_on_the_other_channel() {
         b.wait(2_100, &there);
         assert_eq!(b.ui.music(), 88_500_000);
         assert!(picture(&mut b, &Status { music: true, dbm: -60, ..there }) == picture(&mut b, &Status { music: true, dbm: -60, ..SILENCE }), "{digital:?} beside the music");
+        // The search goes by what the music chip says, and a scan through the stations of the list by time.
+        b.hold(Key::Up);
+        b.wait(200, &there);
+        b.ui.finds(-95, &mut b.chip);
+        assert_eq!((b.ui.music(), b.ui.seeks()), (88_700_000, true), "beside {digital:?}");
+        let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+        b.wait(4_000, &SILENCE);
+        b.keys("bddddm");
+        b.wait(1_000, &there);
+        assert_eq!(b.at().0, Group::Music);
         b.hold(Key::Up);
         let (mut station, mut since) = (b.ui.music(), 0);
         for i in 0..100 {
@@ -3561,7 +3570,7 @@ fn a_digital_voice_leaves_nothing_on_the_screen() {
     }
 }
 
-/// The dial of an FM radio: 885 is 88.5, the arrows go in steps of 0.1, and a scan stops where there's a station.
+/// The dial of an FM radio: 885 is 88.5, the arrows go in steps of 0.1, and a search stops where there's a station.
 #[test]
 fn music_by_hand() {
     const PLAYING: Status = Status { music: true, dbm: -60, ..SILENCE };
@@ -3575,20 +3584,111 @@ fn music_by_hand() {
     b.keys("1013");
     b.wait(2_100, &SILENCE);
     assert_eq!(b.ui.music(), 101_300_000);
-    // Up through the dial. Nobody's there, until 101.9.
+    // Up through the dial. Nobody's there, until 101.9. One step more, to see that it was the top, and back to it.
+    b.ui.finds(-80, &mut b.chip);
     b.hold(Key::Up);
-    let mut heard = vec![];
-    for _ in 0..400 {
-        let st = if b.ui.music() == 101_900_000 { PLAYING } else { SILENCE };
-        b.wait(10, &st);
+    let mut heard = vec![b.ui.music()];
+    while b.ui.screen == Screen::Scan {
+        // By itself nothing happens: the music chip has to say something first.
+        let here = b.ui.music();
+        assert!(b.ui.seeks());
+        b.wait(1_000, &SILENCE);
+        assert_eq!(b.ui.music(), here);
+        b.check(&SILENCE);
+        b.ui.finds(if here == 101_900_000 { -60 } else { -80 }, &mut b.chip);
         heard.push(b.ui.music());
     }
-    heard.dedup();
-    assert_eq!(heard, [101_400_000, 101_500_000, 101_600_000, 101_700_000, 101_800_000, 101_900_000]);
+    assert_eq!(heard, [101_400_000, 101_500_000, 101_600_000, 101_700_000, 101_800_000, 101_900_000, 102_000_000, 101_900_000]);
     // It plays on there like any other, also when it fades for a while.
     b.wait(5_000, &SILENCE);
-    assert_eq!((b.ui.screen, b.ui.music()), (Screen::Channel, 101_900_000));
+    assert_eq!((b.ui.screen, b.ui.music(), b.ui.seeks()), (Screen::Channel, 101_900_000, false));
     b.check(&PLAYING);
+}
+
+/// What the music chip says 200 ms after it was tuned, in dBm: the stations, each with how strong it is on its own frequency, and noise. Beside a station it falls as on a real radio: by 6 dB after 100 kHz, then 11, 15, and 4 for each step more.
+fn dial(stations: &[(u32, i16)], noise: i16) -> impl Fn(u32) -> i16 + '_ {
+    move |hz| {
+        let ripple = (hz / 100_000 * 7 % 5) as i16 / 2;
+        stations.iter().map(|&(at, dbm)| dbm - match at.abs_diff(hz) / 100_000 {
+            0 => 0,
+            1 => 6,
+            2 => 11,
+            n => 3 + 4 * n as i16,
+        }).max().unwrap_or(-107).max(noise + ripple)
+    }
+}
+
+/// Holds an arrow: where does the search stop, and after how many steps?
+fn search(b: &mut Bench, arrow: Key, says: &impl Fn(u32) -> i16) -> (u32, u32) {
+    b.ui.finds(says(b.ui.music()) + SETTLED, &mut b.chip);
+    b.hold(arrow);
+    for steps in 1..500 {
+        assert!(b.ui.seeks());
+        b.wait(200, &SILENCE);
+        b.ui.finds(says(b.ui.music()), &mut b.chip);
+        if b.ui.screen != Screen::Scan {
+            return (b.ui.music() / 100_000, steps);
+        }
+    }
+    panic!("it goes around and around");
+}
+
+/// From station to station, up and down and around the end of the dial, in a quiet place and in one where the noise alone is as strong as a station somewhere else.
+#[test]
+fn the_search_stops_on_top_of_the_hills() {
+    let stations = [(88_500_000, -55), (94_900_000, -48), (95_700_000, -60), (107_900_000, -58)];
+    for noise in [-84, -76, -68] {
+        let says = dial(&stations, noise);
+        // Without a ZIP code it takes every tenth of a megahertz, because most of the world does. In America only the odd ones.
+        for (zip, around) in [(0, 205), (98101, 103)] {
+            let mut b = bench(Kept { zips: [zip, 0, 0, 0, 0], ..USED });
+            b.keys("o885");
+            b.wait(2_100, &SILENCE);
+            for (arrow, all) in [(Key::Up, [949, 957, 1_079, 885, 949]), (Key::Down, [885, 1_079, 957, 949, 885])] {
+                let mut steps = 0;
+                for want in all {
+                    let (at, n) = search(&mut b, arrow, &says);
+                    assert_eq!(at, want, "{arrow:?}, noise of {noise} dBm, ZIP code {zip}");
+                    steps += n;
+                }
+                assert!(steps < around * 3 / 2, "{steps} steps");
+            }
+        }
+    }
+}
+
+/// A strong one that the lists know is a station although something louder is right beside it, and it goes before that: two stations so close together nobody gets a license for, so the other one is a clock in the radio, for example.
+/// A weak one without a hill of its own isn't worth a stop.
+#[test]
+fn a_strong_station_in_a_shadow() {
+    for (dbm, all) in [(-60, [903, 949]), (-66, [901, 949])] {
+        let stations = [(90_100_000, -45), (94_900_000, -50)];
+        let says = dial(&stations, -70);
+        // KEXP is on 90.3, and 90.1 is nobody's in Seattle.
+        let says = |hz: u32| if hz == 90_300_000 { dbm } else { says(hz) };
+        let mut b = bench(Kept { zips: [98101, 0, 0, 0, 0], ..USED });
+        b.keys("o885");
+        b.wait(2_100, &SILENCE);
+        assert_eq!(all.map(|_| search(&mut b, Key::Up, &says).0), all, "{dbm} dBm");
+    }
+}
+
+/// Where there's nobody at all it goes on and on, until somebody stops it: the green key stays there, and the red one goes back to where it began.
+#[test]
+fn the_search_can_be_stopped() {
+    for (key, at) in [("m", 89_500_000), ("x", 88_500_000)] {
+        let mut b = bench(USED);
+        b.keys("o885");
+        b.wait(2_100, &SILENCE);
+        b.ui.finds(-80, &mut b.chip);
+        b.hold(Key::Up);
+        for _ in 0..9 + 2 * 205 {
+            b.ui.finds(-80, &mut b.chip);
+        }
+        assert_eq!((b.ui.music(), b.ui.seeks()), (89_500_000, true));
+        b.keys(key);
+        assert_eq!((b.ui.screen, b.ui.seeks(), b.ui.music()), (Screen::Channel, false, at));
+    }
 }
 
 /// Who opens the squelch wants the noise. But it mustn't take away what has to know when it's quiet: music, the storm alert, two channels in turn,

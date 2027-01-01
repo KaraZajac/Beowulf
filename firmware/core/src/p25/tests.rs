@@ -644,6 +644,8 @@ fn soft_voices_get_louder() {
             }
         }
         assert!(widest < MIDDLE as i32, "cut off: {widest}");
+        // It uses all the room there is, or nearly.
+        assert!(widest > MIDDLE as i32 * 4 / 5, "{widest}");
         // Both of 32,768.
         (sums.0 / (50 * FRAME as i64), sums.1 * 1_024 / 75 / (50 * FRAME as i64))
     };
@@ -651,6 +653,37 @@ fn soft_voices_get_louder() {
     assert!(soft.0 * 3 < usual.0 && usual.0 * 2 < strong.0, "{soft:?} {usual:?} {strong:?}");
     // Between the softest and the loudest one there's little left of that, and a usual one is twice as loud as it was, at least.
     assert!(strong.1 < soft.1 * 2 && usual.1 > usual.0 * 2 && soft.1 > soft.0 * 5, "{soft:?} {usual:?} {strong:?}");
+}
+
+/// What lies below 300 Hz is out of a small speaker's reach, and an ordinary voice has nothing there. It doesn't take any room from the rest: with a deep voice's lowest tones as strong as they like, what's above them is as loud as without.
+#[test]
+fn the_lowest_tones_take_no_room() {
+    use super::voice::{Voice, FRAME};
+    let heard = |low: i16| {
+        let mut v = Voice::NEW;
+        // 100 Hz, and 35 harmonics of that.
+        (v.toned, v.height, v.many) = (0xFFF, 120, 35);
+        v.last = core::array::from_fn(|l| match l {
+            0 => 0,
+            1 | 2 => 19_600 + low,
+            _ => 19_600 - 150 * l as i16,
+        });
+        for _ in 0..100 {
+            v.speak();
+        }
+        // How much of 800 Hz is in it, the eighth harmonic.
+        let (mut a, mut b) = (0f64, 0f64);
+        for piece in 0..10 {
+            v.speak();
+            for i in 0..FRAME {
+                let (p, t) = (v.pulse(i) as f64 - MIDDLE as f64, (piece * FRAME + i) as f64 * (8.0 * 4.0 / 319.0) * core::f64::consts::TAU);
+                (a, b) = (a + p * t.cos(), b + p * t.sin());
+            }
+        }
+        (a * a + b * b).sqrt()
+    };
+    let (without, with) = (heard(-8_000), heard(2_048));
+    assert!(with > without * 0.8, "{without:.0} without them, {with:.0} with them");
 }
 
 /// Where the loudness was guessed wrong, a piece of 20 milliseconds comes out many times louder than the voice. It's held down, and nobody who goes on talking gets softer for it. A voice that really gets louder is heard like that.
@@ -671,7 +704,7 @@ fn a_crack_is_held_down() {
     let after = says(0);
     assert!(crack < before * 3 / 2, "{before}, and the crack {crack}");
     assert!(after > before * 2 / 3, "{before}, and then {after}");
-    // Twice as strong from now on.
-    let louder = (0..10).map(|_| says(2_048)).last().unwrap();
+    // Twice as strong from now on. Both are at the limit, and which piece has the higher peak is a matter of chance, so it's the mean of ten.
+    let louder = (0..20).map(|_| says(2_048)).skip(10).sum::<i64>() / 10;
     assert!(louder > before * 9 / 10, "{before}, and louder {louder}");
 }

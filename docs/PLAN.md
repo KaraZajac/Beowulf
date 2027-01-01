@@ -90,7 +90,7 @@ frequency each, the ships' one. The trains' are the [railroads' own](https://www
 **FM radio** comes from the radio's other chip, and that's a receiver of its own. So while it plays, the radio waits for calls on the last channel, whose name
 stands beside the red key, and that's where this one leads back to. A call goes first: the music stops at once, on every screen. When it's more than a crackle and no finger is at the keys, that channel is on
 the screen, and the talk button answers there. Six seconds after the last word the music is back. The talk button calls that channel, too. The weather in between changes nothing: it's still the same channel, and from the weather the red key leads there as well. In frequency mode, `8 8 5` is
-88.5, and holding an arrow goes on to the next station.
+88.5, and holding an arrow goes on to the next station: to the top of the next hill in the strength, silently, and with a ZIP code only on the odd tenths, where American stations are.
 
 **Storm alert:** when it's switched on in the settings, the radio looks at a weather station every four seconds, for less than half a second and without a sound. It's the one that was on last: `*`
 goes to the nearest one, and on to the others if that can't be heard. If nobody is there any more, because the radio has traveled, for example, it tries that one and the nearest in turn, and stays with whichever

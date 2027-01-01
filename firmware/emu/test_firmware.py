@@ -1794,6 +1794,29 @@ def test_music_by_hand():
     same(music(r), 91_700_000, "after a key")
 
 
+def test_a_search_in_a_noisy_place():
+    """At a computer noise alone can be as strong as a station somewhere else: on Kara's desk 205 of 206 frequencies were, and the search stopped at each of them. Now it stops only on top of a hill, and is silent until then."""
+    dial = {88_500_000: -52, 90_300_000: -57, 94_900_000: -46, 98_100_000: -55, 106_100_000: -50}
+    r = owned(memory=load_lists(calibrated()), on_air=[Voice(hz, dbm) for hz, dbm in dial.items()], zips=[98101])
+    r.fm.noise = lambda chan: 41 + chan * 7 % 3
+    r.run_ms(2_000)
+    frequency(r, "9", "0", "1")
+    r.run_ms(3_500)
+    assert r.speaker, "by hand one hears what's there, noise too"
+    took = []
+    for arrow, all in (("UP", [90_300_000, 94_900_000, 98_100_000, 106_100_000, 88_500_000]), ("DOWN", [106_100_000, 98_100_000, 94_900_000])):
+        for want in all:
+            tuned = len(r.fm.said)
+            r.hold(arrow)
+            took.append(until(r, lambda: r.speaker, 21_000))
+            same(r.fm.hz, want, f"where it stops, {arrow}")
+            odd = [hz for _, hz in r.fm.said[tuned:] if hz // 100_000 % 2 == 0]
+            assert not odd, f"American stations are on odd tenths, and it was at {odd}"
+            r.run_ms(700)
+            same(music(r), want, "where it stays")
+    return f"eight stations, {max(took) / 1000:.1f} s for the longest way"
+
+
 def test_noise_alone_never_transmits():
     """The loudest noise there is, all over the radio, by somebody who may talk everywhere. Hands-free is off, as in every new radio."""
     r = owned(uses=7)

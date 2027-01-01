@@ -35,7 +35,8 @@ perfectly. What exactly was tried on it we don't know.
 
 - **Digital voices** in the version for everybody, and of real stations, above all of systems with several towers. And talking right after one: the radio chip gets its usual speed back and two milliseconds to settle, and nobody has measured yet whether that's enough.
 - **The storm alert,** and **the emergency mode:** until they've worked on a real radio, nobody should rely on them. Every Wednesday between 11 and noon the weather stations test their alarm.
-- **The search for FM stations in a noisy place.** It takes whatever is strong enough for a station. On 2027-01-01, at a computer, each of 14 frequencies in a row was, so the search got no further than the next one. It has to tell a station from noise, and from the edge of a strong station beside it.
+- **The new search for FM stations.** Until 0.8.1 it took whatever is strong enough for a station, and at a computer that was nearly every frequency. In the source it goes from hill to hill since 2027-01-01 ([how](HARDWARE.md#the-fm-chip)). In the emulator it has run over the dial as a real radio had measured it, but nobody has tried it on one.
+- **The louder digital voices,** 3 dB since the same day ([how](P25.md#what-a-real-radio-did)): beside an ordinary voice, with the knob where one usually has it.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
 - A call while the battery saver sleeps, and in the scan of the watch list. And one that has to stop the music.
 - **First steps, "What do I say?", the spelling alphabet and the ham lingo:** they've passed every test in the emulator, and nobody has said yet what they're like on a radio.

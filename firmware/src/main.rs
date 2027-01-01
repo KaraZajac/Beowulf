@@ -54,6 +54,10 @@ const ROUND: u32 = 50;
 const SQUELCH: u32 = 2;
 const PICTURE: u32 = 6;
 const SIGNAL: u32 = 24;
+/// The music chip is asked for the first time so long after it was tuned, and then again and again, in tenths of a millisecond. What it says about the strength climbs for half a second, so a search for the next station can only compare
+/// what it has said at the same moment.
+const MUSIC: u32 = 2_000;
+const AGAIN: u32 = 1_250;
 const BATTERY: u32 = 50;
 /// For so many looks of 10 milliseconds a digital voice may be gone until the screen says so.
 const BLINK: u8 = 12;
@@ -125,6 +129,8 @@ fn main() -> ! {
     let light = |ui: &Ui| if ui.light() > 0 { ui.light() as u32 * 1_000 } else { HIDES };
     let mut dark = light(&ui);
     let mut round: u32 = 0;
+    // When the music chip is asked next.
+    let mut plays = 0;
     // When the last question was answered.
     let (mut told, mut blinks) = (last, 0);
     loop {
@@ -293,6 +299,7 @@ fn main() -> ! {
         let music = if radio.is_sending() || status.audio || matches!(asked, Some(Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_))) { 0 } else { ui.music() };
         if radio.play(syst, music) {
             status.music = false;
+            plays = uptime::now32().wrapping_add(MUSIC);
         }
         if let Some(p) = asked {
             let a = radio.answer(syst, p);
@@ -379,8 +386,10 @@ fn main() -> ! {
             }
         }
         // Beside a digital voice only until it's there: each question takes the wire away from the voice for a moment.
-        if round % SIGNAL == 0 && music != 0 && !(status.music && digital::runs()) {
-            (status.music, status.dbm) = radio.station(syst);
+        if music != 0 && !(status.music && digital::runs()) && uptime::now32().wrapping_sub(plays) < 1 << 31 {
+            plays = uptime::now32().wrapping_add(AGAIN);
+            (status.music, status.dbm) = radio.station(syst, !ui.seeks());
+            ui.finds(status.dbm, &mut nor);
         }
         if round % BATTERY == 0 {
             battery.reading(radio.battery(), radio.is_sending(), now);

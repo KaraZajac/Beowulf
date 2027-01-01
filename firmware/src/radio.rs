@@ -539,10 +539,10 @@ impl<'a> Radio<'a> {
         self.fm.tell(syst, words, ms)
     }
 
-    /// Is the station there, and how strong? Eight times a second, but as seldom as possible while somebody calls in P25: that needs the wire.
-    pub fn station(&mut self, syst: &mut SYST) -> (bool, i16) {
+    /// Is the station there, and how strong? Eight times a second, but as seldom as possible while somebody calls in P25: that needs the wire. `heard`: if it's there, it's in the speaker. A search passes by silently.
+    pub fn station(&mut self, syst: &mut SYST, heard: bool) -> (bool, i16) {
         let (there, dbm) = self.fm.station(syst);
-        self.fades = if there { FADES } else { self.fades.saturating_sub(1) };
+        self.fades = if there && heard { FADES } else { self.fades.saturating_sub(1) };
         self.speaker(self.speaks());
         (self.fades > 0, dbm)
     }

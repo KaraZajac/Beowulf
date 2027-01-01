@@ -318,8 +318,17 @@ const STAYED: u32 = 3_000;
 
 /// A scan stays on a channel this long. On Kara's radios it takes 60 to 80 ms until a voice is certain, the way there included.
 const HOP: u32 = 100;
-/// The music chip takes its time to tune, and it's asked only eight times a second.
+/// The music chip takes its time: it's asked for the first time 200 ms after it was tuned (`main.rs`).
 const MUSIC_HOP: u32 = 300;
+/// The search for the next FM station stops on top of a hill: where the strength is so many decibels above the lowest place since the last station, and falls by so many behind it. By strength alone everything was a station where
+/// there's much noise, 205 of 206 frequencies on Kara's desk. There this stops 31 times, and 22 of the 28 stations that the lists have around it are among them (2027-01-01, docs/HARDWARE.md).
+const CLIMB: i16 = 5;
+const FALL: i16 = 3;
+/// A lower one isn't worth a stop. And from here on, one that the lists know is a station, on a hill or not. In dBm, as the chip has them at that first question.
+const WORTH: i16 = -77;
+const STRONG: i16 = -62;
+/// So much more it says once it has settled.
+const SETTLED: i16 = 6;
 /// Somebody is there, but not with the right code: how long to wait for one.
 const TONE_WAIT: u32 = 700;
 /// How long a scan waits for an answer after somebody stopped talking.
@@ -552,6 +561,8 @@ pub struct Ui {
     talked: u32,
     /// How frequency mode was set when the scan began.
     from: Vfo,
+    /// The search for an FM station: how strong it was at the lowest place since the last one and at the highest place after that, in dBm, and the frequency of that one.
+    hill: (i16, i16, u32),
     /// The storm alert: when it last looked, and whether nobody was at the station that was on last, so that it watches the nearest one.
     looked_out: u32,
     astray: bool,
@@ -616,6 +627,7 @@ impl Ui {
             left_out: [0; OUT],
             left_in: Group::Family,
             from: Vfo::NEW,
+            hill: (0, 0, 0),
             looked_out: 0,
             astray: false,
             outlook: 0,
@@ -1178,6 +1190,8 @@ impl Ui {
             Screen::Talking if here >= self.limit() => self.tell(Notice::TimesUp),
             // Music plays on where it finds some, and so does the weather.
             Screen::Scan if (self.here.is_music() || self.pick.group == Group::Weather) && self.heard_here(st).audio => self.take(m),
+            // There it goes by what the music chip says, see `finds`.
+            Screen::Scan if self.seeks() => {}
             Screen::Scan => self.scan_on(&self.heard_here(st), m),
             Screen::Channel if self.alarm => {}
             Screen::Channel if self.news.is_some() && (self.light() == 0 || self.now.wrapping_sub(self.touched) < self.light() as u32 * 1_000) => self.break_news(),
@@ -1199,6 +1213,33 @@ impl Ui {
                 self.digits = 0;
             }
         }
+    }
+
+    /// Is it on the way to the next FM station? There's nothing to hear until it's there.
+    pub fn seeks(&self) -> bool {
+        self.screen == Screen::Scan && self.pick.group == Group::Vfo && self.here.is_music()
+    }
+
+    /// The music chip has said how strong it is here. A search goes from step to step by that, and back to the top when it's over one.
+    pub fn finds<M: Memory>(&mut self, dbm: i16, m: &mut M) {
+        let hz = self.here.hears;
+        if !self.seeks() {
+            // That's where the next one begins.
+            self.hill = (dbm - SETTLED, dbm - SETTLED, hz);
+            return;
+        }
+        let (low, mut top, mut at) = self.hill;
+        let known = dbm >= STRONG && matches!(self.here.name, Name::Own(_));
+        if known || dbm > top {
+            (top, at) = (dbm, hz);
+        }
+        let high = top - low >= CLIMB;
+        if known || high && top >= WORTH && top - dbm >= FALL {
+            self.dial_on(at, m);
+            return self.take(m);
+        }
+        self.hill = if high || dbm > low { (low, top, at) } else { (dbm, dbm, hz) };
+        self.hop(m);
     }
 
     /// The station's strength and presence instead of the other channel's, if there's music. What's digital is always on that one.
@@ -1732,6 +1773,12 @@ impl Ui {
         self.look_again(m);
     }
 
+    /// The next step of a scan. What has been set by hand comes back behind a repeater that was on the way.
+    fn dial_on<M: Memory>(&mut self, hz: u32, m: &mut M) {
+        self.kept.vfo = self.from;
+        self.dial(hz, self.usual(m), m);
+    }
+
     /// Hold a number: the setting printed on it in blue. Where that is, the settings know.
     fn label<M: Memory>(&mut self, d: u8, m: &mut M) {
         (self.came, self.came_row) = (Screen::Channel, 0);
@@ -1779,9 +1826,11 @@ impl Ui {
             if !(low..high).contains(&hz) {
                 hz = if self.up { low } else { reach(high - self.kept.vfo.by(), false) };
             }
-            // What has been set by hand comes back behind a repeater that was on the way.
-            self.kept.vfo = self.from;
-            self.dial(hz, self.usual(m), m);
+            if is_music(hz) && hz / TENTH % 2 == 0 && self.kept.zip().is_some() {
+                // American stations are on the odd tenths only. What seems to be one on the others is a clock in the radio or in a computer beside it.
+                hz = if self.up { hz + TENTH } else { hz - TENTH };
+            }
+            self.dial_on(hz, m);
         } else {
             for _ in 0..self.book.count(self.pick.group, self.kept.owner.gmrs) {
                 self.pick = self.book.step(self.pick, self.up, self.kept.owner.gmrs);

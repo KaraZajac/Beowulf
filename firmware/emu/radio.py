@@ -595,12 +595,16 @@ class Chip(base.Rf):
 
 class Music(base.Fm):
     """The chip that plays FM stations, stricter than Kestrel's: it takes its time to tune, plays only when it's on, and what's on the air is what the
-    test says. Off is off: then it doesn't answer."""
-    TUNES = 50_000  # microseconds
+    test says. Off is off: then it doesn't answer. Its habits are those of a real one (measured on 2027-01-01, docs/HARDWARE.md): it says that it's there after 10 ms, but the strength climbs for half a second, and before that it's still the one
+    from the frequency before. A strong station reaches over the ones beside it, too. Whether that's a station it decides once, when it's tuned, and it goes by how clean it is."""
+    TUNES, READY, CLIMBS = 50_000, 10_000, 90_000  # microseconds
+    BESIDE = 0, 6, 11, 15  # decibels less, for each 100 kHz, and then 4 more each time
 
     def __init__(self, radio):
         super().__init__()
-        self.radio, self.on, self.loud, self.since = radio, None, False, 0
+        self.radio, self.on, self.loud, self.since, self.before = radio, None, False, 0, 0
+        # Where there's nobody it reads that much without an antenna. At a computer it can be as strong as a station.
+        self.noise = lambda chan: 24 + chan * 7 % 9
         self.said = []  # every word to it: when, in milliseconds, and the station, or 0 for off
 
     @property
@@ -613,7 +617,7 @@ class Music(base.Fm):
         self.on, self.loud = bool(w[0] & 1), bool(w[0] & 0x4000)
         if len(w) > 1:
             assert w[1] & 0x3F == 0x18, "not to a new station from 76 MHz in steps of 100 kHz"
-            self.chan, self.since = w[1] >> 6, self.radio.t_us
+            self.before, self.chan, self.since = self.strength(), w[1] >> 6, self.radio.t_us
         self.said.append((self.radio.t_us / 1000, self.hz))
 
     def station(self):
@@ -622,12 +626,24 @@ class Music(base.Fm):
         if self.on and now - self.since >= self.TUNES:
             return max((v for v in self.radio.rf.voices if abs(v.hz - self.hz) <= v.half and v.on(now / 1e6)), key=lambda v: v.dbm, default=None)
 
+    def strength(self):
+        """In decibels above a microvolt, as it says it just now."""
+        late = self.radio.t_us - self.since - self.READY
+        if late < 0:
+            return self.before
+        most, now = self.noise(self.chan), self.radio.t_us / 1e6
+        for v in self.radio.rf.voices:
+            off = round(abs(v.hz - 76_000_000 - self.chan * 100_000) / 100_000)
+            if 87_500_000 <= v.hz <= 108_000_000 and v.on(now):
+                most = max(most, v.dbm + 107 - (self.BESIDE[off] if off < 4 else 3 + 4 * off))
+        return most * (1 - math.exp(-late / self.CLIMBS))
+
     def _status(self):
         assert self.on, "asked while it's off"
-        v, ready = self.station(), self.radio.t_us - self.since >= self.TUNES
+        v, ready = self.station(), self.radio.t_us - self.since >= self.READY
         a = 0x4000 * ready | self.chan
-        # As on a real radio: it calls hardly anything a station, and where there's none it reads up to 32.
-        b = (min(127, round(v.dbm + 107)) if v else 24 + self.chan * 7 % 9) << 9 | 0x0100 * bool(v and v.dbm > -42) | 0x0080
+        # It calls hardly anything a station, only the cleanest.
+        b = min(127, round(self.strength())) << 9 | 0x0100 * bool(v and v.dbm > -42) | 0x0080
         return [a >> 8, a & 0xFF, b >> 8, b & 0xFF, 0, 0]
 
 

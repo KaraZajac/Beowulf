@@ -662,9 +662,13 @@ impl Page {
             });
             (self.info[1], self.info[2], self.info[3], self.info[4]) = heard.map_or((0, 0, t.hears as i32, 0), |s| (s.kind as i32, s.turn(self.now) as i32, s.hz as i32, number(s.tone)));
         }
-        if music != 0 && self.round % SIGNAL == 0 {
-            let there = self.music.iter().find(|s| s.hz == music && self.now - self.plays.1 > 60);
-            (self.status.music, self.status.dbm) = there.map_or((false, -95), |s| (true, s.dbm - (self.round / SIGNAL % 3) as i16));
+        // For the first time 200 ms after it was tuned, and then eight times a second.
+        let since = self.now - self.plays.1;
+        if music != 0 && since >= 200 && (since - 200) % 125 < ROUND {
+            let there = self.music.iter().find(|s| s.hz == music);
+            self.status.dbm = there.map_or(-95, |s| s.dbm - (self.round / SIGNAL % 3) as i16);
+            self.status.music = there.is_some() && !self.ui.seeks();
+            self.ui.finds(self.status.dbm, &mut self.chip);
         }
         if self.round % BATTERY == 0 && !self.sending && (!self.status.somebody() || self.ui.never_quiet()) {
             // A record is written into blank memory: fewer ones than before means something was saved.

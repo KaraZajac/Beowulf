@@ -271,7 +271,24 @@ Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. 
   Half the number, less 160, is about the strength in dBm; `radio.rs` has a correction for each band.
 - **Among the aircraft the noise there is almost 50 dB above the radio's own,** so nobody gets through. Turning the receiver down doesn't make it better, which speaks against a receiver
   that's overloaded by FM stations, and for noise that comes in. Perhaps it's the computer's; a look far away from it would tell. On 130.000 MHz there's a steady signal, probably the radio's own: five times 26 MHz.
-- **The FM chip hardly ever says "that's a station":** for about one in three of those that came in with 33 to 57 and more decibels above a microvolt. Without an antenna it reads 24 to 32. So Beowulf plays what has 33. In a noisy place that isn't enough: with an antenna, at a computer, 14 frequencies in a row, 100 kHz apart, were all stronger than that, and there can't be a station on each of them (2027-01-01).
+- **The FM chip hardly ever says "that's a station":** for about one in three of those that came in with 33 to 57 and more decibels above a microvolt. Without an antenna it reads 24 to 32. So Beowulf plays what has 33. For a search that isn't enough ([below](#the-fm-chip)).
+
+### The FM chip
+
+Measured on 2027-01-01 on one of Kara's radios, beside a computer, with the version for tests, listening only.
+
+- **It's there 10 ms after it was tuned, but its strength climbs for half a second:** after 20 ms it has reached 12 percent of what it will be, after 50 ms 36, after 120 ms 70, after 200 ms 88. In the first 10 it's still that of the frequency before. So two frequencies can
+  only be compared at the same moment after tuning. Then it's very reliable: twice over half of the dial, back and forth, it never differed by more than 2 dB.
+- **Strength alone says nothing in a noisy place.** With an antenna, 205 of the 206 frequencies from 87.5 to 108.0 read more than the 33 that a station needs, and until 0.8.1 the search stopped at each of them.
+- **But stations stand out as hills.** Beside a strong one it reads 5 to 9 dB less after 100 kHz, and 9 to 23 after 200.
+- **So the search stops on top of a hill** (`finds` in `ui/mod.rs`): 5 dB above the lowest place since the last station, and 3 dB down again behind it. A strong one that the lists know counts without a hill, too: something louder may be right beside it. On that dial it stops 31 times instead of
+  205, and 22 of the 28 stations that the lists have around there are among them. Most of the others are stations farther away. In America it takes the odd tenths only, so the whole dial takes some 25 seconds.
+- **Its own "that's a station"** (bit 8 of register `0x0B`) goes by how clean it is, not how strong. It's decided once, within 30 ms after tuning, and stays like that. Bits 11 to 8 of register `0x05` say how clean: 8 is some 32 dB (the data sheet), and that's what Baofeng, Kestrel and Beowulf have. Ten
+  times on each of the 28, it was nearly always the same answer: with 8 yes for 11 of them, with 4 for 14, and no for strong ones among the rest. On 28 empty frequencies 4 was wrong once. Good to know, but too few for a search. The chip's own search goes by it and takes 13 seconds for the dial.
+- **On 88.0, 96.0, 100.0 and 108.0 it's fooled:** there's something clean without a voice. They're all multiples of 4 MHz, so it's a clock in the radio, or in the computer.
+- **The stations' own names and words (RDS) come in,** with bit 3 of register `0x02` and the registers `0x0C` to `0x0F`. On a clean station it was in step at once and brought some 11 groups a second, as many as there are. With noise there are wrong letters among them, so whoever shows them has to wait until the same ones come twice.
+- And about the radio chip: its own three bits in `0x33` (`0700`) make no difference to what it hears, neither at the weather stations nor on family radio.
+
 
 ### What the plain chip does to a voice
 

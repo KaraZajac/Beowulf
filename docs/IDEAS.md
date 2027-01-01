@@ -57,7 +57,7 @@ Kara, 2026-12-31: the radio itself is done, and what it needs now are small prog
 | **Less hiss** between two words of a weak station. The radio chip could do it by itself, but it swallows the soft sounds of the words with it. The processor could do it better: 12 dB lower, and nearly every word is still understood ([worked out](HARDWARE.md#what-the-plain-chip-does-to-a-voice)). First comes better reception (Kara, 2026-12-31): a filter against noise is built, and a little less treble would be possible | firmware | later, if it's still wanted |
 | **Weather alarm** for one county | firmware | the chip lists the mode for the alert codes, unproven here |
 | **Where am I?** from the FM stations that come in, instead of the weather stations | firmware | the radio has the driver and the list |
-| **What the FM stations play:** their own text, RDS | firmware | the FM chip should be able to read it |
+| **What the FM stations play:** their own name and text, RDS | firmware | tried on a real radio on 2027-01-01: both come in, with noise there are wrong letters ([how](HARDWARE.md#the-fm-chip)) |
 | **Emergency channels in the radio's own language:** on a Spanish radio they still say "Rescue teams" and "Coast Guard", because the list has only one name for each | the lists, firmware | to build |
 | **Share a channel:** a QR code with name, frequency, shift and tone, for any phone | firmware | built, "Share this channel" |
 | **Missed calls:** who called meanwhile, by name. Ordinary Baofengs can send an ID number | firmware | Kestrel shows the digits |

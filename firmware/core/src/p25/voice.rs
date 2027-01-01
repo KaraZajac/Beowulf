@@ -15,14 +15,15 @@ pub const FRAME: usize = 160;
 pub const FADE: usize = 49;
 const BLOCK: usize = FRAME + FADE;
 /// How loud a voice is in the mean if somebody speaks as usual, how loud it should be, of 32,768, and how much louder it may be made for that at most, in 256ths. As it was sent, a digital voice is as loud
-/// as Baofeng's own recorded voices, which come out of the same pin. Beside an ordinary voice that was too quiet (a listener, 2026-12-30).
+/// as Baofeng's own recorded voices, which come out of the same pin. Beside an ordinary voice that was too quiet (a listener, 2026-12-30), and 6 dB more were still too few (Kara, 2027-01-01).
 const USUAL: i32 = 3_800;
-const WANTED: i32 = 13_000;
-const MOST_LOUDER: i32 = 8 * 256;
-/// And how loud a single piece of 20 milliseconds may get in the mean.
-const LOUDEST: i32 = 16_000;
-/// From here on it bends.
-const BENDS: i32 = 21_000;
+const WANTED: i32 = 24_000;
+const MOST_LOUDER: i32 = 15 * 256;
+/// But the pin has no more than that, and what's cut off sounds rough. So the highest peak in each piece of 20 milliseconds gets this high at most, and from `BENDS` on it bends, just enough to fit.
+const PEAK: i32 = 35_800;
+const BENDS: i32 = 28_500;
+/// Below 300 Hz the tones get softer, by some 10 dB for each 100 Hz. An ordinary voice has nothing there either, a speaker of this size can't play it, and it would take up the room that the others need.
+const LOW: u32 = ((300 << 32) / 8_000u64) as u32;
 /// So many harmonics at most, and so many bytes say how many bits each of their strengths gets.
 pub const MOST: usize = 56;
 /// One, for the logarithms.
@@ -226,8 +227,8 @@ impl Voice {
         let noisy = (self.toned ^ 0xFFF).count_ones() as i32;
         l = 0;
         while l < many {
-            let loud = of(&self.last, l + 1) as i32;
             let n = l as u32 + 1;
+            let loud = of(&self.last, l + 1) as i32 - (LOW.saturating_sub(turn.wrapping_mul(n)) >> 14) as i32;
             if self.toned << (l / 3).min(11) & 0x800 != 0 {
                 let astray = if l >= many / 4 { (self.any() as i32 / 12 * noisy) as u32 } else { 0 };
                 let middle = self.angle.wrapping_add(APART.wrapping_mul(n)).wrapping_mul(n).wrapping_add(astray);
@@ -245,9 +246,11 @@ impl Voice {
             l += 1;
         }
         // It follows a louder voice at once and a softer one slowly, and it doesn't take a pause for a voice.
-        let (mut sum, mut i) = (0, 0);
+        let (mut sum, mut peak, mut i) = (0, 1, 0);
         while i < FRAME {
-            sum += (of(&self.out, i) as i32).abs();
+            let v = (of(&self.out, i) as i32).abs();
+            sum += v;
+            peak = peak.max(v);
             i += 1;
         }
         let mean = sum / FRAME as i32;
@@ -258,17 +261,17 @@ impl Voice {
         } else if more > -(self.level - (self.level >> 3)) {
             self.level += more >> 5;
         }
-        // One piece that's far louder than the voice is a wrong one.
-        self.louder = (WANTED * 256 / self.level.max(1)).clamp(256, MOST_LOUDER).min(LOUDEST * 256 / mean.max(1));
+        // Where the loudness was guessed wrong, one piece is far louder than the voice. That's held down by this, too.
+        self.louder = (WANTED * 256 / self.level.max(1)).clamp(256, MOST_LOUDER).min(PEAK * 256 / peak);
     }
 
     /// One of the samples as the speaker wants it: how wide its pulse is. Behind the last one is silence.
     #[inline(never)]
     pub fn pulse(&self, i: usize) -> u16 {
         let v = if i < BLOCK { of(&self.out, i) as i32 * self.louder >> 8 } else { 0 };
-        // The loudest ones get less and less of it, so nothing is cut off.
+        // The highest ones get less of it, so nothing is cut off.
         let over = (v.abs() - BENDS).max(0);
-        let v = v.clamp(-BENDS, BENDS) + (over / 3).min(32_767 - BENDS) * v.signum();
+        let v = v.clamp(-BENDS, BENDS) + (over * 9 >> 4).min(32_767 - BENDS) * v.signum();
         (MIDDLE as i32 + (v * 75 >> 10)) as u16
     }
 }
