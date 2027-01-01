@@ -3699,20 +3699,20 @@ fn the_search_can_be_stopped() {
 
 /// Time goes by as in the main loop: the scan's questions are answered by who's on the air, and where the receiver stays with them for 60 ms, their voice is in the speaker. `each` sees every frequency it was on.
 fn live(b: &mut Bench, ms: u32, air: &[u32], each: impl FnMut(&Bench, u32)) {
-    live_in(b, ms, |_| -124, air, each);
+    live_in(b, ms, |_, talks| if talks { -80 } else { -124 }, air, each);
 }
 
-/// The same where it isn't quiet: how strong the noise is on a frequency. Everybody who talks is 15 dB stronger.
-fn live_in(b: &mut Bench, ms: u32, noise: impl Fn(u32) -> i16, air: &[u32], mut each: impl FnMut(&Bench, u32)) {
+/// The same where it isn't quiet: how strong it is on a frequency, with and without somebody who talks there.
+fn live_in(b: &mut Bench, ms: u32, strong: impl Fn(u32, bool) -> i16, air: &[u32], mut each: impl FnMut(&Bench, u32)) {
     let (mut on, mut since) = (0, 0);
     for t in (0..ms).step_by(10) {
         if on != b.ui.tuning().hears {
             (on, since) = (b.ui.tuning().hears, t);
         }
-        b.wait(10, &if air.contains(&on) && t - since >= 60 { SPEECH } else { Status { dbm: noise(on), ..SILENCE } });
+        b.wait(10, &if air.contains(&on) && t - since >= 60 { SPEECH } else { Status { dbm: strong(on, air.contains(&on)), ..SILENCE } });
         each(b, b.ui.tuning().hears);
         if let Some(Probe::Level(q)) = b.ui.probe(&mut b.chip) {
-            b.ui.answer(Answer::Level(noise(q.hears) + if air.contains(&q.hears) { 15.max(-80 - noise(q.hears)) } else { 0 }), 10);
+            b.ui.answer(Answer::Level(strong(q.hears, air.contains(&q.hears))), 10);
             (on, since) = (0, t);
             // On the channel it's only asking the weather stations where it is.
             if b.ui.screen == Screen::Scan {
@@ -3831,7 +3831,7 @@ fn every_key_while_it_looks() {
 /// Beside a computer, noise alone is as strong as somebody far away: on Kara's desk up to -74 dBm. The radio learns that within a round, for each part of the dial, and then it's as quick as anywhere. Whoever stands out is found.
 #[test]
 fn police_and_fire_in_a_noisy_place() {
-    let noise = |hz: u32| if hz < 200_000_000 { -80 } else if hz < 600_000_000 { -95 } else { -108 } + (hz / 12_500 % 5) as i16 - 2;
+    let noise = |hz: u32, talks| if hz < 200_000_000 { -80 } else if hz < 600_000_000 { -95 } else { -108 } + (hz / 12_500 % 5) as i16 - 2 + 15 * talks as i16;
     for begins in [-128, 20_000, -30_000, -40] {
         let mut b = on_a_station(60, Kept { storm: false, saver: false, ..USED });
         b.ui.levels = [begins; BARS];
@@ -3847,6 +3847,33 @@ fn police_and_fire_in_a_noisy_place() {
             live_in(&mut b, many * 25 + 500, noise, &[hz], |_, _| {});
             assert!(b.ui.stopped && b.ui.tuning().hears == hz, "{hz} after {begins}");
             live_in(&mut b, 2_500, noise, &[], |_, _| {});
+        }
+    }
+}
+
+/// A strong signal that the radio can't open, such as a digital voice of another kind, isn't noise, and neither is a channel that it skips. Whoever comes right after it isn't missed, even if they're just strong enough to be heard.
+#[test]
+fn the_neighbors_of_a_strong_signal() {
+    let mut b = on_a_station(60, Kept { storm: false, saver: false, ..USED });
+    let (many, mut round) = (b.ui.here.many as usize, vec![]);
+    b.wait(QUICK, &SILENCE);
+    live(&mut b, 3_000, &[], |_, hz| {
+        if !round.contains(&hz) {
+            round.push(hz);
+        }
+    });
+    assert_eq!(round.len(), many);
+    let pairs: Vec<_> = (0..many).map(|i| (round[i], round[(i + 1) % many])).filter(|(a, b)| a / 20_000_000 == b / 20_000_000).collect();
+    assert!(pairs.len() > 10);
+    for (strong, weak) in pairs {
+        for skips in [false, true] {
+            let mut b = on_a_station(60, Kept { storm: false, saver: false, ..USED });
+            b.ui.skips[0] = if skips { strong } else { 0 };
+            b.wait(QUICK, &SILENCE);
+            let level = |hz, talks| if hz == strong { -60 } else if talks { -108 } else { -124 };
+            live_in(&mut b, 6_000, level, &[], |b, _| assert!(!b.ui.stopped));
+            live_in(&mut b, 2_000, level, &[weak], |_, _| {});
+            assert!(b.ui.stopped && b.ui.tuning().hears == weak, "{weak} after {strong}, {skips}");
         }
     }
 }

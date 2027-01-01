@@ -882,12 +882,8 @@ impl Ui {
             (Screen::Extra | Screen::Busy, a) => self.extra_answer(a, ms),
             (Screen::Scan, Answer::Level(dbm)) if self.pick.group == Group::Emergency => {
                 // Somebody, perhaps, if it's stronger than what's usual there. Then it listens, and otherwise it has learned something about the noise.
-                let hears = self.here.hears;
-                self.sure = dbm <= SOMEBODY.max(*self.noise_here() + OVER) || self.skips.iter().any(|&hz| hz == hears);
                 self.hopped = self.now;
-                if self.sure {
-                    self.learn(dbm);
-                }
+                self.sure = self.skips.contains(&self.here.hears) || dbm <= SOMEBODY.max(self.learn(dbm) + OVER);
             }
             (Screen::Scan, a) if self.fetched == Part::Lists.number() as u8 => self.extra_answer(a, ms),
             (Screen::Channel, Answer::Level(dbm)) if self.reading < READ => {
@@ -1923,18 +1919,14 @@ impl Ui {
         self.stopped = false;
     }
 
-    /// Police and fire: how strong it is when nobody talks, in this part of the dial, in dBm. Beside a computer that can be more than a voice from far away elsewhere, and then the scan would stop everywhere. The bars and
-    /// the short texts use the same place for something else, so it may begin with anything, and learns it anew within a round.
-    fn noise_here(&mut self) -> &mut i16 {
+    /// Police and fire: how strong it usually is when nobody talks, in this part of the dial, in dBm, until now. Beside a computer that can be more than a voice from far away elsewhere, and then the scan would stop everywhere.
+    /// A look that's weaker counts for half, a stronger one for a quarter and 4 dB at most: a voice isn't noise, nor is a signal that the radio can't open, and whoever comes right after it should be heard, too.
+    /// The bars and the short texts use the same place for something else, so it may begin with anything, and learns it anew within some rounds.
+    fn learn(&mut self, dbm: i16) -> i16 {
         let l = &mut self.levels[(self.here.hears / 20_000_000) as usize % BARS];
-        *l = (*l).clamp(-128, -40);
-        l
-    }
-
-    /// One more look at the noise there. It counts for a quarter.
-    fn learn(&mut self, dbm: i16) {
-        let l = self.noise_here();
-        *l += (dbm - *l) >> 2;
+        let was = (*l).clamp(-128, -40);
+        *l = was + (dbm - was >> if dbm < was { 1 } else { 2 }).min(4);
+        was
     }
 
     /// Police and fire: nothing to listen to on this frequency.
@@ -1992,9 +1984,6 @@ impl Ui {
                 // On to the next ones, by how strong they are (`probe`). Never again to what says itself that there's only data.
                 if st.digital == Digital::Data {
                     self.skip();
-                } else if !self.stopped {
-                    // Nobody was there, so this is noise, too.
-                    self.learn(st.dbm);
                 }
                 self.sure = true;
             } else {
