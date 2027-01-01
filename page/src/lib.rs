@@ -8,7 +8,9 @@
 
 use std::ptr::addr_of_mut;
 
+use beowulf_core::around;
 use beowulf_core::beeps;
+use beowulf_core::channels::Channel;
 use beowulf_core::codes::Tone;
 use beowulf_core::copying::{Answer, Probe};
 use beowulf_core::family;
@@ -363,7 +365,7 @@ impl Page {
         }
         let n = l.near(&mut self.chip, List::Repeaters, z.spot, units(75), &mut near[..40]);
         for o in &near[..n] {
-            let r = l.repeater(&mut self.chip, o.at);
+            let r = l.repeater(&mut self.chip, o.at());
             let repeater = Station::new(r.hears, -58 - o.miles() as i16 * 3 / 4, r.tone, Kind::Ham);
             // Whoever talks through it, on its other frequency. Farther away than the repeater they're soon too weak.
             self.air.push(Station { hz: r.talks, dbm: -88 - o.miles() as i16 * 3 / 2, kind: Kind::Close, ..repeater });
@@ -371,8 +373,8 @@ impl Page {
         }
         let n = l.near(&mut self.chip, List::Airports, z.spot, units(50), &mut near[..16]);
         for o in &near[..n] {
-            for c in 0..l.airport(&mut self.chip, o.at).1 {
-                let (hz, what) = l.airport_channel(&mut self.chip, o.at, c);
+            for c in 0..l.airport(&mut self.chip, o.at()).1 {
+                let (hz, what) = l.airport_channel(&mut self.chip, o.at(), c);
                 let kind = match what {
                     Air::Tower => Kind::Tower,
                     Air::Traffic => Kind::Pilots,
@@ -385,9 +387,17 @@ impl Page {
         }
         let n = l.near(&mut self.chip, List::Weather, z.spot, units(100), &mut near[..4]);
         for o in &near[..n] {
-            let channel = l.station(&mut self.chip, o.at).channel;
+            let channel = l.station(&mut self.chip, o.at()).channel;
             let hz = [162_550_000, 162_400_000, 162_475_000, 162_425_000, 162_450_000, 162_500_000, 162_525_000][channel as usize - 1];
             self.air.push(Station::new(hz, -56 - o.miles() as i16 / 2, Tone::None, Kind::Weather));
+        }
+        // Police, fire and towns: at every third one somebody is on the air now and then, on one of its frequencies. So the radio has something to find when it looks through them.
+        let n = around::near(&mut self.chip, z.spot, around::REACH, &mut near[..around::MOST]);
+        for i in (1..n).step_by(3) {
+            let mut c = Channel::plain(0, false);
+            if around::tell(&mut self.chip, &near[i..n], i as u32 * 5 + 2, &mut c) {
+                self.air.push(Station::new(c.hears, -72 - near[i].miles() as i16 / 2, Tone::None, Kind::Rescue));
+            }
         }
     }
 
@@ -719,6 +729,12 @@ pub extern "C" fn chip_at() -> *mut u8 {
 #[no_mangle]
 pub extern "C" fn lists_at() -> u32 {
     AT
+}
+
+/// Police, fire and towns.
+#[no_mangle]
+pub extern "C" fn safety_at() -> u32 {
+    around::AT
 }
 
 #[no_mangle]

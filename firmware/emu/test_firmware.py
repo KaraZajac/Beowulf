@@ -2950,6 +2950,111 @@ def test_learn_morse():
     return f"{asked}, the stack used {r.stack_used()} bytes"
 
 
+# --- police and fire ---
+
+def around_seattle():
+    """Who the list has around there, as lists/safety.py reads it out of the very same file: what they're called, and all of their channels."""
+    sys.path.insert(0, str(LISTS.parent))
+    import safety
+    b = bytes(load_lists(bytearray(b"\xff" * 0x20_0000))[0xC_0000:0x14_C000])
+    pack = safety.Pack(b[:int.from_bytes(b[20:24], "little")])
+    return [(pack.name(s[1]), {pack.hz(i) for i in s[4]}) for _, s in safety.near(pack, 47.611, -122.336, 40)]
+
+
+def looks_through(r, ms):
+    """Which frequencies the receiver is on meanwhile, one after the other. On most of them only for as long as it takes to see how strong somebody is there."""
+    went, until_ = [], r.t_us + ms * 1_000
+    while r.t_us < until_:
+        r.run_ms(1)
+        hz = r.rf.freq_hz()
+        if went[-1:] != [hz]:
+            went.append(hz)
+    return went
+
+
+def test_police_and_fire():
+    """One line in the list, and dozens of channels behind it. The radio looks through all of them and nothing else, again and again. Where somebody talks it stays, and two seconds after them it goes on."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), group=7, at=(1, 1, 1, 1, 1, 16, 7, 1))
+    r.tap("UP", after_ms=900)
+    went = looks_through(r, 13_000)
+    who = [name for name, all_ in around_seattle() if all_ == set(went)]
+    same(len(who), 1, f"how many stations have exactly these {len(set(went))} channels")
+    many = len(set(went))
+    assert many > 40, many
+    long = next(i for i in range(1, len(went)) if went[i] == went[0]) * 13_000 / len(went)
+    # The edge on the left is green while somebody talks.
+    name = lambda: [r.lcd.fb[160 * y + 4:160 * y + 160] for y in range(18, 42)]
+    quiet = name()
+    talks = Voice(went[many // 2], -80, every=1e6, lasts=5, at=r.t_us / 1e6 + 1)
+    r.rf.voices.append(talks)
+    found = until(r, lambda: r.speaker, long + 1_500)
+    at(r, talks.hz, "where somebody talks")
+    r.run_ms(300)
+    same(name() == quiet, True, "the same name as before")
+    until(r, lambda: not r.speaker, 6_000)
+    since = len(r.rf.tuned)
+    r.run_ms(1_700)
+    same(r.rf.tuned[since:], [], "where it went within two seconds")
+    until(r, lambda: r.rf.tuned[since:], 700)
+    # The green key stays on a channel for good.
+    r.tap("MENU", after_ms=300)
+    stays = r.rf.freq_hz()
+    same(looks_through(r, 6_000), [stays], "where it went after the green key")
+    assert r.stack_used() < STACK and not r.close(), (r.stack_used(), r.errands)
+    return f"{who[0]}: {many} channels in {long / 1000:.1f} s, somebody was found after {found / 1000:.1f}, {min(r.errands)} bytes below the stack"
+
+
+def test_police_with_a_digital_voice():
+    """A P25 call on one of a station's channels: it's found like any other, and it can be heard."""
+    import p25_radio
+    memory = said_who(load_letters(remember(load_lists(calibrated()), GMRS | HAM | FAMILY, zips=(98101,), group=7, at=(1, 1, 1, 1, 1, 16, 7, 1))), b"")
+    r = p25_radio.Digital(nor=bytes(memory), on_air=[])
+    r.run_ms(330)
+    until(r, lambda: r.first_dot, 300)
+    r.tap("EXIT", after_ms=100)
+    r.tap("UP", after_ms=900)
+    went = looks_through(r, 9_000)
+    # The call begins right when it gets there.
+    later, n = [h for h in went if h > 800_000_000][-1], len(r.rf.tuned)
+    until(r, lambda: later in r.rf.tuned[n:], 12_000)
+    t = p25_radio.Talk(later, -70, at=r.t_us / 1e6 + 0.02, name="p25-clear.modem")
+    r.rf.voices.append(t)
+    until(r, lambda: loud(r)[0], 2_500)
+    # It sits a little beside a digital call to hear it.
+    same(round(r.rf.freq_hz()), later - 8_700, "where the call is")
+    r.run_ms(t.ends * 1000 + 600 - r.t_us / 1000)
+    assert loud(r)[1] > t.ends * 1000 - 300, "it went on too early"
+    until(r, lambda: r.rf.freq_hz() not in (later, later - 8_700) and not r.enabled, 3_500)
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"heard after {loud(r)[0] - t.at * 1000:.0f} ms on {later / 1e6:.4f} MHz, the stack used {r.stack_used()} bytes"
+
+
+def test_police_while_the_battery_saver_sleeps():
+    """A station with a few channels, all day long: the receiver sleeps between two rounds, and a call is found nevertheless."""
+    few = next(all_ for _, all_ in around_seattle()[3:] if 2 <= len(all_) <= 6)
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), group=7, at=(1, 1, 1, 1, 1, 16, 7, 1))
+    while (r.run_ms(2_500), set(r.rf.tuned[-2 * len(few):]))[1] != few:
+        r.tap("UP")
+        r.rf.tuned.clear()
+    r.run_ms(13_000)
+    slept, n = r.sleep, 0
+    found = []
+    for i in range(3):
+        talks = Voice(sorted(few)[i % len(few)], -80, every=1e6, lasts=4, at=r.t_us / 1e6 + 9 + i * 0.13)
+        r.rf.voices.append(talks)
+        until(r, lambda: r.speaker, 12_500)
+        found.append(r.t_us / 1e6 - talks.at)
+        at(r, talks.hz, "where somebody talks")
+        until(r, lambda: not r.speaker, 6_000)
+    assert max(found) < 2.5, found
+    return f"{len(few)} channels, heard after {', '.join(f'{f:.1f}' for f in found)} s"
+
+
+def test_wild_keys_in_police_and_fire():
+    r = owned(memory=load_letters(load_lists(said_who(calibrated()))), zips=(98101,), group=7, on_air=[Voice(154_190_000, -84, every=5, lasts=2), Voice(453_025_000, -80, every=7, lasts=1)])
+    return wild_keys(r, 31, 60, lambda r, n: r.tap("BAND", "8", *["UP"] * (n % 4)))
+
+
 # --- digital voices (P25) ---
 
 CALLS = 146_520_000

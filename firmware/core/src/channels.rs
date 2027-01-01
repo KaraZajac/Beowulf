@@ -397,23 +397,27 @@ impl Book {
     /// Without the lists: `open` looks for them. Not a constant: that would lie in the program, a kilobyte of zeros.
     #[inline(always)]
     pub fn new() -> Book {
+        // Empty lists are all zeros, and for everything in them that's something valid: numbers, `false`, and the first word of `Shift` and `Power`. Written down one by one, the compiler would build each of them on the stack
+        // and copy it from there: a quarter of a kilobyte of the program, and more than one of the stack, at the start, where it's deepest.
+        let (ham, station, port, air) = unsafe { core::mem::zeroed() };
+        let (music, around, caught) = unsafe { core::mem::zeroed() };
         Book {
             mine: Mine::NONE,
             lists: None,
-            ham: [Near::NOTHING; HAMS],
+            ham,
             hams: 0,
-            station: [Near::NOTHING; STATIONS],
+            station,
             stations: 0,
-            port: [Near::NOTHING; PORTS],
+            port,
             ports: 0,
-            air: [(0, 0); AIRS],
+            air,
             airs: 0,
-            music: [Near::NOTHING; MUSICS],
+            music,
             musics: 0,
-            around: [Near::NOTHING; around::MOST],
+            around,
             arounds: 0,
             sub: 0,
-            caught: [Vfo::NEW; FINDS],
+            caught,
             finds: 0,
             newest: 0,
         }

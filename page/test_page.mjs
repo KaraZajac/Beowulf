@@ -267,7 +267,7 @@ const PARTS = [
     const [first, french, back] = await p.evaluate(async () => {
       const radio = async () => {
         const r = (await WebAssembly.instantiate(toBytes(BEOWULF), {})).instance.exports;
-        for (const [at, b] of [[r.lists_at(), LISTS], [r.languages_at(), LANGUAGES], [r.exams_at(), EXAMS]]) { const chip = r.chip_at(); new Uint8Array(r.memory.buffer, chip + at).set(toBytes(b)); }
+        for (const [at, b] of [[r.lists_at(), LISTS], [r.safety_at(), SAFETY], [r.languages_at(), LANGUAGES], [r.exams_at(), EXAMS]]) { const chip = r.chip_at(); new Uint8Array(r.memory.buffer, chip + at).set(toBytes(b)); }
         return r;
       };
       const run = (r, ms) => { for (let t = 0; t < ms; t += 200) r.run(200); return new Uint32Array(r.memory.buffer, r.screen(), 160 * 128).join() };

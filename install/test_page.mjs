@@ -11,13 +11,13 @@ import {Pretend} from "./pretend.js";
 import {crc32} from "./radio.js";
 
 const pw = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-core");
-const APPS = fs.readFileSync(path.join(import.meta.dirname, "../firmware/build/apps.pack"));
+const APPS = fs.readFileSync(path.join(import.meta.dirname, "../firmware/build/apps.pack")), SAFETY = fs.readFileSync(path.join(import.meta.dirname, "../lists/safety.pack"));
 const VERSION = /^version = "(.+)"/m.exec(fs.readFileSync(path.join(import.meta.dirname, "../firmware/Cargo.toml"), "utf8"))[1];
 const pictures = process.argv[2], temp = fs.mkdtempSync(path.join(os.tmpdir(), "beowulf-page-"));
 const build = (name, ...options) => { const f = path.join(temp, name); execFileSync("python3", [path.join(import.meta.dirname, "build.py"), "--out", f, ...options]); return f; };
 const READY = build("ready.html"), EARLY = build("early.html", "--early");
-// Something in the place of Baofeng's two files, and somebody in the place of GitHub who gives them away.
-const baofengs = new Pretend({pace: 0}).baofengs(), names = {firmware: "Baofeng_UV-5RM_5RHNRF_V0.22.BF", letters: "Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin"};
+// Something in the place of Baofeng's three files, and somebody in the place of GitHub who gives them away.
+const baofengs = new Pretend({pace: 0}).baofengs(), names = {firmware: "Baofeng_UV-5RM_5RHNRF_V0.22.BF", letters: "Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin", voices: "Baofeng_UV-5RM_5RHNRF_V0.22_voices.bin"};
 for (const [k, b] of Object.entries(baofengs)) fs.writeFileSync(path.join(temp, names[k]), b);
 const server = http.createServer((q, a) => {
   const name = path.basename(q.url);
@@ -59,10 +59,10 @@ async function open(name, file, {radio = "{pace: 0}", serial = true, slow = 0, k
 const picture = async (page, name) => { if (pictures) { await page.waitForTimeout(1000); await page.screenshot({path: path.join(pictures, name + ".png")}); } };
 const now = page => page.locator(".now").getAttribute("id");
 const text = (page, q) => page.locator(q).innerText();
-/** What's on the radio now: sums of its parts, to compare. `voices` is what the factory has behind the lists, what Beowulf keeps there, and what's behind the apps. */
+/** What's on the radio now: sums of its parts, to compare. `kept` is what Beowulf itself keeps behind the lists, and what's behind the apps. `safety`: police and fire are there, to the last byte. */
 /** What's on the radio, and what runs there. The page is done as soon as the radio restarts, and that takes it a moment. */
-const onIt = async page => await page.waitForFunction(() => real.runs !== "starting") && page.evaluate(([long, sum]) => { const {crc32} = T["radio.js"], m = real.memory, behind = 0x1E_8000 + long; return {program: real.program && crc32(real.program), all: crc32(m), channels: crc32(m.subarray(0, 0x1_0000)),
-  lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), voices: [crc32(m.subarray(0xC_0000, 0x16_0000)), crc32(m.subarray(0x1A_0000, 0x1B_0000)), crc32(m.subarray(behind))].join(), apps: crc32(m.subarray(0x1E_8000, behind)) === sum, wrote: real.wrote.size, runs: real.runs}; }, [APPS.length, crc32(APPS)]);
+const onIt = async page => await page.waitForFunction(() => real.runs !== "starting") && page.evaluate(([long, sum, many, near]) => { const {crc32} = T["radio.js"], m = real.memory, behind = 0x1E_8000 + long; return {program: real.program && crc32(real.program), all: crc32(m), channels: crc32(m.subarray(0, 0x1_0000)),
+  lists: String.fromCharCode(...m.subarray(0x1_0000, 0x1_0004)), safety: crc32(m.subarray(0xC_0000, 0xC_0000 + many)) === near, kept: [crc32(m.subarray(0x14_C000, 0x16_0000)), crc32(m.subarray(0x1A_0000, 0x1B_0000)), crc32(m.subarray(behind))].join(), apps: crc32(m.subarray(0x1E_8000, behind)) === sum, wrote: real.wrote.size, runs: real.runs}; }, [APPS.length, crc32(APPS), SAFETY.length, crc32(SAFETY)]);
 
 async function answer(page, line = "5rhnrf b") {
   await page.fill("#check input", line);
@@ -118,7 +118,7 @@ const tests = {
     await page.click("#letters [data-do=replace]");
     await page.waitForSelector("#home .save");
     check(`${name}: everything is as it came from the shop, and no buttons were needed`, await asFromTheShop(page));
-    check(`${name}: it asked for the two files, and nobody for anything else`, page.asked.length === 3 && page.asked.slice(1).every(u => u.startsWith(FROM)), page.asked.join());
+    check(`${name}: it asked for the three files, and nobody for anything else`, page.asked.length === 4 && page.asked.slice(1).every(u => u.startsWith(FROM)), page.asked.join());
     await picture(page, "back-home");
     // And Beowulf once more, right from there.
     await page.click("#home .save");
@@ -203,7 +203,7 @@ const tests = {
     await hold(page);
     await page.waitForSelector("#ready .save");
     const after = await onIt(page);
-    check(`${name}: everything is on it, and nothing else has changed`, after.program && after.lists === "BEOL" && after.apps && !before.apps && after.channels === before.channels && after.voices === before.voices, JSON.stringify([before, after]));
+    check(`${name}: everything is on it, and nothing else has changed`, after.program && after.lists === "BEOL" && after.safety && !before.safety && after.apps && !before.apps && after.channels === before.channels && after.kept === before.kept, JSON.stringify([before, after]));
     check(`${name}: all steps are ticked`, (await page.locator(".done svg").count()) === 5);
     const [both] = await Promise.all([page.waitForEvent("download"), page.click("#ready .save")]);
     check(`${name}: and a file with all copies`, fs.statSync(await both.path()).size > 2_162_000);

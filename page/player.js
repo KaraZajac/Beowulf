@@ -129,11 +129,11 @@ const EXAMPLES={
  drive:[say("A long drive"),x=>[['exit',HOLD,3200],[x.drives,0,300]]],
  language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(4,['up']),['menu'],['down'],['down'],['menu'],['exit']]]};
 
-// Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists`, `words` and `exams` are the files for its memory chip. The page hears of what's on the
+// Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists`, `safety`, `words` and `exams` are the files for its memory chip. The page hears of what's on the
 // air by `says(who, what, kind)` (in, out, secret, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
 // `voices` whether the friend's radio or the owner's voice is on. `listens()` says whether the computer's own keys are for the radio right now. What the radio remembers lies in the
 // browser's storage under names that begin with `keeps`. `tongue` is the number of the language that the radio goes back to after the example with another one.
-async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
+async function mountRadio(box,{core,lists,safety,words,exams,keeps='beowulf.',tongue=0,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
  const kept=shelf(keeps),$=q=>box.querySelector(q),cv=$('canvas'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
  let r,saved=0,said='',plays=0,trip='',speaks=false,used=false,lent=null,shown='';
  const chip=(at,n)=>new Uint8Array(r.memory.buffer,r.chip_at()+at,n);
@@ -240,7 +240,7 @@ async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,
   fresh(){stop();lent=null;shown='';for(const[k,at,n]of parts()){chip(at,n).fill(255);kept.set(k,null)}turnOn()}};
 
  r=x.core=await core();
- put(r.lists_at(),lists);if(words)put(r.languages_at(),words);if(exams)put(r.exams_at(),exams);
+ put(r.lists_at(),lists);if(safety)put(r.safety_at(),safety);if(words)put(r.languages_at(),words);if(exams)put(r.exams_at(),exams);
  for(const[k,at]of parts()){const s=kept.get(k);if(s)try{put(at,toBytes(s))}catch{}}
  // The radio as a whole can be where the keyboard is: a key that was pressed with the mouse doesn't keep Enter and the space bar for itself.
  const body=box.matches('.radio')?box:$('.radio');body.tabIndex=-1;body.style.outline='none';

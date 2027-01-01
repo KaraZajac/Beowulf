@@ -134,7 +134,7 @@ $('#pick').insertAdjacentHTML('beforeend',besidePick());
 besideTips($('#bars'));
 besideChoice($('#table'),$('#pick'));
 
-mountRadio($('#radio'),{core,lists:toBytes(LISTS),words:toBytes(LANGUAGES),exams:toBytes(EXAMS),says:tell,
+mountRadio($('#radio'),{core,lists:toBytes(LISTS),safety:toBytes(SAFETY),words:toBytes(LANGUAGES),exams:toBytes(EXAMS),says:tell,
  friends:on=>$('#friend').classList.toggle('hit',on),voices:on=>$('#speak').classList.toggle('hit',on)}).then(radio=>{
  Object.keys(EXAMPLES).forEach((name,i)=>$('#try'+i).addEventListener('click',()=>{
   const top=$('#bubble').getBoundingClientRect().top;if(top<0||top>innerHeight*.4)$('#bubble').scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});

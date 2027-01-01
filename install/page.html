@@ -223,7 +223,7 @@ header,.steps,.more{grid-column:1}
 <ol class="steps" id="steps-back" hidden>
 <li id="files"><b>1</b><h2>Get Baofeng's files</h2><div class="what"></div></li>
 <li id="plug-in"><b>2</b><h2>Plug it in</h2><div class="what"></div></li>
-<li id="letters"><b>3</b><h2>Put its letters back</h2><div class="what"></div></li>
+<li id="letters"><b>3</b><h2>Put its letters and voice back</h2><div class="what"></div></li>
 <li id="stock"><b>4</b><h2>Replace the firmware</h2><div class="what"></div></li>
 <li id="home"><b>5</b><h2>As it was</h2><div class="what"></div></li>
 </ol>
@@ -297,7 +297,7 @@ header,.steps,.more{grid-column:1}
 </template>
 <template id="t-flash"><p>Leave the radio and the cable alone now. If it's interrupted all the same, nothing is lost: just start again.</p></template>
 <template id="t-chip"><p>First a copy of the whole memory chip. That takes about two minutes.</p></template>
-<template id="t-lists"><p><span data-is="repeaters"></span> ham repeaters, <span data-is="airports"></span> airports, <span data-is="weather"></span> weather and <span data-is="music"></span> FM stations, all across the United States.</p></template>
+<template id="t-lists"><p><span data-is="repeaters"></span> ham repeaters, <span data-is="airports"></span> airports, <span data-is="weather"></span> weather and <span data-is="music"></span> FM stations, and who's who among <span data-is="safety"></span> police, fire, town and county stations, all across the United States.</p></template>
 <template id="t-rest"><p>And now its large letters, the languages and the questions for the ham license. That takes almost a minute: please leave the cable in until the last step.</p></template>
 <template id="t-bar"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="count"><span data-part="percent">0 %</span><span class="soft" data-part="left"></span></p></template>
 <template id="t-ready">
@@ -308,7 +308,7 @@ header,.steps,.more{grid-column:1}
 <div class="row"><button class="save" data-do="save"><svg width="20" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 0v13M4 8l6 6 6-6M1 20h18"/></svg><span>Save the copies of this radio</span></button><button class="plain" data-do="fresh">Another radio</button></div>
 </template>
 <template id="t-files">
-<p>Baofeng's firmware V0.22 and the letters that belong to it, half a megabyte. They aren't part of Beowulf, so this page gets them <a href="https://github.com/KaraZajac/baofeng-5rhnrf-stock" target="_blank" rel="noopener">from GitHub</a> and checks that nothing in them was changed.</p>
+<p>Baofeng's firmware V0.22, and the letters and the voice that belong to it, a megabyte in all. They aren't part of Beowulf, so this page gets them <a href="https://github.com/KaraZajac/baofeng-5rhnrf-stock" target="_blank" rel="noopener">from GitHub</a> and checks that nothing in them was changed.</p>
 <p class="soft">They're for radios that say <b>5RHNRF</b>, without a B. This page looks before it changes anything.</p>
 <div class="row"><button class="go" data-do="get" data-if="finished">Get the files</button><button class="plain" data-do="pretend">Try it with a simulated radio</button></div>
 </template>
@@ -328,7 +328,7 @@ header,.steps,.more{grid-column:1}
 <p><b>Was it on its way back to the factory firmware, and something interrupted that?</b> Then it goes on from here.</p>
 <div class="row"><button class="go" data-do="replace">Yes, go on</button><button class="plain" data-do="keep">No, leave it</button></div>
 </template>
-<template id="t-letters"><p>Beowulf's lists are where Baofeng's firmware keeps its letters. So those go back first.</p></template>
+<template id="t-letters"><p>Beowulf's lists are where Baofeng's firmware keeps its letters and its voice. So those go back first.</p></template>
 <template id="t-starts"><p>Baofeng's firmware is on it. The radio is starting, and this page looks whether everything is as it should be.</p><div class="bar waits"><i></i></div></template>
 <template id="t-home">
 <p>Baofeng's V0.22 runs on it again. You can unplug the cable.</p>

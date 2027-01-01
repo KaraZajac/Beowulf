@@ -2,7 +2,7 @@
 
 `lists/build.py` packs ZIP codes, ham repeaters, airports, weather stations and FM stations of the whole United States into one file, `lists/us.pack`,
 **593 KB**. It goes into the memory chip at `0x010000`, where the factory keeps a Chinese font. The radio reads it as it is, nothing is
-unpacked. `firmware/core/src/lists.rs` reads it.
+unpacked. `firmware/core/src/lists.rs` reads it. Since 0.8.2 there's a second file, [police, fire and towns](#police-fire-and-towns).
 
 | List | Entries | From | Allowed |
 |---|---|---|---|
@@ -36,7 +36,7 @@ calculation with the plain tables: the same stations, frequencies, distances and
 
 ## Format, version 3
 
-It may take 640 KB. Behind it 32 KB are free, from `0x0B8000` on come the English words of the parts that are fetched, and from `0x0BD000` on the large letters.
+It may take 640 KB. Behind it 32 KB are free, from `0x0B8000` on come the English words of the parts that are fetched, from `0x0BD000` on the large letters, and from `0x0C0000` on the second file.
 
 Numbers have the low byte first. Positions are in 1/256 degree (0.27 miles), counted from 17° north and 181° west.
 
@@ -63,3 +63,47 @@ first two bytes of each say where in the square it is.
 
 Names have 16 letters of 6 bits each: space, `A` to `Z`, `a` to `z`, `0` to `9`, `'`. Call signs are numbers to the base 37. A tone is its number among the
 privacy codes, 1 to 121, then come the 12 tones and 22 digital codes that have none (`numbered` in `firmware/core/src/codes.rs`).
+
+## Police, fire and towns
+
+Who's that on 453.125? And what's there to hear around here besides ham radio? `lists/safety.py` packs that into `lists/safety.pack`, **468 KB**. It goes into the memory chip at `0x0C0000`, where the factory keeps
+the picture it starts with and a recorded voice that Beowulf never used (Kara, 2027-01-01). The loaders put both back on the way to the factory firmware. `firmware/core/src/around.rs` reads it.
+
+**From the FCC's license database** (ULS, private land mobile, as of 2026-12-27), which is public domain. It's the same one that everybody else's lists begin with, and nobody has to be asked. Of 106,596 active licenses for
+public safety it takes those with a transmitter that stands somewhere, on a frequency that the radio hears, with a kind of signal that it understands: **35,542 stations with 166,181 frequencies.** A station is whoever has the license, in one
+neighborhood: all of its towers within 17 miles count as one.
+
+| | |
+|---|---|
+| In | police, sheriffs, fire, 911 centers, ambulances and hospitals, towns, counties, states, schools, transit and roads, parks, water and power. FM, and P25's first phase |
+| Left out | what sends only data, DMR, NXDN, P25's second phase where the license says so, and the channels that all teams share: those are among the emergency channels above. Companies, and the federal government, which the FCC has no licenses for |
+
+**What it doesn't know,** and nobody should promise:
+
+- **Who's encrypted.** More and more police forces are, and the license doesn't say so. Then the radio shows a call and stays quiet.
+- **Which frequencies of a network carry its voices.** Large cities have networks that give each call any of their channels, and many of those are P25's second phase by now, whatever the license says. The radio looks through all frequencies that the
+  licensee has there, and what it understands it stays with.
+- **Whether anybody still uses it.** A license lasts for ten years.
+
+**The names** are short, because the radio has room for 16 letters: `KING COUNTY FIRE PROTECTION DISTRICT 20` is "King 20", and beside it stands "Fire". The program knows every town in the country by the Census Bureau's list, so Port Angeles stays a town and
+doesn't become a port, and College Station no school. Nothing about persons is read.
+
+**A place has the 48 nearest within 40 miles.** At 400 random ZIP codes there was always somebody, 40 stations in the middle, with some 120 different frequencies.
+
+**Checked:** `lists/safety.py` reads back all that it has packed, and the radio's own reader gets the same stations, names, frequencies, distances and directions around three places as Python does (`firmware/core/src/around.rs`).
+
+### Format, version 1
+
+It may take 560 KB. Numbers have the low byte first, and what's counted in bits begins with the highest one of each byte.
+
+**Header, 64 bytes:** `BEOP`, the version (1), how many kinds there are, two spare bytes, how many squares, frequencies and names (2 each), 2 spare bytes, the source's date as `yyyymmdd` (4), the length of the whole file (4), CRC-32 of everything
+after the header (4), where the frequencies, the marks, the names and the squares begin (4 each), spare bytes, CRC-16 of the header (2).
+
+**Frequencies:** each that occurs, once, sorted, 3 bytes in steps of 1.25 kHz. Everything else counts them by their place in here.
+
+**Names:** sorted, 6 bits for each letter as above, and one more: 1 is a space, and 0 ends the name. The marks say at which bit every sixteenth name begins (3 bytes each).
+
+**Squares** of one degree, 7 bytes for each that has anything in it: `row * 128 + column` (2) as above, where its stations begin, counted from behind this table (3), and how many there are (2).
+
+**A station,** bit by bit: what it is (4), its name (14), how far north and east in the square, in 1/64 degree (6 each), how many frequencies it has besides the first, a number `k` (4), and the frequencies: the first one's place in the table, and for each
+of the others how many places are left out between it and the one before. These last numbers are Rice codes: a number `n` is `n >> k` ones, a zero, and the lowest `k` bits. For how many there are, `k` is 2. Each square begins with a whole byte.

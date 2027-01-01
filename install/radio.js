@@ -5,12 +5,12 @@
 //   port    the cable: write(bytes), read(n, seconds) gives what has come by then, clear(), wait(seconds), clock() in seconds
 //   person  tell(what, data), ask(what, data), progress(what, done from 0 to 1)
 //   store   keeps the copies: of(radio): those of one as {name, bytes}, chip(radio): is there a whole copy of its memory chip?, keep(radio, name, bytes)
-//   files   {program, lists, words, languages, exams, apps}
+//   files   {program, lists, safety, words, languages, exams, apps}
 //
 // This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
 
-// MARKS: from there to 0x1_0000 is what tells one radio from another.
-const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 640 * 1024, WORDS = 0xB_0000, WORDS_ROOM = 64 * 1024, LANGUAGES = 0x16_0000, LANGUAGES_ROOM = 256 * 1024, EXAMS = 0x1B_0000, EXAMS_ROOM = 224 * 1024, APPS = 0x1E_8000, APPS_ROOM = 96 * 1024, LISTS_END = 0xC_0000, PROGRAM_ROOM = 61_440;
+// MARKS: from there to 0x1_0000 is what tells one radio from another. SAFETY: police, fire, towns and counties. The factory has the picture it starts with and its voice there.
+const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 640 * 1024, WORDS = 0xB_0000, WORDS_ROOM = 64 * 1024, LANGUAGES = 0x16_0000, LANGUAGES_ROOM = 256 * 1024, EXAMS = 0x1B_0000, EXAMS_ROOM = 224 * 1024, APPS = 0x1E_8000, APPS_ROOM = 96 * 1024, SAFETY = 0xC_0000, SAFETY_ROOM = 560 * 1024, PROGRAM_ROOM = 61_440;
 /** What the radio chip says on boards without a B. */
 const FD6818 = 0x4819;
 const ACK = 6, NOTHING = new Uint8Array(0);
@@ -170,6 +170,16 @@ export class Radio {
   }
 
   write(at, data) { return this.ask("W", at / 64, data, 2); }
+  /** Would it let anybody write there? It gets what it has already, so nothing changes. Until 0.8.1 no Beowulf did where the factory has its picture and its voice. */
+  async takes(at) {
+    try {
+      await this.write(at, await this.read(at, 64));
+    } catch (e) {
+      if (e.kind !== "refused") throw e;
+      return false;
+    }
+    return true;
+  }
   percent(n) { return this.ask("P", Math.floor(n)); }
 
   /** CRC-32 of the first so many KB of the program. */
@@ -347,12 +357,13 @@ export class Kestrel {
 // --- the files that go on the radio ---
 
 /** The files, filled up to whole blocks and sectors. Trouble if one isn't what it should be. */
-export function checked({program, lists, words, languages, exams, apps}) {
+export function checked({program, lists, safety, words, languages, exams, apps}) {
   const word = at => get32le(program, at), damaged = what => new Trouble("files", `${what} on this page is damaged. Nothing was changed. Load the page again.`);
   const name = letters("BEOWULF");
   const named = program.some((b, i) => b === name[0] && same(program.subarray(i, i + name.length), name));
   if (!(named && program.length <= PROGRAM_ROOM && word(0) > 0x2000_0000 && word(0) <= 0x2000_4000 && word(4) > 0x0800_1000 && word(4) < 0x0801_0000 && word(4) & 1)) throw damaged("The firmware");
   if (!begins(lists, "BEOL\x03") || lists.length > LISTS_ROOM || get32le(lists, 28) !== lists.length || get32le(lists, 32) !== crc32(lists.subarray(64))) throw damaged("The list of repeaters");
+  if (!begins(safety, "BEOP\x01") || safety.length > SAFETY_ROOM || get32le(safety, 20) !== safety.length || get32le(safety, 24) !== crc32(safety.subarray(64))) throw damaged("The list of police and fire");
   // These have a checksum at the end.
   if (words.length !== WORDS_ROOM || crc16(words, 0xFFFF)) throw damaged("The file of letters");
   if (!begins(languages, "BEOT") || languages.length % SECTOR || languages.length > LANGUAGES_ROOM || crc16(languages, 0xFFFF)) throw damaged("The file of languages");
@@ -364,7 +375,7 @@ export function checked({program, lists, words, languages, exams, apps}) {
   // And it's the checksum of the program as it was before it got the stamp.
   const before = i => { const b = program.slice(); b.fill(255, i, i + 4); return crc32(b); };
   if (!places.some(i => before(i) === get32le(apps, 4))) throw damaged("The firmware");
-  return {program: padded(program, 1024, 0), lists: padded(lists, SECTOR, 255), words, languages, exams, apps};
+  return {program: padded(program, 1024, 0), lists: padded(lists, SECTOR, 255), safety: padded(safety, SECTOR, 255), words, languages, exams, apps};
 }
 
 /** The two parts of one of Baofeng's own files, as they go over the wire: the firmware, and the block of data that belongs to it. The bootloader wants whole
@@ -598,7 +609,7 @@ export class Loader {
 
   /** The firmware, the lists, the letters, the languages and the license questions. Before anything changes, everything that can be copied is copied. */
   async install() {
-    const {program, lists, words, languages, exams, apps} = checked(this.files), {person} = this;
+    const {program, lists, safety, words, languages, exams, apps} = checked(this.files), {person} = this;
     const who = await this.who();
     if (who === "nobody") throw this.nobody();
     if (who === "beowulf" && await this.radio.program(program.length / 1024) === crc32(program)) {
@@ -629,17 +640,18 @@ export class Loader {
     await this.haveCopy();
     await this.radio.percent(0);
     // The settings are among the apps, and their words are with the letters: so those two come first, and never the settings without their words.
-    const news = [await this.fill("words", WORDS, words), await this.fill("apps", APPS, apps, true), await this.fill("lists", LISTS, lists, true), await this.fill("languages", LANGUAGES, languages),
+    const news = [await this.fill("words", WORDS, words), await this.fill("apps", APPS, apps, true), await this.fill("lists", LISTS, lists, true), await this.fill("safety", SAFETY, safety, true),
+      await this.fill("languages", LANGUAGES, languages),
       await this.fill("exams", EXAMS, exams, true)];
     if (!news.some(Boolean)) await person.tell("up to date");
     await this.radio.restart();
     await person.tell("done", {version: this.hello.version});
   }
 
-  /** Back to the factory firmware. First its letters, because only Beowulf can write there, then the firmware and its block of data. */
-  async stock({firmware, letters}) {
-    const {person} = this, parts = regions(firmware), room = new Uint8Array(LISTS_END - LISTS).fill(255);
-    if (!letters.length || letters.length > room.length) throw new Trouble("damaged", "The factory's letters aren't what they should be. Nothing was changed.");
+  /** Back to the factory firmware. First its letters, its picture and its voice, because only Beowulf can write there, then the firmware and its block of data. */
+  async stock({firmware, letters, voices}) {
+    const {person} = this, parts = regions(firmware), room = new Uint8Array(SAFETY - LISTS).fill(255);
+    if (!letters.length || letters.length > room.length || voices.length !== SAFETY_ROOM) throw new Trouble("damaged", "The factory's letters or its voice aren't what they should be. Nothing was changed.");
     room.set(letters);
     const who = await this.who();
     let inside = FD6818, before = null;
@@ -656,11 +668,15 @@ export class Loader {
     await person.tell("back found", {who, version: this.hello?.version});
     if (who === "beowulf") {
       if (!await person.ask("back")) throw new Stopped("back", "Nothing was changed.");
+      if (!await this.radio.takes(SAFETY + 64) && !same(await this.radio.sums(SAFETY, SAFETY_ROOM / SECTOR), sectors(voices).map(crc32))) {
+        throw new Trouble("older", "Where the factory has its voice are the lists of a newer Beowulf, and the one that's on the radio can't write there. So bring it up to date first, with the other way through this page. Nothing was changed.");
+      }
       before = await this.marks();
       await this.radio.percent(0);
       // The words of the apps go away in a moment. Without their table of contents the radio says that it has none, instead of showing rubbish.
       await this.radio.write(APPS, new Uint8Array(64).fill(255));
       await this.fill("letters", LISTS, room, true);
+      await this.fill("voices", SAFETY, voices, true);
     } else if (!await person.ask("halfway")) {
       throw new Stopped("back", "Nothing was changed.");
     }

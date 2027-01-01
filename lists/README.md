@@ -1,8 +1,10 @@
 # The open repeater list
 
 `build.py` packs all lists for the radio, see [docs/LISTS.md](../docs/LISTS.md). `cache/`, `us-plain/` and `us.pack` are made by it. Only `us.pack` is in the repository.
+`safety.py` packs who has licenses for public safety, from the FCC, into `safety.pack`, which is in the repository, too ([how](../docs/LISTS.md#police-fire-and-towns)). `--get` fetches five tables of the FCC's file first, 270 MB. It needs the
+Census Bureau's towns as well: `build.py --get`.
 `fcc.py` gets the FM stations first: six tables of the FCC's license database, some 200 MB of it, without loading the rest.
-`emergency.csv` has the channels of the group "Emergency", typed in from CISA's field guide, with its name for each and the page.
+`emergency.csv` has the channels that all rescuers share, at the end of the group "Police & Fire", typed in from CISA's field guide, with its name for each and the page.
 
 `repeaters-us.csv` is a free and open list of repeaters, put together from what the people who run them say themselves. Kara's idea, 2026-12-26: instead of asking for somebody else's.
 
@@ -37,4 +39,4 @@ After adding: `python3 lists/build.py`, then `firmware/check.sh`. The first time
 Whoever finds a mistake or misses a repeater can [say so](https://github.com/KaraZajac/Beowulf/issues). It helps to have the page of the club or owner that says it.
 
 **License:** `repeaters-us.csv` and `emergency.csv` are free for everyone and for any use, other radio firmware included ([CC0](LICENSE)). `us.pack` also has HearHam's and Indiana's repeaters in it, by their
-words above, and lists of the United States' government, which are public domain. The programs are under the [GPL-3.0](../LICENSE), like all of Beowulf.
+words above, and lists of the United States' government, which are public domain. So is all of `safety.pack`. The programs are under the [GPL-3.0](../LICENSE), like all of Beowulf.

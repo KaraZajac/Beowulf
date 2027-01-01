@@ -318,6 +318,10 @@ const STAYED: u32 = 3_000;
 
 /// A scan stays on a channel this long. On Kara's radios it takes 60 to 80 ms until a voice is certain, the way there included.
 const HOP: u32 = 100;
+/// So long it takes to ask how strong one is, on the way to the next one.
+const GLANCE: u32 = 12;
+/// See `Ui::skips`.
+const SKIPS: usize = 8;
 /// The music chip takes its time: it's asked for the first time 200 ms after it was tuned (`main.rs`).
 const MUSIC_HOP: u32 = 300;
 /// The search for the next FM station stops on top of a hill: where the strength is so many decibels above the lowest place since the last station, and falls by so many behind it. By strength alone everything was a station where
@@ -590,6 +594,9 @@ pub struct Ui {
     /// The first steps (`steps.rs`): what the radio waits for, so that one of them has been done, and which one that is.
     goal: u8,
     step: u8,
+    /// Frequencies of police and fire where something sends all the time, such as a network's own data. Their scan leaves them out until the radio is turned off. A ninth one takes the place of the first.
+    skips: [u32; SKIPS],
+    skipped: u8,
 }
 
 impl Ui {
@@ -632,6 +639,8 @@ impl Ui {
             from: Vfo::NEW,
             hill: (0, 0, 0),
             looks: true,
+            skips: [0; SKIPS],
+            skipped: 0,
             looked_out: 0,
             astray: false,
             outlook: 0,
@@ -684,7 +693,8 @@ impl Ui {
             arrived: 0,
             typing: Typing::NONE,
             held: false,
-            heard: Heard { list: [(0, 0); 32], spent: 0 },
+            // All zeros, as the lists of the book (`Book::new`).
+            heard: Heard { list: unsafe { core::mem::zeroed() }, spent: 0 },
             shown: draw::Shown::NOTHING,
         }
     }
@@ -835,6 +845,11 @@ impl Ui {
                 self.part = Part::Lists;
                 self.extra_probe(m)
             }
+            // Police and fire have hundreds of channels. To listen to one takes 100 ms, and to ask how strong it is 10. At squelch 0 that's all it's asked: a digital voice isn't clean.
+            Screen::Scan if self.sure && self.pick.group == Group::Emergency && !self.naps() => {
+                self.hop(m);
+                Some(Probe::Level(Tuning { hears: self.here.hears, wide: true, am: self.here.am, tone: Tone::None, squelch: 0 }))
+            }
             Screen::Channel if self.reading < READ => {
                 Some(Probe::Level(Tuning { hears: channels::weather(self.reading), wide: true, am: false, tone: Tone::None, squelch: 1 }))
             }
@@ -856,6 +871,12 @@ impl Ui {
         self.outlook = 0;
         match (self.screen, a) {
             (Screen::Extra | Screen::Busy, a) => self.extra_answer(a, ms),
+            (Screen::Scan, Answer::Level(dbm)) if self.pick.group == Group::Emergency => {
+                // Somebody, perhaps. So now it listens.
+                let hears = self.here.hears;
+                self.sure = dbm <= SOMEBODY || self.skips.iter().any(|&hz| hz == hears);
+                self.hopped = self.now;
+            }
             (Screen::Scan, a) if self.fetched == Part::Lists.number() as u8 => self.extra_answer(a, ms),
             (Screen::Channel, Answer::Level(dbm)) if self.reading < READ => {
                 self.levels[self.reading as usize] = dbm;
@@ -919,12 +940,17 @@ impl Ui {
             // The other chip does it all.
             return true;
         }
-        // Every channel of the watch list gets a turn, the first one with the time it takes to wake up.
-        let round = NAP + if self.sweeps() { self.book.marks() as u32 * HOP + 20 } else { AWAKE };
+        // Every channel of the watch list gets a turn, or every one that the station has, the first one with the time it takes to wake up.
+        let round = NAP
+            + match self.sweeps() {
+                true if self.looks => self.here.many as u32 * GLANCE + AWAKE,
+                true => self.book.marks() as u32 * HOP + 20,
+                false => AWAKE,
+            };
         self.saves() && (self.calm() - CALM) % round < NAP
     }
 
-    /// The scan of the watch list. It may go on all day, so it saves the battery and looks out for the weather like the channel's own screen does.
+    /// The scan of the watch list, or of one station's channels. It may go on all day, so it saves the battery and looks out for the weather like the channel's own screen does.
     fn sweeps(&self) -> bool {
         self.screen == Screen::Scan && (self.pick.group == Group::Watch || self.looks)
     }
@@ -1431,6 +1457,12 @@ impl Ui {
                 return;
             }
         }
+        let stays = press == Press::Tap && (matches!(key, Key::Menu | Key::Exit) || key == Key::Star && self.stopped);
+        if self.screen == Screen::Scan && self.looks && !stays {
+            // That it looks through a station's channels began by itself. So every key does what it does on the channel, but for three: green and red stay on the frequency where it is, and the star leaves it out if it has
+            // stopped there.
+            self.home(m);
+        }
         if self.screen == Screen::Channel {
             return self.channel_key(key, press, m);
         }
@@ -1468,11 +1500,9 @@ impl Ui {
         }
         match (self.screen, go) {
             (Screen::Scan, Go::Ok) => self.take(m),
-            // From one station to the next one. That's looked through, too.
-            (Screen::Scan, Go::Up | Go::Down) if self.looks => {
-                let p = self.book.step(self.pick, go == Go::Up, self.kept.owner.gmrs);
-                self.home(m);
-                self.tune(p, m);
+            (Screen::Scan, Go::Star) if self.pick.group == Group::Emergency => {
+                // Only this frequency, and not all that the station has.
+                self.skip();
             }
             (Screen::Scan, Go::Up | Go::Down | Go::Star) => {
                 let n = self.pick.n as usize;
@@ -1586,12 +1616,12 @@ impl Ui {
 
     /// The channel that was only looked at becomes the one the radio is on.
     fn take<M: Memory>(&mut self, m: &mut M) {
-        let (p, sub, scans) = (self.book.real(self.pick), self.book.sub, self.screen == Screen::Scan);
+        let (p, sub, lists) = (self.book.real(self.pick), self.book.sub, self.screen == Screen::List);
         self.from = self.kept.vfo;
         self.home(m);
         self.tune(p, m);
-        if scans {
-            // The scan was on this frequency, and that's the one, if the station has several.
+        if !lists {
+            // The scan was on this frequency, or the mark among the bars, and that's the one, if the station has several.
             (self.looks, self.book.sub) = (false, sub);
             self.look_again(m);
         }
@@ -1654,7 +1684,10 @@ impl Ui {
             (Key::Side1, Press::Tap) => {
                 self.levels = [-128; BARS];
                 (self.next, self.follow) = (0, true);
-                self.rank = if dial { LEFT as u16 } else { (self.book.rank(here) - self.before()).min(self.bars() - 1) };
+                // Which of a station's channels it's on, for when it comes back from there.
+                self.value = self.book.sub;
+                let on = if self.here.many > 1 { self.value % self.here.many } else { self.book.rank(here) - self.before() };
+                self.rank = if dial { LEFT as u16 } else { on.min(self.bars() - 1) };
                 self.go(Screen::Busy);
             }
             (Key::Side1, Press::Hold) => (self.open, self.guest) = (!self.open, false),
@@ -1830,6 +1863,8 @@ impl Ui {
         }
         self.from = self.kept.vfo;
         (self.open, self.direct, self.looks) = (false, false, false);
+        // What's scanned now may be another group, so how many channels the last station had doesn't count any more.
+        self.here.many = 0;
         self.go(Screen::Scan);
         self.up = up;
         self.hop(m);
@@ -1871,9 +1906,16 @@ impl Ui {
                 }
             }
         }
-        self.look_again(m);
+        self.look_here(m);
         self.hopped = self.now;
         self.stopped = false;
+    }
+
+    /// Police and fire: nothing to listen to on this frequency.
+    fn skip(&mut self) {
+        self.skips[self.skipped as usize % SKIPS] = self.here.hears;
+        self.skipped = self.skipped.wrapping_add(1);
+        (self.sure, self.stopped) = (true, false);
     }
 
     /// While it wanders, the screen has the megahertz it's at.
@@ -1884,7 +1926,7 @@ impl Ui {
     fn scan_on<M: Memory>(&mut self, st: &Status, m: &mut M) {
         if self.music() == 0 && self.naps() || self.outlook != 0 {
             // Asleep, or at the weather station for a moment. Whoever's turn it is has all of it afterwards. While it looks for music the receiver rests, too, if it has no channel to guard: that isn't a nap.
-            self.hopped = self.now;
+            (self.hopped, self.sure) = (self.now, false);
             return;
         }
         let here = self.now.wrapping_sub(self.hopped);
@@ -1920,17 +1962,26 @@ impl Ui {
             self.stopped = true;
             self.hopped = self.now;
         } else if here >= self.waits(st, if self.music() != 0 { MUSIC_HOP } else if st.signal { TONE_WAIT } else { HOP }) {
-            self.hop(m);
+            if self.pick.group == Group::Emergency {
+                // On to the next ones, by how strong they are (`probe`). Never again to what says itself that there's only data.
+                if st.digital == Digital::Data {
+                    self.skip();
+                }
+                self.sure = true;
+            } else {
+                self.hop(m);
+            }
         }
     }
 
     // --- the busy view ---
 
-    /// How many bars: the channels of the group, or the frequencies around the one dialed. A long group has several screens full of them.
+    /// How many bars: the channels of the group, those of the station if it has several, or the frequencies around the one dialed. A long group has several screens full of them.
     fn bars(&self) -> u16 {
         match self.kept.group {
             Group::Vfo => 2 * LEFT as u16 + 1,
             Group::Family => family::CHANNELS as u16,
+            _ if self.here.many > 1 => self.here.many.min(BARS as u16),
             g => (self.book.count(g, self.kept.owner.gmrs) - self.before()).min(BARS as u16),
         }
     }
@@ -1944,18 +1995,22 @@ impl Ui {
     /// The place that belongs to a bar.
     #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
     fn behind(&self, i: u16) -> Option<Place> {
+        if self.here.many > 1 {
+            return Some(self.kept.here());
+        }
         self.book.nth(self.kept.group, i + self.before(), self.kept.owner.gmrs)
     }
 
     /// The channel of a bar.
     #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
-    fn bar<M: Memory>(&self, i: u16, m: &mut M) -> Option<Channel> {
+    fn bar<M: Memory>(&mut self, i: u16, m: &mut M) -> Option<Channel> {
         if self.kept.group == Group::Vfo {
             let v = &self.kept.vfo;
             let step = v.by();
             // Beside a gap in what the chip can tune to, and at either end, the last frequency before it.
             return Some(Channel::plain(reach((v.hz + i as u32 * step).saturating_sub(LEFT * step).max(LOWEST), false), v.wide));
         }
+        self.book.sub = if self.here.many > 1 { i } else { 0 };
         self.book.at(m, self.behind(i)?, &self.kept)
     }
 
@@ -2110,6 +2165,9 @@ impl Ui {
             // Frequency mode is as it was before, unless somebody has taken what the scan has found (`take`).
             self.kept.vfo = self.from;
         }
+        if self.screen == Screen::Busy {
+            self.book.sub = self.value;
+        }
         if s != self.screen {
             // Even if it's the one that is still on the display, from a moment ago: it may show something else now.
             self.shown = draw::Shown::NOTHING;
@@ -2185,10 +2243,14 @@ impl Ui {
 
     /// Something about the channel has changed, or it's another one now.
     fn look_again<M: Memory>(&mut self, m: &mut M) {
+        self.look_here(m);
+        self.look_there(m);
+    }
+
+    fn look_here<M: Memory>(&mut self, m: &mut M) {
         if let Some(c) = self.book.at(m, self.on(), &self.kept) {
             (self.here, self.direct) = (c, false);
         }
-        self.look_there(m);
     }
 
     /// The code of the family channel the radio is on.

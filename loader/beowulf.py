@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Puts Beowulf on a Baofeng UV-5RM, through its programming cable.
 
-  beowulf.py install             the firmware, the lists of repeaters and airports, letters, languages, license questions. Also brings a radio up to date.
+  beowulf.py install             the firmware, the lists of repeaters, airports, police and fire, letters, languages, license questions. Also brings a radio up to date.
                                  Before anything changes, it copies everything that can be copied
   beowulf.py check               what's on the radio
   beowulf.py channels FILE.csv   adds channels from a CHIRP or RepeaterBook file to "Mine"
@@ -12,7 +12,7 @@
   beowulf.py stock               puts Baofeng's firmware back, V0.22, for radios that say 5RHNRF without a B. The channels stay
 
 Linux and macOS need nothing but Python 3.9 or later. Windows also needs pyserial: pip install pyserial
-Only "stock" needs the internet, and only once: it gets Baofeng's two files, which aren't part of Beowulf.
+Only "stock" needs the internet, and only once: it gets Baofeng's three files, which aren't part of Beowulf.
 
 This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
 """
@@ -42,16 +42,19 @@ LISTS, LISTS_ROOM = 0x1_0000, 640 * 1024
 # Behind the lists: the words of the apps and the large letters. The languages have a place of their own, and so do the questions of the license exams, and the apps: that's what the program
 # fetches from the memory chip when somebody needs it, the settings and the first questions among them.
 WORDS, WORDS_ROOM = 0xB_0000, 64 * 1024
+# Behind those, since 0.8.2: police, fire, towns and counties. From here on the factory has the picture it starts with and its voice.
+SAFETY, SAFETY_ROOM = 0xC_0000, 560 * 1024
 LANGUAGES, LANGUAGES_ROOM = 0x16_0000, 256 * 1024
 EXAMS, EXAMS_ROOM = 0x1B_0000, 224 * 1024
 APPS, APPS_ROOM = 0x1E_8000, 96 * 1024
-LISTS_END = 0xC_0000
+LISTS_END = SAFETY + SAFETY_ROOM
 PROGRAM_ROOM = 61_440
 FD6818 = 0x4819  # what the radio chip says on boards without a B
-# Baofeng's firmware for those, and what it has in the memory chip where Beowulf's lists are: its letters. They're Baofeng's, so they have a place of their own.
+# Baofeng's firmware for those, and what it has in the memory chip where Beowulf's lists are: its letters, and the picture and the voice. They're Baofeng's, so they have a place of their own.
 STOCK = "https://raw.githubusercontent.com/KaraZajac/baofeng-5rhnrf-stock/main/"
 STOCK_FILES = {"firmware": ("Baofeng_UV-5RM_5RHNRF_V0.22.BF", "628d194c66d4ba94fca012968664dfbe09331d48d0d2552140d134de35663eac"),
-               "letters": ("Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin", "11a11141cbf6f4e79c2c4e795b1cf58b1f35fbf7ad6825a340c253cb916cb3a7")}
+               "letters": ("Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin", "11a11141cbf6f4e79c2c4e795b1cf58b1f35fbf7ad6825a340c253cb916cb3a7"),
+               "voices": ("Baofeng_UV-5RM_5RHNRF_V0.22_voices.bin", "8380fc0c3d777344cd26486b3fdf4b70e306d51de8c9f0725997e7ce394161be")}
 ACK = b"\x06"
 
 
@@ -65,6 +68,10 @@ class Stopped(Trouble):
 
 class Gone(Trouble):
     """The cable isn't there any more."""
+
+
+class Refused(Trouble):
+    """The radio says no."""
 
 
 class HalfPlugged(Trouble):
@@ -260,7 +267,7 @@ class Beowulf:
             if got[0] == b"!" and got[2] == b"\x01":
                 continue
             if got[0] == b"!":
-                raise Trouble(self.WHY.get(got[2][0], f"The radio says no ({got[2].hex()})."))
+                raise Refused(self.WHY.get(got[2][0], f"The radio says no ({got[2].hex()})."))
             if got[:2] == (what, number):
                 return got[2]
         raise Trouble("The radio doesn't answer any more. Is it still on, and the plug all the way in?\n"
@@ -292,6 +299,14 @@ class Beowulf:
 
     def write(self, at, data):
         self.ask(b"W", at // 64, data, seconds=2)
+
+    def takes(self, at):
+        """Would it let anybody write there? It gets what it has already, so nothing changes. Until 0.8.1 no Beowulf did where the factory has its picture and its voice."""
+        try:
+            self.write(at, self.read(at, 64))
+        except Refused:
+            return False
+        return True
 
     def percent(self, n):
         self.ask(b"P", int(n))
@@ -777,6 +792,13 @@ class Files:
             raise Trouble("us.pack is damaged. Nothing was changed.")
         return b.ljust(-(-len(b) // SECTOR) * SECTOR, b"\xff")
 
+    def safety(self):
+        """Police, fire, towns and counties of the whole country (lists/safety.py)."""
+        b = self.find("safety.pack", "lists/safety.pack")
+        if b[:5] != b"BEOP\x01" or len(b) > SAFETY_ROOM or int.from_bytes(b[20:24], "little") != len(b) or int.from_bytes(b[24:28], "little") != crc(b[64:]):
+            raise Trouble("safety.pack is damaged. Nothing was changed.")
+        return b.ljust(-(-len(b) // SECTOR) * SECTOR, b"\xff")
+
     def words(self):
         """The words of the apps and the large letters, and at the end a checksum."""
         b = self.find("words.pack", "firmware/build/words.pack")
@@ -813,7 +835,7 @@ class Files:
         return b
 
     def stock(self, keep, say):
-        """Baofeng's firmware and its letters: from the folder `keep`, or from the internet, and then they're kept there."""
+        """Baofeng's firmware, its letters, and its picture and voice: from the folder `keep`, or from the internet, and then they're kept there."""
         out = []
         for name, sum_ in STOCK_FILES.values():
             places = [f / name for f in (self.folder, keep) if f]
@@ -1123,7 +1145,8 @@ class Loader:
 
     def install(self):
         say = self.person.say
-        program, lists, words, languages, exams, apps = self.files.program(), self.files.lists(), self.files.words(), self.files.languages(), self.files.exams(), self.files.apps()
+        program, lists, safety, words = self.files.program(), self.files.lists(), self.files.safety(), self.files.words()
+        languages, exams, apps = self.files.languages(), self.files.exams(), self.files.apps()
         who = self.who()
         if who == "nobody":
             raise Trouble(self.NOBODY)
@@ -1162,6 +1185,7 @@ class Loader:
         news = self.fill("Writing the letters", WORDS, words)
         news |= self.fill("Writing the apps", APPS, apps, first_last=True)
         news |= self.fill("Writing the lists", LISTS, lists, first_last=True)
+        news |= self.fill("Writing police and fire", SAFETY, safety, first_last=True)
         news |= self.fill("Writing the languages", LANGUAGES, languages)
         news |= self.fill("Writing the license questions", EXAMS, exams, first_last=True)
         if not news:
@@ -1176,12 +1200,12 @@ class Loader:
                "the factory firmware and something interrupted that, I can go on from here.\n"
                "Only then, and only if it's a 5RHNRF without a B, type go on:")
 
-    def stock(self, firmware, letters):
-        """Back to the factory firmware. First its letters, because only Beowulf can write there, then the firmware and its block of data."""
+    def stock(self, firmware, letters, voices):
+        """Back to the factory firmware. First its letters, its picture and its voice, because only Beowulf can write there, then the firmware and its block of data."""
         say, parts = self.person.say, regions(firmware)
-        room = LISTS_END - LISTS
-        if not 0 < len(letters) <= room:
-            raise Trouble("The factory's letters aren't what they should be. Nothing was changed.")
+        room = SAFETY - LISTS
+        if not 0 < len(letters) <= room or len(voices) != SAFETY_ROOM:
+            raise Trouble("The factory's letters or its voice aren't what they should be. Nothing was changed.")
         who, before = self.who(), None
         if who == "nobody":
             raise Trouble(self.NOBODY)
@@ -1199,10 +1223,14 @@ class Loader:
             say("The radio has Beowulf.")
             if self.person.ask(self.BACK).lower() != "yes":
                 raise Stopped("Nothing was changed.")
+            if not self.radio.takes(SAFETY + 64) and self.radio.sums(SAFETY, SAFETY_ROOM // SECTOR) != [crc(s) for s in sectors(voices)]:
+                raise Trouble("Where the factory has its voice are the lists of a newer Beowulf, and the one that's on the radio\n"
+                              "can't write there. So bring it up to date first: beowulf.py install. Nothing was changed.")
             before = self.marks()
             self.radio.percent(0)
             self.without_apps()
             self.fill("Putting the factory's letters back", LISTS, letters.ljust(room, b"\xff"), first_last=True)
+            self.fill("Putting the factory's voice back", SAFETY, voices, first_last=True)
         elif self.person.ask(self.HALFWAY).lower() != "go on":
             raise Stopped("Nothing was changed.")
         self.flash_mode(who == "beowulf")
@@ -1236,8 +1264,8 @@ class Loader:
         h = self.hello
         # Before anything else: once a computer reads the memory chip, the radio chip is off.
         inside = self.radio.inside()
-        head = self.radio.read(LISTS, 64)
-        date = int.from_bytes(head[24:28], "little")
+        head, near = self.radio.read(LISTS, 64), self.radio.read(SAFETY, 64)
+        day = lambda n: f"{n // 10000}-{n // 100 % 100:02}-{n % 100:02}"
         tongues = self.radio.read(LANGUAGES, 512)
         names = [n.decode("utf-8", "replace") for n in tongues[8 + 4 * tongues[6]:].split(b"\0")[:tongues[6]]] if tongues[:4] == b"BEOT" else []
         exams = self.radio.read(EXAMS, 512)
@@ -1248,8 +1276,8 @@ class Loader:
         if h.version == "0.4.0" and tongues[:4] == b"BEOT" and 0 < tongues[7] < 64:
             asked = ["Technician"]  # it had only this one, behind the languages
         channels = sum(to_row(0, b) is not None for b in self.channels())
-        self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {date // 10000}-{date // 100 % 100:02}-{date % 100:02}"
-                        if head[:5] == b"BEOL\x03" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  exams      {', '.join(asked) or 'none'}\n  Mine       {channels} channels"
+        self.person.say(f"Beowulf {h.version}\n  battery    {h.battery} of 4\n  lists      " + (f"{head[8:24].decode('ascii', 'replace').strip()}, {day(int.from_bytes(head[24:28], 'little'))}"
+                        if head[:5] == b"BEOL\x03" else "none") + "\n  police     " + (f"and fire, towns, {day(int.from_bytes(near[16:20], 'little'))}" if near[:5] == b"BEOP\x01" else "none") + f"\n  languages  {', '.join(['English', *names])}\n  exams      {', '.join(asked) or 'none'}\n  Mine       {channels} channels"
                         f"\n  radio chip {({0x4819: 'FD6818', 0x4829: 'FD6818B'}.get(inside, 'unknown'))} ({inside:#06x})\n  processor  {h.number}")
         self.radio.restart()
 
@@ -1397,7 +1425,7 @@ def main():
     p.add_argument("file", nargs="?")
     p.add_argument("--port", help="the cable, if there's more than one")
     p.add_argument("--backups", default=str(pathlib.Path.home() / "beowulf-backup"), metavar="FOLDER", help="where copies go (%(default)s)")
-    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, apps.pack, us.pack, words.pack, languages.pack and exams.pack are")
+    p.add_argument("--files", metavar="FOLDER", help="where beowulf.bin, apps.pack, us.pack, safety.pack, words.pack, languages.pack and exams.pack are")
     a = p.parse_args()
     if (a.what in ("channels", "save", "restore", "screen")) != bool(a.file):
         p.error(f"{a.what} needs a file" if not a.file else f"{a.what} takes no file")

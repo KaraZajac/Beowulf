@@ -3,7 +3,7 @@
 
   python3 build.py [--early] [--preview] [--stock FOLDER URL] [--out FILE]
 
-It needs firmware/build (firmware/build.sh) and lists/us.pack.
+It needs firmware/build (firmware/build.sh), lists/us.pack and lists/safety.pack.
 """
 import argparse
 import base64
@@ -57,7 +57,13 @@ def count(pack):
     return out
 
 
-SIZES = {"firmware": 65_552, "letters": 495_616}
+def around(pack):
+    """How many stations of police, fire, towns and counties there are: each square says it of its own."""
+    squares, at = struct.unpack_from("<H", pack, 8)[0], struct.unpack_from("<I", pack, 40)[0]
+    return sum(struct.unpack_from("<H", pack, at + 7 * i + 5)[0] for i in range(squares))
+
+
+SIZES = {"firmware": 65_552, "letters": 495_616, "voices": 573_440}
 
 
 def stock(test=None):
@@ -85,7 +91,8 @@ def main():
     a.add_argument("--out", type=pathlib.Path, default=HERE / "build/index.html")
     a = a.parse_args()
     program, pack = (PROJECT / "firmware/build/beowulf.bin").read_bytes(), (PROJECT / "lists/us.pack").read_bytes()
-    files = {"program": program, "pack": pack, "words": (PROJECT / "firmware/build/words.pack").read_bytes(), "languages": (PROJECT / "firmware/build/languages.pack").read_bytes(),
+    safety = (PROJECT / "lists/safety.pack").read_bytes()
+    files = {"program": program, "pack": pack, "safety": safety, "words": (PROJECT / "firmware/build/words.pack").read_bytes(), "languages": (PROJECT / "firmware/build/languages.pack").read_bytes(),
              "exams": (PROJECT / "firmware/build/exams.pack").read_bytes(), "apps": (PROJECT / "firmware/build/apps.pack").read_bytes()}
     code = "const M = {};\n" + "".join(map(module, MODULES))
     names = re.search(r"^PERCENT = .*\n^NAMES = .*$", (HERE / "pictures.py").read_text(), re.M)[0]
@@ -93,7 +100,7 @@ def main():
     exec(names, space)
     day = str(struct.unpack_from("<I", pack, 24)[0])
     about = {"version": re.search(r'^version = "([\d.]+)"', (PROJECT / "firmware/Cargo.toml").read_text(), re.M)[1], "date": f"{day[:4]}-{day[4:6]}-{day[6:]}", "ready": not a.early, "tried": TRIED,
-             "pictures": space["NAMES"], "stock": stock(a.stock), **count(pack)}
+             "pictures": space["NAMES"], "stock": stock(a.stock), **count(pack), "safety": around(safety)}
     assert about["version"].encode() in program, "firmware/build is of another version"
     page = (HERE / "page.html").read_text()
     pieces = "".join(f'<script type="text/plain" id="{k}">{squeezed(v)}</script>\n' for k, v in files.items())
@@ -111,7 +118,7 @@ def main():
         page = page.replace("<!--RULES-->", f'<meta http-equiv="Content-Security-Policy" content="{rules}">')
     a.out.parent.mkdir(exist_ok=True)
     a.out.write_text(page)
-    print(f"{a.out.name}: {len(page.encode()):,} bytes, Beowulf {about['version']}, {about['repeaters']:,} repeaters, {about['airports']:,} airports, {about['weather']:,} weather stations of {about['date']}")
+    print(f"{a.out.name}: {len(page.encode()):,} bytes, Beowulf {about['version']}, {about['repeaters']:,} repeaters, {about['airports']:,} airports, {about['weather']:,} weather stations of {about['date']}, {about['safety']:,} of police, fire and towns")
 
 
 if __name__ == "__main__":

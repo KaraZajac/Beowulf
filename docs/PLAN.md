@@ -44,6 +44,7 @@ radio to work. You type a ZIP code and the radio sets itself up.
 | Extras (since 0.7.0: apps) from the memory chip, for whoever looks for them: first a picture of the band | 2026-12-27 |
 | The places are in the settings, too: held down, the lime key alone was too well hidden | 2026-12-27 |
 | No voice that reads channels aloud: most people turn that off. The room goes to languages, twelve and more, Japanese and French among them | 2026-12-27 |
+| Police, fire, towns and counties around, by name, from the FCC's licenses. They get the place where the factory has its recorded voice, which Beowulf doesn't use, and the way back puts it there again | 2027-01-01 |
 | The blue key is for one's favorites: held, it puts a channel on the watch list, pressed, it shows the list, and pressed again it scans it. And the orange key opens the apps, because more people want those than a frequency; held, it's frequency mode | 2026-12-31 |
 | Beowulf is for people who want to get into ham radio: it lets them listen, practice and learn. What it calls apps was called extras until 0.6.0. Each one has a picture beside its name, and those for learning come first | 2026-12-31 |
 | "What do I say?" begins with a page that says that others will hear you when you hold the talk button, and on which channel. Whoever has their first radio must not take it for a practice | 2026-12-31 |
@@ -80,7 +81,7 @@ The lime key shows them, five on each of two pages. The arrows go through all te
 | 5 | **FM radio** | the FM stations that reach the place, by call sign, in the order of the dial. Without a ZIP code it asks for one | place |
 | 6 | **Boats** | all marine channels by their usual numbers, 1 to 28 and 60 to 88. It opens on 16, where everybody calls | worked out |
 | 7 | **Trains** | the railroads' channels by their usual numbers, 7 to 97. Which one is in use nearby, a scan finds out: hold an arrow | worked out |
-| 8 | **Emergency** | where hams call, rescue teams, boats 16, the Coast Guard, and the channels that fire, medical and police teams from different places share in a disaster; the federal ones; MURS | the lists |
+| 8 | **Police & Fire** | police, fire, 911, ambulances, towns, counties, schools, buses: whoever is around, by name, the nearest first. [One line each, however many channels they have](#police-and-fire). Behind them what was the group "Emergency" until 0.8.1: where hams call, rescue teams, boats 16, the Coast Guard, and the channels that teams from different places share in a disaster; the federal ones; MURS | place, the lists |
 | 9 | **Mine** | whatever the owner keeps, and all channels written by CHIRP | the owner |
 | 0 | **Heard** | who's on the air, on whatever frequency, in a list or not | radio sense |
 
@@ -91,6 +92,20 @@ frequency each, the ships' one. The trains' are the [railroads' own](https://www
 stands beside the red key, and that's where this one leads back to. A call goes first: the music stops at once, on every screen. When it's more than a crackle and no finger is at the keys, that channel is on
 the screen, and the talk button answers there. Six seconds after the last word the music is back. The talk button calls that channel, too. The weather in between changes nothing: it's still the same channel, and from the weather the red key leads there as well. In frequency mode, `8 8 5` is
 88.5, and holding an arrow goes on to the next station: to the top of the next hill in the strength, silently, and with a ZIP code only on the odd tenths, where American stations are.
+
+#### Police and fire
+
+One picks who, not a frequency. "Seattle, Town" is one line in the list, and it has 102 channels. So the radio looks through them by itself as soon as nobody has talked for 0.7 seconds, with the name on the screen and how many there are. When
+somebody talks it stays with them, like every scan, and shows on which frequency that is. The green key stays there for good. An arrow goes to the next one of the list, and an arrow that's held scans all of them together. Every other key does
+what it does on a channel: the looking began by itself, so nobody has to end it first. Side key 1 shows all channels of the station at once, as bars.
+
+**It looks by strength,** and only listens where there's somebody: that takes 8 ms for a channel and not 100. In the emulator it's once around 73 channels in 0.6 seconds, and around everybody near Seattle, 302 channels, in 4. Where something buzzes day
+and night, such as an older network's own data, the star key leaves out that one channel until the radio is turned off. What calls itself data in P25 is left out without a key.
+
+In frequency mode, under "Heard" and wherever else a frequency is known to belong to somebody around here, their name stands beside it now and not "Unknown". Nobody can talk there, as ever. [Where the list is from, and what it can't know](LISTS.md#police-fire-and-towns):
+above all, who's encrypted.
+
+In an emergency nothing of this happens by itself: the radio begins on the hams' calling channel, as before, and stays on whatever channel it's on, because that's where the answer comes.
 
 **Storm alert:** when it's switched on in the settings, the radio looks at a weather station every four seconds, for less than half a second and without a sound. It's the one that was on last: `*`
 goes to the nearest one, and on to the others if that can't be heard. If nobody is there any more, because the radio has traveled, for example, it tries that one and the nearest in turn, and stays with whichever
@@ -242,12 +257,13 @@ Whole US, packed into 0.6 megabytes. The format, the numbers and what's left out
 | Aircraft | FAA, new every 28 days | yes, public domain |
 | Weather stations | National Weather Service | yes, public domain |
 | FM stations | FCC, its license database | yes, public domain |
+| Police, fire, towns | FCC, its license database, a file of its own | yes, public domain |
 | Emergency | CISA, its guide for teams that have to talk to each other ([NIFOG](https://www.cisa.gov/sites/default/files/2023-02/NIFOG%202.01%20508%20FINAL.pdf)) | yes, public domain |
 | Family, trains, boats | fixed channel plans | yes |
 | Repeaters | see below | |
 
 The lists are sorted into squares of one degree. The radio looks up the ZIP code, reads the squares around it and keeps the nearest 40
-repeaters, 16 airports, 4 weather stations and up to 48 FM stations in its working memory. That takes the memory chip 5 to 52 ms, so it simply does it again
+repeaters, 16 airports, 4 weather stations, and up to 48 FM stations and 48 of police, fire and towns in its working memory. That takes the memory chip 30 to 110 ms, so it simply does it again
 at every start. The owner's channels are elsewhere and aren't touched.
 
 ### The repeater list
@@ -343,7 +359,7 @@ the stack needs the place of the parts.
 **What isn't needed all the time lies in the memory chip,** and is fetched into the working memory when somebody wants it, in some 15 ms. Of the 16 KB of working memory the program always remembers 3.25, 2.75 of them the
 words of a language (2,816 bytes; the longest, Español, takes 2,186 since 0.7.0, so there's half a KB to be had). The stack goes 5.5 KB deep while the radio starts, almost as deep while a digital voice is worked out and somebody presses keys, and 4.7 at most otherwise (measured in the emulator, 2026-12-29 and 2026-12-31). So 6.25 KB are free for one part at a time,
 its program and what it remembers. Until 2026-12-30 it was 6 KB, and the words had 256 bytes more: Phase 2 needed them.
-Something small that's only needed for a moment is an **errand** (since 2026-12-31): it's fetched into the lowest kilobyte of the stack, runs once and is forgotten, while the part beside it stays. Our own beeps are the first one, 0.8 KB. There are none during a digital voice.
+Something small that's only needed for a moment is an **errand** (since 2026-12-31): it's fetched into the lowest kilobyte of the stack, runs once and is forgotten, while the part beside it stays. Our own beeps were the first one, 0.8 KB, and since 0.8.2 whoever asks who somebody in the list of police and fire is sends for the second. There are none during a digital voice.
 There are two kinds. The apps are opened from their list: "First steps", "What do I say?" together with the spelling alphabet, "Ham lingo", the picture of the band together with who was on the air, "Match a radio" together with "Find a transmitter" and "A quiet channel", "My channels", "Messages", "SSB and Morse" together with
 "Share this channel", "Hide a radio" together with "Learn Morse", "License practice", and in one part together the animation, the list of the apps with its pictures, "About", the languages and the call sign. The
 others are screens of the program itself: options and settings in one part, groups, channels and bars in the second, the first questions and places in the third. One more has no program in it, only what digital voices need beside theirs. All parts are compiled together with the firmware and carry its stamp: one
@@ -359,7 +375,7 @@ that are there, so a radio could do without some of them. They take 88 of the 96
 | `0x0B0000` | 32 KB | free since the parts have moved |
 | `0x0B8000` | 20 KB | the parts' English words, 7 KB of them: first where each one begins, then one behind the other, and at the end what the ham lingo means |
 | `0x0BD000` | 12 KB | the large letters |
-| `0x0C0000` | 560 KB | start-up logo and factory voice prompts, left alone |
+| `0x0C0000` | 560 KB | police, fire and towns, 468 KB. Until 0.8.1 the factory's start-up logo and its voice prompts were left alone here |
 | `0x14C000` | 16 KB | what the owner set: record after record, the newest counts, so a power cut costs the last change at most |
 | `0x150000` | 36 KB | "My channels": the channels' sectors as they'll be, until they're in their place, and a mark that says so. A radio that finds the mark when it's turned on finishes the work |
 | `0x159000` | 28 KB | free |
@@ -424,6 +440,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 ✓ | **First radio.** Copies, the factory firmware out of both and back on one, then Beowulf, each step when Kara said go. [How it went, and what's open](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 7a | **Apps from the memory chip,** called extras at first (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, messages from radio to radio ✓, SSB and Morse to listen to ✓. Since 0.4.0 (Kara, 2026-12-27: "and more") the call sign ✓, finding a transmitter ✓, hiding one ✓, learning Morse ✓, practicing for the license ✓, a quiet channel ✓ and a channel as a QR code ✓ | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. On both real radios since 2026-12-28, and all of it works there; a message and its receipt went from one to the other (Kara) |
+| 7c ✓ | **Police and fire around** (Kara, 2027-01-01: more "things around us", now that the radio hears P25 and 800 MHz) | built 2027-01-01; in the emulator it looks through a station's channels, stays where somebody talks, and an emergency is as it was |
 | 7b | **For somebody's first radio** (Kara, 2026-12-31). "First steps" ✓, "What do I say?" ✓, the spelling alphabet ✓, "Ham lingo" ✓, and more from [the ideas](IDEAS.md#for-somebodys-first-radio) | built 2026-12-31; in the emulator the weather ticks itself off two seconds after somebody is heard, a friend has to answer, and an emergency isn't disturbed by it. On one of Kara's radios since 0.7.0, and nobody has said yet what they're like there |
 | 8 | **Computer companion and AIOC** | see below |
 

@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE.parent / "loader"))
 import beowulf  # noqa: E402
 import simulated  # noqa: E402
 import stock  # noqa: E402
-from beowulf import APPS, EXAMS, LANGUAGES, LISTS, LISTS_END, WORDS  # noqa: E402
+from beowulf import APPS, EXAMS, LANGUAGES, LISTS, SAFETY, WORDS  # noqa: E402
 from simulated import Body, at32emu, without_list  # noqa: E402
 
 OURS = 0x14_C000  # from here on Beowulf keeps what the owner set
@@ -220,31 +220,31 @@ class Life:
 
     def __init__(self, page, old=None, memory=None, pictures=None, name=""):
         self.page, self.name, self.pictures, self.bad, self.done = with_us(page), name, pictures, 0, threading.Event()
-        parts = {k: zlib.decompress(base64.b64decode(re.search(f'<script type="text/plain" id="{k}">(.*?)</script>', page, re.S)[1]), -15) for k in ("program", "pack", "words", "languages", "exams", "apps")}
+        parts = {k: zlib.decompress(base64.b64decode(re.search(f'<script type="text/plain" id="{k}">(.*?)</script>', page, re.S)[1]), -15) for k in ("program", "pack", "safety", "words", "languages", "exams", "apps")}
         self.version = json.loads(re.search(r'<script type="application/json" id="about">(.*?)</script>', page, re.S)[1])["version"]
         self.program = parts["program"].ljust(-(-len(parts["program"]) // 1024) * 1024, b"\0")
-        self.packs = ((LISTS, parts["pack"]), (WORDS, parts["words"]), (LANGUAGES, parts["languages"]), (EXAMS, parts["exams"]), (APPS, parts["apps"]))
+        self.packs = ((LISTS, parts["pack"]), (SAFETY, parts["safety"]), (WORDS, parts["words"]), (LANGUAGES, parts["languages"]), (EXAMS, parts["exams"]), (APPS, parts["apps"]))
         keep = pathlib.Path.home() / "beowulf-backup"
         self.temp = pathlib.Path(tempfile.mkdtemp(prefix="beowulf-whole-"))
-        firmware, letters = beowulf.Files().stock(keep if keep.exists() else self.temp, lambda _: None)
+        firmware, letters, voices = beowulf.Files().stock(keep if keep.exists() else self.temp, lambda _: None)
         self.v022 = self.temp / "V0.22.BF"
         self.v022.write_bytes(firmware)
         nor = bytearray(memory.read_bytes() if memory else simulated.factory_chip())
         if not memory:
-            nor[LISTS:LISTS_END] = letters.ljust(LISTS_END - LISTS, b"\xff")
+            nor[LISTS:OURS] = letters.ljust(SAFETY - LISTS, b"\xff") + voices
         self.shop = bytes(nor)
         if old:
             older = (old / "beowulf.bin").read_bytes().ljust(61_440, b"\0")
-            for name_, at in (("us.pack", LISTS), ("words.pack", None), ("languages.pack", LANGUAGES)):
+            for name_, at in (("us.pack", LISTS), ("safety.pack", SAFETY), ("words.pack", None), ("languages.pack", LANGUAGES)):
                 if (old / name_).exists():
                     b = (old / name_).read_bytes()
-                    at = LISTS_END - len(b) if at is None else at
+                    at = SAFETY - len(b) if at is None else at
                     nor[at:at + len(b)] = b
         else:
             now = self.version.encode()
             assert self.program.count(now) == 1 and len(now) == 5
             older = self.program.replace(now, b"0.0.9")
-            for at, b in self.packs[:2]:
+            for at, b in self.packs[:3]:
                 nor[at:at + len(b)] = b
         self.set = settings(nor)
         # Somebody has learned with it: some letters, and with the sum of the questions in front the first hundred of them, as 0.4.0 writes it down.
@@ -289,7 +289,7 @@ class Life:
             self.say(f"{name}: Beowulf {self.version} runs", isinstance(b.state, simulated.Beowulf) and flash[0x1000:0x1000 + len(self.program)] == self.program, time_)
             self.say("its lists, letters, languages and license questions are on it", all(nor[at:at + len(x)] == x for at, x in self.packs))
             self.say("what the owner had set and learned is still there", nor[OURS:OURS + 128] == self.set and nor[LEARNED] == self.learned)
-            self.say("channels, settings, calibration and voices are as they came from the shop", without_list(nor)[:LISTS] == without_list(self.shop)[:LISTS] and nor[LISTS_END:OURS] == self.shop[LISTS_END:OURS])
+            self.say("channels, settings and calibration are as they came from the shop", without_list(nor)[:LISTS] == without_list(self.shop)[:LISTS])
             self.picture(what)
         self.say("nobody has touched the bootloader", flash[:0x1000] == self.first)
 

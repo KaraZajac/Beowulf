@@ -3280,7 +3280,13 @@ fn anything(seed: u32) -> (Vec<Screen>, u32) {
                 assert!(b.ui.kept.storm && b.ui.permit().is_none() && rules::used_for(b.ui.tuning().hears) == Use::Weather);
                 b.ui.stay();
             }
+            // Among the bars it goes from one of the station's channels to the next, and it's still on the one from before.
+            let sub = b.ui.book.sub;
+            if b.ui.screen == Screen::Busy {
+                b.ui.book.sub = b.ui.value;
+            }
             let c = b.ui.book.at(&mut b.chip, p, &b.ui.kept).unwrap_or_else(|| panic!("nobody at {p:?}, on {:?}, {} caught, the last one was {:?}", b.ui.screen, b.ui.book.last(Group::Caught, true), b.ui.kept.last));
+            b.ui.book.sub = sub;
             let direct = b.ui.direct;
             assert!(!direct || c.talks != 0 && c.talks != c.hears, "directly, but there's no repeater");
             let hears = if direct { c.talks } else { c.hears };
@@ -3691,10 +3697,30 @@ fn the_search_can_be_stopped() {
     }
 }
 
+/// Time goes by as in the main loop: the scan's questions are answered by who's on the air, and where the receiver stays with them for 60 ms, their voice is in the speaker. `each` sees every frequency it was on.
+fn live(b: &mut Bench, ms: u32, air: &[u32], mut each: impl FnMut(&Bench, u32)) {
+    let (mut on, mut since) = (0, 0);
+    for t in (0..ms).step_by(10) {
+        if on != b.ui.tuning().hears {
+            (on, since) = (b.ui.tuning().hears, t);
+        }
+        b.wait(10, if air.contains(&on) && t - since >= 60 { &SPEECH } else { &SILENCE });
+        each(b, b.ui.tuning().hears);
+        if let Some(Probe::Level(q)) = b.ui.probe(&mut b.chip) {
+            b.ui.answer(Answer::Level(if air.contains(&q.hears) { -80 } else { -124 }), 10);
+            (on, since) = (0, t);
+            // On the channel it's only asking the weather stations where it is.
+            if b.ui.screen == Screen::Scan {
+                each(b, q.hears);
+            }
+        }
+    }
+}
+
 /// Police, fire and towns: each is one line, however many frequencies it has, and the radio looks through them by itself. The nearest one comes first, and behind them all the channels that they share.
 #[test]
 fn police_and_fire() {
-    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], storm: false, ..USED });
     b.wait(4_000, &SILENCE);
     b.keys("b8");
     assert_eq!(b.at(), (Group::Emergency, 1));
@@ -3711,46 +3737,188 @@ fn police_and_fire() {
     let (here, who, many) = (b.at(), name(&b), b.ui.here.many);
     assert!(!who.is_empty() && b.ui.here.kind > 0 && b.ui.here.near.is_some() && b.ui.here.talks != b.ui.here.hears || b.ui.kept.owner.anywhere, "{who}");
     // Nobody talks: after a moment it looks through them, and only through them, one after the other. What's on the screen says who that is, and doesn't change all the time.
-    let mut heard = vec![];
-    for _ in 0..many as usize * 30 {
-        b.wait(10, &SILENCE);
-        if heard.last() != Some(&b.ui.tuning().hears) {
-            heard.push(b.ui.tuning().hears);
-        }
-        assert_eq!(name(&b), who);
-    }
-    assert_eq!(b.ui.screen, Screen::Scan);
-    let different: std::collections::BTreeSet<_> = heard.iter().collect();
-    assert_eq!(different.len(), many as usize, "all of them");
+    let mut heard = std::collections::BTreeSet::new();
+    b.wait(QUICK, &SILENCE);
+    live(&mut b, 200 + many as u32 * 25, &[], |b, hz| {
+        heard.insert(hz);
+        assert!(b.ui.screen == Screen::Scan && matches!(b.ui.here.name, Name::Own(n) if n == *who.as_bytes().iter().chain(&[b' '; 16]).copied().take(16).collect::<Vec<_>>()));
+    });
+    assert_eq!(heard.len(), many as usize, "all of them, and soon");
     b.check(&SILENCE);
     // Somebody talks: it stays for as long as they do, and a little longer.
-    let there = b.ui.tuning().hears;
-    b.wait(5_000, &SPEECH);
-    b.wait(GRACE - 200, &SILENCE);
-    assert_eq!((b.ui.tuning().hears, name(&b)), (there, who.clone()));
+    let there = *heard.iter().nth(many as usize / 2).unwrap();
+    live(&mut b, 1_000 + many as u32 * 25, &[there], |_, _| {});
+    live(&mut b, 5_000, &[there], |b, hz| assert!(hz == there && b.ui.stopped));
     b.check(&SPEECH);
-    b.wait(1_500, &SILENCE);
-    assert_ne!(b.ui.tuning().hears, there, "then it goes on");
+    live(&mut b, GRACE - 200, &[], |_, hz| assert_eq!(hz, there));
+    assert_eq!(name(&b), who);
+    let mut went = false;
+    live(&mut b, 1_500, &[], |_, hz| went |= hz != there);
+    assert!(went, "then it goes on");
     // The green key stays on the frequency where it is, for good.
-    b.wait(300, &SPEECH);
-    let there = b.ui.tuning().hears;
+    live(&mut b, 1_000 + many as u32 * 25, &[there], |_, _| {});
     b.keys("m");
-    b.wait(8_000, &SILENCE);
-    assert_eq!((b.ui.screen, b.at(), b.ui.tuning().hears), (Screen::Channel, here, there));
-    // The next one with an arrow, from the middle of looking, too. And the whole group with an arrow held.
+    live(&mut b, 8_000, &[], |_, hz| assert_eq!(hz, there));
+    assert_eq!((b.ui.screen, b.at()), (Screen::Channel, here));
+    // The next one with an arrow, from the middle of looking, too.
     b.keys("u");
     b.keys("d");
     b.wait(1_500, &SILENCE);
     assert_eq!((b.ui.screen, b.ui.pick.n), (Screen::Scan, here.1));
     b.keys("u");
     assert_eq!((b.ui.screen, b.at().1), (Screen::Channel, here.1 + 1));
+    // And the whole group with an arrow held: some hundred channels, and a few seconds for all of them.
     b.hold(Key::Up);
-    let mut seen = std::collections::BTreeSet::new();
-    for _ in 0..60_000 {
-        b.wait(10, &SILENCE);
+    let (mut seen, mut hz) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
+    live(&mut b, 12_000, &[], |b, at| {
         seen.insert(b.ui.pick.n);
-    }
+        hz.insert(at);
+    });
     assert_eq!(seen.len(), all as usize, "every one of them has its turn");
+    assert!(hz.len() > 200, "{}", hz.len());
+    // Somebody on one of the last ones.
+    let far = *hz.iter().last().unwrap();
+    live(&mut b, 12_000, &[far], |_, _| {});
+    assert!(b.ui.stopped && b.ui.tuning().hears == far);
+}
+
+/// In Seattle, on the first station of the list that has at least so many channels.
+fn on_a_station(many: u16, kept: Kept) -> Bench {
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..kept });
+    b.wait(4_000, &SILENCE);
+    b.keys("b8");
+    b.ui.tune(Place { group: Group::Emergency, n: 1 }, &mut b.chip);
+    while b.ui.here.many < many {
+        b.keys("u");
+    }
+    b
+}
+
+/// That it looks through a station's channels began by itself, so nobody should have to end it first: every key does what it does on the channel. Only green and red, pressed, stay on the frequency where it is.
+#[test]
+fn every_key_while_it_looks() {
+    let digits = (0..10).map(Key::Digit);
+    for key in digits.chain([Key::Star, Key::Hash, Key::Up, Key::Down, Key::Vfo, Key::Ab, Key::Band, Key::Side1, Key::Side2, Key::Menu, Key::Exit]) {
+        for press in [Press::Tap, Press::Hold] {
+            let (mut still, mut looks) = (on_a_station(5, USED), on_a_station(5, USED));
+            looks.wait(1_500, &SILENCE);
+            assert_eq!((still.ui.screen, looks.ui.screen), (Screen::Channel, Screen::Scan));
+            let (at, hears) = (looks.at(), looks.ui.tuning().hears);
+            for b in [&mut still, &mut looks] {
+                b.ui.key(key, press, &mut b.chip);
+                b.there();
+                b.check(&SILENCE);
+            }
+            if press == Press::Tap && matches!(key, Key::Menu | Key::Exit) {
+                looks.wait(5_000, &SILENCE);
+                assert_eq!((looks.ui.screen, looks.at(), looks.ui.tuning().hears), (Screen::Channel, at, hears), "{key:?}");
+            } else if key == Key::Side2 {
+                // The light goes on, and the radio looks on.
+                assert_eq!((looks.ui.screen, looks.ui.torch), (Screen::Scan, still.ui.torch));
+            } else {
+                let is = |b: &Bench| (b.ui.screen, b.at(), b.ui.notice(), b.ui.torch, b.ui.part);
+                assert_eq!(is(&looks), is(&still), "{key:?} {press:?}");
+            }
+        }
+    }
+}
+
+/// Some of a network's channels never stop: what it says to its own radios buzzes there day and night. The star key leaves out just that one, for this station and for the scan of all of them. And where it's known that there's
+/// only data, nobody has to press anything.
+#[test]
+fn a_channel_that_never_stops() {
+    let buzzes = Status { digital: Digital::Data, audio: false, ..SPEECH };
+    let mut b = on_a_station(5, Kept { storm: false, ..USED });
+    let (at, mut all) = (b.ui.pick, std::collections::BTreeSet::new());
+    b.wait(QUICK, &SILENCE);
+    live(&mut b, 1_000, &[], |_, hz| _ = all.insert(hz));
+    let all: Vec<u32> = all.into_iter().collect();
+    for n in 0..2 {
+        live(&mut b, 2_000, &[all[n]], |_, _| {});
+        assert!(b.ui.stopped && b.ui.tuning().hears == all[n], "{n}");
+        if n == 0 {
+            b.keys("*");
+        } else {
+            b.wait(10, &buzzes);
+        }
+        assert!(!b.ui.stopped && b.ui.screen == Screen::Scan, "it goes on");
+        live(&mut b, 3_000, &[all[n]], |b, _| assert!(!b.ui.stopped));
+    }
+    // Somebody on another one of them is still found.
+    live(&mut b, 2_000, &[all[0], all[1], all[3]], |_, _| {});
+    assert!(b.ui.stopped && b.ui.tuning().hears == all[3]);
+    b.keys("m");
+    assert_eq!(b.ui.tuning().hears, all[3]);
+    // And in the scan of all stations both are left out, too.
+    b.hold(Key::Up);
+    live(&mut b, 9_000, &[all[0], all[1]], |b, _| assert!(!b.ui.stopped));
+    live(&mut b, 9_000, &[all[0], all[1], all[2]], |_, _| {});
+    assert!(b.ui.stopped && b.ui.tuning().hears == all[2], "{at:?}");
+}
+
+/// From there straight into a scan of something else, such as the watch list: it's about that, and not about however many channels the last station had.
+#[test]
+fn from_a_station_to_another_scan() {
+    let mut b = on_a_station(5, USED);
+    for n in [3, 4] {
+        write_mine(&mut b.chip.bytes, n, "Mine", 146_000_000 + n as u32 * 20_000, None, (0, 0), 0, 4);
+        b.chip.bytes[(n as usize - 1) * 32 + 16] = 0xFE;
+    }
+    b.ui.settle(&mut b.chip);
+    b.wait(1_500, &SILENCE);
+    b.keys("aa");
+    assert_eq!((b.ui.screen, b.ui.pick.group), (Screen::Scan, Group::Watch));
+    for _ in 0..50 {
+        assert!([146_060_000, 146_080_000].contains(&b.ui.tuning().hears), "{:?}: {}", b.ui.pick, b.ui.tuning().hears);
+        b.wait(50, &SILENCE);
+    }
+}
+
+/// With the battery saver, too, all of them get their turn. Until now a round was as long as that of the watch list, and that may be empty.
+#[test]
+fn it_looks_through_all_of_them_while_it_saves_the_battery() {
+    let mut b = on_a_station(5, Kept { saver: true, ..USED });
+    b.wait(CALM + 2_000, &SILENCE);
+    let (many, mut seen, mut slept) = (b.ui.here.many as u32, std::collections::BTreeSet::new(), 0);
+    live(&mut b, 3 * (many * GLANCE + NAP + AWAKE), &[], |b, hz| {
+        slept += b.ui.naps() as u32;
+        seen.insert(hz);
+    });
+    assert_eq!(seen.len(), many as usize);
+    assert!(slept > 50, "it never slept");
+}
+
+/// All at once: the bars are the station's own channels then, and the mark is on the one where somebody talks. Green goes there and stays, red leads back to the one it was on.
+#[test]
+fn a_stations_channels_as_bars() {
+    let mut b = on_a_station(5, USED);
+    let at = b.at();
+    b.wait(1_500, &SILENCE);
+    b.keys("m");
+    let (many, stays) = (b.ui.here.many, b.ui.tuning().hears);
+    b.keys("s");
+    assert_eq!((b.ui.screen, b.ui.bars()), (Screen::Busy, many.min(BARS as u16)));
+    let all: Vec<u32> = (0..b.ui.bars()).map(|i| b.ui.bar(i, &mut b.chip).unwrap().hears).collect();
+    assert!(all.windows(2).all(|w| w[0] < w[1]) && all.contains(&stays), "{all:?}");
+    let busy = all[all.len() - 2];
+    sweep(&mut b, 2, &[(busy, -70)]);
+    b.check(&SILENCE);
+    assert_eq!(b.ui.rank as usize, all.len() - 2);
+    b.keys("x");
+    assert_eq!((b.ui.screen, b.at(), b.ui.tuning().hears), (Screen::Channel, at, stays), "red: as before");
+    b.keys("s");
+    sweep(&mut b, 2, &[(busy, -70)]);
+    b.keys("m");
+    b.wait(5_000, &SILENCE);
+    assert_eq!((b.ui.screen, b.at(), b.ui.tuning().hears), (Screen::Channel, at, busy), "green: there, and it stays");
+    // On a station with only one, the bars are the group's as anywhere else.
+    while b.ui.here.many != 1 {
+        b.keys("d");
+    }
+    b.keys("s");
+    assert!(b.ui.bars() > 20);
+    sweep(&mut b, 1, &[]);
+    b.check(&SILENCE);
 }
 
 /// Somebody calls for help where the list knows police and fire. The alarm is on the hams' calling channel all the same, and the arrows lead to the channels that rescuers share. On a station with several
@@ -3779,8 +3947,11 @@ fn an_emergency_among_police_and_fire() {
     assert_eq!((b.ui.screen, b.ui.tuning().hears), (Screen::Channel, first), "it stays");
     // The scan of the whole group stops at the same station, on another frequency.
     b.hold(Key::Up);
+    let mut left = 2_000;
     while b.ui.pick.n != at.1 || b.ui.book.sub != 3 {
-        b.wait(10, &SILENCE);
+        live(&mut b, 10, &[], |_, _| {});
+        left -= 1;
+        assert!(left > 0, "it never got there");
     }
     let there = b.ui.tuning().hears;
     assert_ne!(there, first);

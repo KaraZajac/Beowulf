@@ -24,11 +24,13 @@ function chip(which) {
 
 export class Pretend {
   /** `program`: a Beowulf that's on it already. `pace`: how much time it takes for its answers; 0 is none. `which`: every radio has another calibration. `lists`,
-      `words`, `languages`, `exams`, `apps`: what Beowulf has in the memory chip. `inside`: what its radio chip says it is. */
-  constructor({program = null, lists = null, words = null, languages = null, exams = null, apps = null, pace = 1, which = 0, inside = 0x4819} = {}) {
+      `safety`, `words`, `languages`, `exams`, `apps`: what Beowulf has in the memory chip. `inside`: what its radio chip says it is. */
+  constructor({program = null, lists = null, safety = null, words = null, languages = null, exams = null, apps = null, pace = 1, which = 0, inside = 0x4819} = {}) {
     Object.assign(this, {pace, program, inside, block: null, memory: chip(which), runs: "off", half: null, coming: [], greeted: false, talk: Promise.resolve(), wrote: new Set()});
     this.letters = this.memory.slice(0x1_0000, 0x2_2000);
+    this.voices = this.memory.slice(0xC_0000, 0x14_C000);
     if (lists) this.memory.set(lists, 0x1_0000);
+    if (safety) this.memory.set(safety, 0xC_0000);
     if (words) this.memory.set(words, 0xB_0000);
     if (languages) this.memory.set(languages, 0x16_0000);
     if (exams) this.memory.set(exams, 0x1B_0000);
@@ -36,10 +38,10 @@ export class Pretend {
     this.turnOn();
   }
 
-  /** Files like Baofeng's for this radio: a firmware that isn't Beowulf, with a block of data, and the letters it came with. */
+  /** Files like Baofeng's for this radio: a firmware that isn't Beowulf, with a block of data, and the letters and the voice it came with. */
   baofengs() {
     const some = (n, seed) => Uint8Array.from({length: n}, (_, i) => 1 + (i * seed >>> 9) % 251), size = n => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];
-    return {firmware: join([2], size(61_440), size(4096), new Uint8Array(7), some(61_440, 40503), some(4096, 9973)), letters: this.letters};
+    return {firmware: join([2], size(61_440), size(4096), new Uint8Array(7), some(61_440, 40503), some(4096, 9973)), letters: this.letters, voices: this.voices};
   }
 
   // The browser's end of the cable.
@@ -171,7 +173,7 @@ export class Pretend {
       else if (what === "F") answer(sum(this.program.subarray(0, number * 1024)), 60);
       else if (what === "R") answer(m.slice(at, at + be(data, 0, 2)), 28);
       else if (what === "C") answer(join(...Array.from({length: be(data, 0, 2)}, (_, i) => sum(m.subarray(at + i * SECTOR, at + (i + 1) * SECTOR)))), 40);
-      else if (what === "W" && [[0x1_0000, 0xC_0000], [0x16_0000, 0x1A_0000], [0x1B_0000, 0x20_0000]].some(([a, b]) => at >= a && at + data.length <= b)) { m.set(data, at); this.wrote.add(at >> 12); answer([], 16); }
+      else if (what === "W" && [[0x1_0000, 0x14_C000], [0x16_0000, 0x1A_0000], [0x1B_0000, 0x20_0000]].some(([a, b]) => at >= a && at + data.length <= b)) { m.set(data, at); this.wrote.add(at >> 12); answer([], 16); }
       else if (what === "P") { this.percent = number; this.changed?.(); answer([], 2); }
       else if (what === "E") { answer([], 5); this.talk = this.talk.then(() => void this.restart()); }
       else answer([2], 1, "!");

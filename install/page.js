@@ -41,6 +41,8 @@ function look(name = view) {
   $("#plug").setAttribute("class", unplugged ? "out" : plug);
 }
 let unplugged = false;
+/** Which files have been written so far. The bar goes by that: who has the lists already sees it begin with police and fire. */
+const written = new Set();
 new ResizeObserver(() => look()).observe($("#stage"));
 
 /** The radio's screen: dark, factory, board, or one of the pictures taken in the emulator. */
@@ -56,7 +58,7 @@ function screen(what) {
 const WAYS = {there: ["connect", "copy", "check", "firmware", "lists", "ready"], back: ["files", "plug-in", "letters", "stock", "home"]};
 let way = "there", STEPS = WAYS.there;
 const back = () => way === "back";
-// What goes into the memory chip behind the lists, in this order.
+// What goes into the memory chip after the lists, in this order.
 const REST = ["words", "languages", "exams"];
 const TITLE = () => back() ? "Back to the factory firmware" : "Put Beowulf on your radio";
 const TICK = '<svg fill="none" stroke="currentColor" stroke-width="4" aria-label="Done"><path d="M3 12l5 5L19 5"/></svg>';
@@ -252,11 +254,19 @@ const owner = {
     return await answered() === "replace";
   },
   progress(what, share) {
-    // The apps are written in a few seconds, before the lists. They share a bar.
-    const apps = what === "apps";
-    if (apps || what === "lists") {
+    // The apps are written in a few seconds. Then come the lists, and police and fire, which are nearly as many. They share a bar, and what the radio has already takes none of it.
+    if (["apps", "lists", "safety"].includes(what)) {
       if (work === "chip") go("lists", "lists");
-      [what, share] = ["lists", apps ? share / 10 : 0.1 + share * 0.9];
+      written.add(what);
+      const from = {apps: 0, lists: 0.06, safety: written.has("lists") ? 0.55 : written.has("apps") ? 0.06 : 0}[what], to = {apps: 0.06, lists: 0.55, safety: 1}[what];
+      if (what !== "apps") result("lists", "Repeaters, airports, police and fire, weather and FM stations are on it.");
+      [what, share] = ["lists", from + share * (to - from)];
+    }
+    // And so do the letters and the voice on the way back.
+    if (what === "letters" || what === "voices") {
+      written.add(what);
+      result("letters", "Baofeng's letters and its voice are where they were.");
+      [what, share] = ["letters", what === "letters" ? share * 0.45 : written.has("letters") ? 0.45 + share * 0.55 : share];
     }
     // The large letters, the languages and the license questions come last. That's most of a minute with a bar of its own, or it would look as if everything were over while the radio still needs its cable.
     if (REST.includes(what)) {
@@ -267,8 +277,6 @@ const owner = {
     }
     // At the end of the way back it's only read, to compare.
     if (back() && what === "copy") return;
-    if (what === "letters") result("letters", "Baofeng's letters are where they were.");
-    if (what === "lists" && !apps) result("lists", "Repeaters, airports, weather and FM stations are on it.");
     progress(what, share);
   },
 };
@@ -335,14 +343,15 @@ async function fetched() {
   return out;
 }
 
-const unpacked = async () => ({program: await unpack("program"), lists: await unpack("pack"), words: await unpack("words"), languages: await unpack("languages"), exams: await unpack("exams"), apps: await unpack("apps")});
+const unpacked = async () => ({program: await unpack("program"), lists: await unpack("pack"), safety: await unpack("safety"), words: await unpack("words"), languages: await unpack("languages"), exams: await unpack("exams"), apps: await unpack("apps")});
 
 function forget() {
   now = null;
   if (state !== "flashing") state = "before";
   unplugged = false;
+  written.clear();
   for (const s of STEPS) for (const k of ["result", "skipped"]) delete $("#" + s).dataset[k];
-  if (back() && stock) result("files", "Baofeng's V0.22 and its letters are here, and nothing in them was changed.");
+  if (back() && stock) result("files", "Baofeng's V0.22, its letters and its voice are here, and nothing in them was changed.");
 }
 
 /** Which way: the address says so, so that a link can lead to either. */

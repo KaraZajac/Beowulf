@@ -25,8 +25,8 @@ TELL = {"found": lambda d: FOUND[d["who"]], "kept": lambda d: f"Kept in radio-{d
         "same": lambda d: f"The radio has this Beowulf already ({d['version']}).", "up to date": lambda d: "Its lists and languages are up to date, too.", "done": lambda d: "Done."}
 ASK = {"board": (Python.BOARD, lambda a: a), "no way back": (Python.WARNING, lambda a: a == "yes"), "back": (Python.BACK, lambda a: a == "yes"), "halfway": (Python.HALFWAY, lambda a: a == "go on"),
        "unseen": (Python.UNSEEN, lambda a: a == "go on")}
-WORK = {"copy": "Copying channels, settings and calibration", "chip": "Copying the memory chip", "firmware": "Installing the firmware", "lists": "Writing the lists",
-        "words": "Writing the letters", "languages": "Writing the languages", "exams": "Writing the license questions", "apps": "Writing the apps", "letters": "Putting the factory's letters back", "stock": "Installing the factory firmware"}
+WORK = {"copy": "Copying channels, settings and calibration", "chip": "Copying the memory chip", "firmware": "Installing the firmware", "lists": "Writing the lists", "safety": "Writing police and fire",
+        "words": "Writing the letters", "languages": "Writing the languages", "exams": "Writing the license questions", "apps": "Writing the apps", "letters": "Putting the factory's letters back", "voices": "Putting the factory's voice back", "stock": "Installing the factory firmware"}
 
 
 class Loader:
@@ -39,6 +39,8 @@ class Loader:
             (folder / "beowulf.bin").write_bytes(files.image())
             lists = files.lists()
             (folder / "us.pack").write_bytes(lists[:int.from_bytes(lists[28:32], "little")])
+            safety = files.safety()
+            (folder / "safety.pack").write_bytes(safety[:int.from_bytes(safety[20:24], "little")])
             (folder / "words.pack").write_bytes(files.words())
             (folder / "languages.pack").write_bytes(files.languages())
             (folder / "exams.pack").write_bytes(files.exams())
@@ -96,9 +98,9 @@ class Loader:
     def backup(self):
         self.order("backup")
 
-    def stock(self, firmware, letters):
-        (self.folder / "stock.BF").write_bytes(firmware)
-        (self.folder / "letters.bin").write_bytes(letters)
+    def stock(self, firmware, letters, voices):
+        for name, b in (("stock.BF", firmware), ("letters.bin", letters), ("voices.bin", voices)):
+            (self.folder / name).write_bytes(b)
         self.order("stock")
 
     def copy_factory(self):

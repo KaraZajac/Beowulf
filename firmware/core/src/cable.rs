@@ -51,9 +51,9 @@ pub const NOT_ALLOWED: u8 = 2;
 /// The memory chip didn't take what was written.
 pub const NOT_TAKEN: u8 = 3;
 
-/// The parts of the memory chip a computer may write: the owner's channels, then the lists with the parts of the program and the large letters, the languages, and the questions of the
-/// license exams. Never the factory's calibration, its settings or voices, nor what Beowulf itself keeps.
-pub const LISTS: core::ops::Range<u32> = 0x1_0000..0xC_0000;
+/// The parts of the memory chip a computer may write: the owner's channels, then the lists, the words with the large letters, and behind them police, fire and towns, the languages, and the questions of
+/// the license exams. Never the factory's calibration or its settings, nor what Beowulf itself keeps. Until 0.8.1 the factory's start picture and its voice were left alone, too, where police and fire are now.
+pub const LISTS: core::ops::Range<u32> = 0x1_0000..crate::around::END;
 pub const TONGUES: core::ops::Range<u32> = LANGUAGES..LANGUAGES_END;
 pub const QUESTIONS: core::ops::Range<u32> = EXAMS..EXAMS_END;
 pub const PARTS: core::ops::Range<u32> = APPS..APPS_END;
@@ -396,13 +396,13 @@ mod tests {
         let all = factory_chip();
         let mut r = radio(all.clone());
         for at in (0..CHIP).step_by(64) {
-            let open = at + 64 <= 32_000 || (0x1_0000..0xC_0000).contains(&at) || (0x16_0000..0x1A_0000).contains(&at) || (0x1B_0000..0x20_0000).contains(&at);
+            let open = at + 64 <= 32_000 || (0x1_0000..0x14_C000).contains(&at) || (0x16_0000..0x1A_0000).contains(&at) || (0x1B_0000..0x20_0000).contains(&at);
             let (what, data) = r.ask(WRITE, at, &[0x5A; 64]);
             assert_eq!((what, &data[..]), if open { (WRITE, &[][..]) } else { (NO, &[NOT_ALLOWED][..]) }, "at {at:#x}");
         }
         assert_eq!(r.ask(END, 0, &[]), (END, vec![]));
         for (i, (was, is)) in all.iter().zip(&r.chip.bytes).enumerate() {
-            let open = i < 32_000 || (0x1_0000..0xC_0000).contains(&i) || (0x16_0000..0x1A_0000).contains(&i) || (0x1B_0000..0x20_0000).contains(&i);
+            let open = i < 32_000 || (0x1_0000..0x14_C000).contains(&i) || (0x16_0000..0x1A_0000).contains(&i) || (0x1B_0000..0x20_0000).contains(&i);
             assert_eq!(*is, if open { 0x5A } else { *was }, "at {i:#x}");
         }
         // Not across the end of a sector either, and nothing longer than a frame.
