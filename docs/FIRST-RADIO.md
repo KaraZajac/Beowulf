@@ -27,6 +27,7 @@ perfectly. What exactly was tried on it we don't know.
 | Phase 2 of the digital voices | Only of the made-up system that our own signal has: it can't open a real one yet. In the afternoon of 2026-12-30 a voice came out of the speaker in some of five tries, and it wasn't good. [Why, and what's been done about it](P25.md#phase-2-where-it-stands) |
 | The keys since 2026-12-31 | Blue for one's favorites, their list and its scan, orange for the apps, held for a frequency: on one of Kara's radios the same day. She has used them, and they work well |
 | Which tone somebody has, in frequency mode | On one of Kara's radios, on 2026-12-31, with our own signal from a HackRF. At the first try it knew both digital codes, and no tone at all: to the chip a tone looks like a code, too, and the program believed that ([more](HARDWARE.md#finding-a-tone)). Repaired on the same evening, it was right for eight voices out of eight, each a real one: 67.0, 103.5, 162.2 and 254.1 Hz, the codes 023 and 754, and two deep voices with nothing under them. It takes the radio about a second |
+| The beeps of its own | On one of Kara's radios. In the evening of 2026-12-31 a computer at the cable chose all eight, and each took exactly as long as it should. Then Kara tried them: "it looks like its working" (2027-01-01). The notes of the end beep go out as strong as those of [Baofeng's own](HARDWARE.md#the-beep-at-the-end) |
 | 800 and 900 MHz | Listening only, on 2026-12-30: it hears what's there, a digital voice at 850 to 860 MHz among it, but weaker than a receiver made for it. Between 630 and 840 MHz it's deaf ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)) |
 
 ## What's open
@@ -36,8 +37,7 @@ perfectly. What exactly was tried on it we don't know.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
 - A call while the battery saver sleeps, and in the scan of the watch list. And one that has to stop the music.
 - **First steps, "What do I say?", the spelling alphabet and the ham lingo:** they've passed every test in the emulator, and nobody has said yet what they're like on a radio.
-- **The beeps of its own:** on one of Kara's radios a computer at the cable chose all eight, and each took exactly as long as it should (2026-12-31). The notes of the last one go out as strong as those of [Baofeng's own](HARDWARE.md#the-beep-at-the-end). Nobody has heard
-  any of them yet: is the first one in the radio's speaker although it's transmitting by then, and is nothing of it on the air? Since 0.8.0 the key's beep comes out of the processor, too, and not out of the radio chip: so it sounds different, and beside music it may click.
+- **The beeps on the air:** that nothing of the first one gets out, and how strong the last one arrives. Nobody has measured either. And beside music the key's beep may click: since 0.8.0 it comes out of the processor, and not out of the radio chip any more.
 - A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio (its search for the tone works since 2026-12-31, the rest of it nobody has tried), searching the bands, hearing others without the repeater, noticing that it's somewhere else.

@@ -38,7 +38,7 @@ phone and no internet.
   The newer Phase 2 is in it as a beginning: so far it only opens our own test signal, and a real system stays silent, with a padlock on the screen. [How all that's possible](docs/P25.md)
 - **It listens where the factory firmware can't:** everything from 18 to 620 MHz, and 851 to 869 and 896 to 960 MHz, where many of those digital systems are. All of that new part is for listening only.
 - **Your favorites have a key of their own,** the blue one: held, it puts a channel on the watch list, up to eight; pressed, it shows them, and once more, it scans just those.
-- **It listens along:** a storm alert, and music until a call comes in. There's hands-free talking, too, touch tones, and a battery saver.
+- **It listens along:** a storm alert, and music until a call comes in. There's hands-free talking, too, touch tones, beeps of its own, and a battery saver.
 - **It knows the rules** of the United States. Talking is off at first, and the radio says which license a channel takes.
 - **In an emergency,** five taps and a yes sound an alarm and open every channel the radio can talk on, until it's turned off.
 - **It works with [CHIRP](https://chirpmyradio.com):** choose Baofeng 5RM, and edit your own channels on the computer, up to a thousand. [More about it](loader/README.md#chirp)
@@ -50,7 +50,7 @@ phone and no internet.
 
 ## Where it stands
 
-**Beowulf 0.7.1 runs on a real radio since December 31, 2026,** one of ours. 0.6.0 followed every one of 48 digital test calls there. 0.4.0 has been on three radios since December 28, put there from the browser: two are ours, and the third is a
+**Beowulf 0.8.0 runs on a real radio since December 31, 2026,** one of ours. 0.6.0 followed every one of 48 digital test calls there. 0.4.0 has been on three radios since December 28, put there from the browser: two are ours, and the third is a
 tester's and still had Baofeng's own firmware. Its owner says that everything worked perfectly. Part of what Beowulf does has only been tried in an emulator so far, the storm alert and the emergency mode among it. Until those have
 worked on a real radio, don't rely on them.
 [What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens)

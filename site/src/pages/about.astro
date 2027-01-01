@@ -39,6 +39,7 @@ SHOWN.push(
   "Digital voices in P25 come in, from a test transmitter of our own and from a real station. Encrypted calls stay silent, and a scan goes past them.",
   "On 800 and 900 MHz it hears what's there, but less than a receiver made for it.",
   "The list of favorites behind the blue key, and its scan.",
+  "Its own beeps, before you talk and when you're done.",
   "When a frequency is typed, it says which tone or code somebody has: right for six voices out of six from our own transmitter, and nothing for two without one.",
 );
 const OPEN = [
@@ -55,6 +56,7 @@ const OPEN = [
   ...(UNTRIED.has("stock-python") ? ["The way back to the factory firmware with the program for Python. From the browser it works."] : []),
 ];
 const VERSIONS = [
+  ["0.8.0", "2027-01-01", "Beeps of its own: one tells you when you can talk, one tells the others that you're done. Morse, a horn, a dragon or a sword, and off until you choose one."],
   ["0.7.1", "2026-12-31", "\"What do I say?\" tells you first that others will hear you when you hold the talk button, and on which channel."],
   ["0.7.0", "2026-12-31", "For everybody who wants to get into ham radio: first steps, what to say, 80 words of ham lingo, and the spelling alphabet. All fifteen apps have pictures now and open with the orange key. The blue key has a list of favorites, and scans it. When you've typed a frequency, the radio says which tone somebody has. And weak stations crackle less, digital voices are louder."],
   ["0.6.0", "2026-12-30", "Digital voices: it hears P25, which many police and fire departments talk in. And it listens on 800 and 900 MHz."],

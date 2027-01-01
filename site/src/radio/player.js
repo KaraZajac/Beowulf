@@ -183,19 +183,24 @@ async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,
  showOn(cv);
  const paint=()=>{picture.data.set(new Uint8ClampedArray(r.memory.buffer,r.screen(),81920));dx.putImageData(picture,0,0);glasses.forEach(enlarge)};
  let was=0,rest=0;
- // Morse, for whoever learns it: the only sound this page makes. The tone goes on and off a twentieth of a second later than in the radio, but as evenly.
- let audio=null,loud=null;
+ // Morse, for whoever learns it, and the radio's own beeps: the only sounds this page makes. The tone goes on and off a twentieth of a second later than in the radio, but as evenly.
+ let audio=null,loud=null,horn=null,bell=null;
  // An iPhone only lets a page make a sound that began with a finger: so whoever plays the lesson calls this at once.
  const wake=()=>{if(typeof AudioContext==='undefined')return;
   if(!audio){audio=new AudioContext();loud=audio.createGain();loud.gain.value=0;const o=audio.createOscillator();o.frequency.value=700;o.connect(loud).connect(audio.destination);o.start()}
   if(audio.state==='suspended')audio.resume().catch(()=>{})};
- const hush=()=>{if(audio){loud.gain.cancelScheduledValues(0);loud.gain.setTargetAtTime(0,audio.currentTime,.003)}};
+ const hush=()=>{for(const g of[loud,bell])if(g){g.gain.cancelScheduledValues(0);g.gain.setTargetAtTime(0,audio.currentTime,.003)}};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
  const sound=()=>{const t=new Uint32Array(r.memory.buffer,r.tones(),64);if(!t[0]||typeof AudioContext==='undefined')return;
   if(!audio)wake();
   if(audio.state==='suspended')audio.resume().catch(()=>{});
   for(let i=1;i<=t[0];i++)loud.gain.setTargetAtTime(t[i]&1?.12:0,Math.max(audio.currentTime,audio.currentTime+.05-(t[i]>>>1)/1000),.003)};
- const frame=now=>{requestAnimationFrame(frame);const ms=Math.min(250,now-was)+rest;was=now;rest=ms%1;if(r.run(ms|0))paint();sound();look()};
+ // A beep: every four milliseconds its tone, and where that changes the wave goes on.
+ const ring=()=>{const t=new Uint32Array(r.memory.buffer,r.beep(),128);if(!t[1]||typeof AudioContext==='undefined')return;wake();
+  if(!bell){horn=audio.createOscillator();bell=audio.createGain();bell.gain.value=0;horn.connect(bell).connect(audio.destination);horn.start()}
+  let at=audio.currentTime+.03+t[0]/1000,was=0;
+  for(let i=0;i<=t[1];i++,at+=.004){const hz=i<t[1]?t[2+i]:0;if(hz===was)continue;if(hz)horn.frequency.setValueAtTime(hz,at);if(!hz||!was)bell.gain.setTargetAtTime(hz?.1:0,at,.0015);was=hz}};
+ const frame=now=>{requestAnimationFrame(frame);const ms=Math.min(250,now-was)+rest;was=now;rest=ms%1;if(r.run(ms|0))paint();sound();ring();look()};
 
  // Fingers.
  const show=(k,on)=>{$(`[data-k="${k}"]`)?.classList.toggle('hit',on);fingers(k,on)};
