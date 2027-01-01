@@ -1,6 +1,6 @@
 # Beowulf on real radios
 
-**Beowulf 0.6.0 runs on one of our two radios since 2026-12-30.** 0.4.0 came on both on 2026-12-28, and 0.2.0 on 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
+**Beowulf 0.7.0 runs on one of our two radios since 2026-12-31.** 0.6.0 came on the same one on 2026-12-30, 0.4.0 on both on 2026-12-28, and 0.2.0 on 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
 
 **A third one has it since 2026-12-28, too, the first that isn't Kara's.** It says `5RHNRF` as well, and it still had Baofeng's own firmware. Its owner put Beowulf 0.4.0 on it from the browser and says that everything worked
 perfectly. What exactly was tried on it we don't know.
@@ -26,6 +26,7 @@ perfectly. What exactly was tried on it we don't know.
 | How surely it knows a digital voice | On one of Kara's radios, in the evening of 2026-12-30, with our own signal from a HackRF: it followed 22 of 22 short calls, eleven of each kind, and of Phase 2 26 of 26, half of them 24 dB weaker. Of 47 looks at a real weather station it took none for one. An ordinary voice is let through after a sixth of a second, a digital one after a quarter |
 | Phase 2 of the digital voices | Only of the made-up system that our own signal has: it can't open a real one yet. In the afternoon of 2026-12-30 a voice came out of the speaker in some of five tries, and it wasn't good. [Why, and what's been done about it](P25.md#phase-2-where-it-stands) |
 | The keys since 2026-12-31 | Blue for one's favorites, their list and its scan, orange for the apps, held for a frequency: on one of Kara's radios the same day. She has used them, and they work well |
+| Which tone somebody has, in frequency mode | On one of Kara's radios, on 2026-12-31, with our own signal from a HackRF. At the first try it knew both digital codes, and no tone at all: to the chip a tone looks like a code, too, and the program believed that ([more](HARDWARE.md#finding-a-tone)). Repaired on the same evening, it was right for eight voices out of eight, each a real one: 67.0, 103.5, 162.2 and 254.1 Hz, the codes 023 and 754, and two deep voices with nothing under them. It takes the radio about a second |
 | 800 and 900 MHz | Listening only, on 2026-12-30: it hears what's there, a digital voice at 850 to 860 MHz among it, but weaker than a receiver made for it. Between 630 and 840 MHz it's deaf ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)) |
 
 ## What's open
@@ -37,7 +38,7 @@ perfectly. What exactly was tried on it we don't know.
 - **First steps, "What do I say?", the spelling alphabet and the ham lingo:** they've passed every test in the emulator, and nobody has said yet what they're like on a radio.
 - A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
 - The nine steps of the squelch, touch tones, hands-free talking.
-- Matching a friend's radio, searching the bands, hearing others without the repeater, noticing that it's somewhere else.
+- Matching a friend's radio (its search for the tone works since 2026-12-31, the rest of it nobody has tried), searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from a file, with `loader/beowulf.py`.
 - **The license practice with three exams** to choose from, and its questions in a new place in the memory chip. It has passed every test in the emulator and is on a radio with 0.6.0, but nobody has said yet how it works there.
 - **The new functions in depth.** They work, and nobody knows more than that: how far a message carries and how many get lost, how well a voice in SSB can be understood, whether the Morse is written down right.

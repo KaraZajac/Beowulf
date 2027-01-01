@@ -50,7 +50,7 @@ phone and no internet.
 
 ## Where it stands
 
-**Beowulf 0.6.0 runs on a real radio since December 30, 2026,** one of ours. It followed every one of 48 digital test calls there. 0.4.0 has been on three radios since December 28, put there from the browser: two are ours, and the third is a
+**Beowulf 0.7.0 runs on a real radio since December 31, 2026,** one of ours. The version before it followed every one of 48 digital test calls there. 0.4.0 has been on three radios since December 28, put there from the browser: two are ours, and the third is a
 tester's and still had Baofeng's own firmware. Its owner says that everything worked perfectly. Part of what Beowulf does has only been tried in an emulator so far, the storm alert and the emergency mode among it. Until those have
 worked on a real radio, don't rely on them.
 [What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens)

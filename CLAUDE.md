@@ -5,8 +5,18 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 
 ## Where it stands (2026-12-31)
 
-- **0.6.0 is the last release on GitHub** (Kara's yes of 2026-12-30, "with phase 2"): digital voices (P25, [docs/P25.md](docs/P25.md)), 800 and 900 MHz, all three ham exams. **One of Kara's radios had it since then,** put there with
-  the loader from the release's zip file, and has what came after it since 2026-12-31. The other one had 0.4.0 the last we heard, since 2026-12-28.
+- **0.7.0 is the last release on GitHub** (Kara's yes of 2026-12-31). She wants it to be for people who want to get into ham radio: it lets them listen, practice and learn, and the website says so first. **One of Kara's radios runs it since then,**
+  put there with the loader. The other one had 0.4.0 the last we heard, since 2026-12-28. What's new in it:
+  - **Two keys** ([docs/PLAN.md](docs/PLAN.md#the-keys)): blue is for one's favorites, up to eight: held, it puts a channel on the watch list, pressed, it shows the list, and pressed again it scans it. Orange opens the apps, and held it's frequency
+    mode. Hearing directly is only in the options now, and the radio doesn't watch channels in the background any more: the scan does that. Kara: "It works well. I like it."
+  - **What was called extras is called apps,** each with a picture (`firmware/core/src/ui/icons.txt` has the drawings and the order), and those for beginners come first: "First steps", fifteen small adventures that the radio ticks off by itself,
+    "What do I say?", whose words stay on the screen while one talks, "Ham lingo", 80 words (`firmware/core/src/lingo.rs`), and the spelling alphabet ([docs/PLAN.md](docs/PLAN.md#the-screens)). [More like that](docs/IDEAS.md#for-somebodys-first-radio).
+  - **In frequency mode it shows the tone or the code of whoever talks** (the tester's wish). On Kara's radio it was right for eight voices out of eight, after a repair ([docs/HARDWARE.md](docs/HARDWARE.md#finding-a-tone)).
+  - **What the tester on the third radio found with 0.6.0 and a real P25 station** (2026-12-30): digital voices are louder, the noise at the end of a call is gone, and the NAC stands beside the group
+    ([docs/P25.md](docs/P25.md#what-a-real-radio-did)). Ordinary voices were "oddly scratchy/muted" between words, more so if they're weak: that's measured and changed, too,
+    and since 2026-12-31 stations with noise around them get a narrower filter ([docs/HARDWARE.md](docs/HARDWARE.md#what-the-plain-chip-does-to-a-voice)). Kara has heard it from the radio's own speaker, much better than before with some hiss left; the tester hasn't yet.
+    Kara wants less hiss by better reception, not by quiet pauses.
+- **A picture over the cable** (`loader/beowulf.py screen`, `loader/beside.py`) makes the radio paint its whole screen anew. Whoever watches it sees that, and it isn't a fault.
 - **Phase 2 only opens our own test signal.** It needs a real system's three numbers (WACN, system, NAC), and there's no way to type them in yet. That's still to do.
 - **A third radio runs Beowulf since 2026-12-28, the first one that isn't Kara's.** A tester put it on with the page in the browser, over Baofeng's own firmware. It says `5RHNRF`, too, and got 0.4.0, in
   the morning, before 0.5.0 was out. "Everything worked perfectly", Kara passed on.
@@ -16,20 +26,12 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   on one of Kara's radios on 2026-12-30; `loader/beowulf.py stock` has only met emulated ones.
   `TRIED` in `install/build.py` names what a real radio has been through, and the page says the rest itself. The last test before a new version goes online is `install/test_whole.py`.
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
-- **0.7.0 is ready in `main`, and not released** (2026-12-31). Kara wants it to be for people who want to get into ham radio: it lets them listen, practice and learn, and the website says so first. What's new in it:
-  - **Two keys** ([docs/PLAN.md](docs/PLAN.md#the-keys)): blue is for one's favorites, up to eight: held, it puts a channel on the watch list, pressed, it shows the list, and pressed again it scans it. Orange opens the apps, and held it's frequency
-    mode. Hearing directly is only in the options now, and the radio doesn't watch channels in the background any more: the scan does that. One of Kara's radios has them since the same day: "It works well. I like it."
-  - **What was called extras is called apps,** each with a picture (`firmware/core/src/ui/icons.txt` has the drawings and the order), and those for beginners come first: "First steps", fifteen small adventures that the radio ticks off by itself,
-    "What do I say?", whose words stay on the screen while one talks, "Ham lingo", 80 words (`firmware/core/src/lingo.rs`), and the spelling alphabet ([docs/PLAN.md](docs/PLAN.md#the-screens)). [More like that](docs/IDEAS.md#for-somebodys-first-radio).
-  - **In frequency mode it shows the tone or the code of whoever talks** (the tester's wish). No real radio has found one yet: that has to be tried before the release.
-  - **What the tester on the third radio found with 0.6.0 and a real P25 station** (2026-12-30): digital voices are louder, the noise at the end of a call is gone, and the NAC stands beside the group
-    ([docs/P25.md](docs/P25.md#what-a-real-radio-did)). Ordinary voices were "oddly scratchy/muted" between words, more so if they're weak: that's measured and changed, too,
-    and since 2026-12-31 stations with noise around them get a narrower filter ([docs/HARDWARE.md](docs/HARDWARE.md#what-the-plain-chip-does-to-a-voice)). Kara has heard it from the radio's own speaker, much better than before with some hiss left; the tester hasn't yet. Kara wants less hiss by better reception, not by quiet pauses, and improvements before the next release.
 - **The program is nearly full again:** 0.2 of its 60 KB are free. A word that only an app or a setting needs belongs in `extra_words.rs`, which lies in the memory chip, not in `words.rs`. Digital voices (P25, [docs/P25.md](docs/P25.md)) had filled it to the last ten bytes, and since 2026-12-30 it's built for size as a whole (`firmware/build.sh`). A check that can't fail costs some ten bytes each: `of`, `to` and `some` in `firmware/core/src/p25/mod.rs` leave them out on the radio and look in the tests. What isn't needed all the time is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in
   `firmware/README.md`): the animation, all of the apps, and also the settings, the first questions and the lists of groups and channels, which Kara wanted out of the program to make room for them.
   The parts are a file of their own, `apps.pack` at `0x1E8000`, which both loaders write. Besides English there are fifteen languages. No voice.
-- **beowulf.karazajac.io has 0.6.0** since 2026-12-30. What it and the README will say about 0.7.0 is written and tested, and comes into `main` with the release: whatever is in `main` can go online at any time.
-  The questions of the license exams have a file and a place of their own in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write.
+- **beowulf.karazajac.io has 0.7.0** since 2026-12-31, with a page for the apps. Its installer is a copy in `site/public/installer/`, and gets a new version once that has passed every test, `install/test_whole.py` included. With a release
+  `RELEASED` and `ON_RADIOS` in `site/src/lib/stage.js` get the new number, and `UNTRIED` there loses what a real radio has done meanwhile. Whatever is in `main` can go online at any time: so what the site says about a version that isn't out yet
+  stays out of `main` until it is. The questions of the license exams have a file and a place of their own in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write.
 - [The plain chip's modem](docs/HARDWARE.md#the-modem) and [its SSB](docs/HARDWARE.md#ssb-and-morse) work on both radios since 0.4.0: a text went from one to the other, and its receipt back. Nobody has measured either.
 
 - `site/` is the website, beowulf.karazajac.io ([how a new version gets on it](site/README.md)). A push to `main` doesn't put it online: the server has a command of its own for that, which builds it from `main`

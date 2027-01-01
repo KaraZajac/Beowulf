@@ -125,6 +125,9 @@ With `0x0300` in `0x51` the plain chip looks for any tone instead of one certain
 - `0x69` and `0x6A` have a digital code, twelve bits each. 023 is found, and upside down it's 047, which is the same row of bits.
 - **A tone looks like a digital code, too:** with 103.5 Hz these two say `0x4555` and `0x0555`, one and zero in turns, as if there were a code. So a code counts only if it's one that radios use, and otherwise the tone does. Until then a tone never counted
   on a real radio, neither in frequency mode nor in "Match a radio", and the emulator was too kind to show it.
+- With a voice over it the count wanders: by 0.3 Hz at 67.0, by 1.0 at 103.5, by 1.1 at 162.2, and by 1.4 at 254.1. The program wants the same tone three times in a row, each time within 0.9 Hz, so high ones can take a few more looks. The neighbors are 2.3 Hz
+  away at least, so there's room for more.
+- While a digital code is there, or a voice without any tone, `0x68` never said that there's one: of two deep voices, one of them 5 seconds long and not cut off at 300 Hz, none was taken for a tone.
 
 ### SSB and Morse
 
