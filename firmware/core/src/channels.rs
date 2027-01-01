@@ -1050,7 +1050,9 @@ mod tests {
             assert_eq!(std::str::from_utf8(&n).unwrap().trim(), name);
             assert_eq!(format!("{}.{:04}", c.hears / 1_000_000, c.hears % 1_000_000 / 100), mhz, "{name}");
             let sends = tone.replace('.', "").parse().map_or(Tone::None, Tone::Ctcss);
-            assert_eq!((c.talks, c.wants, c.sends, c.wide, c.scan), (c.hears, Tone::None, sends, wide, true), "{name}");
+            // At 800 MHz the radio only listens.
+            let talks = if c.hears > 800_000_000 { 0 } else { c.hears };
+            assert_eq!((c.talks, c.wants, c.sends, c.wide, c.scan), (talks, Tone::None, sends, wide, true), "{name}");
             assert_eq!(c.am, name.starts_with("Air"));
         }
         assert_eq!(b.count(Group::Emergency, false) as usize, table.lines().count() - 1);

@@ -273,7 +273,7 @@ def hearham(zip_places):
             why["outside the US"] += 1
         elif not any(a < hz < b for a, b in BANDS):
             why["on a band without talking"] += 1
-        elif not re.search("FM|analog", r["mode"] or "", re.I):
+        elif not re.search("FM|analog|P25", r["mode"] or "", re.I):
             why["digital only"] += 1
         elif not r["operational"]:
             why["off the air"] += 1
@@ -285,10 +285,12 @@ def hearham(zip_places):
             why["no ZIP code within 60 miles"] += 1
         else:
             call = re.sub(r"[^A-Z0-9].*", "", (r["callsign"] or "").upper().strip())[:6]
-            out.append((la, lo, hz, shift, tone_number(r["encode"] or ""), call, town(where)))
+            # One that only speaks P25 is heard since 0.6.0, but nobody can talk there: the radio sends FM. With a shift that isn't the usual one it's only to listen.
+            deaf = not re.search("FM|analog", r["mode"], re.I)
+            out.append((la, lo, hz, 1 if deaf else shift, 0 if deaf else tone_number(r["encode"] or ""), call, town(where)))
     print(f"{len(out)} repeaters from HearHam; left out:", dict(why.most_common()))
-    # One entry each: the same call on the same frequency at the same place, whatever it's written twice for.
-    return list({(round(a[0], 1), round(a[1], 1), a[2], a[5]): a for a in out}.values())
+    # One entry each: the same call on the same frequency at the same place, whatever it's written twice for. Where one of them says that it speaks FM, too, that one counts.
+    return list({(round(a[0], 1), round(a[1], 1), a[2], a[5]): a for a in sorted(out, key=lambda a: a[3] != 1)}.values())
 
 
 def indiana(known):
@@ -445,14 +447,14 @@ def station(a):
 
 
 def emergency():
-    """The channels of the group Emergency, in the form the radio keeps its owner's channels in: 32 bytes each, a name of 12 letters."""
+    """The channels that all rescuers share, in the form the radio keeps its owner's channels in: 32 bytes each, a name of 12 letters."""
     out = []
     for r in csv.DictReader(open(HERE / "emergency.csv")):
         hz, tone = round(float(r["mhz"]) * 1e6), round(float(r["tone"] or 0) * 10)
-        assert len(r["name"]) <= 12 and r["name"].isascii() and hz % 2_500 == 0 and 118e6 < hz < 470e6, r
+        assert len(r["name"]) <= 12 and r["name"].isascii() and hz % 2_500 == 0 and (118e6 < hz < 470e6 or 851e6 <= hz < 869e6), r
         bcd = bytes.fromhex(f"{hz // 10:08}")[::-1]
-        # Everybody is heard, with a tone or without. Whoever talks there sends it.
-        out.append(bcd * 2 + struct.pack("<HH", 0, tone) + bytes([0, 0, 0, 4 | 0x40 * (r["wide"] != "wide")]) + b"\xff" * 4 + r["name"].encode().ljust(12, b"\xff"))
+        # Everybody is heard, with a tone or without. Whoever talks there sends it. At 800 MHz the radio only listens.
+        out.append(bcd + (bcd if hz < 470e6 else b"\xff" * 4) + struct.pack("<HH", 0, tone) + bytes([0, 0, 0, 4 | 0x40 * (r["wide"] != "wide")]) + b"\xff" * 4 + r["name"].encode().ljust(12, b"\xff"))
     return out
 
 

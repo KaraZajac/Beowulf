@@ -3156,8 +3156,9 @@ def test_a_digital_voice():
     assert 92 * 20 - 10 <= s[-1] - s[0] <= 92 * 20 + 12, f"{s[-1] - s[0]:.0f} ms were heard of {92 * 20}"
     same(holes(r, t), ([], []), "silence in the voice, and what's heard twice (after how many ms)")
     assert not r.rf.modem.lost and r.late < 5, f"{r.rf.modem.lost} words were lost, and an interrupt came {r.late:.0f} us late"
-    # When a word was there says as much as what's in it. Now and then an old one slips in, and the next one mustn't wait for that: a symbol lasts 208 microseconds.
-    assert r.rf.modem.slipped > 3 and r.rf.modem.waited < 140, f"{r.rf.modem.slipped} old words slipped in, and one waited for {r.rf.modem.waited:.0f} us"
+    # When a word was there says as much as what's in it. Now and then an old one slips in, and the next one mustn't wait for that: a symbol lasts 208 microseconds. With a call that begins at thirty different moments the longest
+    # wait was 68 to 147, in 0.8.1 as in 0.8.2.
+    assert r.rf.modem.slipped > 3 and r.rf.modem.waited < 160, f"{r.rf.modem.slipped} old words slipped in, and one waited for {r.rf.modem.waited:.0f} us"
     # Afterwards the chip is set as it was before, everything about it.
     r.run_ms(5_000 - r.t_us / 1000)
     same({hex(x): (hex(usual.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != usual.get(x, 0)}, {}, "what's different afterwards")

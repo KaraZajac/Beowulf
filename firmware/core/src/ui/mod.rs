@@ -1225,7 +1225,7 @@ impl Ui {
             Screen::Scan => self.scan_on(&self.heard_here(st), m),
             Screen::Channel if self.alarm => {}
             // Somebody has chosen a station with several frequencies, and nobody talks on this one. In an emergency it stays: whoever calls for help wants to hear the answer.
-            Screen::Channel if self.looks && self.here.many > 1 && !st.signal && self.calm() >= QUICK && !self.kept.owner.anywhere => {
+            Screen::Channel if self.looks && self.here.many > 1 && !st.signal && self.calm() >= QUICK && !self.kept.owner.anywhere && self.typing.so_far().is_none() => {
                 self.pick = self.kept.here();
                 self.go(Screen::Scan);
                 self.hop(m);

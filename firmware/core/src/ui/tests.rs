@@ -3724,7 +3724,7 @@ fn police_and_fire() {
     b.wait(4_000, &SILENCE);
     b.keys("b8");
     assert_eq!(b.at(), (Group::Emergency, 1));
-    let (all, shared) = (b.ui.book.count(Group::Emergency, false), 42);
+    let (all, shared) = (b.ui.book.count(Group::Emergency, false), 47);
     assert!(all > shared + 20, "{all}");
     let name = |b: &Bench| match b.ui.here.name {
         Name::Own(n) => String::from_utf8(n.to_vec()).unwrap().trim_end().to_string(),
@@ -3874,6 +3874,17 @@ fn from_a_station_to_another_scan() {
     }
 }
 
+/// A number that's being typed comes first: the radio waits for a second digit, and doesn't begin to look around meanwhile.
+#[test]
+fn a_number_is_typed_on_a_station() {
+    for (typed, n) in [("4", 4), ("1", 1), ("12", 12)] {
+        let mut b = on_a_station(5, USED);
+        b.keys(typed);
+        live(&mut b, 3_500, &[], |_, _| {});
+        assert_eq!(b.at(), (Group::Emergency, n), "{typed}");
+    }
+}
+
 /// With the battery saver, too, all of them get their turn. Until now a round was as long as that of the watch list, and that may be empty.
 #[test]
 fn it_looks_through_all_of_them_while_it_saves_the_battery() {
@@ -3981,7 +3992,7 @@ fn it_says_who_has_a_frequency() {
     // Without a place nobody is around, and the shared channels are still there.
     let mut b = bench(USED);
     b.keys("b8");
-    assert_eq!((b.at(), b.ui.book.count(Group::Emergency, false), b.ui.here.kind), ((Group::Emergency, 1), 42, 0));
+    assert_eq!((b.at(), b.ui.book.count(Group::Emergency, false), b.ui.here.kind), ((Group::Emergency, 1), 47, 0));
 }
 
 /// Who opens the squelch wants the noise. But it mustn't take away what has to know when it's quiet: music, the storm alert, two channels in turn,
