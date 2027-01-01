@@ -1,6 +1,6 @@
 # Beowulf on real radios
 
-**Beowulf 0.7.1 runs on one of our two radios since 2026-12-31,** and 0.7.0 did a few hours before. 0.6.0 came on the same one on 2026-12-30, 0.4.0 on both on 2026-12-28, and 0.2.0 on 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
+**Beowulf 0.8.0 runs on one of our two radios since 2026-12-31,** and 0.7.1 and 0.7.0 did a few hours before. 0.6.0 came on the same one on 2026-12-30, 0.4.0 on both on 2026-12-28, and 0.2.0 on 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
 
 **A third one has it since 2026-12-28, too, the first that isn't Kara's.** It says `5RHNRF` as well, and it still had Baofeng's own firmware. Its owner put Beowulf 0.4.0 on it from the browser and says that everything worked
 perfectly. What exactly was tried on it we don't know.
@@ -36,8 +36,8 @@ perfectly. What exactly was tried on it we don't know.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
 - A call while the battery saver sleeps, and in the scan of the watch list. And one that has to stop the music.
 - **First steps, "What do I say?", the spelling alphabet and the ham lingo:** they've passed every test in the emulator, and nobody has said yet what they're like on a radio.
-- **The beeps of its own:** is the first one heard in the radio's speaker although it's transmitting by then, is nothing of it on the air, and is the last one as loud as a voice? In the emulator it's all as it should be. Since then the key's beep comes out of the
-  processor, too, and not out of the radio chip: so it sounds different, and beside music it may click.
+- **The beeps of its own:** on one of Kara's radios a computer at the cable chose all eight, and each took exactly as long as it should (2026-12-31). The notes of the last one go out as strong as those of [Baofeng's own](HARDWARE.md#the-beep-at-the-end). Nobody has heard
+  any of them yet: is the first one in the radio's speaker although it's transmitting by then, and is nothing of it on the air? Since 0.8.0 the key's beep comes out of the processor, too, and not out of the radio chip: so it sounds different, and beside music it may click.
 - A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio (its search for the tone works since 2026-12-31, the rest of it nobody has tried), searching the bands, hearing others without the repeater, noticing that it's somewhere else.

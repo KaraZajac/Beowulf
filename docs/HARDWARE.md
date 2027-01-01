@@ -129,6 +129,12 @@ With `0x0300` in `0x51` the plain chip looks for any tone instead of one certain
   away at least, so there's room for more.
 - While a digital code is there, or a voice without any tone, `0x68` never said that there's one: of two deep voices, one of them 5 seconds long and not cut off at 300 Hz, none was taken for a tone.
 
+### The beep at the end
+
+Baofeng's own firmware has one, "Roger" in its menu. V0.14 plays it in the emulator (`firmware/emu/factory.py`, 2026-12-31): 1,000 Hz, and after 106 ms 850 Hz, until 220 ms after the button was let go. The chip's first tone makes both, with
+`0x70` = `E0E0`, which is strength 96, and the microphone stays open. Our own beeps (`core/src/beeps.rs`) have the same strength, with the microphone closed: `0x70` = `E000` and `0x30` = `C3FA`, as for touch tones and Morse. The [open firmware for the UV-K5](https://github.com/DualTachyon/uv-k5-firmware/blob/main/driver/bk4819.c),
+whose chip is a sister of this one, writes the same two values for its beep (`BK4819_PlayRoger`). `test_same_as_factory.py` looks after the strength.
+
 ### SSB and Morse
 
 The chip has no receiver for a single sideband, but it can mix what's there down to sound directly, and then a voice in SSB can be understood and Morse is a tone. Kestrel does that on real radios with the FD6818B, and UV-K5

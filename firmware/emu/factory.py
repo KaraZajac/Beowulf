@@ -3,7 +3,7 @@
     python firmware/emu/factory.py          makes factory-5rhnrf.json, a minute and a half
 
 test_same_as_factory.py compares Beowulf with that. The firmware is one of the two that are public for this board (amoxu's collection, in reference/). Only numbers are
-kept: which register holds what, for some channels, while it listens, talks, listens again, and hears somebody. Nothing here talks to a real radio.
+kept: which register holds what, for some channels, while it listens, talks, listens again, and hears somebody, and what its beep at the end of a transmission is made of. Nothing here talks to a real radio.
 """
 import json
 import os
@@ -83,11 +83,44 @@ def recorded(channel):
     return name, {state: {f"{k:02x}": f"{v:04x}" for k, v in sorted(regs.items())} for state, regs in out.items()}
 
 
+# Its own beep at the end of a transmission is "Roger" in its menu. That's this byte of its working memory: found by trying everything it looks at when the button is let go.
+ROGER = 0x2000_078F
+
+
+def end_beep():
+    """What it tells the chip's tone generator for that: how many milliseconds after the button was let go, which register, and what."""
+    told = []
+
+    class Told(dict):
+        def __setitem__(self, k, v):
+            told.append((k, v))
+            super().__setitem__(k, v)
+    channel = CHANNELS[3]
+    m = calibration(channel)
+    write_channel(m, 1, *channel)
+    stock.parts.Rf = Chip
+    r = stock.Stock(VERSION, bytes(m))
+    r.rf.regs = Told(r.rf.regs)
+    r.run(2_300)
+    r.uc.mem_write(ROGER, b"\1")
+    r.keys = {("A", 10)}
+    r.run(600)
+    r.keys, out = set(), []
+    for ms in range(0, 300, 2):
+        told.clear()
+        r.run(2)
+        out += [(ms, f"{k:02x}", f"{v:04x}") for k, v in told if k in (0x70, 0x71)]
+    return out
+
+
 def main():
     with ProcessPoolExecutor(max(2, (os.cpu_count() or 4) - 4)) as pool:
+        beep = pool.submit(end_beep)
         channels = dict(pool.map(recorded, CHANNELS))
+        beep = beep.result()
     lines = [f'  {json.dumps(n)}: {{\n' + ",\n".join(f"    {json.dumps(s)}: {json.dumps(regs)}" for s, regs in states.items()) + "\n  }" for n, states in channels.items()]
-    FILE.write_text(f'{{"from": "{VERSION}.BF",\n "channels": {{\n' + ",\n".join(lines) + "\n}}\n")
+    FILE.write_text(f'{{"from": "{VERSION}.BF",\n "end beep": {json.dumps(beep)},\n "channels": {{\n' + ",\n".join(lines) + "\n}}\n")
+    print("its end beep:", beep)
     for n, states in channels.items():
         print(n, *(f"{s}: {len(regs)}" for s, regs in states.items()), sep=", ")
 

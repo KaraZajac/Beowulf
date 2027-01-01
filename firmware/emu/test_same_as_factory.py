@@ -59,8 +59,30 @@ def registers(channel):
     return name, out
 
 
+def end_beep():
+    """Every strength that our own beep at the end of a transmission has while one of its notes sounds: the upper half of register 0x70, which is for the first of the chip's two tones."""
+    told = []
+
+    class Told(dict):
+        def __setitem__(self, k, v):
+            told.append((k, v))
+            super().__setitem__(k, v)
+    m = calibration(CHANNELS[3])
+    write_channel(m, 1, *CHANNELS[3])
+    r = Radio(nor=bytes(said_who(remember(m, HAM, group=8, both=2 * (1 + 5 * 1)), b"")), chip=PLAIN)
+    r.run_ms(2_600)
+    r.key = "PTT"
+    r.run_ms(900)
+    assert r.rf.sending, "it doesn't talk"
+    r.rf.regs = Told(r.rf.regs)
+    r.key = None
+    r.run_ms(330)
+    return [v >> 8 for k, v in told if k == 0x70 and v]
+
+
 def main():
-    theirs = json.loads(FILE.read_text())["channels"]
+    written = json.loads(FILE.read_text())
+    theirs = written["channels"]
     bad, used = 0, set()
     with ProcessPoolExecutor(max(2, (os.cpu_count() or 4) - 2)) as pool:
         for name, mine in pool.map(registers, CHANNELS):
@@ -77,6 +99,10 @@ def main():
                 print(("ok    " if not rest else "DIFF  ") + f"{name}, {state}: {len(regs)} registers")
                 for a, pair in rest.items():
                     print(f"        {a:#04x}: Baofeng {pair[0]}, Beowulf {pair[1]}" if None in pair else f"        {a:#04x}: Baofeng {pair[0]:#06x}, Beowulf {pair[1]:#06x}")
+    # Nobody has measured how strong our end beep is on the air. But it's as strong as the one these radios come with.
+    strong, ours = next(int(v, 16) >> 8 for _, k, v in written["end beep"] if k == "70"), end_beep()
+    bad += ours != [strong] * 3
+    print(("ok    " if ours == [strong] * 3 else "DIFF  ") + f"the end beep: its notes are as strong as Baofeng's own ({strong:#04x}, {[hex(x) for x in ours]})")
     idle = {r for r, _, _ in ON_PURPOSE} - used
     assert not idle, f"no longer different: {', '.join(f'{r:#04x}' for r in sorted(idle))}"
     print("the same as Baofeng's own everywhere" if not bad else f"{bad} differences")

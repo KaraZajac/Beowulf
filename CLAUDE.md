@@ -18,7 +18,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
     and since 2026-12-31 stations with noise around them get a narrower filter ([docs/HARDWARE.md](docs/HARDWARE.md#what-the-plain-chip-does-to-a-voice)). Kara has heard it from the radio's own speaker, much better than before with some hiss left; the tester hasn't yet.
     Kara wants less hiss by better reception, not by quiet pauses.
 - **In `main`, but not released: beeps of our own** ([docs/PLAN.md](docs/PLAN.md#the-keys)), 0.8.0. A user wished for them, and Kara wanted ones that no other radio has: a start beep that only the owner hears, an end beep for
-  everybody, four of each, and none until somebody chooses one. No real radio has had them yet. What's open is in [docs/FIRST-RADIO.md](docs/FIRST-RADIO.md#whats-open).
+  everybody, four of each, and none until somebody chooses one. One of Kara's radios has them since that night. What's open is in [docs/FIRST-RADIO.md](docs/FIRST-RADIO.md#whats-open).
 - **A picture over the cable** (`loader/beowulf.py screen`, `loader/beside.py`) makes the radio paint its whole screen anew. Whoever watches it sees that, and it isn't a fault.
 - **Phase 2 only opens our own test signal.** It needs a real system's three numbers (WACN, system, NAC), and there's no way to type them in yet. That's still to do.
 - **A third radio runs Beowulf since 2026-12-28, the first one that isn't Kara's.** A tester put it on with the page in the browser, over Baofeng's own firmware. It says `5RHNRF`, too, and got 0.4.0, in
