@@ -193,7 +193,7 @@ const tests = {
   async "a real radio from the shop"(name) {
     const page = await open(name, READY), before = await onIt(page);
     await page.click("[data-do=connect]");
-    check(`${name}: only cables are offered`, (await page.evaluate(() => chosen.filters.length)) === 4);
+    check(`${name}: only cables are offered`, (await page.evaluate(() => chosen.filters.length)) === 5);
     await page.waitForSelector("#check input");
     check(`${name}: ready to type`, await page.evaluate(() => document.activeElement.name === "line"));
     check(`${name}: doesn't give away the answer`, (await page.locator("#first").textContent()) === "?");
@@ -250,7 +250,7 @@ const tests = {
     const page = await open(name, READY, {slow: 7_000});
     await page.click("[data-do=connect]");
     check(`${name}: the cable is asked for right away`, await page.waitForFunction(() => window.chosen, null, {timeout: 1_000}).then(() => true, () => false));
-    check(`${name}: only for cables`, (await page.evaluate(() => chosen.filters.length)) === 4);
+    check(`${name}: only for cables`, (await page.evaluate(() => chosen.filters.length)) === 5);
     await page.waitForSelector("#check input");
     check(`${name}: and then it goes on`, true);
   },

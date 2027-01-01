@@ -445,9 +445,9 @@ async function choose(filters) {
   start();
 }
 
-// The chips in programming cables: WCH, Prolific, FTDI, Silicon Labs. Not in Firefox and its relatives: if they're shut off from the rest of the computer, as in a Flatpak, they see the cable but not whose
+// The chips in programming cables: WCH, Prolific, FTDI, Silicon Labs. And the AIOC, a cable with a sound card in it, which shares its maker's number with many other things. Not in Firefox and its relatives: if they're shut off from the rest of the computer, as in a Flatpak, they see the cable but not whose
 // chip is in it, and then the list would be empty.
-const CHIPS = can.firefox ? [] : [0x1A86, 0x067B, 0x0403, 0x10C4].map(usbVendorId => ({usbVendorId}));
+const CHIPS = can.firefox ? [] : [...[0x1A86, 0x067B, 0x0403, 0x10C4].map(usbVendorId => ({usbVendorId})), {usbVendorId: 0x1209, usbProductId: 0x7388}];
 const saved = Copies.open();
 
 const DO = {
