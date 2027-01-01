@@ -534,12 +534,12 @@ pub struct Ui {
     taps: u8,
     /// Hands-free: so many loud moments so far. `spoke` is when the last one was.
     loud: u8,
+    typing: Typing,
+    /// The channel the radio is on: the one at `on()`. And the one it was on before, which is still heard beside music.
+    here: Channel,
     pub kept: Kept,
     /// The words on the screen.
     lang: Lang,
-    book: Book,
-    /// The channel the radio is on: the one at `on()`. And the one it was on before, which is still heard beside music.
-    here: Channel,
     there: Channel,
     /// The tone under whoever was heard last in frequency mode, its place in `codes::sorted`, and on which frequency. 0: none, or nobody knows yet.
     under: (u32, u16),
@@ -547,29 +547,29 @@ pub struct Ui {
     notice: Notice,
     /// The chosen channel of the list.
     pick: Place,
-    /// What the lists say to the ZIP code that was typed.
-    zip: Option<Zip>,
-    /// Radio sense, and the search for another radio's channel.
-    rover: Rover,
     /// What the app that's open remembers.
     rooms: extras::Rooms,
     /// What to tell the owner as soon as they look at the radio.
     news: Option<Notice>,
-    /// The busy view: how strong each channel is, in dBm.
-    levels: [i16; BARS],
-    typing: Typing,
     spoke: u32,
     talked: u32,
     /// How frequency mode was set when the scan began.
     from: Vfo,
     /// The search for an FM station: how strong it was at the lowest place since the last one and at the highest place after that, in dBm, and the frequency of that one.
     hill: (i16, i16, u32),
-    /// It looks through the frequencies of the station it's on, one after the other, until the owner wants to stay on one (`around.rs`).
+    /// If the station it's on has several frequencies (`around.rs`), it looks through them by itself, until the owner wants to stay on one.
     looks: bool,
     /// The storm alert: when it last looked, and whether nobody was at the station that was on last, so that it watches the nearest one.
     looked_out: u32,
     astray: bool,
     shown: draw::Shown,
+    book: Book,
+    /// Radio sense, and the search for another radio's channel.
+    rover: Rover,
+    /// The busy view: how strong each channel is, in dBm.
+    levels: [i16; BARS],
+    /// What the lists say to the ZIP code that was typed.
+    zip: Option<Zip>,
     heard: Heard,
     /// Channels the scan leaves out until the radio is turned off, and which group's they are.
     left_out: [u8; OUT],
@@ -631,7 +631,7 @@ impl Ui {
             left_in: Group::Family,
             from: Vfo::NEW,
             hill: (0, 0, 0),
-            looks: false,
+            looks: true,
             looked_out: 0,
             astray: false,
             outlook: 0,
@@ -1468,8 +1468,11 @@ impl Ui {
         }
         match (self.screen, go) {
             (Screen::Scan, Go::Ok) => {
-                self.looks = false;
+                // On this frequency, if it's one of several.
+                let sub = self.book.sub;
                 self.take(m);
+                (self.looks, self.book.sub) = (false, sub);
+                self.look_again(m);
             }
             // From one station to the next one. That's looked through, too.
             (Screen::Scan, Go::Up | Go::Down) if self.looks => {
@@ -1589,14 +1592,10 @@ impl Ui {
 
     /// The channel that was only looked at becomes the one the radio is on.
     fn take<M: Memory>(&mut self, m: &mut M) {
-        let (p, sub) = (self.book.real(self.pick), self.book.sub);
+        let p = self.book.real(self.pick);
         self.from = self.kept.vfo;
         self.home(m);
         self.tune(p, m);
-        if sub > 0 {
-            self.book.sub = sub;
-            self.look_again(m);
-        }
         self.meant();
     }
 
@@ -1822,7 +1821,6 @@ impl Ui {
     // --- scanning ---
 
     fn scan<M: Memory>(&mut self, up: bool, m: &mut M) {
-        self.looks = false;
         self.pick = self.kept.here();
         self.wander(up, m);
     }
@@ -1832,7 +1830,7 @@ impl Ui {
             self.left_out = [0; OUT];
         }
         self.from = self.kept.vfo;
-        (self.open, self.direct) = (false, false);
+        (self.open, self.direct, self.looks) = (false, false, false);
         self.go(Screen::Scan);
         self.up = up;
         self.hop(m);
@@ -1858,9 +1856,9 @@ impl Ui {
                 hz = if self.up { hz + TENTH } else { hz - TENTH };
             }
             self.dial_on(hz, m);
-        } else if self.pick.group == Group::Emergency && (self.book.sub + 1 < self.here.many || self.looks) {
+        } else if self.looks || self.book.sub + 1 < self.here.many {
             // The next frequency of the same station, round and round if it's only about that one.
-            self.book.sub = if self.book.sub + 1 < self.here.many { self.book.sub + 1 } else { 0 };
+            self.book.sub = self.book.sub.wrapping_add(1);
         } else {
             self.book.sub = 0;
             for _ in 0..self.book.count(self.pick.group, self.kept.owner.gmrs) {
@@ -2150,9 +2148,7 @@ impl Ui {
     fn tune<M: Memory>(&mut self, p: Place, m: &mut M) {
         self.typing.stop();
         let was = self.kept.here();
-        if p != was {
-            (self.book.sub, self.looks) = (0, p.group == Group::Emergency);
-        }
+        (self.looks, self.book.sub) = (true, 0);
         let Some(c) = self.book.at(m, p, &self.kept) else { return };
         let stayed = self.now.wrapping_sub(self.arrived) >= STAYED;
         if p != was {

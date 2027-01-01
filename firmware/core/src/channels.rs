@@ -3,7 +3,7 @@
 //! Family radio is worked out. Ham and Listen have a few channels that are the same everywhere, and what the lists know near the place the
 //! owner is at. Mine are the channels the owner put into the radio with CHIRP or the factory firmware, read where those keep them.
 
-use crate::around::{self, Ask};
+use crate::around;
 use crate::codes::{self, Tone};
 use crate::family;
 use crate::kept::{tunes, Kept, Vfo};
@@ -114,7 +114,7 @@ pub struct Channel {
 
 impl Channel {
     /// Only for listening, and nothing special about it.
-    const PLAIN: Channel = Channel {
+    pub(crate) const PLAIN: Channel = Channel {
         name: Name::Number,
         hears: 0,
         talks: 0,
@@ -533,7 +533,7 @@ impl Book {
         let mut taken = 0u8;
         for i in 0..all.min(STATIONS) {
             let near = self.station[i];
-            let channel = 1 << (l.station(m, near.at).channel & 7);
+            let channel = 1 << (l.station(m, near.at()).channel & 7);
             if taken & channel == 0 {
                 taken |= channel;
                 self.station[self.stations as usize] = near;
@@ -548,9 +548,9 @@ impl Book {
         let mut taken = [0; AIRS];
         for p in 0..self.ports {
             let near = self.port[p as usize];
-            for c in 0..l.airport(m, near.at).1 {
+            for c in 0..l.airport(m, near.at()).1 {
                 let n = self.airs as usize;
-                let (hz, what) = l.airport_channel(m, near.at, c);
+                let (hz, what) = l.airport_channel(m, near.at(), c);
                 if n < AIRS && !taken[..n].contains(&hz) && (what != Air::Ground || near.miles() <= GROUND_REACH) {
                     taken[n] = hz;
                     self.air[n] = (p, c);
@@ -565,9 +565,9 @@ impl Book {
     pub fn found<M: Memory>(&self, m: &mut M, what: usize) -> (u8, Near, [u8; 16]) {
         let (n, near) = [(self.hams, self.ham[0]), (self.ports, self.port[0]), (self.stations, self.station[0])][what % 3];
         let name = match (self.lists, what) {
-            (Some(l), 0) if n > 0 => town_or_call(&l.repeater(m, near.at)),
-            (Some(l), 1) if n > 0 => l.airport(m, near.at).0,
-            (Some(l), _) if n > 0 => l.station(m, near.at).town,
+            (Some(l), 0) if n > 0 => town_or_call(&l.repeater(m, near.at())),
+            (Some(l), 1) if n > 0 => l.airport(m, near.at()).0,
+            (Some(l), _) if n > 0 => l.station(m, near.at()).town,
             _ => [b' '; 16],
         };
         (n, near, name)
@@ -699,7 +699,7 @@ impl Book {
                     (c.name, c.talks) = (Name::Word(word, 0), hz);
                 } else {
                     let near = *self.ham[..self.hams as usize].get(i - HAM.len())?;
-                    let r = self.lists?.repeater(m, near.at);
+                    let r = self.lists?.repeater(m, near.at());
                     c.tune(r.hears, true);
                     c.name = Name::Own(town_or_call(&r));
                     (c.talks, c.sends, c.call, c.near) = (r.talks, r.tone, r.call, Some(near));
@@ -707,7 +707,7 @@ impl Book {
             }
             Group::Weather if self.stations > 0 => {
                 let near = self.station[i % STATIONS];
-                let s = self.lists?.station(m, near.at);
+                let s = self.lists?.station(m, near.at());
                 c.tune(weather(s.channel - 1), true);
                 (c.name, c.what, c.near) = (Name::Own(s.town), Some(Word::Forecast), Some(near));
             }
@@ -715,9 +715,9 @@ impl Book {
                 let (port, n) = self.air[i % AIRS];
                 let near = self.port[port as usize % PORTS];
                 let l = self.lists?;
-                let (hears, what) = l.airport_channel(m, near.at, n);
+                let (hears, what) = l.airport_channel(m, near.at(), n);
                 c.tune(hears, true);
-                c.name = Name::Own(l.airport(m, near.at).0);
+                c.name = Name::Own(l.airport(m, near.at()).0);
                 c.what = Some([Word::Tower, Word::Traffic, Word::Approach, Word::AirWeather, Word::Ground][what as usize]);
                 c.near = Some(near);
             }
@@ -738,14 +738,15 @@ impl Book {
             }
             Group::Mine if p.n <= MINE => return stored(m, i as u32 * RECORD, c),
             Group::Emergency if i < self.arounds as usize => {
-                self.tell(m, i, 0, c)?;
-                c.near = Some(self.around[i % around::MOST]);
+                if !around::tell(m, self.around.get(i..)?, self.sub as u32, c) {
+                    return None;
+                }
             }
             Group::Emergency => return stored(m, CALLS + (i - self.arounds as usize) as u32 * RECORD, c),
             Group::Music => {
                 let near = self.music[..self.musics as usize].get(i)?;
                 c.tune(on_the_dial(near), true);
-                c.name = Name::Own(self.lists?.music(m, near.at));
+                c.name = Name::Own(self.lists?.music(m, near.at()));
             }
             Group::Vfo | Group::Caught => {
                 let v = if p.group == Group::Vfo { &kept.vfo } else { self.caught[..self.finds as usize].get(i)? };
@@ -776,7 +777,7 @@ impl Book {
                 if let Some(r) = self.known(m, hz, c.sends).filter(|r| r.hears == hz) {
                     c.name = Name::Own(town_or_call(&r));
                 } else if word == Word::Unknown {
-                    let _ = self.tell(m, 0, hz, c);
+                    around::tell(m, self.around.get(..self.arounds as usize)?, hz, c);
                 }
             }
             _ => return None,
@@ -784,25 +785,12 @@ impl Book {
         Some(())
     }
 
-    /// Who that is: this station, or the nearest one with the frequency `hz`.
-    fn tell<M: Memory>(&self, m: &mut M, i: usize, hz: u32, c: &mut Channel) -> Option<()> {
-        let mut a = Ask { near: &self.around[..self.arounds as usize % (around::MOST + 1)], i, sub: self.sub, many: 0, hz, name: [0; 16], kind: 0 };
-        around::tell(m, &mut a).then(|| {
-            if hz == 0 {
-                // Below 512 MHz they all have to talk in narrow channels since 2013.
-                c.tune(a.hz, a.hz > 800_000_000);
-                c.many = a.many;
-            }
-            (c.name, c.kind) = (Name::Own(a.name), a.kind);
-        })
-    }
-
     /// The nearest repeater that sends on this frequency, or listens there. Two of them may share it: then the one with this tone, if there's one.
     pub fn known<M: Memory>(&self, m: &mut M, hz: u32, tone: Tone) -> Option<crate::lists::Repeater> {
         let l = self.lists?;
         let mut nearest = None;
         for n in &self.ham[..self.hams as usize] {
-            let r = l.repeater(m, n.at);
+            let r = l.repeater(m, n.at());
             if r.hears == hz && (tone == Tone::None || r.tone == tone) {
                 return Some(r);
             }
@@ -1148,7 +1136,7 @@ mod tests {
         for code in [98101, 98040, 98399, 99201, 97201, 98801] {
             let Some(z) = b.zip(&mut m, code) else { continue };
             b.go_to(&mut m, z.spot);
-            let all: Vec<crate::lists::Repeater> = (0..b.hams as usize).map(|i| b.lists.unwrap().repeater(&mut m, b.ham[i].at)).collect();
+            let all: Vec<crate::lists::Repeater> = (0..b.hams as usize).map(|i| b.lists.unwrap().repeater(&mut m, b.ham[i].at())).collect();
             for r in &all {
                 let v = b.usual(&mut m, r.hears, r.tone);
                 let same: Vec<_> = all.iter().filter(|o| o.hears == r.hears && (r.tone == Tone::None || o.tone == r.tone)).collect();
@@ -1178,7 +1166,7 @@ mod tests {
         let z = b.zip(&mut m, 98101).unwrap();
         b.go_to(&mut m, z.spot);
         let hz = 146_960_000;
-        let at = b.ham[..b.hams as usize].iter().find(|n| b.lists.unwrap().repeater(&mut m, n.at).hears == hz).unwrap().at;
+        let at = b.ham[..b.hams as usize].iter().find(|n| b.lists.unwrap().repeater(&mut m, n.at()).hears == hz).unwrap().at();
         m.bytes[(crate::lists::AT + at) as usize + 3] |= 0xC0;
         assert_eq!((b.known(&mut m, hz, Tone::None).unwrap().talks, repeater_shift(hz)), (0, Shift::Down));
         let v = b.usual(&mut m, hz, Tone::None);

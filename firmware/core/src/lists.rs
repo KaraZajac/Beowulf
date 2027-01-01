@@ -29,16 +29,28 @@ pub struct Zip {
 /// Something near a place.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Near {
-    /// Its record, counted from the start of the pack.
-    pub at: u32,
+    /// Where its record is (`at`). Three bytes are enough for that, and the radio remembers 156 of these.
+    low: u16,
     /// In 1/4096 degree of latitude, about 30 yards.
     pub far: u16,
+    high: u8,
     /// North, northeast and so on clockwise, 0 to 7.
     pub way: u8,
 }
 
 impl Near {
-    pub const NOTHING: Near = Near { at: 0, far: 0, way: 0 };
+    pub const NOTHING: Near = Near { low: 0, far: 0, high: 0, way: 0 };
+
+    #[inline(always)]
+    pub fn new(at: u32, far: u16, way: u8) -> Near {
+        Near { low: at as u16, far, high: (at >> 16) as u8, way }
+    }
+
+    /// Its record, counted from the start of the pack: in bytes, and in bits for the stations of `around`.
+    #[inline(always)]
+    pub fn at(&self) -> u32 {
+        self.low as u32 | (self.high as u32) << 16
+    }
 
     /// Rounded; 0 is less than half a mile.
     pub fn miles(&self) -> u32 {
@@ -120,6 +132,7 @@ pub fn cosine(y: i32) -> i32 {
     ((TURN - 4 * y * y) / ((TURN + y * y) >> 15)) as i32
 }
 
+#[cfg_attr(target_arch = "arm", link_section = ".extra11")]
 pub fn root(n: u32) -> u32 {
     let (mut r, mut bit, mut n) = (0, 1 << 30, n);
     while bit > n {
@@ -137,6 +150,7 @@ pub fn root(n: u32) -> u32 {
     r
 }
 
+#[cfg_attr(target_arch = "arm", link_section = ".extra11")]
 pub fn way(dy: i32, dx: i32) -> u8 {
     let (a, b) = (dy.abs(), dx.abs());
     // The tangent of 22.5 degrees is 53/128.
@@ -270,7 +284,7 @@ impl Lists {
                     let music = list == List::Music;
                     let most = if music { (b[3] as i32) << 5 } else { reach << 4 };
                     if far <= most * most {
-                        let new = Near { at: start + at, far: if music { b[2] as u16 } else { root(far as u32) as u16 }, way: way(dy, dx) };
+                        let new = Near::new(start + at, if music { b[2] as u16 } else { root(far as u32) as u16 }, way(dy, dx));
                         found = insert(out, found, new);
                     }
                     at += match list {

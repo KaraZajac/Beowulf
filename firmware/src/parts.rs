@@ -1,8 +1,11 @@
 //! The beginnings of the parts that lie in the memory chip (`core/src/extra.rs`): each one's doors, for this display and this memory chip.
 
+use beowulf_core::around::answer;
+use beowulf_core::channels::Channel;
 use beowulf_core::extra::RUNS_AT;
 use beowulf_core::ui::extras::Doors;
 use beowulf_core::extra::Part;
+use beowulf_core::lists::Near;
 use beowulf_core::ui::{Status, Ui};
 use beowulf_core::words::{self, Lang};
 use cortex_m::peripheral::SYST;
@@ -76,6 +79,17 @@ pub fn ring(radio: &mut Radio, syst: &mut SYST, m: &mut NorFlash, n: u8) {
         let door: Ring = unsafe { core::mem::transmute(core::ptr::read_volatile(beowulf_core::extra::ERRANDS_AT as *const usize)) };
         door(radio, syst, n);
     }
+}
+
+/// Who somebody is in the list of police, fire and towns: an errand, too. The logic asks it by itself (`around::tell`).
+type Who = fn(&mut NorFlash<'static>, &[Near], u32, &mut Channel) -> bool;
+#[used]
+#[link_section = ".errand18.doors"]
+static AROUND: Who = who;
+
+#[link_section = ".errand18"]
+fn who(m: &mut NorFlash<'static>, near: &[Near], what: u32, c: &mut Channel) -> bool {
+    answer(m, near, what, c)
 }
 
 type Round = fn(&mut Radio, &mut SYST, &mut Ui, &Status, &mut NorFlash);

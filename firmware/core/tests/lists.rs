@@ -135,15 +135,15 @@ fn the_nearest_stations() {
                 // Which one is it? The one at that distance with the same name and channels.
                 let (what, channels) = match list {
                     List::Repeaters => {
-                        let x = l.repeater(&mut m, o.at);
+                        let x = l.repeater(&mut m, o.at());
                         (word(&x.town) + "/" + &word(&x.call), vec![(x.hears, x.talks as i64)])
                     }
                     List::Airports => {
-                        let (town, count) = l.airport(&mut m, o.at);
-                        (word(&town), (0..count).map(|i| l.airport_channel(&mut m, o.at, i)).map(|(hz, k)| (hz, k as i64)).collect())
+                        let (town, count) = l.airport(&mut m, o.at());
+                        (word(&town), (0..count).map(|i| l.airport_channel(&mut m, o.at(), i)).map(|(hz, k)| (hz, k as i64)).collect())
                     }
                     List::Weather => {
-                        let x = l.station(&mut m, o.at);
+                        let x = l.station(&mut m, o.at());
                         (word(&x.town), vec![(x.channel as u32, 0)])
                     }
                     List::Music => unreachable!(),
@@ -209,7 +209,7 @@ fn the_music_of_a_place() {
         let out = &out[..n];
         assert!(out.is_sorted_by_key(|o| o.far), "not in the order of the dial");
         // Everything that's clearly in reach is there, and nothing that clearly isn't.
-        let name = |m: &mut Pack, o: &Near| (o.far, word(&l.music(m, o.at)));
+        let name = |m: &mut Pack, o: &Near| (o.far, word(&l.music(m, o.at())));
         let found: Vec<(u16, String)> = out.iter().map(|o| name(&mut m, o)).collect();
         for (inside, channel, call) in &plain {
             assert!(*inside < 1.2 || found.contains(&(*channel, call.clone())), "{}: {call} is missing, {inside:.1} miles inside", r[0]);
@@ -229,8 +229,8 @@ fn around_chicago() {
     let here = l.zip(&mut m, 60601).unwrap();
     let mut out = [Near::NOTHING; 16];
     assert!(l.near(&mut m, List::Airports, here.spot, 200, &mut out) > 3);
-    let (name, _) = l.airport(&mut m, out[0].at);
-    assert_eq!((word(&name), out[0].miles(), out[0].way, l.airport_channel(&mut m, out[0].at, 0)), ("Midway".into(), 10, 5, (135_200_000, Air::Tower)));
+    let (name, _) = l.airport(&mut m, out[0].at());
+    assert_eq!((word(&name), out[0].miles(), out[0].way, l.airport_channel(&mut m, out[0].at(), 0)), ("Midway".into(), 10, 5, (135_200_000, Air::Tower)));
 }
 
 /// What the radio does with a place, wherever it is on the map.
@@ -242,19 +242,19 @@ fn everything(m: &mut Pack, l: &Lists, code: u32) {
         for o in &out[..n] {
             match list {
                 List::Repeaters => {
-                    l.repeater(m, o.at);
+                    l.repeater(m, o.at());
                 }
                 List::Airports => {
-                    for i in 0..l.airport(m, o.at).1 {
-                        l.airport_channel(m, o.at, i);
+                    for i in 0..l.airport(m, o.at()).1 {
+                        l.airport_channel(m, o.at(), i);
                     }
                 }
                 List::Weather => {
-                    l.station(m, o.at);
+                    l.station(m, o.at());
                 }
                 // Their names are read one by one, when they're on the screen.
                 List::Music => {
-                    l.music(m, o.at);
+                    l.music(m, o.at());
                 }
             }
         }
@@ -357,7 +357,7 @@ fn every_weather_channel_once() {
         let n = l.near(&mut m, List::Weather, z.spot, units(100), &mut near);
         let mut once: Vec<u32> = vec![];
         for s in &near[..n] {
-            let hz = weather(l.station(&mut m, s.at).channel - 1);
+            let hz = weather(l.station(&mut m, s.at()).channel - 1);
             if !once.contains(&hz) {
                 once.push(hz);
             }

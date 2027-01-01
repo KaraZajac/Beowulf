@@ -5,7 +5,7 @@ use super::{Digital, Notice, Screen, Status, Ui, LAST};
 use crate::channels::{Channel, Group, Name, Place};
 use crate::codes::{self, Tone};
 use crate::extra::Part;
-use crate::extra_words::{self, Say, WIDE};
+use crate::extra_words::Say;
 use crate::family;
 use crate::font::{font, label, write, Font, Side};
 use crate::fonts::BODY;
@@ -442,12 +442,10 @@ impl Ui {
         self.lay_out(c, 0);
         let typed = self.typing.so_far();
         // A find of radio sense can give its number to another one.
-        let here = (self.on().key() as u32) << 16 ^ self.here.hears;
-        // While it looks through a station's frequencies, only who that is stands there. Each change of the screen can be heard a little, and that would be ten a second.
-        let looks = self.looks && self.here.many > 1 && self.screen == Screen::Scan && !self.stopped;
-        let who = if self.here.many > 1 { (self.on().key() as u32) << 16 } else { here };
-        let here = if looks { who | 1 } else { here };
-        if self.shown.new(NUMBER, who.rotate_left(5) ^ typed.map_or(0, |t| t as u32 + 1)) {
+        // While it looks through the frequencies of one station, only who that is stands there. Each change of the screen can be heard a little, and that would be ten a second.
+        let hears = if self.looks && self.screen == Screen::Scan && !self.stopped { 0 } else { self.here.hears };
+        let here = (self.on().key() as u32) << 16 ^ hears;
+        if self.shown.new(NUMBER, here.rotate_left(5) ^ typed.map_or(0, |t| t as u32 + 1)) {
             let mut t = Line::new();
             match typed {
                 Some(n) => {
@@ -461,8 +459,8 @@ impl Ui {
         if self.shown.new(DETAIL, here) {
             let h = &self.here;
             let mut t = Line::new();
-            if !looks {
-                t.frequency(h.hears);
+            if hears > 0 {
+                t.frequency(hears);
             }
             fill(c, 4, 45, W - 4, 24, PAPER);
             put(c, t.text(), at(8, 60).head().ink(SOFT));
@@ -485,9 +483,7 @@ impl Ui {
     /// What to know about a channel besides its frequency: what it's for, or how to talk there.
     pub(super) fn detail<M: Memory>(&self, t: &mut Line, h: &Channel, m: &mut M) {
         if h.kind > 0 {
-            let mut b = [0; WIDE];
-            extra_words::fetch(Say::AsPolice as usize + h.kind as usize - 1, m, &mut b);
-            t.add(b.split(|&x| x == 0).next().unwrap_or(&[]));
+            t.nth(Say::AsPolice as usize + h.kind as usize - 1, m);
             return;
         }
         if let Some(w) = h.what {

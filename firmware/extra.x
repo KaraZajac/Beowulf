@@ -28,6 +28,7 @@ SECTIONS
   OVERLAY ORIGIN(ERRAND) : AT(0x90400000)
   {
     .errand17 { KEEP(*(.errand17.doors)); *(.errand17 .errand17.*); . = ALIGN(4); }
+    .errand18 { KEEP(*(.errand18.doors)); *(.errand18 .errand18.*); . = ALIGN(4); }
   } > ERRAND
 } INSERT AFTER .uninit;
 
@@ -49,3 +50,4 @@ ASSERT(SIZEOF(.extra14) <= 6400, "part 14 for the memory chip is too large");
 ASSERT(SIZEOF(.extra15) <= 6400, "part 15 for the memory chip is too large");
 ASSERT(SIZEOF(.extra16) <= 6400, "part 16 for the memory chip is too large");
 ASSERT(SIZEOF(.errand17) <= 1024, "errand 17 for the memory chip is too large");
+ASSERT(SIZEOF(.errand18) <= 1024, "errand 18 for the memory chip is too large");

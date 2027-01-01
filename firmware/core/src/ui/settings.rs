@@ -45,7 +45,8 @@ impl Ui {
             // In lists the arrows move the mark.
             (_, Go::Up | Go::Down) if lines > 0 => self.row = (row + if go == Go::Up { lines - 1 } else { 1 }) % lines,
             (Screen::Options | Screen::Settings, Go::Ok | Go::Digit(_)) => {
-                let what = self.rows().0[row as usize % ROWS];
+                let rows = self.rows().0;
+                let Some(&what) = rows.get(row as usize) else { return };
                 // Typing a number on a line that is a number begins with that digit.
                 if go == Go::Ok || matches!(what, Row::Code | Row::Squelch | Row::Tone) {
                     self.change(what, m);

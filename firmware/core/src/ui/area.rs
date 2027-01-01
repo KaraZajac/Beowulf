@@ -77,7 +77,7 @@ impl Ui {
             }
             (Screen::Zip, Go::Ok) => {
                 if self.zip.is_some() {
-                    let i = self.slot as usize % 5;
+                    let i = self.slot.min(4) as usize;
                     if core::mem::replace(&mut self.kept.zips[i], self.code) != self.code {
                         self.kept.areas[i] = UNKNOWN;
                     }
@@ -86,7 +86,7 @@ impl Ui {
                     self.done = Some(Screen::Zip);
                 }
             }
-            (Screen::Places, Go::Ok) if self.kept.zips[row as usize % 5] != 0 => self.travel(row, m),
+            (Screen::Places, Go::Ok) if self.kept.zips[row.min(4) as usize] != 0 => self.travel(row, m),
             // Typing over a place gives it another ZIP code.
             (Screen::Places, Go::Ok | Go::Digit(_)) => {
                 self.ask_zip(row);
@@ -177,7 +177,7 @@ impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
     fn draw_zip<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
         if fresh {
-            bar(c, self.text(if self.asking { Word::SetUp } else { PLACES[self.slot as usize % 5] }), b"");
+            bar(c, self.text(if self.asking { Word::SetUp } else { PLACES[self.slot.min(4) as usize] }), b"");
             put(c, Line::new().say(Say::WhereAre, m).text(), at(W / 2, 31).head().mid());
         }
         // The digits from the left, as they were typed.
