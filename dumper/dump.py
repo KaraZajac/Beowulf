@@ -202,17 +202,19 @@ class Dump:
         (radio / "begun.json").unlink()
 
     def stock(self, path):
-        """The complete file goes on whichever radio this is."""
+        """The complete file goes on a radio with the same board as the one it's from."""
         main, data = regions(path)
         if len(main) < 56 * BLOCK or not data:  # the smallest of the seven public ones has 57.7
             raise Trouble(f"{path} isn't a complete factory file.")
         who, radio = self.loader.who(), None
         if who == "factory":
             raise Trouble("This radio has its factory firmware. Nothing was changed.")
+        # Kestrel only runs on the board with a B. And before anything else: once a computer reads the memory chip, the radio chip is off.
+        with_b = who == "kestrel" or who == "beowulf" and self.loader.radio.inside() != beowulf.FD6818
+        kind = "I can't see which board this is." if who not in ("kestrel", "beowulf") else "This is the board with a B, 5RHNRFB." if with_b else "This is the board without a B, 5RHNRF."
+        if self.person.ask(f"{kind} A factory firmware only fits the kind of board it's from.\nIs the file {path} from a radio of the same kind as this one? Type same:").lower() != "same":
+            raise Stopped("Nothing was changed.")
         if who == "beowulf":
-            # Before anything else: once a computer reads the memory chip, the radio chip is off.
-            if self.loader.radio.inside() != beowulf.FD6818:
-                raise Trouble("This is the board with a B, 5RHNRFB. The factory's file is for the one without, and doesn't fit. Nothing was changed.")
             radio = self.loader.folder(self.loader.marks())
             copies = [c for c in sorted(radio.glob("memory-chip-*.bin")) if not c.read_bytes().startswith(b"BEOL", beowulf.LISTS)]
             if not copies:

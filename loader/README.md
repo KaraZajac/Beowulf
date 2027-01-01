@@ -1,10 +1,10 @@
 # The loader
 
 Puts Beowulf on the radio through a programming cable, and brings it up to date. **It has put Beowulf on two real radios
-(2026-12-27), and updated both, without any buttons.** Channels from a file and `restore` have only met simulated ones so far.
+(2026-12-27), and updated both, without any buttons.** Channels from a file, `restore` and `stock` have only met simulated ones so far. On a real radio the way back has worked from [the page](../install/README.md).
 
 ```sh
-python3 beowulf.py install             # the firmware, the lists, letters, languages and license questions; also for updates
+python3 beowulf.py install             # the firmware, the apps, the lists, letters, languages and license questions; also for updates
 python3 beowulf.py check               # what's on the radio
 python3 beowulf.py channels FILE.csv   # adds channels from a CHIRP or RepeaterBook file to "Mine"; those that are there already stay as they are
 python3 beowulf.py save FILE.csv       # writes the channels in "Mine" to such a file, never over one that's there
@@ -29,7 +29,7 @@ the two-pin plug (K1); the USB-C port on the battery only charges.
    those one can make it first ([STOCK-DUMP.md](../docs/STOCK-DUMP.md)).
 4. **Installs the firmware** and checks it on the radio.
 5. **Copies the whole memory chip,** checks the copy, and compares the calibration with the one from before.
-6. **Writes the lists, the large letters, the languages and the license questions,** only what's new, and checks them. Until then the radio does with its small letters.
+6. **Writes the large letters, the apps, the lists, the languages and the license questions,** only what's new, and checks them. The settings are among the apps. Until then the radio does with its small letters, and without all of that.
 
 An update needs no questions and usually no buttons: the radio restarts into flash mode by itself.
 
@@ -62,6 +62,9 @@ the file has commas, semicolons or tabs, and which program saved it.
 Start it again. The part of the radio that takes in a firmware is never touched, so an interrupted installation can always be finished: hold both small
 buttons on the side, orange and black, while turning the radio on. If only the lists were interrupted, the radio works without them.
 
+In flash mode nobody can see which radio it is. So the program asks before it goes on: say `go on` if the radio was just getting Beowulf or had it before, and not if its factory firmware is still on it. Until 0.8.0 it didn't ask as soon
+as it had a copy of any radio, and a board with a B could lose its factory firmware that way.
+
 | It says | Usually |
 |---|---|
 | The computer hears only itself | the plug isn't all the way in; it takes some force |
@@ -81,7 +84,7 @@ can't read that. Beowulf doesn't use those settings and never writes there, what
 ## Tests
 
 ```sh
-python3 test_loader.py                 # two minutes; needs unicorn (pip install unicorn)
+python3 test_loader.py                 # two minutes; needs unicorn (pip install unicorn), and ../reference/get.sh once
 CHIRP=/path/to/chirp python3 test_channels.py
 ```
 

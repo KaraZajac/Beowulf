@@ -171,7 +171,8 @@ python3 dump.py                                   # with the second radio, anoth
   it was, every byte. If its part can't be read, it gets the data block back all the same.
 - The complete file is then `~/beowulf-backup/factory.BF`. Give it a name that says what it is. The firmware is Baofeng's: whether you pass it on is up to you.
 
-**Putting the first radio back to stock:** `python3 dump.py stock ~/beowulf-backup/factory.BF`. If
+**Putting the first radio back to stock:** `python3 dump.py stock ~/beowulf-backup/factory.BF`. It says which board the
+radio has, if it can see that, and asks whether the file is from the same kind: no factory firmware runs on the other one. If
 Beowulf is on it, this puts the memory chip back first: the factory firmware has its letters where
 Beowulf's lists are, and only Beowulf can write there.
 

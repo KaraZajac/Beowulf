@@ -102,7 +102,7 @@ setInterval(() => {
   const now = document.querySelector("li.now"), looks = now.innerText + (now.querySelector("[role=progressbar] i")?.style.width ?? "");
   if (looks !== seen || now.querySelector("button, input, .bar.waits")) { seen = looks; since = performance.now(); }
   const ms = performance.now() - since;
-  if (ms > still.ms) still = {ms, where: now.innerText.replace(/\s+/g, " ")};
+  if (ms > still.ms) still = {ms, where: now.innerText.replace(/\\s+/g, " ")};
 }, 100);
 let began = performance.now();
 const took = () => { const s = (performance.now() - began) / 1000; began = performance.now(); return s; };

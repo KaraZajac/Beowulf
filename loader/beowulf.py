@@ -191,7 +191,7 @@ def ports():
         found = list(list_ports.comports())
         # A computer's own ports, and those of Bluetooth, aren't cables. If none says that it's on USB, any of them may be it.
         return [p.device for p in found if p.vid is not None] or [p.device for p in found]
-    return sorted(p for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/cu.usb*", "/dev/cu.wch*", "/dev/cu.SLAB*") for p in glob.glob(pattern))
+    return sorted(p for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/cu.usb*", "/dev/cu.wch*", "/dev/cu.SLAB*", "/dev/cu.PL2303*") for p in glob.glob(pattern))
 
 
 def open_port(name=None):
@@ -220,7 +220,7 @@ class Beowulf:
     """The radio while Beowulf runs on it. The frames are described in firmware/core/src/cable.rs."""
     # Their answers never look like the question. If one does, the plug has slipped half out, and the computer hears itself.
     ECHOES = b"RWCFG"
-    WHY = {2: "The radio refused that.", 3: "The radio's memory chip doesn't take what is written to it. It may be worn out."}
+    WHY = {2: "The radio refused that. If you have just broken something off, it still waits for the rest of it: try again in five seconds.", 3: "The radio's memory chip doesn't take what is written to it. It may be worn out."}
 
     def __init__(self, port):
         self.port = port
@@ -761,8 +761,11 @@ class Files:
                 return p.read_bytes()
         raise Trouble(f"{name} is missing. It should be in {places[0].parent}.")
 
+    def image(self):
+        return self.find("beowulf.bin", "firmware/build/beowulf.bin")
+
     def program(self):
-        b = self.find("beowulf.bin", "firmware/build/beowulf.bin")
+        b = self.image()
         stack, start = struct.unpack("<II", b[:8])
         if not (b"BEOWULF" in b and len(b) <= PROGRAM_ROOM and 0x2000_0000 < stack <= 0x2000_4000 and 0x0800_1000 < start < 0x0801_0000 and start & 1):
             raise Trouble("beowulf.bin isn't Beowulf's firmware. Nothing was changed.")
@@ -800,8 +803,13 @@ class Files:
         b = self.find("apps.pack", "firmware/build/apps.pack")
         if b[:4] != b"BEOA" or len(b) % SECTOR or len(b) > APPS_ROOM or binascii.crc_hqx(b, 0xFFFF):
             raise Trouble("apps.pack is damaged. Nothing was changed.")
-        if b[4:8] not in self.program():
+        # Both have the same stamp, and that's the checksum of the program as it was before it got the stamp.
+        program, stamp = self.image(), b[4:8]
+        at = [i for i in range(len(program)) if program.startswith(stamp, i)]
+        if not at:
             raise Trouble("apps.pack belongs to another version than beowulf.bin. Nothing was changed.")
+        if all(crc(program[:i] + b"\xff" * 4 + program[i + 4:]) != int.from_bytes(stamp, "little") for i in at):
+            raise Trouble("beowulf.bin is damaged. Nothing was changed.")
         return b
 
     def stock(self, keep, say):
@@ -862,7 +870,8 @@ class Loader:
         return "nobody"
 
     NOBODY = ("The radio doesn't answer. Three things to check:\n"
-              "  - It's on, and shows its normal screen.\n"
+              "  - It's on, and shows its normal screen. If that stays dark, because something interrupted an\n"
+              "    update: hold both small buttons on its left side while you turn it on.\n"
               "  - The plug is all the way in. It takes some force, and there must be no gap.\n"
               "  - It's a programming cable for Baofeng. If the radio starts sending (red light)\n"
               "    when you plug it in, unplug it: that's a cable for another radio.")
@@ -896,6 +905,7 @@ class Loader:
     @staticmethod
     def keep(path, data):
         """Writes a file whole or not at all, and never over another one."""
+        path.parent.mkdir(parents=True, exist_ok=True)
         n, to = 1, path
         while to.exists():
             if to.read_bytes() == data:
@@ -1014,6 +1024,14 @@ class Loader:
                "  If it's interrupted, nothing is lost: just start this program again.\n"
                "Type yes to go on:")
 
+    UNSEEN = ("The radio is in flash mode, where I can't see which one it is, and nothing can be copied from it.\n"
+              "  - Did it have Beowulf before, or was it just getting it? Then type go on: its channels and\n"
+              "    settings stay where they are.\n"
+              "  - Is the factory firmware still on it? Then turn it off and on normally, and start this program\n"
+              "    again. I look whether Beowulf fits then, and copy what can be copied. On a board with a B\n"
+              "    there's no way back to the factory firmware.\n"
+              "Type go on only if it was Beowulf:")
+
     HOLD = ("Turn the radio off. Then hold both small buttons on its left side, the orange one above\n"
             "the big talk button and the black one below it, and turn the radio on.\n"
             "The screen stays dark: that's right. Now let go.\n"
@@ -1046,15 +1064,19 @@ class Loader:
                 "its bootloader is untouched. If its screen stays dark, hold both small buttons on its left\n"
                 "side while you turn it on. Then start this program again.")
         sent = 0
-        for command, part in zip((4, 5), parts):
-            if not self.boot.ask(command, 0, bytes([len(part) // 1024])):
-                raise Trouble(lost)
-            for i in range(0, len(part), 1024):
-                if not self.boot.ask(3, i // 1024, part[i:i + 1024]):
+        try:
+            for command, part in zip((4, 5), parts):
+                if not self.boot.ask(command, 0, bytes([len(part) // 1024])):
                     raise Trouble(lost)
-                sent += 1024
-                self.person.progress(what, sent / sum(map(len, parts)))
-        self.boot.ask(0x45, times=2)
+                for i in range(0, len(part), 1024):
+                    if not self.boot.ask(3, i // 1024, part[i:i + 1024]):
+                        raise Trouble(lost)
+                    sent += 1024
+                    self.person.progress(what, sent / sum(map(len, parts)))
+            self.boot.ask(0x45, times=2)
+        except Gone:
+            # The plug at the computer has come out. What helps is the same.
+            raise Trouble(lost) from None
 
     def flash(self, program):
         """The bootloader is there. Sends the program and waits until it runs."""
@@ -1093,6 +1115,10 @@ class Loader:
             raise Trouble("What I wrote isn't what the radio has now. Please start this program again.")
         return True
 
+    def without_apps(self):
+        """Their words go away in a moment. Without their table of contents the radio says that it has none, instead of showing rubbish."""
+        self.radio.write(APPS, b"\xff" * 64)
+
     # What the owner can ask for.
 
     def install(self):
@@ -1111,12 +1137,9 @@ class Loader:
                 say("The radio has another Beowulf. This one goes on it now. Your settings and channels stay.")
                 before = self.marks()
             elif who == "flash":
-                if not any(self.backups.glob("radio-*/*")):
-                    say("The radio is in flash mode, where nothing can be copied from it, and I have no copy\n"
-                        "of any radio. If the factory firmware is still on it: turn it off and on normally,\n"
-                        "and start this program again. Then I copy first.")
-                    if self.person.ask("If that's not possible, type go on:").lower() != "go on":
-                        raise Stopped("Nothing was changed.")
+                # A copy of some radio says nothing about this one.
+                if self.person.ask(self.UNSEEN).lower() != "go on":
+                    raise Stopped("Nothing was changed.")
             else:
                 say("The radio runs " + ("Kestrel or Radio-Mod." if who == "kestrel" else "the factory firmware.") + "\nFirst I copy what can be copied. Nothing is changed by that.")
                 before = self.copy_kestrel() if who == "kestrel" else self.copy_factory()
@@ -1178,6 +1201,7 @@ class Loader:
                 raise Stopped("Nothing was changed.")
             before = self.marks()
             self.radio.percent(0)
+            self.without_apps()
             self.fill("Putting the factory's letters back", LISTS, letters.ljust(room, b"\xff"), first_last=True)
         elif self.person.ask(self.HALFWAY).lower() != "go on":
             raise Stopped("Nothing was changed.")
@@ -1317,7 +1341,8 @@ class Loader:
                                                           "Type sure if you know that it's from this one:").lower() != "sure":
             raise Stopped("Nothing was changed.")
         self.person.say("This puts back the channels of that day, and what the factory had where the lists are now.\n"
-                        "Beowulf goes on without lists until the next install. The channels of today are kept in a file first.")
+                        "Beowulf goes on without lists, apps and settings until the next install. The channels of today are\n"
+                        "kept in a file first.")
         if self.person.ask("Type yes to go on:").lower() != "yes":
             raise Stopped("Nothing was changed.")
         self.radio.percent(0)
@@ -1326,6 +1351,7 @@ class Loader:
             self.keep_channels(now)
             # The end of the channels' last sector may not be written, and nothing of ours is there.
             self.put_channels(b[:CHANNELS] + b"".join(self.radio.read(at, 256) for at in range(CHANNELS, 0x8000, 256)))
+        self.without_apps()
         self.fill("Putting it back", LISTS, b[LISTS:LISTS_END])
         self.radio.restart()
         self.person.say("Done.")

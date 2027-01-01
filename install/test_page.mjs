@@ -354,6 +354,25 @@ const tests = {
     await page.waitForSelector("#firmware [role=alert]");
     check(`${name}: nothing changed`, (await onIt(page)).all === before.all && (await onIt(page)).runs === "factory");
   },
+  // What's kept is kept for good: not one over another, and not one that the browser only says it has.
+  async "copies of radios"(name) {
+    const page = await open(name, READY);
+    const tabs = await page.evaluate(async () => {
+      const {Copies} = T["computer.js"], one = await Copies.open(), two = await Copies.open(), b = n => new Uint8Array(9).fill(n);
+      for (const [tab, n] of [[one, 1], [two, 2], [two, 1], [one, 2]]) await tab.keep("A", "factory.bin", b(n));
+      return (await Copies.open()).list.map(c => `${c.name}: ${c.bytes[0]}`).sort().join(", ");
+    });
+    check(`${name}: two tabs don't overwrite each other's`, tabs === "factory-2.bin: 2, factory.bin: 1", tabs);
+    const full = await page.evaluate(async () => {
+      const {Copies} = T["computer.js"], add = IDBObjectStore.prototype.add;
+      // A full disk: the browser says yes at first, and takes it back at the end.
+      IDBObjectStore.prototype.add = function (...a) { const ask = add.apply(this, a); ask.addEventListener("success", () => this.transaction.abort()); return ask; };
+      const c = await Copies.open();
+      await c.keep("B", "factory.bin", new Uint8Array(5));
+      return [!!c.unkept, c.of("B").length, (await Copies.open()).of("B").length].join();
+    });
+    check(`${name}: a full disk is noticed`, full === "true,1,0", full);
+  },
   async "an update"(name) {
     const page = await open(name, READY);
     await older(page);
@@ -379,12 +398,16 @@ const tests = {
     await page.waitForSelector("#ready .save, #firmware [data-do=keep]");
     check(`${name}: it just goes on`, (await onIt(page)).runs === "beowulf" && (await page.locator("#ready .save").count()) === 1);
   },
-  async "flash mode without a copy"(name) {
+  // In flash mode one radio looks like any other. So the page asks, also when it has copies: they may be another radio's.
+  async "flash mode always asks"(name) {
     const page = await open(name, READY);
+    await page.evaluate(async () => { const c = await T["computer.js"].Copies.open(); await c.keep("SOMEBODY", "memory-chip-2026-12-31.bin", new Uint8Array(99)); });
+    await page.reload();
     await page.evaluate(() => real.turnOn(true));
     await page.click("[data-do=connect]");
     await page.waitForSelector("#firmware [data-do=keep]");
-    await picture(page, "uncopied");
+    check(`${name}: it says that it can't see which radio it is`, /can't see which radio/.test(await text(page, "#firmware .what")), await text(page, "#firmware .what"));
+    await picture(page, "unseen");
     await page.evaluate(() => real.turnOn());
     await page.click("#firmware [data-do=keep]");
     await page.waitForSelector("#check input");

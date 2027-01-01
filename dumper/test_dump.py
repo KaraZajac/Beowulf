@@ -19,7 +19,7 @@ import dump  # noqa: E402
 import rehearse  # noqa: E402
 import testrun  # noqa: E402
 from beowulf import Trouble  # noqa: E402
-from simulated import Body, Boot, Factory, Owner, factory_chip, factory_program, without_list  # noqa: E402
+from simulated import Body, Factory, Owner, factory_chip, factory_program, without_list  # noqa: E402
 
 V13, V14 = "NRF_FD6818/5RH_NRF_V0.13_231121", "NRF_FD6818/5RH_NRF_Fangti_V0.14_231124"
 
@@ -74,7 +74,7 @@ class Person(Owner):
 
     def __init__(self, table, **answers):
         super().__init__(table, [])
-        usual = {"What do the first two lines say": lambda: table.radio.says, "Type yes": lambda: "yes",
+        usual = {"What do the first two lines say": lambda: table.radio.says, "Type yes": lambda: "yes", "Type same": lambda: "same", "Type go on only": lambda: "go on",
                  "What does the screen show": lambda: "channel 1" if isinstance(table.radio.state, Factory) else "dark"}
         self.table, self.answers = table, {**answers, **{k: v for k, v in usual.items() if k not in answers}}
 
@@ -211,6 +211,27 @@ def test_back_with_the_public_firmware():
     same(t.start("stock", dump.HERE.parent / f"reference/Baofeng-UV-5RM-5RH-RE/factory_firmware/{V14}.BF"), None, "trouble")
     a.run(3_000)
     same((isinstance(a.state, Factory), a.everything()[2][:0x14_C000] == before[:0x14_C000]), (True, True), "it runs, and the memory chip is as before")
+
+
+def test_the_board_a_file_is_from():
+    """A factory firmware only fits the kind of board it's from, and the file doesn't say which one that is. So the program says what it sees, and asks. Until 0.8.0 it refused every radio with a B that had Beowulf, and asked nobody
+    who had Kestrel."""
+    from test_loader import Few
+    for chip, line, sees in ((0x4819, "5RHNRF VER:V0.22", "without a B"), (0x4829, "5RHNRFB V0.07", "with a B")):
+        a = Handset(1, V13, line)
+        a.around["chip"] = chip
+        t = Table(a)
+        beowulf.Loader(t, Person(t, **{"What does the first line say": lambda line=line: line, "Type yes": lambda: "yes"}), Few(), t.shelf).install()
+        a.run(3_000)
+        before = a.everything()
+        file = dump.HERE.parent / f"reference/Baofeng-UV-5RM-5RH-RE/factory_firmware/{V13}.BF"
+        said(t.start("stock", file, **{"Type same": lambda: "no"}), "Nothing was changed")
+        said(t.person.text, f"This is the board {sees}")
+        same(a.everything()[0] == before[0], True, "the firmware after a no")
+        a.run(5_000)
+        same(t.start("stock", file), None, "trouble")
+        a.run(3_000)
+        same(isinstance(a.state, Factory), True, "the factory firmware runs")
 
 
 # --- the wrong radio ---

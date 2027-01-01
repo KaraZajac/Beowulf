@@ -159,7 +159,7 @@ def test_again_changes_nothing():
     t.loader.install()
     t.body.run(2_000)
     t.body.log.clear()
-    before, erased = bytes(t.body.nor), t.body.state.r.nor.erased
+    before = bytes(t.body.nor)
     t.again().install()
     assert "has this Beowulf already" in t.owner.text and "up to date" in t.owner.text, t.owner.text
     same(bytes(t.body.nor) == before, True, "the memory chip")
@@ -459,15 +459,71 @@ def test_the_plug_slips_out_in_the_lists():
     slips("Writing the lists", 0.5, older_one=True, seconds=1.5)
 
 
-def test_flash_mode_without_a_copy():
-    t = Table(says=[("go on", "no")])
-    t.body.turn_on(buttons=True)
-    t.body.run(1_500)
-    assert "Nothing was changed" in t.trouble(t.loader.install)
-    assert "turn it off and on normally" in t.owner.text
+def test_flash_mode_always_asks():
+    """In flash mode nobody can see which radio it is, and nothing can be copied from it. So the loader asks each time: when it has no copy, when it has just refused this very board, when its owner has just said no, and
+    when its only copy is another radio's. Until 0.8.0 any copy of any radio was enough, and a board with a B could lose its factory firmware for good."""
+    def asked(t, *says):
+        """The owner holds both buttons and starts again. Now it has to ask, and a no leaves everything as it was."""
+        t.body.turn_on(buttons=True)
+        t.body.run(1_500)
+        t.again()
+        t.owner.says = [("go on", "no")]
+        assert "Nothing was changed" in t.trouble(t.loader.install)
+        assert "can't see which one it is" in t.owner.text and "turn it off and on normally" in t.owner.text, t.owner.text
+        t.body.turn_on()
+        t.body.run(1_500)
+        nothing_changed(t)
+    asked(Table())
+    for board, yes in (("5RHBK", "yes"), ("5RHNRFB", "no")):
+        t = Table(says=[("What does the first line say", board), ("Type yes", yes)])
+        assert "Nothing was changed" in t.trouble(t.loader.install)
+        assert t.copies("*"), "it has copied nothing: then this test tests nothing"
+        asked(t)
+    one = Table()
+    one.loader.install()
+    two = Table(nor=factory_chip(used=(1, 2, 9, 4)))
+    two.backups = one.backups
+    asked(two)
+
+
+def test_the_cable_at_the_computer_comes_out_while_flashing():
+    """What's left is half a firmware, and a dark screen. The loader says what helps, also when it's started once more and nobody answers."""
+    t = Table()
+    plain = t.owner.progress
+
+    def progress(what, done):
+        plain(what, done)
+        if what.startswith("Installing") and done >= .4:
+            t.body.later(.03, lambda: setattr(t.body, "unplugged", True))
+    t.owner.progress = progress
+    assert "hold both small buttons" in t.trouble(t.loader.install).replace("\n", " ")
+    t.body.unplugged = False
+    t.body.turn_off()
     t.body.turn_on()
-    t.body.run(1_500)
-    nothing_changed(t)
+    t.body.run(3_000)
+    t.again()
+    assert "hold both small buttons" in t.trouble(t.loader.install)
+    t.body.turn_on(buttons=True)
+    then_again(t)
+
+
+def test_a_damaged_program():
+    """Each of the files says itself whether it's whole. The program's checksum is in the file with the apps."""
+    t, files, folder = Table(), beowulf.Files(), pathlib.Path(testrun.folder())
+    for name, b in (("us.pack", SMALL.read_bytes()), ("words.pack", files.words()), ("languages.pack", files.languages()), ("exams.pack", files.exams()), ("apps.pack", files.apps())):
+        (folder / name).write_bytes(b)
+    good, stamp = files.image(), files.apps()[4:8]
+    for at in (0x200, 0x8001, 0xE000):
+        b = bytearray(good)
+        b[at] ^= 0x10
+        (folder / "beowulf.bin").write_bytes(b)
+        assert "beowulf.bin is damaged" in t.trouble(beowulf.Files(folder).apps), hex(at)
+    b = bytearray(good)
+    b[good.index(stamp)] ^= 1
+    (folder / "beowulf.bin").write_bytes(b)
+    assert "another version" in t.trouble(beowulf.Files(folder).apps)
+    (folder / "beowulf.bin").write_bytes(good)
+    same(beowulf.Files(folder).apps() == files.apps(), True, "the whole ones")
 
 
 # --- the power goes, or the cable ---
@@ -742,7 +798,8 @@ def test_put_back_from_the_internet():
     """Baofeng's two files are kept once they're here, and one that isn't what it should be is refused."""
     import io
     import urllib.request
-    keep, asked, right = pathlib.Path(testrun.folder()), [], {name: name.encode() * 9 for name, _ in beowulf.STOCK_FILES.values()}
+    # A computer where this program has never run has no folder for copies yet.
+    keep, asked, right = pathlib.Path(testrun.folder()) / "beowulf-backup", [], {name: name.encode() * 9 for name, _ in beowulf.STOCK_FILES.values()}
     plain, sums = urllib.request.urlopen, dict(beowulf.STOCK_FILES)
     urllib.request.urlopen = lambda url, timeout: asked.append(url) or io.BytesIO(right[url.rsplit("/", 1)[1]])
     beowulf.STOCK_FILES.update({k: (name, beowulf.hashlib.sha256(right[name]).hexdigest()) for k, (name, _) in sums.items()})
@@ -1030,6 +1087,13 @@ def test_put_back():
     t.again().restore(whole)
     t.body.run(1_500)
     same(bytes(t.body.nor[:0x14_C000]) == t.before[:0x14_C000], True, "the memory chip")
+    # The words of the apps and the settings are gone. So the radio says that it has none, and doesn't show rubbish in their place.
+    r = t.body.state.r
+    ready(r)
+    r.hold("MENU")
+    r.run_ms(500)
+    lines = [r.snap()[y * 160 + 30:y * 160 + 130] for y in range(20, 60)]
+    assert r.fetched() is None and max(sum(d > 0x8000 for d in line) for line in lines) < 60, "blocks in place of words"
     # The channels of today aren't lost: they're in a file, and the loader says where.
     kept = [c for c in t.copies("channels-*.csv") if c.read_bytes() == (t.backups / "today.csv").read_bytes()]
     assert len(kept) == 1 and str(kept[0]) in t.owner.text, t.owner.text

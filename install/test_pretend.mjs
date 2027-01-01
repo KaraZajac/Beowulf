@@ -13,7 +13,7 @@ const project = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const file = name => new Uint8Array(fs.readFileSync(path.join(project, name)));
 const files = {program: file("firmware/build/beowulf.bin"), lists: file("firmware/core/tests/seattle.pack"), words: file("firmware/build/words.pack"), languages: file("firmware/build/languages.pack"), exams: file("firmware/build/exams.pack"), apps: file("firmware/build/apps.pack")};
 const version = /^version = "(.+)"/m.exec(fs.readFileSync(path.join(project, "firmware/Cargo.toml"), "utf8"))[1];
-const older = (() => { const b = Buffer.from(files.program), at = b.indexOf(version); b.write("0.0.9", at); return new Uint8Array(checked({...files, program: new Uint8Array(b)}).program); })();
+const older = (() => { const b = Buffer.from(files.program), at = b.indexOf(version); b.write("0.0.9", at); return new Uint8Array(Buffer.concat([b, Buffer.alloc(-b.length & 1023)])); })();
 let bad = 0;
 const expect = (what, ok) => { bad += !ok; console.log((ok ? "ok    " : "FAIL  ") + what); };
 const equal = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -21,7 +21,7 @@ const equal = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 /** Somebody who does what they're told, and hears what was said. */
 function owner(radio, more = {}) {
   const said = [], done = {};
-  return {said, done, answers: {board: "5rhnrf b", "no way back": true, "no copy": true, ...more},
+  return {said, done, answers: {board: "5rhnrf b", "no way back": true, unseen: true, ...more},
     tell(what) { said.push(what); if (what === "hold") setTimeout(() => { radio.turnOff(); radio.turnOn(true); }, 50); },
     ask(what) { said.push(what); return this.answers[what]; },
     progress(what, share) { if (share < (done[what] ?? 0) || share > 1) bad++; done[what] = share; }};
@@ -88,7 +88,7 @@ async () => {
   expect("so nobody is there", lost.trouble?.kind === "nobody");
   radio.turnOn(true);
   const again = await install(radio, copies);
-  expect("in flash mode it goes on: " + (again.trouble?.message ?? again.said.join(", ")), !again.trouble && radio.program && !again.said.includes("no copy"));
+  expect("in flash mode it goes on: " + (again.trouble?.message ?? again.said.join(", ")), !again.trouble && radio.program && again.said.includes("unseen"));
 },
 async () => {
   const radio = new Pretend({pace: 0}), me = owner(radio);

@@ -13,7 +13,6 @@ sys.path[:0] = [str(PROJECT / "dumper"), str(PROJECT / "firmware/emu"), str(PROJ
 import at32emu  # noqa: E402
 import beowulf  # noqa: E402
 import screen_emu as parts  # noqa: E402
-from unicorn.arm_const import UC_ARM_REG_PRIMASK  # noqa: E402
 
 RE = PROJECT / "reference/Baofeng-UV-5RM-5RH-RE"
 BOOTLOADER = (RE / "reverse_engineering/dumped_btldr.bin").read_bytes()

@@ -284,10 +284,10 @@ header,.steps,.more{grid-column:1}
 <label class="tick" data-if="oneway"><input type="checkbox" data-do="know"><i><svg width="18" height="16" fill="none" stroke="var(--bg)" stroke-width="4" aria-hidden="true"><path d="M1 8l5 5L16 2"/></svg></i><span>I know that the factory firmware can't come back.</span></label>
 <div class="row"><button class="go" data-do="replace" disabled>Replace it</button><button class="plain" data-do="keep">Leave my radio as it is</button></div>
 </template>
-<template id="t-uncopied">
-<p>The radio is in flash mode, where nothing can be copied from it, and there's no copy of it here.</p>
+<template id="t-unseen">
+<p>The radio is in flash mode. Nothing can be copied from it then, and this page can't see which radio it is.</p>
 <p><b>Did it have Beowulf before, or was it just getting it?</b> Then go on: its channels and settings stay where they are.</p>
-<p><b>Is Baofeng's firmware still on it?</b> Then turn the radio off and on normally first, so that it can be copied.</p>
+<p><b>Is Baofeng's firmware still on it?</b> Then turn the radio off and on normally first. This page looks whether Beowulf fits then, and copies what it can. On a radio with a B there's no way back.</p>
 <div class="row"><button class="go" data-do="replace">Go on</button><button class="plain" data-do="keep">I've turned it on normally</button></div>
 </template>
 <template id="t-hold">

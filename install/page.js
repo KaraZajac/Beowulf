@@ -243,11 +243,11 @@ const owner = {
       }
       return true;
     }
-    // The factory firmware isn't on it any more, this page has seen that itself: there's nothing to copy, and nothing to ask.
-    if (what === "no copy" && hadBeowulf) return true;
+    // This page has begun to replace its firmware, and seen how something interrupted that: so it knows which radio it is, and has asked already.
+    if (what === "unseen" && state === "flashing") return true;
     can.plain = d.plain;
     can.oneway = !d.plain;
-    go("firmware", what === "no copy" ? "uncopied" : "replace");
+    go("firmware", what === "unseen" ? "unseen" : "replace");
     look("whole");
     return await answered() === "replace";
   },
@@ -413,7 +413,7 @@ async function start() {
     over();
   }
   if (why instanceof Left) return;  // the page shows something else by now
-  if (why?.kind === "no copy") start();  // the owner has turned it on normally
+  if (why?.kind === "unseen") start();  // the owner has turned it on normally
   else if (why) trouble(why);
 }
 

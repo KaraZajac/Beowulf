@@ -24,7 +24,7 @@ TELL = {"found": lambda d: FOUND[d["who"]], "kept": lambda d: f"Kept in radio-{d
         "back found": lambda d: "The radio has Beowulf." * (d["who"] == "beowulf"), "starts": lambda d: "It starts...", "stocked": lambda d: "Done. The factory firmware is back, and it runs.",
         "same": lambda d: f"The radio has this Beowulf already ({d['version']}).", "up to date": lambda d: "Its lists and languages are up to date, too.", "done": lambda d: "Done."}
 ASK = {"board": (Python.BOARD, lambda a: a), "no way back": (Python.WARNING, lambda a: a == "yes"), "back": (Python.BACK, lambda a: a == "yes"), "halfway": (Python.HALFWAY, lambda a: a == "go on"),
-       "no copy": ("The radio is in flash mode, and I have no copy. Can you turn it off and on normally? If that's not possible, go on:", lambda a: a == "go on")}
+       "unseen": (Python.UNSEEN, lambda a: a == "go on")}
 WORK = {"copy": "Copying channels, settings and calibration", "chip": "Copying the memory chip", "firmware": "Installing the firmware", "lists": "Writing the lists",
         "words": "Writing the letters", "languages": "Writing the languages", "exams": "Writing the license questions", "apps": "Writing the apps", "letters": "Putting the factory's letters back", "stock": "Installing the factory firmware"}
 
@@ -36,13 +36,13 @@ class Loader:
         self.port, self.person = port, person
         folder = self.folder = pathlib.Path(testrun.folder())
         if files:
-            (folder / "beowulf.bin").write_bytes(files.program())
+            (folder / "beowulf.bin").write_bytes(files.image())
             lists = files.lists()
             (folder / "us.pack").write_bytes(lists[:int.from_bytes(lists[28:32], "little")])
             (folder / "words.pack").write_bytes(files.words())
             (folder / "languages.pack").write_bytes(files.languages())
             (folder / "exams.pack").write_bytes(files.exams())
-            (folder / "apps.pack").write_bytes(files.apps())
+            (folder / "apps.pack").write_bytes(files.find("apps.pack", "firmware/build/apps.pack"))
         self.node = subprocess.Popen(["node", str(HERE / "bridge.mjs"), str(folder), str(backups)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def order(self, what):
@@ -107,8 +107,8 @@ class Loader:
 
 beowulf.Loader = Loader  # the tests ask for it there
 
-# What the page doesn't do: saying what's on a radio, channels from a file, putting copies back, pictures. And what's not about the loader.
-NOT = ("what_is_on_it", "channels_", "a_picture", "beside", "put_back", "chirp", "through_a_real_port", "words_instead")
+# What the page doesn't do: saying what's on a radio, channels from a file, putting copies back, pictures. And what's not about the loader. What helps when the cable comes out at the computer the page shows with a picture (test_page.mjs).
+NOT = ("the_cable_at_the_computer", "what_is_on_it", "channels_", "a_picture", "beside", "put_back", "chirp", "through_a_real_port", "words_instead")
 globals().update({k: v for k, v in vars(theirs).items() if k.startswith("test_") and not k[5:].startswith(NOT)})
 
 
@@ -127,7 +127,8 @@ def test_same_copies_as_the_program():
 def test_damaged_files():
     """Nothing is sent to a radio if a file of the page isn't what it should be."""
     good = beowulf.Files()
-    for what, hurt in (("program", lambda b: b[:8] + b.replace(b"BEOWULF", b"BEOWOLF")[8:]), ("program", lambda b: b"\0" * 8 + b[8:]), ("lists", lambda b: b[:9_999] + bytes([b[9_999] ^ 1]) + b[10_000:]),
+    for what, hurt in (("image", lambda b: b[:8] + b.replace(b"BEOWULF", b"BEOWOLF")[8:]), ("image", lambda b: b"\0" * 8 + b[8:]), ("image", lambda b: b[:0x8001] + bytes([b[0x8001] ^ 1]) + b[0x8002:]),
+                       ("lists", lambda b: b[:9_999] + bytes([b[9_999] ^ 1]) + b[10_000:]),
                        ("words", lambda b: b"X" + b[1:]), ("words", lambda b: b[:30_000] + bytes([b[30_000] ^ 1]) + b[30_001:]), ("languages", lambda b: b[:5_000] + bytes([b[5_000] ^ 1]) + b[5_001:]),
                        ("exams", lambda b: b[:150_000] + bytes([b[150_000] ^ 1]) + b[150_001:]), ("exams", lambda b: b[:-4096])):
         class Hurt(theirs.Few):

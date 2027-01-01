@@ -91,7 +91,6 @@ export class Copies {
   }
 
   table(mode) { return this.db.transaction("copies", mode).objectStore("copies"); }
-  any() { return this.list.length > 0; }
   of(radio) { return this.list.filter(c => c.radio === radio); }
   /** Whether there's one of the whole memory chip. `last` is the radio that was asked about. */
   chip(radio) { this.last = radio; return this.of(radio).some(c => c.name.startsWith("memory-chip-")); }
@@ -100,16 +99,36 @@ export class Copies {
   async keep(radio, name, bytes) {
     this.last = radio;
     const [, stem, ending] = /^(.*)(\.\w+)$/.exec(name);
-    for (let n = 1, to = name; ; to = `${stem}-${++n}${ending}`) {
-      const there = this.of(radio).find(c => c.name === to);
+    for (let n = 1; ;) {
+      const to = n > 1 ? `${stem}-${n}${ending}` : name, there = this.of(radio).find(c => c.name === to);
       if (there && there.bytes.length === bytes.length && crc32(there.bytes) === crc32(bytes)) return;
-      if (there) continue;
+      if (there) { n++; continue; }
       const copy = {radio, name: to, bytes: Uint8Array.from(bytes)};
+      try {
+        await this.add(copy);
+      } catch (e) {
+        if (e?.name === "ConstraintError") {
+          // Another tab has kept one with this name meanwhile. That one stays, and this one gets another name.
+          this.list = await answer(this.table("readonly").getAll());
+          continue;
+        }
+        // Without a database, or if it's full, only until the page is closed.
+        this.unkept = true;
+      }
       this.list.push(copy);
-      // Without a database, or if it's full, only until the page is closed.
-      try { await answer(this.table("readwrite").put(copy)); } catch { this.unkept = true; }
       return;
     }
+  }
+
+  /** It's kept once the whole transaction is through: a full disk shows only then. */
+  add(copy) {
+    return new Promise((yes, no) => {
+      const all = this.db.transaction("copies", "readwrite", {durability: "strict"});
+      let why = null;
+      all.oncomplete = () => yes();
+      all.onabort = () => no(why ?? all.error ?? new Error("not kept"));
+      all.objectStore("copies").add(copy).onerror = e => { why = e.target.error; };
+    });
   }
 }
 

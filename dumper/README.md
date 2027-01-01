@@ -26,8 +26,8 @@ python3 dump.py            # does everything, one radio after the other, and say
    the radio chip.
 3. `capture.py` only listens. It needs two good copies of every block that are the same.
 
-A frame: `A5 5A`, the address and the length (32 bits each, low byte first), the data, and the CRC-32 of everything after `A5 5A`. It sends `0x08000000` (64 KB, twice), `0x1FFFE400` (4 KB), `0x1FFFF7E0`
-(32 bytes: how large the flash is, and the processor's number) and `0x1FFFF800` (512 bytes, the options).
+A frame: `A5 5A`, the address and the length (32 bits each, low byte first), the data, and the CRC-32 of everything after `A5 5A`. It sends `0x08000000` (64 KB), `0x1FFFE400` (4 KB), `0x1FFFF800`
+(512 bytes, the options) and `0x1FFFF7E0` (20 bytes: how large the flash is, and the processor's number), each of them twice.
 
 ## The bootloader
 

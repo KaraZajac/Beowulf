@@ -32,7 +32,6 @@ const person = {
   progress: (what, done) => call("progress", what, done),
 };
 const store = {
-  any: () => fs.existsSync(backups) && fs.readdirSync(backups).some(d => d.startsWith("radio-") && fs.readdirSync(path.join(backups, d)).length > 0),
   of: radio => { const d = path.join(backups, `radio-${radio}`); return fs.existsSync(d) ? fs.readdirSync(d).map(name => ({name, bytes: new Uint8Array(fs.readFileSync(path.join(d, name)))})) : []; },
   chip: radio => { const d = path.join(backups, `radio-${radio}`); return fs.existsSync(d) && fs.readdirSync(d).some(f => f.startsWith("memory-chip-")); },
   keep: (radio, name, bytes) => {

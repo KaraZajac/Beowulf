@@ -4,7 +4,7 @@
 // Nothing in here knows about the page:
 //   port    the cable: write(bytes), read(n, seconds) gives what has come by then, clear(), wait(seconds), clock() in seconds
 //   person  tell(what, data), ask(what, data), progress(what, done from 0 to 1)
-//   store   keeps the copies: any(), of(radio): those of one as {name, bytes}, chip(radio): is there a whole copy of its memory chip?, keep(radio, name, bytes)
+//   store   keeps the copies: of(radio): those of one as {name, bytes}, chip(radio): is there a whole copy of its memory chip?, keep(radio, name, bytes)
 //   files   {program, lists, words, languages, exams, apps}
 //
 // This file is part of Beowulf, GPL-3.0. How the bootloader is spoken to comes from bf-5rh-firmware-open and UV-5RM-Kestrel (GPL-3.0).
@@ -103,7 +103,7 @@ function marksIn({name, bytes}) {
 
 /** The radio while Beowulf runs on it. The frames are described in firmware/core/src/cable.rs. */
 export class Radio {
-  static WHY = {2: "The radio refused that.", 3: "The radio's memory chip doesn't take what is written to it. It may be worn out."};
+  static WHY = {2: "The radio refused that. If you have just broken something off, it still waits for the rest of it: try again in five seconds.", 3: "The radio's memory chip doesn't take what is written to it. It may be worn out."};
 
   constructor(port) { this.port = port; }
 
@@ -359,7 +359,11 @@ export function checked({program, lists, words, languages, exams, apps}) {
   if (!begins(exams, "BEOX\x01") || exams.length % SECTOR || exams.length > EXAMS_ROOM || crc16(exams, 0xFFFF)) throw damaged("The file of license questions");
   if (!begins(apps, "BEOA") || apps.length % SECTOR || apps.length > APPS_ROOM || crc16(apps, 0xFFFF)) throw damaged("The file of apps");
   // The radio only takes those that were made with its very program: both have the same stamp.
-  if (!program.some((b, i) => b === apps[4] && same(program.subarray(i, i + 4), apps.subarray(4, 8)))) throw damaged("The file of apps");
+  const stamp = apps.subarray(4, 8), places = [...program.keys()].filter(i => program[i] === stamp[0] && same(program.subarray(i, i + 4), stamp));
+  if (!places.length) throw damaged("The file of apps");
+  // And it's the checksum of the program as it was before it got the stamp.
+  const before = i => { const b = program.slice(); b.fill(255, i, i + 4); return crc32(b); };
+  if (!places.some(i => before(i) === get32le(apps, 4))) throw damaged("The firmware");
   return {program: padded(program, 1024, 0), lists: padded(lists, SECTOR, 255), words, languages, exams, apps};
 }
 
@@ -606,7 +610,8 @@ export class Loader {
         if (this.hello.battery === 0) throw new Trouble("battery", "The radio's battery is too low for this. Charge it first.");
         before = await this.marks();
       } else if (who === "flash") {
-        if (!await this.store.any() && !await person.ask("no copy")) throw new Stopped("no copy", "Nothing was changed.");
+        // A copy of some radio says nothing about this one.
+        if (!await person.ask("unseen")) throw new Stopped("unseen", "Nothing was changed.");
       } else {
         before = who === "kestrel" ? await this.copyKestrel() : await this.copyFactory();
         if (who === "factory") {
@@ -653,6 +658,8 @@ export class Loader {
       if (!await person.ask("back")) throw new Stopped("back", "Nothing was changed.");
       before = await this.marks();
       await this.radio.percent(0);
+      // The words of the apps go away in a moment. Without their table of contents the radio says that it has none, instead of showing rubbish.
+      await this.radio.write(APPS, new Uint8Array(64).fill(255));
       await this.fill("letters", LISTS, room, true);
     } else if (!await person.ask("halfway")) {
       throw new Stopped("back", "Nothing was changed.");
