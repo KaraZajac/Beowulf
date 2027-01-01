@@ -25,6 +25,7 @@ Boats          | 20 | Boats #                  | Kapal #
 CoastGuard     | 20 | Coast Guard              | Penjaga pantai
 SpaceStation   | 20 | Space station            | Stasiun antariksa
 Emergency      | 12 | Emergency                | Darurat
+Safety         | 20 | Police & Fire            | Polisi & Damkar
 Train          | 20 | Trains #                 | Kereta #
 Aircraft       | 20 | Aircraft                 | Pesawat
 SomeBoats      | 20 | Boats                    | Kapal
@@ -426,6 +427,18 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Tulis
 KeySend        |  8 | Send                     | Kirim
 KeyPhrases     | 10 | Phrases                  | Frasa
+AsPolice       | 10 | Police                   | Polisi
+AsSheriff      | 10 | Sheriff                  | Sheriff
+AsFire         | 10 | Fire                     | Damkar
+AsMedical      | 10 | Medical                  | Medis
+As911          | 10 | 911                      | 911
+AsSchool       | 10 | School                   | Sekolah
+AsRoads        | 10 | Roads                    | Jalan
+AsParks        | 10 | Parks                    | Taman
+AsUtility      | 10 | Utility                  | Utilitas
+AsState        | 10 | State                    | Neg. bag.
+AsCounty       | 10 | County                   | County
+AsTown         | 10 | Town                     | Kota
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Band 144 sampai 148 MHz. Kebanyakan mulai di sini.

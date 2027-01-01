@@ -84,6 +84,8 @@ pub enum Part {
     Group,
     /// Our own beeps (`beeps.rs`). That's an errand.
     Beeps,
+    /// What's in the list of police, fire and towns (`around.rs`). An errand, too.
+    Around,
     /// Phase 2's digital voices: their program, numbers, and room to work in (`p25::two::Kit`).
     #[cfg(feature = "two")]
     Two,
@@ -113,6 +115,7 @@ impl Part {
             Part::Phrases | Part::Spell => 15,
             Part::Lingo => 16,
             Part::Beeps => 17,
+            Part::Around => 18,
             _ => 0,
         }
     }

@@ -380,7 +380,7 @@ impl Ui {
             put(c, right.text(), at(156, y + 10).right().ink(if chosen { PAPER } else { SOFT }).on(paper));
             let mut t = Line::new();
             t.frequency(h.hears).add(b" ");
-            self.detail(&mut t, &h);
+            self.detail(&mut t, &h, m);
             put(c, t.text(), at(6, y + 21).ink(soft).on(paper));
         }
     }

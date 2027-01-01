@@ -333,6 +333,19 @@ extra_words! {
     KeyWrite     BODY  56  "Write";
     KeySend      BODY  56  "Send";
     KeyPhrases   BODY  70  "Phrases";
+    // who somebody is in the list of police, fire and towns (`around.rs`), in the order of `KINDS` in lists/safety.py
+    AsPolice     BODY  72  "Police";
+    AsSheriff    BODY  72  "Sheriff";
+    AsFire       BODY  72  "Fire";
+    AsMedical    BODY  72  "Medical";
+    As911        BODY  72  "911";
+    AsSchool     BODY  72  "School";
+    AsRoads      BODY  72  "Roads";
+    AsParks      BODY  72  "Parks";
+    AsUtility    BODY  72  "Utility";
+    AsState      BODY  72  "State";
+    AsCounty     BODY  72  "County";
+    AsTown       BODY  72  "Town";
 }
 
 impl Line {

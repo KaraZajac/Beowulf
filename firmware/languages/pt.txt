@@ -25,6 +25,7 @@ Boats          | 20 | Boats #                  | Barcos #
 CoastGuard     | 20 | Coast Guard              | Guarda Costeira
 SpaceStation   | 20 | Space station            | Estação espacial
 Emergency      | 12 | Emergency                | Emergência
+Safety         | 20 | Police & Fire            | Polícia e fogo
 Train          | 20 | Trains #                 | Trens #
 Aircraft       | 20 | Aircraft                 | Aviões
 SomeBoats      | 20 | Boats                    | Barcos
@@ -426,6 +427,18 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Escrever
 KeySend        |  8 | Send                     | Enviar
 KeyPhrases     | 10 | Phrases                  | Frases
+AsPolice       | 10 | Police                   | Polícia
+AsSheriff      | 10 | Sheriff                  | Xerife
+AsFire         | 10 | Fire                     | Bombeiros
+AsMedical      | 10 | Medical                  | Médico
+As911          | 10 | 911                      | 911
+AsSchool       | 10 | School                   | Escola
+AsRoads        | 10 | Roads                    | Transporte
+AsParks        | 10 | Parks                    | Parques
+AsUtility      | 10 | Utility                  | Serviços
+AsState        | 10 | State                    | Estado
+AsCounty       | 10 | County                   | Condado
+AsTown         | 10 | Town                     | Cidade
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | A faixa de 144 a 148 MHz. Quase todos começam aqui.

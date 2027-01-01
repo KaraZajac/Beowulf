@@ -25,6 +25,7 @@ Boats          | 12 | Boats #                  | 船舶 #
 CoastGuard     | 12 | Coast Guard              | 沿岸警備隊
 SpaceStation   | 12 | Space station            | 宇宙ステーション
 Emergency      |  7 | Emergency                | 緊急
+Safety         | 12 | Police & Fire            | 警察、消防
 Train          | 12 | Trains #                 | 鉄道 #
 Aircraft       | 12 | Aircraft                 | 航空機
 SomeBoats      | 12 | Boats                    | 船舶
@@ -426,6 +427,18 @@ KeyZoom        |  4 | Zoom                     | ズーム
 KeyWrite       |  4 | Write                    | 書く
 KeySend        |  4 | Send                     | 送る
 KeyPhrases     |  5 | Phrases                  | 定型文
+AsPolice       |  6 | Police                   | 警察
+AsSheriff      |  6 | Sheriff                  | 保安官
+AsFire         |  6 | Fire                     | 消防
+AsMedical      |  6 | Medical                  | 救急
+As911          |  6 | 911                      | 911
+AsSchool       |  6 | School                   | 学校
+AsRoads        |  6 | Roads                    | 交通
+AsParks        |  6 | Parks                    | 公園
+AsUtility      |  6 | Utility                  | 公共事業
+AsState        |  6 | State                    | 州
+AsCounty       |  6 | County                   | 郡
+AsTown         |  6 | Town                     | 市
 
 [ham lingo]
 M2             | 36 | The ham band from 144 to 148 MHz. Most start here. | 144から148MHzのバンド。/ここから始める人が/多い。

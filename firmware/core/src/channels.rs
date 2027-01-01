@@ -3,6 +3,7 @@
 //! Family radio is worked out. Ham and Listen have a few channels that are the same everywhere, and what the lists know near the place the
 //! owner is at. Mine are the channels the owner put into the radio with CHIRP or the factory firmware, read where those keep them.
 
+use crate::around::{self, Ask};
 use crate::codes::{self, Tone};
 use crate::family;
 use crate::kept::{tunes, Kept, Vfo};
@@ -41,13 +42,13 @@ impl Group {
         [Group::Family, Group::Ham, Group::Weather, Group::Aircraft, Group::Music, Group::Boats, Group::Trains, Group::Emergency, Group::Mine, Group::Caught];
 
     pub fn word(self) -> Word {
-        [Word::Family, Word::Ham, Word::Forecast, Word::Aircraft, Word::Music, Word::SomeBoats, Word::Trains, Word::Emergency, Word::Mine, Word::Frequency, Word::Caught, Word::OptBoth]
+        [Word::Family, Word::Ham, Word::Forecast, Word::Aircraft, Word::Music, Word::SomeBoats, Word::Trains, Word::Safety, Word::Mine, Word::Frequency, Word::Caught, Word::OptBoth]
             [self as usize]
     }
 
     /// Its channels are other ones at every place.
     pub fn is_local(self) -> bool {
-        within(self as u8, Group::Ham as u8, Group::Music as u8)
+        within(self as u8, Group::Ham as u8, Group::Music as u8) || self == Group::Emergency
     }
 }
 
@@ -99,6 +100,10 @@ pub struct Channel {
     pub power: Power,
     /// What it's for, where the name doesn't say it: tower, weather.
     pub what: Option<Word>,
+    /// Police, fire, and so on, for the stations of `around`: the number of the word, counted from `Say::AsPolice`, and one more. 0: it's none of those.
+    pub kind: u8,
+    /// How many frequencies such a station has. The scan looks through all of them.
+    pub many: u16,
     /// The call sign of a repeater, or spaces.
     pub call: [u8; 6],
     /// How far away it is and in which direction. Its record doesn't matter any more.
@@ -119,6 +124,8 @@ impl Channel {
         sends: Tone::None,
         power: Power::Low,
         what: None,
+        kind: 0,
+        many: 0,
         call: [b' '; 6],
         near: None,
         scan: true,
@@ -365,8 +372,11 @@ pub struct Book {
     ports: u8,
     airs: u8,
     musics: u8,
+    arounds: u8,
     finds: u8,
     newest: u8,
+    /// Which frequency of such a station it's on, round and round.
+    pub sub: u16,
     lists: Option<Lists>,
     /// What's near the place the owner is at: nothing until `go_to`.
     station: [Near; STATIONS],
@@ -377,6 +387,8 @@ pub struct Book {
     air: [(u8, u8); AIRS],
     /// FM stations, as on the dial.
     music: [Near; MUSICS],
+    /// Police, fire, towns: the nearest ones first.
+    around: [Near; around::MOST],
     /// What radio sense has found.
     caught: [Vfo; FINDS],
 }
@@ -398,6 +410,9 @@ impl Book {
             airs: 0,
             music: [Near::NOTHING; MUSICS],
             musics: 0,
+            around: [Near::NOTHING; around::MOST],
+            arounds: 0,
+            sub: 0,
             caught: [Vfo::NEW; FINDS],
             finds: 0,
             newest: 0,
@@ -527,6 +542,7 @@ impl Book {
         }
         self.ports = l.near(m, List::Airports, spot, units(PORT_REACH), &mut self.port) as u8;
         self.musics = l.near(m, List::Music, spot, units(MUSIC_REACH), &mut self.music) as u8;
+        self.arounds = around::near(m, spot, around::REACH, &mut self.around) as u8;
         // The airports' channels, the nearest airport first. Small fields share frequencies: the nearest one gets it.
         self.airs = 0;
         let mut taken = [0; AIRS];
@@ -586,7 +602,8 @@ impl Book {
             Group::Music => self.musics as u16,
             Group::Boats => SEA,
             Group::Trains => ROAD.1,
-            Group::Emergency => self.lists.map_or(0, |l| l.calls as u16),
+            // Whoever is around here, and behind them the channels that all of them share.
+            Group::Emergency => self.arounds as u16 + self.lists.map_or(0, |l| l.calls as u16),
             Group::Mine => MINE,
             Group::Caught => self.finds as u16,
             Group::Watch => self.marks() as u16,
@@ -720,7 +737,11 @@ impl Book {
                 c.scan = (p.group, n) != (Group::Boats, SEA_DATA);
             }
             Group::Mine if p.n <= MINE => return stored(m, i as u32 * RECORD, c),
-            Group::Emergency => return stored(m, CALLS + i as u32 * RECORD, c),
+            Group::Emergency if i < self.arounds as usize => {
+                self.tell(m, i, 0, c)?;
+                c.near = Some(self.around[i % around::MOST]);
+            }
+            Group::Emergency => return stored(m, CALLS + (i - self.arounds as usize) as u32 * RECORD, c),
             Group::Music => {
                 let near = self.music[..self.musics as usize].get(i)?;
                 c.tune(on_the_dial(near), true);
@@ -754,11 +775,26 @@ impl Book {
                 (c.talks, c.sends, c.power) = (v.talks(), codes::sorted(v.tone), v.power);
                 if let Some(r) = self.known(m, hz, c.sends).filter(|r| r.hears == hz) {
                     c.name = Name::Own(town_or_call(&r));
+                } else if word == Word::Unknown {
+                    let _ = self.tell(m, 0, hz, c);
                 }
             }
             _ => return None,
         }
         Some(())
+    }
+
+    /// Who that is: this station, or the nearest one with the frequency `hz`.
+    fn tell<M: Memory>(&self, m: &mut M, i: usize, hz: u32, c: &mut Channel) -> Option<()> {
+        let mut a = Ask { near: &self.around[..self.arounds as usize % (around::MOST + 1)], i, sub: self.sub, many: 0, hz, name: [0; 16], kind: 0 };
+        around::tell(m, &mut a).then(|| {
+            if hz == 0 {
+                // Below 512 MHz they all have to talk in narrow channels since 2013.
+                c.tune(a.hz, a.hz > 800_000_000);
+                c.many = a.many;
+            }
+            (c.name, c.kind) = (Name::Own(a.name), a.kind);
+        })
     }
 
     /// The nearest repeater that sends on this frequency, or listens there. Two of them may share it: then the one with this tone, if there's one.

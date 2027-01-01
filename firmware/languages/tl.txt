@@ -25,6 +25,7 @@ Boats          | 20 | Boats #                  | Bangka #
 CoastGuard     | 20 | Coast Guard              | Coast Guard
 SpaceStation   | 20 | Space station            | Space station
 Emergency      | 12 | Emergency                | Emergency
+Safety         | 20 | Police & Fire            | Pulis at sunog
 Train          | 20 | Trains #                 | Tren #
 Aircraft       | 20 | Aircraft                 | Eroplano
 SomeBoats      | 20 | Boats                    | Mga bangka
@@ -426,6 +427,18 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Sumulat
 KeySend        |  8 | Send                     | Ipadala
 KeyPhrases     | 10 | Phrases                  | Parirala
+AsPolice       | 10 | Police                   | Pulis
+AsSheriff      | 10 | Sheriff                  | Sheriff
+AsFire         | 10 | Fire                     | Bumbero
+AsMedical      | 10 | Medical                  | Medikal
+As911          | 10 | 911                      | 911
+AsSchool       | 10 | School                   | Paaralan
+AsRoads        | 10 | Roads                    | Transpo
+AsParks        | 10 | Parks                    | Parke
+AsUtility      | 10 | Utility                  | Serbisyo
+AsState        | 10 | State                    | Estado
+AsCounty       | 10 | County                   | County
+AsTown         | 10 | Town                     | Lungsod
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Band na 144 hanggang 148 MHz. Dito ang simula ng marami.

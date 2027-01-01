@@ -25,6 +25,7 @@ Boats          | 12 | Boats #                  | 선박 #
 CoastGuard     | 12 | Coast Guard              | 해안경비대
 SpaceStation   | 12 | Space station            | 우주 정거장
 Emergency      |  7 | Emergency                | 긴급
+Safety         | 12 | Police & Fire            | 경찰, 소방
 Train          | 12 | Trains #                 | 철도 #
 Aircraft       | 12 | Aircraft                 | 항공
 SomeBoats      | 12 | Boats                    | 선박
@@ -426,6 +427,18 @@ KeyZoom        |  4 | Zoom                     | 확대
 KeyWrite       |  4 | Write                    | 쓰기
 KeySend        |  4 | Send                     | 전송
 KeyPhrases     |  5 | Phrases                  | 상용구
+AsPolice       |  6 | Police                   | 경찰
+AsSheriff      |  6 | Sheriff                  | 보안관
+AsFire         |  6 | Fire                     | 소방
+AsMedical      |  6 | Medical                  | 구급
+As911          |  6 | 911                      | 911
+AsSchool       |  6 | School                   | 학교
+AsRoads        |  6 | Roads                    | 교통
+AsParks        |  6 | Parks                    | 공원
+AsUtility      |  6 | Utility                  | 공공시설
+AsState        |  6 | State                    | 주
+AsCounty       |  6 | County                   | 카운티
+AsTown         |  6 | Town                     | 시
 
 [ham lingo]
 M2             | 36 | The ham band from 144 to 148 MHz. Most start here. | 144~148MHz 밴드. 대부분 여기서 시작해요.

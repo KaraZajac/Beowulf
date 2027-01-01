@@ -5,7 +5,7 @@ use super::{Digital, Notice, Screen, Status, Ui, LAST};
 use crate::channels::{Channel, Group, Name, Place};
 use crate::codes::{self, Tone};
 use crate::extra::Part;
-use crate::extra_words::Say;
+use crate::extra_words::{self, Say, WIDE};
 use crate::family;
 use crate::font::{font, label, write, Font, Side};
 use crate::fonts::BODY;
@@ -218,7 +218,7 @@ impl Ui {
         }
         match self.screen {
             Screen::Start if self.part != Part::Start => {}
-            Screen::Channel | Screen::Scan => self.draw_channel(c, st, fresh),
+            Screen::Channel | Screen::Scan => self.draw_channel(c, st, m, fresh),
             Screen::Extra | Screen::Start => self.draw_extra(c, st, m, fresh),
             Screen::Cable => self.draw_cable(c, fresh),
             Screen::Talking if !self.reads => self.draw_talking(c, st, fresh),
@@ -282,7 +282,7 @@ impl Ui {
 
     // --- the channel ---
 
-    fn draw_channel<C: Canvas>(&mut self, c: &mut C, st: &Status, fresh: bool) {
+    fn draw_channel<C: Canvas, M: Memory>(&mut self, c: &mut C, st: &Status, m: &mut M, fresh: bool) {
         let scan = self.screen == Screen::Scan;
         if fresh {
             fill(c, 5, 72, 150, 1, LINE);
@@ -311,8 +311,8 @@ impl Ui {
         }
         match self.on().group {
             Group::Family => self.draw_family(c),
-            g if g == Group::Vfo || self.wanders() => self.draw_dial(c),
-            _ => self.draw_name(c),
+            g if g == Group::Vfo || self.wanders() => self.draw_dial(c, m),
+            _ => self.draw_name(c, m),
         }
         self.draw_signal(c, st, 88);
         // When somebody was last heard here, and how far away the station is.
@@ -402,7 +402,7 @@ impl Ui {
     }
 
     /// Frequency mode: the frequency large, with what's typed so far, and what is known about it.
-    fn draw_dial<C: Canvas>(&mut self, c: &mut C) {
+    fn draw_dial<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M) {
         self.lay_out(c, 1);
         let hz = self.here.hears;
         if self.shown.new(NUMBER, if self.digits > 0 { self.code << 3 | self.digits as u32 } else { hz }) {
@@ -428,7 +428,7 @@ impl Ui {
             self.name(&mut left);
         }
         let mut right = Line::new();
-        self.detail(&mut right, &self.here);
+        self.detail(&mut right, &self.here, m);
         if self.shown.new(DETAIL, sum(left.text()) ^ sum(right.text()).rotate_left(9)) {
             left.fit(&BODY, 140 - BODY.width(right.text()));
             fill(c, 4, 46, W - 4, 24, PAPER);
@@ -438,12 +438,16 @@ impl Ui {
     }
 
     /// Every other channel: its name, and small under it what an old hat wants to know.
-    fn draw_name<C: Canvas>(&mut self, c: &mut C) {
+    fn draw_name<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M) {
         self.lay_out(c, 0);
         let typed = self.typing.so_far();
         // A find of radio sense can give its number to another one.
         let here = (self.on().key() as u32) << 16 ^ self.here.hears;
-        if self.shown.new(NUMBER, here.rotate_left(5) ^ typed.map_or(0, |t| t as u32 + 1)) {
+        // While it looks through a station's frequencies, only who that is stands there. Each change of the screen can be heard a little, and that would be ten a second.
+        let looks = self.looks && self.here.many > 1 && self.screen == Screen::Scan && !self.stopped;
+        let who = if self.here.many > 1 { (self.on().key() as u32) << 16 } else { here };
+        let here = if looks { who | 1 } else { here };
+        if self.shown.new(NUMBER, who.rotate_left(5) ^ typed.map_or(0, |t| t as u32 + 1)) {
             let mut t = Line::new();
             match typed {
                 Some(n) => {
@@ -457,11 +461,13 @@ impl Ui {
         if self.shown.new(DETAIL, here) {
             let h = &self.here;
             let mut t = Line::new();
-            t.frequency(h.hears);
+            if !looks {
+                t.frequency(h.hears);
+            }
             fill(c, 4, 45, W - 4, 24, PAPER);
             put(c, t.text(), at(8, 60).head().ink(SOFT));
             let mut t = Line::new();
-            self.detail(&mut t, h);
+            self.detail(&mut t, h, m);
             put(c, t.text(), at(154, 59).right().ink(DIM));
         }
     }
@@ -477,7 +483,13 @@ impl Ui {
     }
 
     /// What to know about a channel besides its frequency: what it's for, or how to talk there.
-    pub(super) fn detail(&self, t: &mut Line, h: &Channel) {
+    pub(super) fn detail<M: Memory>(&self, t: &mut Line, h: &Channel, m: &mut M) {
+        if h.kind > 0 {
+            let mut b = [0; WIDE];
+            extra_words::fetch(Say::AsPolice as usize + h.kind as usize - 1, m, &mut b);
+            t.add(b.split(|&x| x == 0).next().unwrap_or(&[]));
+            return;
+        }
         if let Some(w) = h.what {
             t.add(self.text(w));
             return;

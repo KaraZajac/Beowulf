@@ -25,6 +25,7 @@ Boats          | 20 | Boats #                  | Суда #
 CoastGuard     | 20 | Coast Guard              | Береговая охрана
 SpaceStation   | 20 | Space station            | Станция МКС
 Emergency      | 12 | Emergency                | Экстренно
+Safety         | 20 | Police & Fire            | Полиция, пожар
 Train          | 20 | Trains #                 | Поезда #
 Aircraft       | 20 | Aircraft                 | Самолёты
 SomeBoats      | 20 | Boats                    | Суда
@@ -426,6 +427,18 @@ KeyZoom        |  7 | Zoom                     | Зум
 KeyWrite       |  8 | Write                    | Написать
 KeySend        |  8 | Send                     | Послать
 KeyPhrases     | 10 | Phrases                  | Фразы
+AsPolice       | 10 | Police                   | Полиция
+AsSheriff      | 10 | Sheriff                  | Шериф
+AsFire         | 10 | Fire                     | Пожарные
+AsMedical      | 10 | Medical                  | Медики
+As911          | 10 | 911                      | 911
+AsSchool       | 10 | School                   | Школа
+AsRoads        | 10 | Roads                    | Транспорт
+AsParks        | 10 | Parks                    | Парки
+AsUtility      | 10 | Utility                  | Сети
+AsState        | 10 | State                    | Штат
+AsCounty       | 10 | County                   | Округ
+AsTown         | 10 | Town                     | Город
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Диапазон 144-148 МГц. Здесь начинают почти все.

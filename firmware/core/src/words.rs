@@ -225,6 +225,7 @@ words! {
     CoastGuard     HEAD 144  "Coast Guard";
     SpaceStation   HEAD 144  "Space station";
     Emergency      HEAD  84  "Emergency";
+    Safety         HEAD 144  "Police & Fire";
     Train          HEAD 144  "Trains #";
     // who else is on the air
     Aircraft       HEAD 144  "Aircraft";

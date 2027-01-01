@@ -25,6 +25,7 @@ Boats          | 20 | Boats #                  | Boten #
 CoastGuard     | 20 | Coast Guard              | Kustwacht
 SpaceStation   | 20 | Space station            | Ruimtestation
 Emergency      | 12 | Emergency                | Noodgeval
+Safety         | 20 | Police & Fire            | Politie & brand
 Train          | 20 | Trains #                 | Treinen #
 Aircraft       | 20 | Aircraft                 | Vliegtuigen
 SomeBoats      | 20 | Boats                    | Boten
@@ -426,6 +427,18 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Schrijf
 KeySend        |  8 | Send                     | Verstuur
 KeyPhrases     | 10 | Phrases                  | Zinnen
+AsPolice       | 10 | Police                   | Politie
+AsSheriff      | 10 | Sheriff                  | Sheriff
+AsFire         | 10 | Fire                     | Brandweer
+AsMedical      | 10 | Medical                  | Medisch
+As911          | 10 | 911                      | 911
+AsSchool       | 10 | School                   | School
+AsRoads        | 10 | Roads                    | Verkeer
+AsParks        | 10 | Parks                    | Parken
+AsUtility      | 10 | Utility                  | Water, gas
+AsState        | 10 | State                    | Staat
+AsCounty       | 10 | County                   | County
+AsTown         | 10 | Town                     | Stad
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | De band van 144 tot 148 MHz. Hier begint bijna iedereen.

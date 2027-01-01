@@ -3691,6 +3691,89 @@ fn the_search_can_be_stopped() {
     }
 }
 
+/// Police, fire and towns: each is one line, however many frequencies it has, and the radio looks through them by itself. The nearest one comes first, and behind them all the channels that they share.
+#[test]
+fn police_and_fire() {
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+    b.wait(4_000, &SILENCE);
+    b.keys("b8");
+    assert_eq!(b.at(), (Group::Emergency, 1));
+    let (all, shared) = (b.ui.book.count(Group::Emergency, false), 42);
+    assert!(all > shared + 20, "{all}");
+    let name = |b: &Bench| match b.ui.here.name {
+        Name::Own(n) => String::from_utf8(n.to_vec()).unwrap().trim_end().to_string(),
+        _ => String::new(),
+    };
+    // To the first one that has several frequencies.
+    while b.ui.here.many < 5 {
+        b.keys("u");
+    }
+    let (here, who, many) = (b.at(), name(&b), b.ui.here.many);
+    assert!(!who.is_empty() && b.ui.here.kind > 0 && b.ui.here.near.is_some() && b.ui.here.talks != b.ui.here.hears || b.ui.kept.owner.anywhere, "{who}");
+    // Nobody talks: after a moment it looks through them, and only through them, one after the other. What's on the screen says who that is, and doesn't change all the time.
+    let mut heard = vec![];
+    for _ in 0..many as usize * 30 {
+        b.wait(10, &SILENCE);
+        if heard.last() != Some(&b.ui.tuning().hears) {
+            heard.push(b.ui.tuning().hears);
+        }
+        assert_eq!(name(&b), who);
+    }
+    assert_eq!(b.ui.screen, Screen::Scan);
+    let different: std::collections::BTreeSet<_> = heard.iter().collect();
+    assert_eq!(different.len(), many as usize, "all of them");
+    b.check(&SILENCE);
+    // Somebody talks: it stays for as long as they do, and a little longer.
+    let there = b.ui.tuning().hears;
+    b.wait(5_000, &SPEECH);
+    b.wait(GRACE - 200, &SILENCE);
+    assert_eq!((b.ui.tuning().hears, name(&b)), (there, who.clone()));
+    b.check(&SPEECH);
+    b.wait(1_500, &SILENCE);
+    assert_ne!(b.ui.tuning().hears, there, "then it goes on");
+    // The green key stays on the frequency where it is, for good.
+    b.wait(300, &SPEECH);
+    let there = b.ui.tuning().hears;
+    b.keys("m");
+    b.wait(8_000, &SILENCE);
+    assert_eq!((b.ui.screen, b.at(), b.ui.tuning().hears), (Screen::Channel, here, there));
+    // The next one with an arrow, from the middle of looking, too. And the whole group with an arrow held.
+    b.keys("u");
+    b.keys("d");
+    b.wait(1_500, &SILENCE);
+    assert_eq!((b.ui.screen, b.ui.pick.n), (Screen::Scan, here.1));
+    b.keys("u");
+    assert_eq!((b.ui.screen, b.at().1), (Screen::Channel, here.1 + 1));
+    b.hold(Key::Up);
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..60_000 {
+        b.wait(10, &SILENCE);
+        seen.insert(b.ui.pick.n);
+    }
+    assert_eq!(seen.len(), all as usize, "every one of them has its turn");
+}
+
+/// Somebody is heard on a frequency that was typed: the list knows who that is, and what.
+#[test]
+fn it_says_who_has_a_frequency() {
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+    b.wait(4_000, &SILENCE);
+    b.keys("o453125");
+    b.wait(100, &SILENCE);
+    assert!(matches!(b.ui.here.name, Name::Own(n) if n.starts_with(b"Swedish ")) && b.ui.here.kind == 4, "a hospital in Seattle");
+    b.check(&SPEECH);
+    // Ham radio stays ham radio, and where nobody is known it's as before.
+    for typed in ["146520", "451000"] {
+        b.keys(typed);
+        b.wait(100, &SILENCE);
+        assert_eq!(b.ui.here.kind, 0, "{typed}");
+    }
+    // Without a place nobody is around, and the shared channels are still there.
+    let mut b = bench(USED);
+    b.keys("b8");
+    assert_eq!((b.at(), b.ui.book.count(Group::Emergency, false), b.ui.here.kind), ((Group::Emergency, 1), 42, 0));
+}
+
 /// Who opens the squelch wants the noise. But it mustn't take away what has to know when it's quiet: music, the storm alert, two channels in turn,
 /// hands-free.
 #[test]

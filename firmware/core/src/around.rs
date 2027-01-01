@@ -4,6 +4,8 @@
 //! A station is whoever has the license, in one neighborhood, with all frequencies it has there. What's near is found together with everything else that's near (`Book::go_to`), and what a station is called and where it
 //! sends is an errand (`extra::errand`): the program itself has no room for it.
 
+#[cfg(target_arch = "arm")]
+use crate::extra;
 use crate::lists::{cosine, insert, root, units, way, Near, Spot, LETTERS};
 use crate::memory::{checksum, Memory};
 
@@ -25,7 +27,7 @@ pub struct Ask<'a> {
     pub many: u16,
     pub hz: u32,
     pub name: [u8; 16],
-    /// Police, fire, and so on: the number of the word, counted from `Say::Someone`.
+    /// Police, fire, and so on: the number of the word, counted from `Say::AsPolice`, and one more, or 0.
     pub kind: u8,
 }
 
@@ -136,6 +138,26 @@ pub fn near<M: Memory>(m: &mut M, here: Spot, reach: i32, out: &mut [Near]) -> u
         }
     }
     all
+}
+
+/// Asks it. On the radio it's fetched for that, into the lowest kilobyte of the stack, and whatever digital voice is being worked out ends: that needs the stack, too.
+#[cfg(target_arch = "arm")]
+#[inline(never)]
+pub fn tell<M: Memory>(m: &mut M, a: &mut Ask) -> bool {
+    if a.near.is_empty() {
+        return false;
+    }
+    m.clear_out();
+    if !extra::errand(m, extra::Part::Around) {
+        return false;
+    }
+    let door: fn(&mut M, &mut Ask) -> bool = unsafe { core::mem::transmute(core::ptr::read_volatile(extra::ERRANDS_AT as *const usize)) };
+    door(m, a)
+}
+
+#[cfg(not(target_arch = "arm"))]
+pub fn tell<M: Memory>(m: &mut M, a: &mut Ask) -> bool {
+    answer(m, a)
 }
 
 /// The errand itself. False: there's no such station.

@@ -25,6 +25,7 @@ Boats          | 20 | Boats #                  | Tekneler #
 CoastGuard     | 20 | Coast Guard              | Sahil güvenlik
 SpaceStation   | 20 | Space station            | Uzay istasyonu
 Emergency      | 12 | Emergency                | Acil durum
+Safety         | 20 | Police & Fire            | Polis, itfaiye
 Train          | 20 | Trains #                 | Trenler #
 Aircraft       | 20 | Aircraft                 | Uçaklar
 SomeBoats      | 20 | Boats                    | Tekneler
@@ -426,6 +427,18 @@ KeyZoom        |  7 | Zoom                     | Zoom
 KeyWrite       |  8 | Write                    | Yaz
 KeySend        |  8 | Send                     | Gönder
 KeyPhrases     | 10 | Phrases                  | Kalıplar
+AsPolice       | 10 | Police                   | Polis
+AsSheriff      | 10 | Sheriff                  | Şerif
+AsFire         | 10 | Fire                     | İtfaiye
+AsMedical      | 10 | Medical                  | Sağlık
+As911          | 10 | 911                      | 911
+AsSchool       | 10 | School                   | Okul
+AsRoads        | 10 | Roads                    | Ulaşım
+AsParks        | 10 | Parks                    | Parklar
+AsUtility      | 10 | Utility                  | Altyapı
+AsState        | 10 | State                    | Eyalet
+AsCounty       | 10 | County                   | İlçe
+AsTown         | 10 | Town                     | Şehir
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | 144 ile 148 MHz arası bant. Çoğu kişi burada başlar.
