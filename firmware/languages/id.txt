@@ -433,7 +433,7 @@ AsFire         | 10 | Fire                     | Damkar
 AsMedical      | 10 | Medical                  | Medis
 As911          | 10 | 911                      | 911
 AsSchool       | 10 | School                   | Sekolah
-AsRoads        | 10 | Roads                    | Jalan
+AsTransport    | 10 | Transport                | Angkutan
 AsParks        | 10 | Parks                    | Taman
 AsUtility      | 10 | Utility                  | Utilitas
 AsState        | 10 | State                    | Neg. bag.

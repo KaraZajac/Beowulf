@@ -433,7 +433,7 @@ AsFire         | 10 | Fire                     | Bumbero
 AsMedical      | 10 | Medical                  | Medikal
 As911          | 10 | 911                      | 911
 AsSchool       | 10 | School                   | Paaralan
-AsRoads        | 10 | Roads                    | Transpo
+AsTransport    | 10 | Transport                | Transpo
 AsParks        | 10 | Parks                    | Parke
 AsUtility      | 10 | Utility                  | Serbisyo
 AsState        | 10 | State                    | Estado

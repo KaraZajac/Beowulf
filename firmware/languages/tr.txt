@@ -433,7 +433,7 @@ AsFire         | 10 | Fire                     | İtfaiye
 AsMedical      | 10 | Medical                  | Sağlık
 As911          | 10 | 911                      | 911
 AsSchool       | 10 | School                   | Okul
-AsRoads        | 10 | Roads                    | Ulaşım
+AsTransport    | 10 | Transport                | Ulaşım
 AsParks        | 10 | Parks                    | Parklar
 AsUtility      | 10 | Utility                  | Altyapı
 AsState        | 10 | State                    | Eyalet

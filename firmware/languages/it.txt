@@ -433,7 +433,7 @@ AsFire         | 10 | Fire                     | Pompieri
 AsMedical      | 10 | Medical                  | Sanitari
 As911          | 10 | 911                      | 911
 AsSchool       | 10 | School                   | Scuola
-AsRoads        | 10 | Roads                    | Trasporti
+AsTransport    | 10 | Transport                | Trasporti
 AsParks        | 10 | Parks                    | Parchi
 AsUtility      | 10 | Utility                  | Servizi
 AsState        | 10 | State                    | Stato

@@ -433,7 +433,7 @@ AsFire         |  6 | Fire                     | 소방
 AsMedical      |  6 | Medical                  | 구급
 As911          |  6 | 911                      | 911
 AsSchool       |  6 | School                   | 학교
-AsRoads        |  6 | Roads                    | 교통
+AsTransport    |  6 | Transport                | 교통
 AsParks        |  6 | Parks                    | 공원
 AsUtility      |  6 | Utility                  | 공공시설
 AsState        |  6 | State                    | 주

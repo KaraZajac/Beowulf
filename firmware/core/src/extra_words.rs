@@ -340,7 +340,7 @@ extra_words! {
     AsMedical    BODY  72  "Medical";
     As911        BODY  72  "911";
     AsSchool     BODY  72  "School";
-    AsRoads      BODY  72  "Roads";
+    AsTransport  BODY  72  "Transport";
     AsParks      BODY  72  "Parks";
     AsUtility    BODY  72  "Utility";
     AsState      BODY  72  "State";

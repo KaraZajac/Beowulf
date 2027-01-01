@@ -36,42 +36,111 @@ SOUTH, WEST = 17, -181
 # So many of the nearest ones the radio takes (MOST in firmware/core/src/around.rs).
 MOST = 48
 
-KINDS = ["Other", "Police", "Sheriff", "Fire", "Medical", "911", "School", "Roads", "Parks", "Utility", "State", "County", "Town"]
+KINDS = ["Other", "Police", "Sheriff", "Fire", "Medical", "911", "School", "Transport", "Parks", "Utility", "State", "County", "Town"]
 # In this order: the first that fits says what it is, and the words for all of them go away.
-WORDS = [("Sheriff", r"SHERIFFS?"), ("Police", r"POLICE|PD|PUBLIC SAFETY|LAW ENFORCEMENT|MARSHALS?|CONSTABLES?|TROOPERS?|HIGHWAY PATROL|STATE PATROL"),
-         ("Fire", r"FIRE PROTECTION DISTRICT|FIRE (PROTECTION|PROT|DISTRICT|DIST|RESCUE|COMPANY|CO|CONTROL)|FIRE|FIREFIGHTERS|FIREMENS?|VFD|FD|FPD|HOSE|ENGINE COMPANY|HOOK AND LADDER"),
-         ("Medical", r"AMBULANCE|EMS|RESCUE SQUAD|RESCUE|HOSPITALS?|MEDICAL|HEALTH ?CARE|HEALTH|PARAMEDICS?|CLINIC|LIFE ?FLIGHT"),
-         ("911", r"E ?911|911|9 1 1|EMERGENCY|COMMUNICATIONS?|DISPATCH|INTEROPERAB\w+|RADIO"), ("School", r"SCHOOL DISTRICT|SCHOOLS?|ISD|CISD|USD|UNIVERSITY|COLLEGE|EDUCATION|ACADEMY"),
-         ("Roads", r"TRANSIT|HIGHWAYS?|TRANSPORTATION|DOT|TURNPIKE|TOLLWAY|ROADS?|BRIDGE|BUS|AIRPORTS?|PORT OF|PORT"), ("Parks", r"PARKS?|FORESTS?|FORESTRY|WILDLIFE|NATURAL RESOURCES|FISH|GAME|CONSERVATION|RECREATION"),
-         ("Utility", r"WATER|POWER|ELECTRIC|UTILIT\w+|SEWER|IRRIGATION|SANITATION|FLOOD|WASTE|GAS|PUD"), ("State", r"STATE OF|STATE|COMMONWEALTH OF|COMMONWEALTH"), ("County", r"COUNTY OF|COUNTY|PARISH OF|PARISH|CNTY"),
-         ("Town", r"CITY AND COUNTY OF|(CITY|TOWN|VILLAGE|BOROUGH|TOWNSHIP|MUNICIPALITY) OF|CITY|TOWN|VILLAGE|BOROUGH|TOWNSHIP|TWP|MUNICIPALITY|METROPOLITAN|METRO")]
+WORDS = [("Sheriff", r"SHERIFFS?"), ("Police", r"POLICE|PD|LAW ENFORCEMENT|MARSHALS?|CONSTABLES?|TROOPERS?|HIGHWAY PATROL|STATE PATROL"),
+         ("Fire", r"FIRE (PROTECTION|PROT) (DISTRICT|DIST)|FIRE (PROTECTION|PROT|DISTRICT|DIST|RESCUE|COMPANY|CO|CONTROL)|FIRE|FIREFIGHTERS|FIREMENS?|VFD|FD|FPD|HOSE|ENGINE COMPANY|HOOK AND LADDER"),
+         ("Medical", r"AMBULANCE|EMS|RESCUE SQUAD|RESCUE|HOSPITALS?|MEDICAL|HEALTH ?CARE|HEALTH|PARAMEDICS?|AMBULATORY( CARE)?|CLINIC|LIFE ?FLIGHT"),
+         ("911", r"E ?911|911|9 1 1|PUBLIC SAFETY (COMM\w*|ANSWERING|DISPATCH|RADIO|NETWORK)"), ("Police", r"PUBLIC SAFETY"),
+         ("School", r"SCHOOL (DISTRICT|DIST|CORP\w*|DEPARTMENT)|SCHOOLS?|SD|ISD|CISD|USD|UNIVERSITY|EDUCATION|ACADEMY|(?<!^)COLLEGE( (DISTRICT|DIST))?"),
+         ("Transport", r"TRANSIT|HIGHWAYS?|TRANSPORTATION|DOT|TURNPIKE|TOLLWAY|ROADS?|BRIDGE|BUS|AIRPORTS?|PORT(?= OF)|PORT AUTHORITY|RAPID|RAILROAD|RAILWAY"),
+         ("Parks", r"PARKS?|FORESTS?|FORESTRY|WILDLIFE|NATURAL RESOURCES|FISH|GAME|CONSERVATION|RECREATION"),
+         ("Utility", r"WATER|POWER|ELECTRIC|UTILIT\w+|SEWER|SEWERAGE|IRRIGATION|SANITATION|SANITARY|FLOOD|WASTE|WASTEWATER|GAS|PUD|RECLAMATION"),
+         ("911", r"EMERGENCY( TELEPHONE)?|COMMUNICATIONS?|DISPATCH|INTEROPERAB\w+|RADIO"), ("State", r"STATE OF|STATE|COMMONWEALTH OF|COMMONWEALTH"), ("County", r"COUNTY OF|COUNTY|PARISH OF|PARISH|CNTY"),
+         ("Town", r"CITY AND COUNTY OF|(NATIVE )?VILLAGE OF|MUNICIPIO (AUTONOMO )?(DE|OF)|MUNICIPIO|(CITY|TOWN|VILLAGE|BOROUGH|TOWNSHIP|MUNICIPALITY) OF|CITY|TOWN|VILLAGE|BOROUGH|TOWNSHIP|TWP|MUNICIPALITY|METROPOLITAN|METRO")]
 WORDS = [(n, re.compile(rf"\b({p})\b")) for n, p in WORDS]
-NOTHING = re.compile(r"\b(THE|INC|INCORPORATED|LLC|CORP|CORPORATION|DEPARTMENT|DEPT|DEP|OFFICE|OFC|DIVISION|DIV|BUREAU|GOVERNMENT|GOVT|COMMISSION|COMMISSIONERS|BOARD|BD|AUTHORITY|AUTH|AGENCY|SERVICES?|SVCS?|SYSTEMS?|ASSOCIATION|ASSN|COMPANY|ADMINISTRATION"
-                     r"|ADMIN|OFFICIALS?|GENERAL|INFORMATION|TECHNOLOG(Y|IES)|IT|MANAGEMENT|MGMT|CENTER|CTR|OPERATIONS|PUBLIC WORKS|UNIFIED|CONSOLIDATED|JOINT|VOLUNTEERS?|VOL)\b")
-SHORTER = [(r"\bNorth(ern|east|west)?\b", "N"), (r"\bSouth(ern|east|west)?\b", "S"), (r"\bEast(ern)?\b", "E"), (r"\bWest(ern)?\b", "W"), (r"\bSaint\b", "St"), (r"\bMount(ain)?\b", "Mt"), (r"\bDistrict\b", "Dist"), (r"\bRegional\b", "Reg"), (r"\bCentral\b", "Ctl"), (r"\b(Of|And|The|For)\b ?", "")]
+NOTHING = re.compile(r"\b(THE|INC|INCORPORATED|LLC|LLP|LP|PC|CORP|CORPORATION|DEPARTMENT|DEPT|DEP|OFFICE|OFC|DIVISION|DIV|BUREAU|GOVERNMENT|GOVT|COMMISSION|COMMISSIONERS|BOARD|BD|AUTHORITY|AUTH|AGENCY|SERVICES?|SVCS?|SVC|SYSTEMS?|ASSOCIATION|ASSN|COMPANY|CO|COUNCIL|FOUNDATION"
+                     r"|ADMIN\w*|OFFICIALS?|GENERAL|INFORMATION|TECHNOLOG(Y|IES)|IT|MANAGEMENT|MGMT|CENTER|CENTRE|CTR|OPERATIONS|PUBLIC WORKS|UNIFIED|CONSOLIDATED|JOINT|JT|VOLUNTEERS?|VOL|INDEPENDENT|NETWORK|AREA|RESPONSE|CORRECTIONS?|CORRECTIONAL|RURAL|SPECIAL|COMBINED|COOPERATIVE|COOP|SAFETY|JAIL|PRISON|CNTR)\b")
+SHORTER = [(r"^Greater | Health ?care$|(?<=.{6}) at .*", ""), (r"\bHeights\b", "Hts"), (r"\bNortheast(ern)?\b", "NE"), (r"\bNorthwest(ern)?\b", "NW"), (r"\bSoutheast(ern)?\b", "SE"), (r"\bSouthwest(ern)?\b", "SW"), (r"\bNorth(ern)?\b", "N"), (r"\bSouth(ern)?\b", "S"), (r"\bEast(ern)?\b", "E"),
+           (r"\bWest(ern)?\b", "W"), (r"\bSaint\b", "St"), (r"\bMount(ain)?\b", "Mt"), (r"\bFort\b", "Ft"), (r"\bDistrict\b", "Dist"), (r"\bRegional\b", "Reg"), (r"\bHospitals?\b", "Hosp"), (r"\bAmbulance\b", "Amb"),
+           (r"\bCommunications?\b", "Comm"), (r"\bCentral\b", "Ctl"), (r"\bMemorial\b", "Mem"), (r"\bUniversity\b", "U"), (r"\bState U\b", "St U"), (r"\bCommonwealth\b", "Cmwlth"), (r"\bSprings\b", "Spgs"),
+           (r"\bValley\b", "Vly"), (r"\bJunction\b", "Jct"), (r"\bCommunity\b", "Comm"), (r"\bInternational\b", "Intl"), (r"\bNational\b", "Natl"), (r"\bCollege\b", "Coll"), (r"\bUnited\b", "Utd"), (r" (of|and|the)\b", "")]
+# Whom people know by another name, or whose own name is all words of the kinds above.
+KNOWN = [(r"^AMERICAN (NATIONAL )?RED CROSS|\bRED CROSS\b", "RED CROSS"), (r"^AMERICAN MEDICAL RESPONSE", "AMR AMBULANCE"), (r"^CENTRAL PUGET SOUND REGIONAL TRANSIT", "SOUND TRANSIT_"), (r"^(THE )?PORT AUTHORITY", "PORT_AUTHORITY PORT OF"), (r"^METROPOLITAN TRANSPORTATION AUTHORITY", "MTA TRANSIT"), (r"^UNIVERSITY OF NEVADA (AT )?LAS VEGAS", "UNLV SCHOOL"), (r"^DISTRICT OF COLUMBIA", "WASHINGTON_DC"),
+         (r"\bN(EW)? Y(ORK)? (AND )?N(EW)? J(ERSEY)?\b", " "), (r"^(N Y|NY) ?(C|CITY)\b", "NEW YORK CITY"), (r"^NYS\b", "NEW YORK STATE"), (r"^STATE UNIVERSITY OF NEW YORK( AT)?|^SUNY\b( AT)?", "SUNY"), (r"\b(BOARD OF )?(REGENTS|CURATORS|TRUSTEES)( OF)?( THE)?\b", ""), (r"\bINDEPENDENT (SCHOOL|SCH) (DISTRICT|DIST)\b", "ISD"),
+         (r"\bUNIFIED (SCHOOL|SCH) (DISTRICT|DIST)\b", "USD"), (r"\bSTATE UNIVERSITY\b", "STATE_U"), (r"\bCOMMONWEALTH UNIVERSITY\b", "COMMONWEALTH_U"), (r"^PENNSYLVANIA (?=STATE_U)", "PENN "), (r"\bN(?:O|ORTH)? CAROLINA\b", "NORTH CAROLINA"), (r"\bS(?:O|OUTH)? CAROLINA\b", "SOUTH CAROLINA")]
+STATES = dict(e.split(" ", 1) for e in ("AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|"
+              "ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|"
+              "OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming").upper().split("|"))
+# Counties that are called like something else.
+KEPT = r"\b(PARK|FOREST|POWER|JAMES CITY|CHARLES CITY|UNION|GARDEN)(?= (COUNTY|CNTY))|(?<=COUNTY OF )(PARK|FOREST|POWER|JAMES CITY|CHARLES CITY)\b"
+# A name isn't one if there's nothing but these in it: then it keeps the word for what it is, as in North County, Tri State or Central Dispatch.
+GENERAL = re.compile(r"\b(U|OF|AND|AT|FOR|THE|DISTRICT|DIST|NO|NORTH|SOUTH|EAST|WEST|NORTH(EAST|WEST)(ERN)?|SOUTH(EAST|WEST)(ERN)?|NORTHERN|SOUTHERN|EASTERN|WESTERN|CENTRAL|MID|TRI|BI|UPPER|LOWER|GREATER|INTER|MULTI|REGIONAL|COMMUNITY|MEMORIAL|"
+                     r"FIRST|AMERICAN|UNITED|CITY|STATE|UNIVERSITY|VALLEY|GENERAL|LOCAL|AREA|JOINT|CENTER|ALL|ONE|SYSTEM|SERVICES?|DEPARTMENT|DEPT|OFFICE|DIVISION|MANAGEMENT|PUBLIC|VOLUNTEER|INC|LLC|NEW)\b|[\W\d]")
+SMALL = re.compile(r"(?<= )(Of|And|The|Du|At|On|In|For|By)(?= )")
 
 
 @functools.lru_cache(None)
-def called(name):
-    """What a licensee is, and the name without that, in 16 letters at most: "KING COUNTY FIRE PROTECTION DISTRICT 20" is King, Fire."""
-    s = re.sub(r"\s+", " ", re.sub(r"[^A-Z0-9 ]", " ", re.sub(r"['’`]", "", name.upper().split(" DBA ")[0]))).strip()
-    kind = None
-    for n, p in WORDS:
-        if not p.search(s):
+def places():
+    """For each state, the towns that have one of those words in their own name: Port Angeles, College Station, Monterey Park. And those that have nothing else in it, such as State College."""
+    import build
+    some = collections.defaultdict(lambda: (set(), set()))
+    for name, state in build.towns():
+        if re.search(r"\b(COUNTY|UNORGANIZED|TERRITORY|RESERVATION|UNIVERSITY OF)\b", name):
             continue
-        kind = kind or n
-        rest = re.sub(r"\s+", " ", p.sub(" ", s)).strip()
-        # Kansas City and Park City are called so.
-        if rest and not (n == "Town" and re.search(r" CITY$", s) and "," not in name):
+        rest = NOTHING.sub(" ", functools.reduce(lambda s, w: w[1].sub(" ", s), WORDS, name)).split()
+        if rest != name.split() and " " in name:
+            some[state][not rest].update({name} | {re.sub(rf"\b{a}\b", b, name) for a, b in (("ST", "SAINT"), ("MT", "MOUNT"), ("FT", "FORT"))})
+    either = lambda names: "|".join(sorted(map(re.escape, names), key=lambda n: (-len(n), n))) or "(?!)"
+    return {state: re.compile(rf"\b({either(a)})\b|(?:^|(?<=\bOF ))({either(b)})\b") for state, (a, b) in some.items()}
+
+
+@functools.lru_cache(None)
+def called(name, state):
+    """What a licensee is, and the name without that, in 16 letters at most: "KING COUNTY FIRE PROTECTION DISTRICT 20" is King 20, Fire."""
+    plain = lambda s: re.sub(r"\s+", " ", re.sub(r"[^A-Z0-9 ]", " ", re.sub(r"['’`.]", "", s.replace("&", " AND ")))).strip()
+    whole = re.split(r" D/?B/?A ", name.upper())[0]
+    # Remarks in brackets or behind a dash, and departments of a state behind a comma: they say what it is, but aren't part of the name.
+    short = re.sub(r"\(.*| -+ ?.*|:.*", "", whole)
+    if m := re.match(r"^[^,]+, ?STATE OF -+ ?(?:THE )?([^-]*UNIVERSITY[^-]*)", whole):
+        short = m[1]
+    short = re.sub(r"^((THE )?(STATE|COMMONWEALTH) OF [^,]+|[^,]+, ?(STATE|COMMONWEALTH) OF),.*", r"\1", short)
+    whole, s = plain(whole), plain(short)
+    s = s if len(s) > 3 else whole
+    s = re.sub(rf"(?<=.) {state}$", "", s)
+    # Louisiana's code is left out on purpose: La Salle is a parish there.
+    if state in STATES:
+        s = re.sub(rf"^{state}(?= )|(?<=(?:TE|TH) OF ){state}\b", STATES[state], s)
+    for p, t in KNOWN:
+        s = re.sub(p, t, s)
+    towns = places().get(state)
+    keep = lambda s: (towns.sub(lambda m: m[0].replace(" ", "_"), t) if towns else t) if (t := re.sub(KEPT, lambda m: m[0].replace(" ", "_") + "_", s)) else t
+    s, whole = keep(s), keep(whole)
+    kind = next((n for n, p in WORDS[:-4] if p.search(s)), None) or next((n for n, p in WORDS[:-4] if p.search(whole)), None) or next((n for n, p in WORDS[-4:] if p.search(s)), None)
+    # Behind a county's name there's nothing but bureaucracy, except in the names of fire and school districts.
+    if kind in ("County", "911", "Sheriff", "Police", "Transport", "Parks") and (m := re.match(r"(?:THE )?([A-Z_]+(?: [A-Z_]+){0,2}) (?:COUNTY|CNTY|PARISH)\b(?! OF)", s)) and not WORDS[-1][1].search(m[1]):
+        s = m[1]
+    for n, p in WORDS:
+        # Universities are known by that word, and ports, too.
+        t = re.sub(r"\bUNIVERSITY\b", "U", s) if n == "School" else s
+        if n == "Transport":
+            t = re.sub(r"\bPORT OF ", "PORT_OF_", t)
+        rest = re.sub(r"\s+", " ", p.sub(" ", t)).strip()
+        if GENERAL.sub("", rest.replace("_", " ")):
             s = rest
-    s = re.sub(r"\s+", " ", NOTHING.sub(" ", s)).strip() or s
-    s = re.sub(r"^(OF|AND|FOR) | (OF|AND|FOR|DISTRICT|DIST|NO|NUMBER)$", "", s).strip().title()
+    t = re.sub(r"\s+", " ", NOTHING.sub(" ", s)).strip()
+    s = t if GENERAL.sub("", t.replace("_", " ")) else re.sub(r"\b(THE|INC|LLC|OFFICE OF)\b", "", s).strip()
+    for _ in range(3):
+        s = re.sub(r"^(OF|AND|FOR|THE|NO|DISTRICT|DIST) | (OF|AND|FOR|THE|DISTRICT|DIST|NO|NUMBER|#)$", "", s).strip()
+    s = re.sub(r"\b(NO|NUMBER|DISTRICT|DIST) (?=\d)", "", s).replace("_", " ").strip()
+    s = re.sub(r"\b(?!WALLA|BORA)(.+) \1\b", r"\1", re.sub(r"\s+", " ", s))
+    s = SMALL.sub(lambda m: m[0].lower(), s.title())
+    s = re.sub(r"\bMc([a-z])", lambda m: "Mc" + m[1].upper(), re.sub(r"\b(Amr|Ems|Mbta|Bart|Ii|Iii|Iv|Usa|Us|Suny|Isd|Usd|Unlv|Mta|Dc)\b", lambda m: m[0].upper(), s))
+    # Initials: what has no vowel, and what the licensee has written in capitals among small letters.
+    big = {w for w in re.findall(r"\b[A-Z]{2,5}\b", name) if not name.isupper()} | {w for w in re.findall(r"\b[A-Z]{2,5}\b", s.upper()) if not re.search("[AEIOUY]", w)}
+    s = " ".join(w.upper() if w.upper() in big - {"ST", "MT", "FT", "MC", "DR", "JR", "SR", "OF", "THE", "AND"} else w for w in s.split(" "))
+    if m := re.match(rf"(U of ({'|'.join(STATES.values())}))\b", s, re.I):
+        s = m[1]
+    if len(s) > 16 and len(s.split(" and ")[0]) > 7 and GENERAL.sub("", s.split(" and ")[0].upper()):
+        s = s.split(" and ")[0]
     for a, b in SHORTER:
         if len(s) > 16:
             s = re.sub(a, b, s).strip()
     if len(s) > 16:
-        s = s[:16].rsplit(" ", 1)[0] if " " in s[8:16] else s[:16]
-    return KINDS.index(kind or "Other"), s.strip() or "Unknown"
+        s = s[:17].rsplit(" ", 1)[0] if " " in s[6:17] else s[:16]
+        s = re.sub(r" (of|and|the|St|N|S|E|W)$", "", s)
+    s = s.strip() or "Unknown"
+    return KINDS.index(kind or ("State" if s.upper() in STATES.values() else "Other")), s
 
 
 @functools.lru_cache(None)
@@ -112,7 +181,7 @@ def rows(name, fields, wanted=None):
 def read():
     """Every frequency that a licensee has at a fixed place: what it is, its name, where, and the frequency in hertz."""
     active = {x[1] for x in rows("HD", 8) if x[5] == "A" and x[6] in SERVICES}
-    who = {x[1]: called(x[7]) for x in rows("EN", 9, active) if x[5] == "L"}
+    who = {x[1]: called(x[7], x[17]) for x in rows("EN", 18, active) if x[5] == "L"}
     place = {}
     for x in rows("LO", 27, who):
         if x[6] == "F" and x[19] and x[23]:

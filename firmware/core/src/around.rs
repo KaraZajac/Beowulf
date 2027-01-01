@@ -244,7 +244,7 @@ mod tests {
     use crate::memory::Chip;
 
     /// As `lists/safety.py` has them.
-    const KINDS: [&str; 13] = ["Other", "Police", "Sheriff", "Fire", "Medical", "911", "School", "Roads", "Parks", "Utility", "State", "County", "Town"];
+    const KINDS: [&str; 13] = ["Other", "Police", "Sheriff", "Fire", "Medical", "911", "School", "Transport", "Parks", "Utility", "State", "County", "Town"];
 
     /// The channel that the errand fills in, and its name.
     fn ask(m: &mut Chip, near: &[Near], what: u32) -> Option<(Channel, String)> {

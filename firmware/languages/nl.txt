@@ -433,7 +433,7 @@ AsFire         | 10 | Fire                     | Brandweer
 AsMedical      | 10 | Medical                  | Medisch
 As911          | 10 | 911                      | 911
 AsSchool       | 10 | School                   | School
-AsRoads        | 10 | Roads                    | Verkeer
+AsTransport    | 10 | Transport                | Verkeer
 AsParks        | 10 | Parks                    | Parken
 AsUtility      | 10 | Utility                  | Water, gas
 AsState        | 10 | State                    | Staat
