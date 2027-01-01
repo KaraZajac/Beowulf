@@ -3828,10 +3828,15 @@ fn every_key_while_it_looks() {
     }
 }
 
-/// Beside a computer, noise alone is as strong as somebody far away: on Kara's desk up to -74 dBm. The radio learns that within a round, for each part of the dial, and then it's as quick as anywhere. Whoever stands out is found.
+/// Beside a computer, noise alone is as strong as somebody far away: on Kara's desk up to -66 dBm. It stays the same on each channel, but one in ten is much louder than those around it, as it is there. The radio learns what's usual in each part of the dial, and then it's nearly as quick as anywhere.
+/// Whoever stands out is found.
 #[test]
 fn police_and_fire_in_a_noisy_place() {
-    let noise = |hz: u32, talks| if hz < 200_000_000 { -80 } else if hz < 600_000_000 { -95 } else { -108 } + (hz / 12_500 % 5) as i16 - 2 + 15 * talks as i16;
+    let noise = |hz: u32, talks| {
+        let own = (hz / 12_500).wrapping_mul(2_654_435_761) >> 16;
+        let usual = if hz < 200_000_000 { -81 } else if hz < 600_000_000 { -96 } else { -100 };
+        usual + (own % 8) as i16 - 4 + if own / 8 % 10 == 0 { 12 } else { 0 } + 15 * talks as i16
+    };
     for begins in [-128, 20_000, -30_000, -40] {
         let mut b = on_a_station(60, Kept { storm: false, saver: false, ..USED });
         b.ui.levels = [begins; BARS];

@@ -100,7 +100,7 @@ somebody talks it stays with them, like every scan, and shows on which frequency
 what it does on a channel: the looking began by itself, so nobody has to end it first. Side key 1 shows all channels of the station at once, as bars.
 
 **It looks by strength,** and only listens where there's somebody: that takes 8 ms for a channel and not 100. In the emulator it's once around 73 channels in 0.6 seconds, and around everybody near Seattle, 302 channels, in 4. Beside a
-computer, noise alone can be stronger than somebody far away ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)): the radio learns how strong it usually is, for each 20 MHz of the dial, and stops for what's 6 dB above that. Where something buzzes day
+computer, noise alone can be stronger than somebody far away ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)): the radio learns how strong it usually is, for each 20 MHz of the dial, and stops for what's 6 dB above that. On Kara's desk the noise stays within 1 dB on each channel, but differs by 10 and more from one to the next (344 channels, 2027-01-01). Worked out with that, it stops for nothing at 4 or 5 channels of 53, and a round takes a second. Other rules, such as smaller parts of the dial, were no better. Where something buzzes day
 and night, such as an older network's own data, the star key leaves out that one channel until the radio is turned off. What calls itself data in P25 is left out without a key.
 
 In frequency mode, under "Heard" and wherever else a frequency is known to belong to somebody around here, their name stands beside it now and not "Unknown". Nobody can talk there, as ever. [Where the list is from, and what it can't know](LISTS.md#police-fire-and-towns):
@@ -111,7 +111,7 @@ In an emergency nothing of this happens by itself: the radio begins on the hams'
 **Storm alert:** when it's switched on in the settings, the radio looks at a weather station every four seconds, for less than half a second and without a sound. It's the one that was on last: `*`
 goes to the nearest one, and on to the others if that can't be heard. If nobody is there any more, because the radio has traveled, for example, it tries that one and the nearest in turn, and stays with whichever
 it can hear. A station sends its alarm, 1,050 Hz, for ten seconds before a warning; when the radio is sure, after two of them, it goes to
-the station and says so. It doesn't look while somebody talks, or within two seconds after that. **And not during a scan, unless it's that of the watch list, while all channels are shown at once, or in an app that has the receiver
+the station and says so. It doesn't look while somebody talks, or within two seconds after that. **And not during a scan, unless it's that of the watch list or of one station of police and fire, while all channels are shown at once, or in an app that has the receiver
 for itself,** like messages, the picture of the band or SSB. In the others, like the practice for the license, it does. Every Wednesday between 11 and noon the stations test their alarm.
 
 **An open squelch** (0 in the settings) means noise all the time, for whoever wants to hear the weakest ones. Music, scans and hands-free have to know
@@ -188,7 +188,7 @@ Until 2026-12-31 the radio could watch this list in the background instead, or t
 allowed anyway. While it's ready, the screen says "Speak" instead of "Quiet". It never talks into somebody else's words. The talk limit ends an endless noise, and so does
 any key, because nobody's finger is on the talk button then.
 
-**Battery saver:** on by default. After ten quiet seconds the receiver sleeps more than two thirds of the time, 0.3 seconds at a stretch, so the first syllable of a call may be missing.
+**Battery saver:** on by default. After ten quiet seconds the receiver sleeps more than two thirds of the time, 0.3 seconds at a stretch, so the first syllable of a call may be missing. On a station of police and fire all of its channels have a turn in between: with 73 of them it sleeps a quarter of the time.
 Not together with hands-free.
 
 #### In an emergency

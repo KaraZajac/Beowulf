@@ -243,7 +243,7 @@ Kara's two, `5RHNRF` with `V0.22`, were copied on 2026-12-27 with `loader/beowul
 
 Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. The emulator (`firmware/emu/radio.py`) has these habits since then.
 
-- **Strength (`0x67`) is right 12 ms after tuning.** In the first 12 it reads less, on average 4 dB for a station and 8 dB for noise, also right after a strong station: it leaves no trail. **Cleanness** (`0x65`
+- **Strength (`0x67`) is right 12 ms after tuning.** In the first 12 it reads less, on average 4 dB for a station and 8 dB for noise, also right after a strong station: it leaves no trail. Noise on 344 frequencies between 120 and 870 MHz (2027-01-01): 8.5 dB less at the first look, after some 4 ms, 1.5 dB less after 10, and right after 15. **It makes no difference whether the last frequency was beside it or 700 MHz away,** so a scan can look everywhere after 4 ms. But always at the same moment, or noise after the longer wait looks like somebody. **Cleanness** (`0x65`
   noise, `0x63` glitches) is right after 12 ms, too, but when a station was there just before only after 36.
 - **The squelch is slow.** With the chip's own delays (`0x4E` = `6F08`, which Baofeng leaves as they are) it opened on a clear weather station within 0.9 s in one of seven tries. So a scan went past
   everybody, and the battery saver, watching two channels and the storm alert missed them, too. Bits 13 to 11 are the wait before it opens: with 0 it takes 41 to 49 ms, with 1 mostly 47, with 2

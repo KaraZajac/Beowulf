@@ -462,8 +462,10 @@ class Chip(base.Rf):
         v, mhz = self.loudest(), self.freq_hz() / 1e6
         noise = self.floor + self.reads * 7919 % 5
         # In the first 12 ms after tuning it reads less, and not a trace of whoever was there before (measured on the plain one).
-        early = max(0, 12_000 - (self.radio.t_us - self.since)) // 1_500
-        return (max(v.dbm, noise) if v else noise) - early + (0 if self.kind != PLAIN or not 108 <= mhz < 174 else 9 if mhz < 137 else 10)
+        # Noise does so twice as much as somebody: it's 8.5 dB less after 4 ms, and 1.5 after 10 (docs/HARDWARE.md).
+        t = (self.radio.t_us - self.since) / 1_000
+        early = round(1.5 + (10 - t) * 7 / 6 if t < 10 else max(0, (15 - t) * 0.3))
+        return (max(v.dbm - early // 2, noise - early) if v else noise - early) + (0 if self.kind != PLAIN or not 108 <= mhz < 174 else 9 if mhz < 137 else 10)
 
     def unclean(self):
         """How much noise the plain one reads, and how many glitches. That takes it a moment, and longer if a station was there just before."""

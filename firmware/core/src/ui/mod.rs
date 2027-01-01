@@ -322,7 +322,7 @@ const HOP: u32 = 100;
 const GLANCE: u32 = 12;
 /// See `Ui::skips`.
 const SKIPS: usize = 8;
-/// So many decibels above the usual noise somebody begins.
+/// So many decibels above the usual noise somebody begins (worked out with real noise, docs/PLAN.md).
 const OVER: i16 = 6;
 /// The music chip takes its time: it's asked for the first time 200 ms after it was tuned (`main.rs`).
 const MUSIC_HOP: u32 = 300;

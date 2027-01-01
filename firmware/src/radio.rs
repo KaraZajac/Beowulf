@@ -58,8 +58,6 @@ const CHECKED: u32 = 2_200;
 /// How long the chip needs to know how strong a signal is, in milliseconds: narrow channels take longer (Kestrel).
 const SETTLE: u32 = 12;
 const SETTLE_WIDE: u32 = 4;
-/// Hertz. What's measured one after the other is closer together than this, but for some.
-const FAR: u32 = 30_000_000;
 /// And how long to know whether it's a voice at all. Noise alone can be stronger than this, in dBm, and then it reads so.
 const CLEAN: u32 = 20;
 const NOISE: i16 = -112;
@@ -221,8 +219,8 @@ impl<'a> Radio<'a> {
         match p {
             Probe::Level(t) => {
                 self.chip.glance(syst, t.hears, t.wide);
-                // A scan of police and fire goes from 150 to 850 MHz at once. Nobody has measured how long the chip needs after that, so it gets three times as long.
-                let settle = if t.wide && t.hears.abs_diff(self.tuning.hears) < FAR { SETTLE_WIDE } else { SETTLE };
+                // Always at the same moment, however far away the last one was: noise reads 8 dB less then than it is, and somebody only 4 (docs/HARDWARE.md). So they stand out, and two readings can be compared.
+                let settle = if t.wide { SETTLE_WIDE } else { SETTLE };
                 delay::ms(syst, settle);
                 self.tuning = t;
                 let mut dbm = self.dbm(syst);
