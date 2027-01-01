@@ -109,8 +109,8 @@ class Loader:
 
 beowulf.Loader = Loader  # the tests ask for it there
 
-# What the page doesn't do: saying what's on a radio, channels from a file, putting copies back, pictures. And what's not about the loader. What helps when the cable comes out at the computer the page shows with a picture (test_page.mjs).
-NOT = ("the_cable_at_the_computer", "what_is_on_it", "channels_", "a_picture", "beside", "put_back", "chirp", "through_a_real_port", "words_instead")
+# What the page doesn't do: saying what's on a radio, channels from a file, putting copies back, pictures. And what's about the radio rather than the loader. What helps when the cable comes out at the computer the page shows with a picture (test_page.mjs).
+NOT = ("the_cable_at_the_computer", "what_is_on_it", "channels_", "a_picture", "beside", "put_back", "chirp", "through_a_real_port", "words_instead", "what_the_radio_takes")
 globals().update({k: v for k, v in vars(theirs).items() if k.startswith("test_") and not k[5:].startswith(NOT)})
 
 

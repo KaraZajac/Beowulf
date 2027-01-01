@@ -805,19 +805,29 @@ def test_stock_only_where_it_fits():
     nothing_changed(t)
 
 
+def refuses_there(body):
+    """From now on the radio behaves like one with a Beowulf until 0.8.1 and refuses whoever writes where the factory has its picture and its voice: what's meant for there asks for the calibration's place instead, which every version refuses."""
+    def turned(data):
+        if data[:2] == b"\xa6W" and 0xC_0000 <= int.from_bytes(data[2:4], "big") * 64 < 0x14_C000:
+            data = data[:2] + (0xF000 // 64).to_bytes(2, "big") + data[4:-2]
+            data += binascii.crc_hqx(data[1:], 0xFFFF).to_bytes(2, "big")
+        return data
+    body.damage = turned
+
+
 def test_stock_from_an_older_beowulf():
     """Until 0.8.1 no Beowulf let anybody write where the factory has its picture and its voice, and none had to: nobody else did. Then the way back is the same as ever. But if a newer one has put its lists there,
     and an older one is on the radio again, it says what to do, before anything changes."""
     t = with_beowulf()
     t.give = baofengs(t)
-    t.loader.radio.takes = lambda at: False
+    refuses_there(t.body)
     t.owner.says = [("Type yes", "yes")]
     said = t.trouble(lambda: t.loader.stock(*t.give))
     assert "bring it up to date first" in said and "Nothing was changed" in said, said
     t.body.run(6_000)
     installed(t)
     t.body.nor[0xC_0000:0x14_C000] = t.give[2]
-    t.again().radio.takes = lambda at: False
+    t.again()
     t.owner.says = [("Type yes", "yes")]
     t.loader.stock(*t.give)
     stocked(t)
