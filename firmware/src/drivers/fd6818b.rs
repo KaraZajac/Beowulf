@@ -927,8 +927,9 @@ impl Fd6818 {
         // The counter runs at 20.38 for each hertz (Kestrel), on the plain one at 20.65 (egzumer's UV-K5 firmware). Within 0.9 Hz it's the usual tone.
         let hertz = self.pick(20_380, 20_649) as u32;
         let tenths = (((count & 0x1FFF) as u32 * 10_000 + hertz / 2) / hertz) as u16;
-        // From the lowest on: some codes are others' twins, and the lower one is what everybody writes.
-        let mut n = 1;
+        // From the lowest on: some codes are others' twins, and the lower one is what everybody writes. To the chip a tone looks like a code, too, one that nobody uses (0x555555 at 103.5 Hz, on a real
+        // radio on 2026-12-31). So the tone counts if there's no real code.
+        let (mut n, mut tone) = (1, 0);
         while n <= 155 {
             match codes::sorted(n) {
                 Tone::Dcs(code) if high & 0x8000 == 0 => {
@@ -940,12 +941,12 @@ impl Fd6818 {
                         }
                     }
                 }
-                Tone::Ctcss(x) if (high & count) & 0x8000 == 0 && high & 0x8000 != 0 && x.abs_diff(tenths) < 10 => return n,
+                Tone::Ctcss(x) if count & 0x8000 == 0 && x.abs_diff(tenths) < 10 => tone = n,
                 _ => {}
             }
             n += 1;
         }
-        0
+        tone
     }
 
     // --- numbers for the registers ---

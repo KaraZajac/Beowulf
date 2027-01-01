@@ -117,6 +117,15 @@ What Beowulf makes of it is in [P25.md](P25.md).
 another one: with the clock low for a tenth of a microsecond the strength `00A8` was read as `00FC`, and with some three tenths every sixth word was still wrong. With seven tenths all is well. Writing is no problem: there the processor drives
 the wire. (Measured on 2026-12-29.)
 
+### Finding a tone
+
+With `0x0300` in `0x51` the plain chip looks for any tone instead of one certain tone. Measured on one of Kara's radios on 2026-12-31, with our own signal from a HackRF:
+
+- `0x68` counts 20.65 for each hertz. 103.5 Hz is `0x0855` to `0x085C`, so 103.3 to 103.6, and it's there an eighth of a second after the chip was told to look. Bit 15 says that there's none, and behind it stands the last one.
+- `0x69` and `0x6A` have a digital code, twelve bits each. 023 is found, and upside down it's 047, which is the same row of bits.
+- **A tone looks like a digital code, too:** with 103.5 Hz these two say `0x4555` and `0x0555`, one and zero in turns, as if there were a code. So a code counts only if it's one that radios use, and otherwise the tone does. Until then a tone never counted
+  on a real radio, neither in frequency mode nor in "Match a radio", and the emulator was too kind to show it.
+
 ### SSB and Morse
 
 The chip has no receiver for a single sideband, but it can mix what's there down to sound directly, and then a voice in SSB can be understood and Morse is a tone. Kestrel does that on real radios with the FD6818B, and UV-K5

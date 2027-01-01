@@ -2780,7 +2780,8 @@ def digital_radio(*on_air, screen=(), beep=0, **k):
 
 def cut_off(r, t):
     """Every 1.4 seconds the modem begins anew, and a millisecond is missing. Now and then that's where the end says that it's the end, 23 to 11 ms before it. Then the noise behind it counts as voice until the
-    next frame would be due (docs/P25.md). Which call it meets changes with every version of the program, and where a test is about something else, it takes another one."""
+    next frame would be due (docs/P25.md). A packet begins with a frame, and our recordings are always the same, so it meets them far more often than a real call. Which ones changes with every version of the
+    program, and where a test is about something else, it takes another one."""
     return any(-24 < x / 1000 - t.ends * 1000 < -10 for x in r.rf.modem.full)
 
 
@@ -2810,8 +2811,8 @@ def holes(r, t):
 
 def test_a_digital_voice():
     """Somebody calls on the channel, in P25 and in the clear: it's in the speaker by itself, and it says what it is and for which group. After it the radio hears what it always hears."""
-    for begins in (1.2, 1.25):
-        r, (t,) = digital_radio(("clear", begins), others=[Voice(CALLS, -80, at=5.2, every=99, lasts=1)])
+    for late in range(6):
+        r, (t,) = digital_radio(("clear", 1.2 + .06 * late), others=[Voice(CALLS, -80, at=5.2, every=99, lasts=1)])
         r.run_ms(150)
         # Two of its registers nobody has told anything until then. These are the chip's own values, read on a real radio.
         quiet, usual = r.snap(), {CRYSTAL: 0x4F88, 0x4D: 0xA020, **r.rf.regs}
@@ -3481,8 +3482,8 @@ def test_the_group_of_the_next_digital_call():
     def line():
         s = r.snap()
         return tuple(tuple(s[y * W + 6:y * W + 110]) for y in range(95, 110))
-    for late in (0, .05):
-        r, (one, two) = digital_radio(("clear", 0.9 + late), ("zero", 3.2 + late))
+    for late in range(6):
+        r, (one, two) = digital_radio(("clear", 0.9 + .06 * late), ("zero", 3.2 + .06 * late))
         before = line()
         r.run_ms(one.ends * 1000 - 200 - r.t_us / 1000)
         first = line()

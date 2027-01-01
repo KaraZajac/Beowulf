@@ -507,9 +507,12 @@ class Chip(base.Rf):
             # The tone detector, a quarter of a second after it was told to look for any.
             v = self.loudest() if self.regs.get(SUBTONE) == ANY_TONE.get(self.kind, -1) and self.radio.t_us - self.hunts_since > 250_000 else None
             if a == 0x68:
-                return round(v.tone * COUNTS[self.kind]) if v and isinstance(v.tone, int) else 0x8000
-            if not v or not isinstance(v.tone, str):
-                return 0x8000
+                return round(v.tone * COUNTS[self.kind]) if v and isinstance(v.tone, int) else 0x8857
+            if not v or v.tone is None:
+                return 0x8AAA if a == 0x69 else 0x0AAA
+            if isinstance(v.tone, int):
+                # A tone looks like a digital code, too, of 24 bits: one and zero in turns. Measured on a real radio with 103.5 Hz on 2026-12-31. Until then the program took no tone if there was a code.
+                return 0x4555 if a == 0x69 else 0x0555
             # The code goes round and round, so it's caught at any point. Upside down, all its bits are the other way round.
             w, turn = digital(v.tone) ^ (0x7F_FFFF if v.tone.endswith("i") else 0), v.hz // 100 % 23
             w = (w << turn | w >> (23 - turn)) & 0x7F_FFFF
