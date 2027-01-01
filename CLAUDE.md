@@ -25,10 +25,10 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   - After "Hear directly" a hidden radio and the short texts could send into a repeater. A key and the talk button at the same moment could send on the old channel. A search through the FM stations stood still after the weather.
   - The first call in P25 on a channel rattled, a weak one nearly always ([docs/P25.md](docs/P25.md#what-a-real-radio-did)).
   - With the squelch at 1 or 2 it may have stayed open after a station with noise around it. No radio has shown that, and nobody has tried it ([docs/FIRST-RADIO.md](docs/FIRST-RADIO.md#whats-open)).
-- **In `main` since 0.8.1, and not released yet** (2027-01-01). No radio has had either so far:
-  - **The search for FM stations goes from hill to hill** ([docs/HARDWARE.md](docs/HARDWARE.md#the-fm-chip)). It went by strength alone, and on Kara's desk 205 of 206 frequencies were strong enough. In the emulator, with the dial as her radio had measured it, it stops 31 times now.
-  - **Digital voices are 3 dB louder** (Kara: "it still needs to be louder"). Their peaks were at the pin's limit already, and the knob comes after that, so it's what's below the peaks that got louder ([docs/P25.md](docs/P25.md#what-a-real-radio-did)). If that isn't enough, ordinary
-    voices can be turned down, so that both are equal wherever the knob is.
+- **In `main` since 0.8.1, and not released yet** (2027-01-01). One of Kara's radios has both since then, as a test version that says 0.8.2:
+  - **The search for FM stations goes from hill to hill** ([docs/HARDWARE.md](docs/HARDWARE.md#the-fm-chip)). It went by strength alone, and on Kara's desk 205 of 206 frequencies were strong enough. Now her radio stops 28 times on its way around the dial, and 21 of the 28 stations in its list are among them.
+  - **Digital voices are 3 dB louder** (Kara: "it still needs to be louder"). Their peaks were at the pin's limit already, and the knob comes after that, so it's what's below the peaks that got louder ([docs/P25.md](docs/P25.md#what-a-real-radio-did)). Nobody has heard it on a radio yet.
+    The next step is Kara's idea: ordinary voices get so much softer that both are equal wherever the knob is. Five pairs of calls for the HackRF will say how much, once she's at her desk and says go.
 - **A picture over the cable** (`loader/beowulf.py screen`, `loader/beside.py`) makes the radio paint its whole screen anew. Whoever watches it sees that, and it isn't a fault. While the radio transmits it sends none.
 - **Phase 2 only opens our own test signal.** It needs a real system's three numbers (WACN, system, NAC), and there's no way to type them in yet. That's still to do.
 - **A third radio runs Beowulf since 2026-12-28, the first one that isn't Kara's.** A tester put it on with the page in the browser, over Baofeng's own firmware. It says `5RHNRF`, too, and got 0.4.0, in
