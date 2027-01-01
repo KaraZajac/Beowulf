@@ -8,15 +8,23 @@ import binascii, struct, sys
 
 path, out = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
 BASE, LIMIT = 0x08001000, 60 * 1024
-# Not a place, only a mark for what goes into the memory chip (extra.x). All of it runs at RUNS_AT, one part at a time.
+# Not a place, only a mark for what goes into the memory chip (extra.x). All of it runs at RUNS_AT, one part at a time, and errands at the other place.
 STORE, RUNS_AT, ROOM = 0x90000000, 0x20000D00, 6_400
+ERRANDS_AT, ERRAND = RUNS_AT + ROOM, 1_024
 # They have so much room in the chip.
 ALL = 24 * 4096
 # What belongs to the parts, as it stands in the names of their functions.
-MODULES = [b"2ui4band", b"2ui8matching", b"2ui6finder", b"2ui5quiet", b"two_", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse", b"2ui6keying", b"2ui4quiz", b"4exam", b"2ui5share", b"2qr", b"five_", b"2ui8settings", b"2ui5lists", b"2ui4area", b"ears_", b"3two4half", b"3Two", b"3p255group", b"2ui5steps", b"steps_", b"2ui7phrases", b"phrases_", b"2ui5spell", b"spell_", b"lingo_", b"2ui5icons"]
+MODULES = [b"8our_beep", b"2ui4band", b"2ui8matching", b"2ui6finder", b"2ui5quiet", b"two_", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse", b"2ui6keying", b"2ui4quiz", b"4exam", b"2ui5share", b"2qr", b"five_", b"2ui8settings", b"2ui5lists", b"2ui4area", b"ears_", b"3two4half", b"3Two", b"3p255group", b"2ui5steps", b"steps_", b"2ui7phrases", b"phrases_", b"2ui5spell", b"spell_", b"lingo_", b"2ui5icons"]
 
 
-def calls(b):
+def part_of(name):
+    """The number of the part or the errand that a section is, and where it runs, with how much room. None for the program itself."""
+    for begins, place in ((".extra", (RUNS_AT, ROOM)), (".errand", (ERRANDS_AT, ERRAND))):
+        if name.startswith(begins):
+            return int(name[len(begins):]), place
+
+
+def calls(b, runs_at):
     """The jumps in a part that lead somewhere else: bl and b.w, from and to."""
     at = 0
     while at + 2 <= len(b):
@@ -28,7 +36,7 @@ def calls(b):
         if one >> 11 == 0x1E and two & 0x9000 == 0x9000:
             s, j1, j2 = one >> 10 & 1, two >> 13 & 1, two >> 11 & 1
             off = (1 - (j1 ^ s)) << 23 | (1 - (j2 ^ s)) << 22 | (one & 0x3FF) << 12 | (two & 0x7FF) << 1
-            yield at, two >> 14 & 1, RUNS_AT + at + 4 + off - (s << 24)
+            yield at, two >> 14 & 1, runs_at + at + 4 + off - (s << 24)
         at += 4
 
 
@@ -46,21 +54,25 @@ def strangers(symbols):
             name, _, there = symbols[what >> 8]
             other = secname(there) if 0 < there < shnum else ""
             seen += 1
-            assert not other.startswith(".extra") or other == me, f"{me} needs something that's in {other}, at {at:#x}: {name.decode() or 'without a name'}"
+            assert not part_of(other) or other == me, f"{me} needs something that's in {other}, at {at:#x}: {name.decode() or 'without a name'}"
     assert seen > 1000, "the linker left no notes about who refers to whom"
 
 
 def check(parts, symbols, functions):
     """All parts run at the same place. So a jump out of one part mustn't lead to where another one has something, and the program may only come in through the doors."""
-    sections = {n: i for i in range(shnum) for n in parts if secname(i) == f".extra{n}"}
+    sections = {part_of(secname(i))[0]: i for i in range(shnum) if part_of(secname(i))}
+    places = {part_of(secname(i))[0]: part_of(secname(i))[1] for i in range(shnum) if part_of(secname(i))}
     mine = {n: {v & ~1 for name, v, w in symbols if w == sections[n] and not name.startswith(b"$")} for n in parts}
     for n, b in parts.items():
-        for at, call, to in calls(b):
+        runs_at, room = places[n]
+        for at, call, to in calls(b, runs_at):
+            # What's in the other place right then nobody knows.
+            assert runs_at <= to < runs_at + room or not RUNS_AT <= to < ERRANDS_AT + ERRAND, f"part {n} jumps from {runs_at + at:#x} to {to:#x}, into the other place"
             # A long jump inside a function is its own business, also if another part has something that begins at the same place.
-            inside_one = not call and any(v <= RUNS_AT + at < v + size and v <= to < v + size for v, size, w in functions if w == sections[n])
-            if RUNS_AT <= to < RUNS_AT + ROOM and to not in mine[n] and not inside_one:
+            inside_one = not call and any(v <= runs_at + at < v + size and v <= to < v + size for v, size, w in functions if w == sections[n])
+            if runs_at <= to < runs_at + room and to not in mine[n] and not inside_one:
                 others = [name.decode() for name, v, w in symbols if v & ~1 == to and w in sections.values() and w != sections[n]]
-                assert not others and not (call and to >= RUNS_AT + len(b)), f"part {n} jumps from {RUNS_AT + at:#x} into another part: {others[:2]}"
+                assert not others and not (call and to >= runs_at + len(b)), f"part {n} jumps from {runs_at + at:#x} into another part: {others[:2]}"
     inside = {name for name, _, w in symbols if w in sections.values()}
     for name, v, _ in symbols:
         if BASE <= v < BASE + LIMIT:
@@ -105,13 +117,14 @@ for i in range(phnum):
         image += b"\xff" * (rel - len(image))
     image[rel:rel + filesz] = d[off:off + filesz]
 for i in range(shnum):
-    if secname(i).startswith(".extra"):
+    if part_of(secname(i)):
+        number, (runs_at, room) = part_of(secname(i))
         _, _, _, addr, off, size, *_ = struct.unpack_from("<10I", d, shoff + i * shentsize)
         # One that only a version with more has (Phase 2's).
         if size == 0:
             continue
-        assert addr == RUNS_AT and size <= ROOM, f"{secname(i)} at {addr:#x}, {size} bytes"
-        parts[int(secname(i)[6:])] = d[off:off + size]
+        assert addr == runs_at and size <= room, f"{secname(i)} at {addr:#x}, {size} bytes"
+        parts[number] = d[off:off + size]
 sp, reset = struct.unpack_from("<II", image, 0)
 print(f"image {len(image)} bytes of {LIMIT} ({LIMIT - len(image)} free); SP={sp:#x} reset={reset:#x}")
 assert len(image) <= LIMIT, "too big"

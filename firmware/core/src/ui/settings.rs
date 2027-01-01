@@ -3,11 +3,19 @@
 
 use super::draw::{at, bar, fill, line, pages, put, put_in, sum, ticked, DETAIL, DIM, MARK, NUMBER, PAPER, SOFT, TITLE};
 use super::*;
+use crate::beeps;
 use crate::channels::{MARKS, MINE};
 use crate::extra_words::Say;
 use crate::fonts::BODY;
 use crate::keycaps::Cap;
 use crate::paint::{Canvas, W};
+
+/// What a line is about. Most of it only the settings say, so it's in the memory chip. The program knows the others itself.
+#[derive(Clone, Copy)]
+enum About {
+    Is(Word),
+    Says(Say),
+}
 
 impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
@@ -151,7 +159,7 @@ impl Ui {
         #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
         static KINDS: [u8; 11] = [F, H, L, L, P, L, L, L, M, V, C];
         #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
-        static ALL: [(Row, u8); 26] = [
+        static ALL: [(Row, u8); 28] = [
             (Row::Code, F),
             (Row::Shift, V),
             (Row::Tone, V),
@@ -170,6 +178,8 @@ impl Ui {
             (Row::Places, S),
             (Row::Light, S),
             (Row::Beep, S),
+            (Row::Start, S),
+            (Row::End, S),
             (Row::Limit, S),
             (Row::Saver, S),
             (Row::Voice, S),
@@ -311,6 +321,15 @@ impl Ui {
             Row::Places => self.places(),
             Row::Light => k.light = (k.light + 1) % LIGHT.len() as u8,
             Row::Beep => k.beep = !k.beep,
+            // Whoever chooses one hears it right away. And whoever wants none hears nothing.
+            Row::Start | Row::End => {
+                const N: u8 = beeps::MANY + 1;
+                let (mut start, mut end) = k.rings();
+                let mine = if row == Row::Start { &mut start } else { &mut end };
+                *mine = (*mine + 1) % N;
+                self.rings = if *mine == 0 { 0 } else if row == Row::Start { *mine } else { *mine + beeps::MANY };
+                k.beeps = 2 * (start + N * end);
+            }
             Row::Limit => k.limit = k.limit % LIMITS + 1,
             Row::Saver => k.saver = !k.saver,
             Row::Voice => k.hands_free = (k.hands_free + 1) % 4,
@@ -448,10 +467,10 @@ impl Ui {
 
     /// What the options or settings are of, and which page of how many.
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
-    pub(super) fn title_of_options(&self, n: u8) -> (Line, Line) {
+    pub(super) fn title_of_options<M: Memory>(&self, n: u8, m: &mut M) -> (Line, Line) {
         let (mut t, right) = (Line::new(), pages(self.row as u32 / 5, (n as u32).div_ceil(5)));
         if self.screen == Screen::Settings {
-            t.add(self.text(Word::Settings));
+            t.say(Say::Settings, m);
         } else {
             self.name(&mut t);
         }
@@ -470,7 +489,7 @@ impl Ui {
         let (rows, n) = self.rows();
         let page = self.row / 5;
         if self.shown.new(TITLE, page as u32 | (n as u32) << 8) {
-            let (t, right) = self.title_of_options(n);
+            let (t, right) = self.title_of_options(n, m);
             bar(c, t.text(), right.text());
         }
         for i in 0..5 {
@@ -495,27 +514,27 @@ impl Ui {
                     } else if n > 0 {
                         value.number(n as u32, 1);
                     }
-                    (Word::OptCode, if n == 0 { Word::Nothing } else { Word::Blank })
+                    (About::Says(Say::OptCode), if n == 0 { Word::Nothing } else { Word::Blank })
                 }
                 Row::Power => {
                     let p = self.here.power.within(rules::most(self.here.talks, &kept.owner).unwrap_or(Power::Low));
-                    (Word::OptPower, [Word::Low, Word::Mid, Word::High][p as usize])
+                    (About::Says(Say::OptPower), [Word::Low, Word::Mid, Word::High][p as usize])
                 }
-                Row::Talking => (Word::OptTalking, Ui::on_or_off(kept.owner.family_talk)),
-                Row::License => (Word::OptLicense, [Word::NoLicense, Word::Gmrs, Word::Ham, Word::Both][kept.owner.gmrs as usize + 2 * kept.owner.ham as usize]),
+                Row::Talking => (About::Says(Say::OptTalking), Ui::on_or_off(kept.owner.family_talk)),
+                Row::License => (About::Says(Say::OptLicense), [Word::NoLicense, Word::Gmrs, Word::Ham, Word::Both][kept.owner.gmrs as usize + 2 * kept.owner.ham as usize]),
                 Row::Squelch => {
                     value.number(kept.squelch as u32, 1);
-                    (Word::OptSquelch, Word::Blank)
+                    (About::Says(Say::OptSquelch), Word::Blank)
                 }
                 Row::Shift => {
                     value.shift(vfo.hz, vfo.talks());
-                    (Word::OptShift, if vfo.shift == Shift::None { Word::Nothing } else { Word::Blank })
+                    (About::Says(Say::OptShift), if vfo.shift == Shift::None { Word::Nothing } else { Word::Blank })
                 }
                 Row::Tone => {
                     value.tone(codes::sorted(vfo.tone));
-                    (Word::OptTone, if vfo.tone == 0 { Word::Nothing } else { Word::Blank })
+                    (About::Says(Say::OptTone), if vfo.tone == 0 { Word::Nothing } else { Word::Blank })
                 }
-                Row::Width => (Word::OptWidth, if vfo.wide { Word::Wide } else { Word::Narrow }),
+                Row::Width => (About::Says(Say::OptWidth), if vfo.wide { Word::Wide } else { Word::Narrow }),
                 Row::Step => {
                     let step = STEPS[vfo.step as usize % STEPS.len()];
                     value.number(step / 1_000, 1);
@@ -523,44 +542,60 @@ impl Ui {
                         value.add(b".").number(step / 10 % 100, 2).trim(b'0');
                     }
                     value.add(b" kHz");
-                    (Word::OptStep, Word::Blank)
+                    (About::Is(Word::OptStep), Word::Blank)
                 }
-                Row::Match => (Word::OptMatch, Word::Blank),
-                Row::Apps => (Word::OptApps, Word::Blank),
+                Row::Match => (About::Says(Say::OptMatch), Word::Blank),
+                Row::Apps => (About::Says(Say::OptApps), Word::Blank),
                 Row::Keep => {
                     if self.mends != 0 {
                         value.number(self.mends as u32, 1);
                     }
-                    (Word::OptKeep, Word::Blank)
+                    (About::Says(Say::OptKeep), Word::Blank)
                 }
-                Row::Edit => (Word::OptEdit, Word::Blank),
-                Row::Watch if self.value != 0 => (Word::OptWatch, Word::On),
-                Row::Watch => (Word::OptWatch, if self.book.marks() < MARKS { Word::Off } else { Word::ListFull }),
-                Row::Direct => (Word::OptDirect, Word::Blank),
-                Row::Places => (Word::Places, if kept.zip().is_some() { PLACES[kept.place as usize % 5] } else { Word::Nothing }),
+                Row::Edit => (About::Says(Say::OptEdit), Word::Blank),
+                Row::Watch if self.value != 0 => (About::Says(Say::OptWatch), Word::On),
+                Row::Watch => (About::Says(Say::OptWatch), if self.book.marks() < MARKS { Word::Off } else { Word::ListFull }),
+                Row::Direct => (About::Says(Say::OptDirect), Word::Blank),
+                Row::Places => (About::Is(Word::Places), if kept.zip().is_some() { PLACES[kept.place as usize % 5] } else { Word::Nothing }),
                 Row::Light => {
                     let s = self.light();
                     if s > 0 {
                         value.number(s as u32, 1).add(b" s");
                     }
-                    (Word::SetLight, if s == 0 { Word::Always } else { Word::Blank })
+                    (About::Says(Say::SetLight), if s == 0 { Word::Always } else { Word::Blank })
                 }
-                Row::Beep => (Word::SetBeep, Ui::on_or_off(kept.beep)),
+                Row::Beep => (About::Says(Say::SetBeep), Ui::on_or_off(kept.beep)),
+                Row::Start | Row::End => {
+                    let (start, end) = kept.rings();
+                    let (what, n) = if rows[k as usize] == Row::Start { (Say::SetStart, start) } else { (Say::SetEnd, end) };
+                    if n > 0 {
+                        value.say([Say::TuneMorse, Say::TuneHorn, Say::TuneDragon, Say::TuneSword][(n - 1) as usize % beeps::MANY as usize], m);
+                    }
+                    (About::Says(what), if n == 0 { Word::Off } else { Word::Blank })
+                }
                 Row::Limit => {
                     value.number(kept.limit as u32, 1).add(b" min");
-                    (Word::SetLimit, Word::Blank)
+                    (About::Says(Say::SetLimit), Word::Blank)
                 }
-                Row::Saver => (Word::SetSaver, Ui::on_or_off(kept.saver)),
-                Row::Storm => (Word::SetStorm, Ui::on_or_off(kept.storm)),
-                Row::Voice => (Word::SetVoice, [Word::Off, Word::Low, Word::Mid, Word::High][kept.hands_free as usize & 3]),
-                Row::Language => (Word::SetLanguage, Word::Itself),
-                Row::Call => (Word::SetCall, Word::Blank),
-                Row::Questions => (Word::SetQuestions, Word::Blank),
-                Row::About => (Word::SetAbout, Word::Blank),
+                Row::Saver => (About::Says(Say::SetSaver), Ui::on_or_off(kept.saver)),
+                Row::Storm => (About::Is(Word::SetStorm), Ui::on_or_off(kept.storm)),
+                Row::Voice => (About::Says(Say::SetVoice), [Word::Off, Word::Low, Word::Mid, Word::High][kept.hands_free as usize & 3]),
+                Row::Language => (About::Is(Word::SetLanguage), Word::Itself),
+                Row::Call => (About::Is(Word::SetCall), Word::Blank),
+                Row::Questions => (About::Says(Say::SetQuestions), Word::Blank),
+                Row::About => (About::Says(Say::SetAbout), Word::Blank),
             };
             value.add(self.text(word));
-            if self.shown.new(1 + i as usize, sum(value.text()) ^ (what as u32) << 8 ^ chosen as u32 ^ (k as u32) << 20) {
-                line(c, y, 18, chosen, 0, self.text(what), value.text());
+            let (mut t, number) = (Line::new(), match what {
+                About::Is(w) => w as u32,
+                About::Says(w) => 256 + w as u32,
+            });
+            if self.shown.new(1 + i as usize, sum(value.text()) ^ number << 8 ^ chosen as u32 ^ (k as u32) << 20) {
+                match what {
+                    About::Is(w) => t.add(self.text(w)),
+                    About::Says(w) => t.say(w, m),
+                };
+                line(c, y, 18, chosen, 0, t.text(), value.text());
             }
         }
     }
@@ -573,11 +608,12 @@ impl Ui {
             if s == Screen::Code {
                 self.name(&mut t);
             }
-            bar(c, self.text(match s {
-                Screen::Code => Word::OptCode,
-                Screen::Squelch => Word::OptSquelch,
-                _ => Word::OptTone,
-            }), t.text());
+            let what = match s {
+                Screen::Code => Say::OptCode,
+                Screen::Squelch => Say::OptSquelch,
+                _ => Say::OptTone,
+            };
+            bar(c, Line::new().say(what, m).text(), t.text());
             self.keys(c, Cap::Menu, Word::KeyKeep, Cap::Exit, Word::KeyBack);
         }
         let mut t = Line::new();

@@ -43,6 +43,10 @@ What everything goes through:
   below it, one each in `src/parts.rs` and `extra.x`, and the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing. An app also needs a line in `LIST` in
   `core/src/ui/extras.rs`, and at the same place a drawing of twelve by twelve dots in `core/src/ui/icons.txt`: the tests and the page find it by the name there. Something
   small better shares a part with another one, as "Find a transmitter" does with "Match a radio" (`two_open` and the four after it).
+- **An errand** is something small that the main loop sends for now and then, such as our own beeps: up to 1,024 bytes, which are fetched in two milliseconds into the lowest kilobyte of the stack, run there once and are forgotten. Whatever part
+  is in the other place stays. The stack only gets down there while the radio starts, and close to it while a digital voice is worked out, when there are no errands. Otherwise there are 1.7 KB between them, and the emulated radio complains
+  if it's less than 0.6. So only the main loop sends for one, and not from deep inside. Its functions
+  say `link_section = ".errand17"`, with the number it has in `extra::Part`, it has one door at its beginning (`src/parts.rs`), and its own section in `extra.x`. It saves far more than words do: with the beeps the program got smaller than it had been without them.
 - **The questions of the license exams** are in `exam/`, a text file for each exam, as the examiners wrote them, with their source. `core/src/exam.rs` packs them into `build/exams.pack` and unpacks one at a time on the
   radio. New questions, for General in July 2027, are a new text file and new dates in `FILES`: what somebody has practiced so far counts only for the questions it was made with, and nothing of the other exams gets lost.
 - **First steps:** `core/src/ui/steps.rs`. While one of them is waiting for something, `Ui::goal` says what: somebody in a group, a scan that stops, an answer. The program only compares that when somebody is heard (`tick`), and opens

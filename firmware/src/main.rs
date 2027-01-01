@@ -24,6 +24,7 @@ mod watchdog;
 
 use core::ffi::c_void;
 use at32f421_pac as pac;
+use beowulf_core::beeps;
 use beowulf_core::cable::{seal, Got, Reader, GAUGE, HELLO, KEY, SCREEN};
 use beowulf_core::copying::Probe;
 use beowulf_core::font;
@@ -151,7 +152,7 @@ fn main() -> ! {
             dark = light(&ui);
             ui.key(key, press, &mut nor);
             if ui.kept.beep && press == Press::Tap {
-                radio.beep(syst, &[(1_200, 25)]);
+                parts::ring(&mut radio, syst, &mut nor, beeps::KEY);
             }
         }
         if ui.wants_words() {
@@ -250,13 +251,19 @@ fn main() -> ! {
                 }
             }
             (None, true) => {
+                let (_, end) = ui.kept.rings();
+                parts::ring(&mut radio, syst, &mut nor, if end > 0 { end + beeps::MANY } else { 0 });
                 radio.stop_sending(syst);
                 if ui.notice() == Some(Notice::TimesUp) {
-                    radio.beep(syst, &[(1_000, 80), (600, 80)]);
+                    parts::ring(&mut radio, syst, &mut nor, beeps::TIME);
                 }
                 elsewhere = true;
             }
             _ => {}
+        }
+        // Now they can talk, or that's how the one sounds that they've just chosen. Whoever talks into a text hears it once that has ended, and not before the transmitter is on for them.
+        if ui.permit().is_some() == radio.is_sending() {
+            parts::ring(&mut radio, syst, &mut nor, core::mem::take(&mut ui.rings));
         }
         // The keys and the time may have moved to another channel: follow, and forget what was heard on the old one.
         // Unless somebody has a question for the receiver first.

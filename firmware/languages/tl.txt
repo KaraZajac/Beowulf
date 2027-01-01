@@ -108,38 +108,16 @@ Work           | 12 | Work                     | Trabaho
 Weekend        | 12 | Weekend                  | Weekend
 Vacation       | 12 | Vacation                 | Bakasyon
 Trip           | 12 | On the way               | Nasa daan
-OptCode        | 11 | Code                     | Code
-OptPower       | 11 | Power                    | Power
-OptTalking     | 11 | Talking                  | Pagsasalita
-OptLicense     | 11 | License                  | License
-OptSquelch     | 11 | Squelch                  | Squelch
-OptMatch       | 14 | Match a radio            | Gayahin radyo
-OptApps        | 14 | Apps                     | Mga app
-OptWatch       | 11 | Watch it                 | Bantayan
 OptBoth        | 11 | Watch list               | Watch list
-OptDirect      | 14 | Hear directly            | Dinig direkta
-OptKeep        | 18 | Keep in Mine             | Itabi sa Akin
-OptEdit        | 14 | Change it                | Baguhin
-OptShift       | 11 | Shift                    | Shift
-OptTone        | 11 | Tone                     | Tone
-OptWidth       | 11 | Width                    | Lapad
 OptStep        | 11 | Step                     | Step
 Wide           |  8 | wide                     | malapad
 Narrow         |  8 | narrow                   | makitid
-Settings       | 12 | Settings                 | Mga setting
-SetLight       | 11 | Light                    | Ilaw
-SetBeep        | 11 | Key beep                 | Tunog key
-SetLimit       | 11 | Talk limit               | Limit
-SetSaver       | 14 | Battery saver            | Tipid baterya
-SetVoice       | 12 | Hands-free               | Hands-free
 SetStorm       | 14 | Storm alert              | Babala: bagyo
 Storm1         | 22 | Listen to what the       | Pakinggan ang sinasabi
 Storm2         | 22 | station says.            | ng istasyon.
 SetLanguage    |  9 | Language                 | Wika
 Itself         | 11 | English                  | Filipino
 SetCall        | 18 | My call sign             | Call sign ko
-SetQuestions   | 18 | Set up again             | I-set up muli
-SetAbout       | 14 | About                    | Tungkol
 Always         |  8 | always                   | palagi
 Scanning       | 12 | Scanning                 | Naghahanap
 Looking        | 16 | Looking around           | Tumitingin
@@ -372,6 +350,34 @@ SpellHint      | 21 | Say it, then look.       | Sabihin, saka tingnan
 KeyPractice    |  8 | Practice                 | Praktis
 KeyShow        |  8 | Show                     | Ipakita
 Lingo          | 18 | Ham lingo                | Salitang ham
+OptCode        | 11 | Code                     | Code
+OptPower       | 11 | Power                    | Power
+OptTalking     | 11 | Talking                  | Pagsasalita
+OptLicense     | 11 | License                  | License
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Gayahin radyo
+OptApps        | 14 | Apps                     | Mga app
+OptWatch       | 11 | Watch it                 | Bantayan
+OptDirect      | 14 | Hear directly            | Dinig direkta
+OptKeep        | 18 | Keep in Mine             | Itabi sa Akin
+OptEdit        | 14 | Change it                | Baguhin
+OptShift       | 11 | Shift                    | Shift
+OptTone        | 11 | Tone                     | Tone
+OptWidth       | 11 | Width                    | Lapad
+Settings       | 12 | Settings                 | Mga setting
+SetLight       | 11 | Light                    | Ilaw
+SetBeep        | 11 | Key beep                 | Tunog key
+SetLimit       | 11 | Talk limit               | Limit
+SetSaver       | 14 | Battery saver            | Tipid baterya
+SetVoice       | 12 | Hands-free               | Hands-free
+SetQuestions   | 18 | Set up again             | I-set up muli
+SetAbout       | 14 | About                    | Tungkol
+SetStart       | 14 | Start beep               | Beep sa simula
+SetEnd         | 14 | End beep                 | Beep sa dulo
+TuneMorse      |  8 | Morse                    | Morse
+TuneHorn       |  8 | Horn                     | Tambuli
+TuneDragon     |  8 | Dragon                   | Dragon
+TuneSword      |  8 | Sword                    | Espada
 Few1           | 22 | Hold the blue key on a   | I-hold ang asul na key
 Few2           | 22 | channel you like.        | sa gusto mong channel.
 FewOff         | 22 | Hold blue: on or off     | Hold asul: on o off

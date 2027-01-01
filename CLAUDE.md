@@ -17,6 +17,8 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
     ([docs/P25.md](docs/P25.md#what-a-real-radio-did)). Ordinary voices were "oddly scratchy/muted" between words, more so if they're weak: that's measured and changed, too,
     and since 2026-12-31 stations with noise around them get a narrower filter ([docs/HARDWARE.md](docs/HARDWARE.md#what-the-plain-chip-does-to-a-voice)). Kara has heard it from the radio's own speaker, much better than before with some hiss left; the tester hasn't yet.
     Kara wants less hiss by better reception, not by quiet pauses.
+- **In `main`, but not released: beeps of our own** ([docs/PLAN.md](docs/PLAN.md#the-keys)), 0.8.0. A user wished for them, and Kara wanted ones that no other radio has: a start beep that only the owner hears, an end beep for
+  everybody, four of each, and none until somebody chooses one. No real radio has had them yet. What's open is in [docs/FIRST-RADIO.md](docs/FIRST-RADIO.md#whats-open).
 - **A picture over the cable** (`loader/beowulf.py screen`, `loader/beside.py`) makes the radio paint its whole screen anew. Whoever watches it sees that, and it isn't a fault.
 - **Phase 2 only opens our own test signal.** It needs a real system's three numbers (WACN, system, NAC), and there's no way to type them in yet. That's still to do.
 - **A third radio runs Beowulf since 2026-12-28, the first one that isn't Kara's.** A tester put it on with the page in the browser, over Baofeng's own firmware. It says `5RHNRF`, too, and got 0.4.0, in
@@ -29,6 +31,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - Baofeng's V0.22 never goes into this repository. It has [one of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), which Kara wanted apart from Beowulf ([how it was made](docs/STOCK-DUMP.md)).
 - **The program is nearly full again:** 0.2 of its 60 KB are free. A word that only an app or a setting needs belongs in `extra_words.rs`, which lies in the memory chip, not in `words.rs`. Digital voices (P25, [docs/P25.md](docs/P25.md)) had filled it to the last ten bytes, and since 2026-12-30 it's built for size as a whole (`firmware/build.sh`). A check that can't fail costs some ten bytes each: `of`, `to` and `some` in `firmware/core/src/p25/mod.rs` leave them out on the radio and look in the tests. What isn't needed all the time is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in
   `firmware/README.md`): the animation, all of the apps, and also the settings, the first questions and the lists of groups and channels, which Kara wanted out of the program to make room for them.
+  Something small that's only needed for a moment, like those beeps, is an **errand:** it's fetched into the lowest kilobyte of the stack, whatever part is there.
   The parts are a file of their own, `apps.pack` at `0x1E8000`, which both loaders write. Besides English there are fifteen languages. No voice.
 - **beowulf.karazajac.io has 0.7.1** since 2026-12-31, with a page for the apps. Its installer is a copy in `site/public/installer/`, and gets a new version once that has passed every test, `install/test_whole.py` included. With a release
   `RELEASED` and `ON_RADIOS` in `site/src/lib/stage.js` get the new number, and `UNTRIED` there loses what a real radio has done meanwhile. Whatever is in `main` can go online at any time: so what the site says about a version that isn't out yet
@@ -60,7 +63,8 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 ## Tests
 
 `$PY` is a Python with `unicorn`, `capstone` and `pillow`: `python3 -m venv .venv && .venv/bin/pip install unicorn capstone pillow`. The browser tests need `playwright-core`, the page `binaryen`, both from
-npm, in any folder outside the project. Never build while a test runs: they use the same files.
+npm, in any folder outside the project. Never build while a test runs: they use the same files. With a copy of the project for the tests one can do both, and all suites can run beside each other: `JOBS=7` says how many processes
+each may have.
 
 ```sh
 cd firmware && PYTHON=$PY ./check.sh             # builds, then everything about the firmware, two minutes; ./check.sh voice for some of it

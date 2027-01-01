@@ -108,38 +108,16 @@ Work           |  7 | Work                     | 職場
 Weekend        |  7 | Weekend                  | 週末
 Vacation       |  7 | Vacation                 | 休暇
 Trip           |  7 | On the way               | 移動中
-OptCode        |  6 | Code                     | コード
-OptPower       |  6 | Power                    | 出力
-OptTalking     |  6 | Talking                  | 送信
-OptLicense     |  6 | License                  | 免許
-OptSquelch     |  6 | Squelch                  | スケルチ
-OptMatch       |  8 | Match a radio            | 相手に合わせる
-OptApps        |  8 | Apps                     | アプリ
-OptWatch       |  6 | Watch it                 | 待受する
 OptBoth        |  6 | Watch list               | 待受リスト
-OptDirect      |  8 | Hear directly            | 直接受信
-OptKeep        | 10 | Keep in Mine             | マイCHに保存
-OptEdit        |  8 | Change it                | 変更
-OptShift       |  6 | Shift                    | シフト
-OptTone        |  6 | Tone                     | トーン
-OptWidth       |  6 | Width                    | 帯域幅
 OptStep        |  6 | Step                     | ステップ
 Wide           |  5 | wide                     | ワイド
 Narrow         |  5 | narrow                   | ナロー
-Settings       |  7 | Settings                 | 設定
-SetLight       |  6 | Light                    | 照明
-SetBeep        |  6 | Key beep                 | 操作音
-SetLimit       |  6 | Talk limit               | 送信時間制限
-SetSaver       |  8 | Battery saver            | 省電力
-SetVoice       |  7 | Hands-free               | ハンズフリー
 SetStorm       |  8 | Storm alert              | 気象警報
 Storm1         | 13 | Listen to what the       | 天気放送の内容を
 Storm2         | 13 | station says.            | 聞いてください。
 SetLanguage    |  5 | Language                 | 言語
 Itself         |  6 | English                  | 日本語
 SetCall        | 10 | My call sign             | 自分のコールサイン
-SetQuestions   | 10 | Set up again             | 初期設定をやり直す
-SetAbout       |  8 | About                    | 情報
 Always         |  5 | always                   | 常時
 Scanning       |  7 | Scanning                 | スキャン
 Looking        |  9 | Looking around           | 周囲を探索中
@@ -372,6 +350,34 @@ SpellHint      | 12 | Say it, then look.       | 言ってから見ます。
 KeyPractice    |  4 | Practice                 | 練習
 KeyShow        |  4 | Show                     | 見る
 Lingo          | 10 | Ham lingo                | ハム用語
+OptCode        |  6 | Code                     | コード
+OptPower       |  6 | Power                    | 出力
+OptTalking     |  6 | Talking                  | 送信
+OptLicense     |  6 | License                  | 免許
+OptSquelch     |  6 | Squelch                  | スケルチ
+OptMatch       |  8 | Match a radio            | 相手に合わせる
+OptApps        |  8 | Apps                     | アプリ
+OptWatch       |  6 | Watch it                 | 待受する
+OptDirect      |  8 | Hear directly            | 直接受信
+OptKeep        | 10 | Keep in Mine             | マイCHに保存
+OptEdit        |  8 | Change it                | 変更
+OptShift       |  6 | Shift                    | シフト
+OptTone        |  6 | Tone                     | トーン
+OptWidth       |  6 | Width                    | 帯域幅
+Settings       |  7 | Settings                 | 設定
+SetLight       |  6 | Light                    | 照明
+SetBeep        |  6 | Key beep                 | 操作音
+SetLimit       |  6 | Talk limit               | 送信時間制限
+SetSaver       |  8 | Battery saver            | 省電力
+SetVoice       |  7 | Hands-free               | ハンズフリー
+SetQuestions   | 10 | Set up again             | 初期設定をやり直す
+SetAbout       |  8 | About                    | 情報
+SetStart       |  8 | Start beep               | 開始音
+SetEnd         |  8 | End beep                 | 終了音
+TuneMorse      |  4 | Morse                    | モールス
+TuneHorn       |  4 | Horn                     | 角笛
+TuneDragon     |  4 | Dragon                   | 竜
+TuneSword      |  4 | Sword                    | 剣
 Few1           | 13 | Hold the blue key on a   | 好きなチャンネルで
 Few2           | 13 | channel you like.        | 青キーを長押しします。
 FewOff         | 13 | Hold blue: on or off     | 青長押し：入れる・外す

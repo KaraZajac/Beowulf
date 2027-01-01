@@ -774,7 +774,7 @@ mod tests {
                     ui.tune(p, &mut m);
                     ui.screen = Screen::Options;
                     for rows in [5, ui.rows().1] {
-                        assert_eq!(ui.title_of_options(rows).0.text(), t.text());
+                        assert_eq!(ui.title_of_options(rows, &mut m).0.text(), t.text());
                     }
                     ui.screen = Screen::Channel;
                 }

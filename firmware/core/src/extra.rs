@@ -20,6 +20,11 @@ pub const APPS_END: u32 = 0x20_0000;
 /// stack is deeper: nothing is fetched then (`src/cable.rs`).
 pub const RUNS_AT: usize = 0x2000_0D00;
 pub const ROOM: usize = 6_400;
+/// And behind them the place for errands: small routines that run for a moment, whatever part is in the other place, and are forgotten then. That's the lowest kilobyte of the stack. It gets down there only while the
+/// radio starts, and close to it while a digital voice is worked out: there are none then. Otherwise there are 1.7 KB between them, and the emulated radio looks at that whenever one is fetched. So only
+/// the main loop sends for one, and what it calls may not need much.
+pub const ERRANDS_AT: usize = RUNS_AT + ROOM;
+pub const ERRAND: usize = 1_024;
 
 /// What there is. Some are so small that they share a part with others: see `number`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -77,6 +82,8 @@ pub enum Part {
     Lingo,
     /// Only a table, which nobody fetches as a whole (`p25::GROUP`).
     Group,
+    /// Our own beeps (`beeps.rs`). That's an errand.
+    Beeps,
     /// Phase 2's digital voices: their program, numbers, and room to work in (`p25::two::Kit`).
     #[cfg(feature = "two")]
     Two,
@@ -105,6 +112,7 @@ impl Part {
             Part::Steps => 14,
             Part::Phrases | Part::Spell => 15,
             Part::Lingo => 16,
+            Part::Beeps => 17,
             _ => 0,
         }
     }
@@ -171,10 +179,22 @@ pub fn look_up<M: Memory>(_: &mut M, _: Part, b: &mut [u8]) -> bool {
 /// Fetches one. False: it isn't there, or it's another program's.
 #[cfg(target_arch = "arm")]
 pub fn fetch<M: Memory>(m: &mut M, part: Part) -> bool {
-    let Some([at, long, sum]) = find(m, part.number()) else { return false };
     m.clear_out();
+    bring(m, part, RUNS_AT, ROOM)
+}
+
+/// Fetches an errand. Its door is at the very beginning.
+#[cfg(target_arch = "arm")]
+pub fn errand<M: Memory>(m: &mut M, part: Part) -> bool {
+    bring(m, part, ERRANDS_AT, ERRAND)
+}
+
+#[cfg(target_arch = "arm")]
+#[inline(never)]
+fn bring<M: Memory>(m: &mut M, part: Part, to: usize, room: usize) -> bool {
+    let Some([at, long, sum]) = find(m, part.number()) else { return false };
     // Nothing in there runs right now: only what's in the program itself calls this.
-    let b = unsafe { core::slice::from_raw_parts_mut(RUNS_AT as *mut u8, (long as usize).min(ROOM)) };
+    let b = unsafe { core::slice::from_raw_parts_mut(to as *mut u8, (long as usize).min(room)) };
     m.read(APPS + at as u32 * 16, b);
     // The processor may have fetched ahead what was there before.
     unsafe { core::arch::asm!("dsb", "isb") };

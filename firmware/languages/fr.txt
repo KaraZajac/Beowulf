@@ -108,38 +108,16 @@ Work           | 12 | Work                     | Travail
 Weekend        | 12 | Weekend                  | Week-end
 Vacation       | 12 | Vacation                 | Vacances
 Trip           | 12 | On the way               | En route
-OptCode        | 11 | Code                     | Code
-OptPower       | 11 | Power                    | Puissance
-OptTalking     | 11 | Talking                  | Émission
-OptLicense     | 11 | License                  | Licence
-OptSquelch     | 11 | Squelch                  | Squelch
-OptMatch       | 14 | Match a radio            | Copier radio
-OptApps        | 14 | Apps                     | Applis
-OptWatch       | 11 | Watch it                 | Suivre
 OptBoth        | 11 | Watch list               | Suivi
-OptDirect      | 14 | Hear directly            | Écoute directe
-OptKeep        | 18 | Keep in Mine             | Garder dans Perso
-OptEdit        | 14 | Change it                | Modifier
-OptShift       | 11 | Shift                    | Décalage
-OptTone        | 11 | Tone                     | Tonalité
-OptWidth       | 11 | Width                    | Largeur
 OptStep        | 11 | Step                     | Pas
 Wide           |  8 | wide                     | large
 Narrow         |  8 | narrow                   | étroit
-Settings       | 12 | Settings                 | Réglages
-SetLight       | 11 | Light                    | Éclairage
-SetBeep        | 11 | Key beep                 | Bip touches
-SetLimit       | 11 | Talk limit               | Durée max
-SetSaver       | 14 | Battery saver            | Éco. batterie
-SetVoice       | 12 | Hands-free               | Mains libres
 SetStorm       | 14 | Storm alert              | Alerte météo
 Storm1         | 22 | Listen to what the       | Écoutez ce que dit
 Storm2         | 22 | station says.            | la station.
 SetLanguage    |  9 | Language                 | Langue
 Itself         | 11 | English                  | Français
 SetCall        | 18 | My call sign             | Mon indicatif
-SetQuestions   | 18 | Set up again             | Reconfigurer
-SetAbout       | 14 | About                    | À propos
 Always         |  8 | always                   | toujours
 Scanning       | 12 | Scanning                 | Balayage
 Looking        | 16 | Looking around           | Exploration
@@ -372,6 +350,34 @@ SpellHint      | 21 | Say it, then look.       | Dites, puis regardez.
 KeyPractice    |  8 | Practice                 | Essayer
 KeyShow        |  8 | Show                     | Voir
 Lingo          | 18 | Ham lingo                | Jargon radio
+OptCode        | 11 | Code                     | Code
+OptPower       | 11 | Power                    | Puissance
+OptTalking     | 11 | Talking                  | Émission
+OptLicense     | 11 | License                  | Licence
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Copier radio
+OptApps        | 14 | Apps                     | Applis
+OptWatch       | 11 | Watch it                 | Suivre
+OptDirect      | 14 | Hear directly            | Écoute directe
+OptKeep        | 18 | Keep in Mine             | Garder dans Perso
+OptEdit        | 14 | Change it                | Modifier
+OptShift       | 11 | Shift                    | Décalage
+OptTone        | 11 | Tone                     | Tonalité
+OptWidth       | 11 | Width                    | Largeur
+Settings       | 12 | Settings                 | Réglages
+SetLight       | 11 | Light                    | Éclairage
+SetBeep        | 11 | Key beep                 | Bip touches
+SetLimit       | 11 | Talk limit               | Durée max
+SetSaver       | 14 | Battery saver            | Éco. batterie
+SetVoice       | 12 | Hands-free               | Mains libres
+SetQuestions   | 18 | Set up again             | Reconfigurer
+SetAbout       | 14 | About                    | À propos
+SetStart       | 14 | Start beep               | Bip de début
+SetEnd         | 14 | End beep                 | Bip de fin
+TuneMorse      |  8 | Morse                    | Morse
+TuneHorn       |  8 | Horn                     | Cor
+TuneDragon     |  8 | Dragon                   | Dragon
+TuneSword      |  8 | Sword                    | Épée
 Few1           | 22 | Hold the blue key on a   | Tenez la touche bleue
 Few2           | 22 | channel you like.        | sur un bon canal.
 FewOff         | 22 | Hold blue: on or off     | Bleu tenu : oui, non

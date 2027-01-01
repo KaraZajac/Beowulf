@@ -21,7 +21,7 @@ import struct
 import sys
 
 from unicorn import UC_HOOK_BLOCK
-from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R12
+from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R6, UC_ARM_REG_R12
 from unicorn.unicorn_py3 import unicorn as binding
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -404,9 +404,9 @@ class Chip(base.Rf):
             elif tones:
                 on, first, second, route, speaker = tones
                 if not on & 0x80:
-                    # Only the first oscillator: a tone, with nothing of it in this radio's own speaker.
-                    assert on & 0x8000 and not mic and not speaker, f"half a tone: {what}"
-                    self.sending.sounds.append((f"{first / 10.32444:.0f} Hz", round((now - since) / 1000)))
+                    # Only the first oscillator: a tone. Whether it's in this radio's own speaker, too, stands behind it.
+                    assert on & 0x8000 and not mic and (not speaker or route == 0x0300), f"half a tone: {what}"
+                    self.sending.sounds.append((f"{first / 10.32444:.0f} Hz" + ", heard" * bool(speaker), round((now - since) / 1000)))
                     self.mix = new, now
                     return
                 sound = touch_tone(first, second)
@@ -650,6 +650,8 @@ WORDS, LETTERS, END, LANGUAGES, EXAMS, APPS = 0xB_0000, 0xB_D000, 0xC_0000, 0x16
 
 RUNS_AT, ROOM = 0xD00, 6_400  # where the parts run in the working memory
 STACK = 0x4000 - RUNS_AT - ROOM  # so much is left for the stack above them
+ERRAND = 1_024                # its lowest kilobyte is the place for errands, once the radio has started
+PULSES = 0x4001_2C00          # timer 1, which makes the sound in the processor's own pin
 
 
 @functools.lru_cache
@@ -701,6 +703,7 @@ class Nor(base.Nor):
     def __init__(self, data, radio):
         super().__init__(data)
         self.radio, self.leave, self.ready, self.ignored, self.erased = radio, False, 0, 0, 0
+        self.slow = False  # every byte on its own, as on a radio
 
     def transfer(self, byte):
         n, r = len(self.buf), self.radio
@@ -917,6 +920,11 @@ class Radio(base.Radio):
         self.sleep = Sleep(self)
         self.sounds = []  # every time the speaker was on: from, to, in milliseconds
         self.flashes = []  # and the same for the light on top
+        self.hums = []  # what the processor's own pin gave to the speaker without the help of a ring: when, and how far from the middle, or 0 if nobody hears it
+        self.clicks = 0  # so many times that pin has come or gone while the speaker was on
+        self.errands = []  # for each errand that was fetched into the lowest kilobyte of the stack: how far above it the stack was
+        self.hiss = 0  # so many of them while the radio chip gave a sound of its own to the same speaker
+        self.ticked, self.seen, self.rushed = None, 0, 0  # since when timer 1 runs, how many of its beats the program has taken note of, and how many it has missed
         self.mixed = 0  # for how long both chips have been in the speaker now, in microseconds
         super().__init__(str(image), nor=nor, battery_adc=battery_adc)
         self.key = holding
@@ -939,29 +947,33 @@ class Radio(base.Radio):
             self.uc.hook_add(UC_HOOK_BLOCK, work)
 
     def read_at_once(self):
-        """The firmware reads the memory chip byte by byte, in one small loop. It asks for the first byte itself, the rest of them come at once, with
-        the time they take on the bus. If the compiler ever makes that loop another way, it just isn't found, and all go one by one."""
-        loop = list(re.finditer(rb"[\x00-\xff]\xb1\x00\x20....\x05\xf8\x01\x0b\x01\x3c", self.image, re.DOTALL))
-        if len(loop) != 1:
+        """The firmware reads the memory chip byte by byte, in one small loop. It asks for the first byte itself, the rest of them come at once, with the time they take on the bus. If the compiler ever makes that loop another way,
+        it isn't found, and all go one by one: that's right, too, but everything takes far longer. A test notices it (`test_the_short_way_to_the_memory_chip`)."""
+        # r5 is where it goes, r6 how many it has, and r4 how many there are: cmp r4, r6; beq; movs r0, #0; bl; strb r0, [r5, r6]; adds r6, #1; b.
+        loop = list(re.finditer(rb"\xb4\x42.\xd0\x00\x20....\xa8\x55\x01\x36.\xe7", self.image, re.DOTALL))
+        self.short_way, self.at_once = len(loop) == 1, 0
+        if not self.short_way:
             return
         nor = self.nor
 
         def rest(uc, *_):
-            n = uc.reg_read(UC_ARM_REG_R4)
-            if n < 2 or len(nor.buf) < 5 or nor.buf[0] != 0x03 or self.t_us < nor.ready:
+            n = uc.reg_read(UC_ARM_REG_R4) - uc.reg_read(UC_ARM_REG_R6)
+            if n < 2 or len(nor.buf) < 5 or nor.buf[0] != 0x03 or self.t_us < nor.ready or nor.slow:
                 return
-            to, at = uc.reg_read(UC_ARM_REG_R5), nor.from_here + len(nor.buf) - 4
+            to, at = uc.reg_read(UC_ARM_REG_R5) + uc.reg_read(UC_ARM_REG_R6), nor.from_here + len(nor.buf) - 4
             if at + n > base.NOR_SIZE:
                 return
             uc.mem_write(to, bytes(nor.mem[at:at + n]))
-            if to >> 28 == 2 and (to & 0x3FFF) + n > RUNS_AT and to & 0x3FFF < RUNS_AT + ROOM:
+            if to >> 28 == 2 and (to & 0x3FFF) + n > RUNS_AT and to & 0x3FFF < RUNS_AT + ROOM + ERRAND:
                 # What's fetched from the memory chip to be run. A processor simply reads it; the emulator would go on with what it has translated there before.
-                uc.ctl_remove_cache(base.RAM_BASE + RUNS_AT, base.RAM_BASE + RUNS_AT + ROOM)
+                uc.ctl_remove_cache(base.RAM_BASE + RUNS_AT, base.RAM_BASE + RUNS_AT + ROOM + ERRAND)
+                if to & 0x3FFF >= RUNS_AT + ROOM:
+                    self.errands.append((uc.reg_read(base.UC_ARM_REG_SP) & 0x3FFF or 0x4000) - RUNS_AT - ROOM - ERRAND)
             nor.buf += bytes(n)
             self.nor_bytes += n
+            self.at_once += n
             self.t_us += n * (8 / 3.75 + 4 * self.ACCESS)
-            uc.reg_write(UC_ARM_REG_R4, 0)
-            uc.reg_write(UC_ARM_REG_R5, to + n)
+            uc.reg_write(UC_ARM_REG_R6, uc.reg_read(UC_ARM_REG_R4))
         at = base.IMAGE_BASE + loop[0].start()
         self.uc.hook_add(base.UC_HOOK_CODE, rest, begin=at, end=at)
 
@@ -1009,6 +1021,7 @@ class Radio(base.Radio):
             assert self.mixed < 30_000, "somebody's voice and music at once"
             # A little of that gets out, too, and nobody would see it.
             assert self.rf.half is None or self.t_us / 1e6 - self.rf.half < 0.05, "the radio chip transmits, only its output stage is off"
+            assert not self.close(), f"something was fetched into the lowest kilobyte of the stack, and that was only {min(self.errands)} bytes above it"
 
     def _gpio_idt(self, port):
         # A bouncing contact: for the first `bounce` ms after a change it reads now one way, now the other.
@@ -1079,6 +1092,11 @@ class Radio(base.Radio):
             return self.cable.arrive()
         if addr == 0x4001_244C and self.regs.get(0x4001_2434, 0) & 0x1F == 0:
             return self.mic
+        if addr == PULSES + 0x10 and self.ticked is not None:
+            # Whoever looks at this flag waits for it. That goes in one step here.
+            if self.beats() == self.seen:
+                self.t_us = self.ticked + (self.seen + 1) * self.beat()
+            return 1
         return super()._read(addr)
 
     def _write(self, addr, value):
@@ -1086,6 +1104,20 @@ class Radio(base.Radio):
             if self.fed is not None:
                 self.hungry = max(self.hungry, self.t_us - self.fed)
             self.fed = self.t_us
+        if addr == PULSES + 0x44 and (self.regs.get(addr, 0) ^ value) & 0x8000:
+            self.clicks += self.speaker
+        if addr == PULSES:
+            self.ticked, self.seen = self.t_us if value & 1 else None, 0
+        elif addr == PULSES + 0x10 and self.ticked is not None:
+            n = self.beats()
+            # The first time it has waited for nothing yet.
+            self.rushed += max(0, n - self.seen - 1) if self.seen else 0
+            self.seen = n
+        elif addr == PULSES + 0x40 and self.ticked is not None:
+            get = lambda a: self.regs.get(a, 0)
+            pin = get(0x4800_0000) >> 22 & 3 == 2 and get(0x4800_0024) >> 12 & 15 == 2 and get(PULSES + 0x20) & 0x3000 == 0x3000 and get(PULSES + 0x44) & 0x8000
+            self.hums.append((self.t_us / 1000, value - 2_500 if pin and self.speaker else 0))
+            self.hiss += bool(self.speaker and self.rf.regs[0x47] & 0x0F00 and not self.rf.asleep)
         if addr == Cable.DATA:
             self.cable.said_byte(value & 0xFF)
         elif 0x4001_3800 <= addr < 0x4001_3820 or 0x4002_0000 <= addr < 0x4002_1020 or addr in (0x4800_0000, 0x4800_0024):
@@ -1095,6 +1127,14 @@ class Radio(base.Radio):
         if addr in (Sleep.FLAGS, Sleep.COMPARE):
             self.sleep.written(addr, value)
         super()._write(addr, value)
+
+    def beat(self):
+        """How long it is from one value to the next in timer 1, in microseconds."""
+        assert self.regs.get(0x4002_1018, 0) >> 11 & 1, "timer 1 has no clock"
+        return (self.regs[PULSES + 0x2C] + 1) * (self.regs.get(PULSES + 0x28, 0) + 1) * (self.regs.get(PULSES + 0x30, 0) + 1) / 120
+
+    def beats(self):
+        return int((self.t_us - self.ticked) / self.beat() + 1e-6)
 
     # A whole picture, never half a drawing: the one on the display while the firmware looks at its keys, which it does between two drawings.
     def _set_odt(self, port, new):
@@ -1201,11 +1241,24 @@ class Radio(base.Radio):
         there = bytes(self.uc.mem_read(base.RAM_BASE + RUNS_AT, ROOM))
         return next((n for n, (_, p) in parts().items() if there.startswith(p[:len(p) // 2]) or there[len(p) // 2:len(p)] == p[len(p) // 2:]), None)
 
+    def close(self):
+        """An errand was fetched while the stack was almost there. What it does itself needs some of it, and so does whatever interrupts it."""
+        return self.errands and min(self.errands) < 640
+
+    def marks_anew(self):
+        """From here on `stack_used` counts anew. So it says how deep the stack gets while the radio runs: nothing is as deep as its start."""
+        low = base.RAM_BASE + RUNS_AT + ROOM
+        self.uc.mem_write(low, b"\xa5" * (self.uc.reg_read(base.UC_ARM_REG_SP) - 64 - low & ~15))
+
     def stack_used(self):
         """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. Below it is the place of what's fetched from the memory chip: if one of those is there,
         and its first half is whole, the stack hasn't been in it."""
         ram = bytes(self.uc.mem_read(base.RAM_BASE, 0x4000))
         low = RUNS_AT + ROOM if self.fetched() is not None else RUNS_AT
+        # An errand has been there, and is still whole: then the stack hasn't come down to it since.
+        at = RUNS_AT + ROOM
+        if any(n >= 17 and ram[at:at + len(p)] == p for n, (_, p) in parts().items()):
+            low = at + ERRAND
         while low < 0x4000 and ram[low:low + 16] == b"\xa5" * 16:
             low += 16
         return 0x4000 - low

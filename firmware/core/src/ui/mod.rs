@@ -283,6 +283,8 @@ enum Row {
     Places,
     Light,
     Beep,
+    Start,
+    End,
     Limit,
     Saver,
     Voice,
@@ -294,7 +296,7 @@ enum Row {
     Questions,
     About,
 }
-const ROWS: usize = 12;
+const ROWS: usize = 13;
 
 /// From here on the screen counts down, in seconds.
 const LAST: u32 = 10;
@@ -453,6 +455,8 @@ pub struct Ui {
     tone: u8,
     /// Hands-free: a voice holds the talk button.
     by_voice: bool,
+    /// One of our own beeps (`beeps.rs`) for the owner alone, as soon as the main loop comes by: before they talk, or because they're choosing one.
+    pub rings: u8,
     /// The line of the list of apps that leads to the one that's open.
     extra_row: u8,
     /// It hears the others directly, on the frequency they talk to the repeater on.
@@ -630,6 +634,7 @@ impl Ui {
             tone: 0,
             rang: 0,
             by_voice: false,
+            rings: 0,
             loud: 0,
             spoke: 0,
             talked: 0,
@@ -946,7 +951,8 @@ impl Ui {
         self.loud = if voice { self.loud + 1 } else { 0 };
         if self.loud >= MOMENTS {
             self.talk(true, st, m);
-            (self.by_voice, self.loud, self.spoke) = (true, 0, self.now);
+            // They're talking already, so there's nothing to wait for.
+            (self.by_voice, self.rings, self.loud, self.spoke) = (true, 0, 0, self.now);
         }
     }
 
@@ -1056,6 +1062,7 @@ impl Ui {
                 // Not into one that a voice has begun: that's still the same transmission, and its time goes on.
                 if self.screen != Screen::Talking {
                     self.reads = self.screen == Screen::Extra && self.fetched == Part::Phrases.number() as u8;
+                    self.rings = self.kept.rings().0;
                     self.go(Screen::Talking);
                 }
                 (self.finger, self.soon, self.tone) = (0, 0, 0);
@@ -1108,6 +1115,8 @@ impl Ui {
 
     /// The hardware can't do it after all.
     pub fn refuse(&mut self, why: Notice) {
+        // And no beep says that they can talk now.
+        self.rings = 0;
         self.tell(why);
     }
 

@@ -108,38 +108,16 @@ Work           | 12 | Work                     | Робота
 Weekend        | 12 | Weekend                  | Вихідні
 Vacation       | 12 | Vacation                 | Відпустка
 Trip           | 12 | On the way               | У дорозі
-OptCode        | 11 | Code                     | Код
-OptPower       | 11 | Power                    | Потужність
-OptTalking     | 11 | Talking                  | Передача
-OptLicense     | 11 | License                  | Ліцензія
-OptSquelch     | 11 | Squelch                  | Шумодав
-OptMatch       | 14 | Match a radio            | Як інша рація
-OptApps        | 14 | Apps                     | Застосунки
-OptWatch       | 11 | Watch it                 | Стежити
 OptBoth        | 11 | Watch list               | Стеження
-OptDirect      | 14 | Hear directly            | Без репітера
-OptKeep        | 18 | Keep in Mine             | Зберегти в Мої
-OptEdit        | 14 | Change it                | Змінити
-OptShift       | 11 | Shift                    | Зсув
-OptTone        | 11 | Tone                     | Тон
-OptWidth       | 11 | Width                    | Ширина
 OptStep        | 11 | Step                     | Крок
 Wide           |  8 | wide                     | широка
 Narrow         |  8 | narrow                   | вузька
-Settings       | 12 | Settings                 | Параметри
-SetLight       | 11 | Light                    | Світло
-SetBeep        | 11 | Key beep                 | Звук клавіш
-SetLimit       | 11 | Talk limit               | Ліміт
-SetSaver       | 14 | Battery saver            | Економія бат.
-SetVoice       | 12 | Hands-free               | Без рук
 SetStorm       | 14 | Storm alert              | Сигнал бурі
 Storm1         | 22 | Listen to what the       | Слухайте, що каже
 Storm2         | 22 | station says.            | станція.
 SetLanguage    |  9 | Language                 | Мова
 Itself         | 11 | English                  | Українська
 SetCall        | 18 | My call sign             | Мій позивний
-SetQuestions   | 18 | Set up again             | Налаштувати знову
-SetAbout       | 14 | About                    | Про рацію
 Always         |  8 | always                   | завжди
 Scanning       | 12 | Scanning                 | Пошук
 Looking        | 16 | Looking around           | Огляд ефіру
@@ -372,6 +350,34 @@ SpellHint      | 21 | Say it, then look.       | Скажіть і переві�
 KeyPractice    |  8 | Practice                 | Вчити
 KeyShow        |  8 | Show                     | Показати
 Lingo          | 18 | Ham lingo                | Мова ефіру
+OptCode        | 11 | Code                     | Код
+OptPower       | 11 | Power                    | Потужність
+OptTalking     | 11 | Talking                  | Передача
+OptLicense     | 11 | License                  | Ліцензія
+OptSquelch     | 11 | Squelch                  | Шумодав
+OptMatch       | 14 | Match a radio            | Як інша рація
+OptApps        | 14 | Apps                     | Застосунки
+OptWatch       | 11 | Watch it                 | Стежити
+OptDirect      | 14 | Hear directly            | Без репітера
+OptKeep        | 18 | Keep in Mine             | Зберегти в Мої
+OptEdit        | 14 | Change it                | Змінити
+OptShift       | 11 | Shift                    | Зсув
+OptTone        | 11 | Tone                     | Тон
+OptWidth       | 11 | Width                    | Ширина
+Settings       | 12 | Settings                 | Параметри
+SetLight       | 11 | Light                    | Світло
+SetBeep        | 11 | Key beep                 | Звук клавіш
+SetLimit       | 11 | Talk limit               | Ліміт
+SetSaver       | 14 | Battery saver            | Економія бат.
+SetVoice       | 12 | Hands-free               | Без рук
+SetQuestions   | 18 | Set up again             | Налаштувати знову
+SetAbout       | 14 | About                    | Про рацію
+SetStart       | 14 | Start beep               | Сигнал початку
+SetEnd         | 14 | End beep                 | Сигнал кінця
+TuneMorse      |  8 | Morse                    | Морзе
+TuneHorn       |  8 | Horn                     | Ріг
+TuneDragon     |  8 | Dragon                   | Дракон
+TuneSword      |  8 | Sword                    | Меч
 Few1           | 22 | Hold the blue key on a   | Тримайте синю кнопку
 Few2           | 22 | channel you like.        | на потрібному каналі.
 FewOff         | 22 | Hold blue: on or off     | Тримати синю: так, ні

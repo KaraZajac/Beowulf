@@ -108,38 +108,16 @@ Work           |  7 | Work                     | 직장
 Weekend        |  7 | Weekend                  | 주말
 Vacation       |  7 | Vacation                 | 휴가
 Trip           |  7 | On the way               | 이동 중
-OptCode        |  6 | Code                     | 코드
-OptPower       |  6 | Power                    | 출력
-OptTalking     |  6 | Talking                  | 송신
-OptLicense     |  6 | License                  | 면허
-OptSquelch     |  6 | Squelch                  | 스켈치
-OptMatch       |  8 | Match a radio            | 상대에 맞추기
-OptApps        |  8 | Apps                     | 앱
-OptWatch       |  6 | Watch it                 | 대기에 넣기
 OptBoth        |  6 | Watch list               | 대기 목록
-OptDirect      |  8 | Hear directly            | 직접 듣기
-OptKeep        | 10 | Keep in Mine             | 내 채널에 저장
-OptEdit        |  8 | Change it                | 변경
-OptShift       |  6 | Shift                    | 시프트
-OptTone        |  6 | Tone                     | 톤
-OptWidth       |  6 | Width                    | 대역폭
 OptStep        |  6 | Step                     | 스텝
 Wide           |  5 | wide                     | 넓게
 Narrow         |  5 | narrow                   | 좁게
-Settings       |  7 | Settings                 | 설정
-SetLight       |  6 | Light                    | 조명
-SetBeep        |  6 | Key beep                 | 버튼음
-SetLimit       |  6 | Talk limit               | 송신시간 제한
-SetSaver       |  8 | Battery saver            | 절전
-SetVoice       |  7 | Hands-free               | 핸즈프리
 SetStorm       |  8 | Storm alert              | 폭풍 경보
 Storm1         | 13 | Listen to what the       | 방송 내용을
 Storm2         | 13 | station says.            | 들어 보세요.
 SetLanguage    |  5 | Language                 | 언어
 Itself         |  6 | English                  | 한국어
 SetCall        | 10 | My call sign             | 내 호출부호
-SetQuestions   | 10 | Set up again             | 다시 설정하기
-SetAbout       |  8 | About                    | 정보
 Always         |  5 | always                   | 항상
 Scanning       |  7 | Scanning                 | 스캔 중
 Looking        |  9 | Looking around           | 주변 탐색 중
@@ -372,6 +350,34 @@ SpellHint      | 12 | Say it, then look.       | 말하고 나서 보세요.
 KeyPractice    |  4 | Practice                 | 연습
 KeyShow        |  4 | Show                     | 보기
 Lingo          | 10 | Ham lingo                | 햄 용어
+OptCode        |  6 | Code                     | 코드
+OptPower       |  6 | Power                    | 출력
+OptTalking     |  6 | Talking                  | 송신
+OptLicense     |  6 | License                  | 면허
+OptSquelch     |  6 | Squelch                  | 스켈치
+OptMatch       |  8 | Match a radio            | 상대에 맞추기
+OptApps        |  8 | Apps                     | 앱
+OptWatch       |  6 | Watch it                 | 대기에 넣기
+OptDirect      |  8 | Hear directly            | 직접 듣기
+OptKeep        | 10 | Keep in Mine             | 내 채널에 저장
+OptEdit        |  8 | Change it                | 변경
+OptShift       |  6 | Shift                    | 시프트
+OptTone        |  6 | Tone                     | 톤
+OptWidth       |  6 | Width                    | 대역폭
+Settings       |  7 | Settings                 | 설정
+SetLight       |  6 | Light                    | 조명
+SetBeep        |  6 | Key beep                 | 버튼음
+SetLimit       |  6 | Talk limit               | 송신시간 제한
+SetSaver       |  8 | Battery saver            | 절전
+SetVoice       |  7 | Hands-free               | 핸즈프리
+SetQuestions   | 10 | Set up again             | 다시 설정하기
+SetAbout       |  8 | About                    | 정보
+SetStart       |  8 | Start beep               | 시작음
+SetEnd         |  8 | End beep                 | 종료음
+TuneMorse      |  4 | Morse                    | 모스
+TuneHorn       |  4 | Horn                     | 뿔피리
+TuneDragon     |  4 | Dragon                   | 용
+TuneSword      |  4 | Sword                    | 검
 Few1           | 13 | Hold the blue key on a   | 마음에 드는 채널에서
 Few2           | 13 | channel you like.        | 파란 키를 길게.
 FewOff         | 13 | Hold blue: on or off     | 파란 키 길게: 넣기/빼기

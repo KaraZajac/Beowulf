@@ -36,6 +36,8 @@ perfectly. What exactly was tried on it we don't know.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
 - A call while the battery saver sleeps, and in the scan of the watch list. And one that has to stop the music.
 - **First steps, "What do I say?", the spelling alphabet and the ham lingo:** they've passed every test in the emulator, and nobody has said yet what they're like on a radio.
+- **The beeps of its own:** is the first one heard in the radio's speaker although it's transmitting by then, is nothing of it on the air, and is the last one as loud as a voice? In the emulator it's all as it should be. Since then the key's beep comes out of the
+  processor, too, and not out of the radio chip: so it sounds different, and beside music it may click.
 - A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
 - The nine steps of the squelch, touch tones, hands-free talking.
 - Matching a friend's radio (its search for the tone works since 2026-12-31, the rest of it nobody has tried), searching the bands, hearing others without the repeater, noticing that it's somewhere else.

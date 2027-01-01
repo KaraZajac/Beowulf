@@ -24,8 +24,10 @@ def main(where, file, slow=()):
     names = [n for n in tests if not sys.argv[1:] or any(a in n for a in sys.argv[1:])]
     names.sort(key=lambda n: not n.startswith(slow))
     t0, bad, waiting, running = time.time(), 0, list(names), {}
+    # JOBS says how many at once, for whoever has something else to do meanwhile.
+    most = int(os.environ.get("JOBS") or max(2, (os.cpu_count() or 4) - 2))
     while waiting or running:
-        while waiting and len(running) < max(2, (os.cpu_count() or 4) - 2):
+        while waiting and len(running) < most:
             n = waiting.pop(0)
             running[n] = subprocess.Popen([sys.executable, file, "--one", n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True), time.time()
         time.sleep(0.05)

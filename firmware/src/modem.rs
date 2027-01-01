@@ -60,10 +60,6 @@ const AT_MOST: u32 = 12_000;
 /// Four words come every 53 ms. When there's nothing for so long, that was all.
 const OVER: u32 = 1_000;
 
-/// Two tones for news.
-#[link_section = ".extra4"]
-static NEWS: [(u16, u8); 2] = [(1_319, 95), (1_568, 95)];
-
 struct Modem {
     /// So many words have come in.
     n: usize,
@@ -158,6 +154,6 @@ pub fn round(radio: &mut Radio, syst: &mut SYST, ui: &mut Ui, st: &Status, m: &m
         modem.news = false;
         // The modem goes off for that. Whoever has just sent something waits for the receipt now.
         radio.chip.idle(syst);
-        radio.beep(syst, &NEWS);
+        crate::parts::ring(radio, syst, m, beowulf_core::beeps::NEWS);
     }
 }

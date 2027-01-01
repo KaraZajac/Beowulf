@@ -6,6 +6,7 @@ The radio has the plain chip, FD6818. The tests in ON_BOTH, which look at the ch
 import binascii
 import collections
 import csv
+import itertools
 import json
 import math
 import os
@@ -18,7 +19,7 @@ import sys
 import time
 
 import screen_emu
-from radio import (ANY_TONE, CALIBRATION, CRYSTAL, EXAMS, FACTORY, LANGUAGES, LISTS, APPS, PLAIN, ROOM, RUNS_AT, STACK, WAKES_UP, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_apps, load_letters, load_lists, packet, parts, unpacked,
+from radio import (ANY_TONE, CALIBRATION, CRYSTAL, ERRAND, EXAMS, FACTORY, LANGUAGES, LISTS, APPS, PLAIN, ROOM, RUNS_AT, STACK, WAKES_UP, WITH_B, Hidden, Key, Radio, Text, Voice, calibrated, digital, languages, load_apps, load_letters, load_lists, packet, parts, unpacked,
                    write_channel)
 
 W, H = 160, 128
@@ -568,6 +569,7 @@ def test_a_transmission_ends_after_two_minutes():
     assert r.lights == (False, False), "a light is still on"
     r.run_ms(3000)
     same(len(r.sent), 1, "transmissions with the button still down")
+    plays(r, 10)
     r.key = None
     r.run_ms(200)
     r.talk(200)
@@ -594,21 +596,21 @@ def test_not_without_the_power_table():
     """A blank memory chip reads as full power. The radio must refuse, not try."""
     m = calibrated()
     m[0xF000:0xF0C0] = b"\xff" * 0xC0
-    r = owned(memory=m)
+    r = owned(memory=m, both=12)
     r.talk(500)
     r.tap("EXIT", "BAND", "2")
     r.talk(500)
-    same(r.sent, [], "transmissions")
+    same((r.sent, r.hums), ([], []), "transmissions, and beeps that say one can talk")
 
 
 def test_not_with_a_chip_it_does_not_know():
     """There are boards with other radio chips in the same case. Nobody knows what they'd make of our settings, so the transmitter stays off."""
     for kind in (0x1846, 0x0000, 0xFFFF):
-        r = owned(chip=kind)
+        r = owned(chip=kind, both=12)
         before = r.snap()
         r.talk(500)
         assert not r.rf.regs[0x36] & 0x80 and r.snap() != before, f"{kind:#06x}: the output stage is on, or nobody says why it's silent"
-        same(r.sent, [], "transmissions")
+        same((r.sent, r.hums), ([], []), "transmissions, and beeps that say one can talk")
 
 
 def test_turning_off_while_sending():
@@ -1116,6 +1118,7 @@ def test_open_squelch_light_and_beep():
     r.tap("UP")
     (on, off), = r.sounds
     assert 15 < off - on < 45, f"{off - on:.0f} ms of sound"
+    plays(r, 9, on)
     same(r.sent, [], "transmissions")
 
 
@@ -2226,11 +2229,13 @@ def test_messages():
     assert r.snap() != before, "it doesn't show that it's there"
     # One comes in. The beginning can be heard, and then nobody needs to; two tones afterwards. Then the receipt goes out by itself.
     r.sounds.clear()
+    r.hums.clear()
     t = somebody_sends(r, packet(1, 777, b"N7XYZ", b"Where are you? I'm at the north gate"))
     r.run_ms(1_600)
     same(kept_texts(r)[1:], [(False, 0xFF, b"N7XYZ", b"", b"Where are you? I'm at the north gate")], "what came in")
     noise, news = r.sounds
     assert noise[1] / 1000 < t.begins() / 1e6 + 0.12 and 150 < news[1] - news[0] < 250 and news[0] / 1000 > t.begins() / 1e6 + 0.6, r.sounds
+    plays(r, 11)
     r.run_ms(3_500)
     s = r.sent[1]
     same((len(r.sent), unpacked(s.texts[0].words)), (2, (2, 777, b"KJ7XQZ", struct.pack("<H", 777))), "the receipt")
@@ -2301,8 +2306,8 @@ def test_texts_with_an_open_squelch():
 
 
 def test_texts_while_somebody_types():
-    """Keys and new pictures all the time, and other radios' texts in between. Each one has to get through, at whatever moment it comes. The keys would beep, but not in here: that makes the
-    modem deaf for a moment."""
+    """Keys and new pictures all the time, and other radios' texts in between. Each one has to get through, at whatever moment it comes. The keys would beep, but not in here: that holds the
+    radio up for a moment."""
     r = owned(memory=said_who(calibrated()), group=1, beep=1)
     messages(r)
     r.tap("MENU")
@@ -2766,11 +2771,11 @@ def test_learn_morse():
 CALLS = 146_520_000
 
 
-def digital_radio(*on_air, screen=(), beep=0, **k):
+def digital_radio(*on_air, screen=(), beep=0, both=0, **k):
     """A radio on a ham channel, whose chip hears digital voices, too, and whose processor can be interrupted."""
     import p25_radio
     talks = [p25_radio.Talk(CALLS, -70, at=at, name=f"p25-{name}.modem") for name, at in on_air]
-    m = said_who(load_letters(remember(load_lists(calibrated()), GMRS | HAM | FAMILY, zips=(98101,), group=1, beep=beep)), b"")
+    m = said_who(load_letters(remember(load_lists(calibrated()), GMRS | HAM | FAMILY, zips=(98101,), group=1, beep=beep, both=both)), b"")
     r = p25_radio.Digital(nor=bytes(m), on_air=[*talks, *k.pop("others", [])], **k)
     r.run_ms(330)
     r.tap("EXIT", after_ms=100)
@@ -3190,7 +3195,7 @@ def test_music_beside_a_digital_voice_that_nobody_may_hear():
 def between_music_and_a_digital_voice(*at):
     """A music station, one press beside it a channel with encrypted calls, and right back: the radio chip has nothing to do then and sleeps."""
     import p25_radio
-    memory = bytearray(said_who(load_letters(remember(load_lists(calibrated()), GMRS | HAM | FAMILY, zips=(98101,), group=8, beep=1)), b""))
+    memory = bytearray(said_who(load_apps(load_letters(remember(load_lists(calibrated()), GMRS | HAM | FAMILY, zips=(98101,), group=8, beep=1))), b""))
     write_channel(memory, 1, "Music", 88_500_000)
     write_channel(memory, 2, "Hams", CALLS, CALLS)
     r = p25_radio.Digital(nor=bytes(memory), on_air=[*(p25_radio.Talk(CALLS, -70, at=t, name="p25-secret.modem") for t in at), Voice(88_500_000, -50)])
@@ -3207,10 +3212,11 @@ def between_music_and_a_digital_voice(*at):
 def test_asleep_right_after_a_digital_voice():
     """The chip has to have its usual speed before it sleeps, because nobody knows whether it hears anything then. The emulated one wouldn't let it."""
     r = between_music_and_a_digital_voice(3.9, 5.1)
-    # The keys make their sound again: for that the chip wakes up.
-    woke = r.rf.woke
+    # The keys make their sound all the same: that doesn't come out of the chip, so it sleeps on.
+    woke, heard = r.rf.woke, len(r.hums)
     r.tap("SIDE2", "SIDE2")
-    assert r.rf.woke > woke, "the keys make no sound"
+    assert any(v for _, v in r.hums[heard:]), "the keys make no sound"
+    same(r.rf.woke, woke, "the chip has woken up")
     r.tap("UP")
     r.talk(300)
     same([s.hz for s in r.sent], [CALLS], "one transmission")
@@ -3502,7 +3508,8 @@ def test_the_group_of_the_next_digital_call():
 def test_wild_keys_and_digital_voices():
     """A child plays with the radio while calls come and go."""
     calls = [(name, 1.2 + 2.4 * i) for i, name in enumerate(("clear", "secret", "clear", "clear"))]
-    r, _ = digital_radio(*calls)
+    r, _ = digital_radio(*calls, beep=1, both=2 * (4 + 5 * 2))
+    r.marks_anew()
     rnd = random.Random(11)
     while r.t_us < 10.5e6:
         k = rnd.choice(["MENU", "EXIT", "EXIT", "EXIT", "UP", "DOWN", "BAND", "VM", "AB", "#", "*", "PTT", "SIDE1", "2", "5"])
@@ -3805,6 +3812,179 @@ def test_wild_keys_in_the_first_steps():
 PHRASES, LINGO = 15, 16  # the part with what one says, and how it's spelled; and the one with what hams say
 
 
+def our_beeps():
+    """Beowulf's own beeps, as core/src/beeps.rs has them: for each one the tone in hertz, or 0, every four milliseconds."""
+    text = (pathlib.Path(__file__).resolve().parents[1] / "core/src/beeps.rs").read_text()
+    out = []
+    for row in re.findall(r"^    \[((?:\d+, ){15}\d+)\],$", text, re.M):
+        n, t = [int(x) for x in row.split(", ")], []
+        for k in range(0, 15, 3):
+            if n[k + 2] == 0:
+                break
+            slide = n[k + 1] - 256 * (n[k + 1] > 127)
+            t += [10 * (n[k] + slide * i) for i in range(n[k + 2])]
+        out.append(t)
+    assert len(out) == 11, len(out)
+    return out
+
+
+def hummed(r, since=0.0):
+    """What the owner has heard out of the processor's own pin: the tone every four milliseconds, from how often it goes through the middle, and how loud it gets. Silence is 0."""
+    s = [(t, v) for t, v in r.hums if t >= since]
+    out = []
+    for i in range(0, len(s) - 31, 32):
+        v = [x for _, x in s[i:i + 32]]
+        ups = [k + v[k] / (v[k] - v[k + 1]) for k in range(31) if v[k] < 0 <= v[k + 1]]
+        downs = [k + v[k] / (v[k] - v[k + 1]) for k in range(31) if v[k] >= 0 > v[k + 1]]
+        waves = max((ups, downs), key=len)
+        out.append(8_000 * (len(waves) - 1) / (waves[-1] - waves[0]) if len(waves) > 1 else 0)
+    return out, max((abs(v) for _, v in s), default=0)
+
+
+def plays(r, n, since=0.0):
+    """What came out of the processor's pin is the beep with this number and nothing else: the right notes, no louder than a voice, without a click, and with no sound of the radio chip beneath it."""
+    want = our_beeps()[n - 1]
+    got, loud = hummed(r, since)
+    assert len(got) == len(want) + 1 and 480 <= loud <= 520, f"number {n}: {len(got)} steps, should be {len(want) + 1}, as loud as {loud}"
+    for k, (a, b) in enumerate(zip(want, got)):
+        # Where two notes meet nobody can tell.
+        if k and k + 1 < len(want) and want[k - 1] == a == want[k + 1]:
+            assert abs(a - b) <= 0.01 * a + 2 * (a == 0), f"number {n}: {b:.0f} Hz after {4 * k} ms, should be {a}"
+    # It ends where it began.
+    v = [x for t, x in r.hums if t >= since]
+    assert max(abs(b - a) for a, b in zip(v, v[1:])) < 900 and v[-1] == 0 and (r.rushed, r.clicks, r.hiss) == (0, 0, 0), (n, v[-1], r.rushed, r.clicks, r.hiss)
+
+
+def test_our_own_beeps():
+    """Whoever likes hears a beep when the transmitter is on, and then the microphone opens: only the owner hears that one. At the end everybody hears another one. Each of them is as it's written down, note for note."""
+    tunes, said = our_beeps(), []
+    for n in range(1, 5):
+        r = owned(group=0, memory=load_apps(load_letters(load_lists(calibrated()))), zips=(98101,), both=2 * (n + 5 * n))
+        r.run_ms(500)
+        since = r.t_us / 1000
+        r.talk(1_500)
+        r.run_ms(700)
+        sent, = r.sent
+        before, after = tunes[n - 1], tunes[n + 3]
+        sounds = list(sent.sounds)
+        # The microphone stays closed for a moment and for the beep, and nothing of that is on the air. Before that it's open for the time it takes to fetch the beep.
+        if sounds[0][0] == "voice" and sounds[0][1] < 6:
+            sounds.pop(0)
+        what, ms = sounds.pop(0)
+        assert what == "nothing" and 150 + 4 * len(before) <= ms <= 180 + 4 * len(before), sent.sounds
+        what, ms = sounds.pop(0)
+        assert what == "voice" and ms > 1_000, sent.sounds
+        # Then the other beep, which the owner hears, too.
+        want = [(f"{hz} Hz, heard" if hz else "nothing", 4 * len(list(all))) for hz, all in itertools.groupby(after)]
+        for (hz, for_ms), (is_hz, is_ms) in zip(want, sounds):
+            a, b = [int(x.split()[0]) if x[0].isdigit() else 0 for x in (hz, is_hz)]
+            # Each step takes a little longer, because the chip has to be told.
+            assert abs(a - b) <= 1 and -1 <= is_ms - for_ms <= 1 + 0.05 * for_ms, f"{n}: {(is_hz, is_ms)}, should be {(hz, for_ms)}: {sounds}"
+        # And no microphone behind it, while the transmission ends.
+        assert all(x == "nothing" for x, _ in sounds[len(want):]), sounds
+        # And what came out of the speaker before. It has been on for a while by then, or a slow amplifier would swallow the first note.
+        plays(r, n, since)
+        on, first = next(a for a, _ in r.sounds if a > since), next(t for t, v in r.hums if v)
+        assert 148 <= first - on <= 160, first - on
+        said.append(f"{4 * len(before)} and {4 * len(after)} ms, {min(r.errands)} bytes below the stack")
+        assert r.stack_used() < STACK - ERRAND, f"the stack used {r.stack_used()} bytes"
+    return ", ".join(said)
+
+
+def test_no_beeps_unless_somebody_likes_them():
+    """A new radio has none, and one that watched two channels with 0.6.0 has none either: that stood in the same byte."""
+    for old in (0, 1):
+        r = owned(group=0, memory=load_apps(load_letters(load_lists(calibrated()))), zips=(98101,), both=old)
+        r.run_ms(500)
+        r.talk(700)
+        r.run_ms(700)
+        sent, = r.sent
+        same((sent.sounds[0][0], [x for x, _ in sent.sounds if "Hz" in x], r.hums), ("voice", [], []), "what it sends, and what's heard of it")
+
+
+def test_beeps_leave_nothing_behind():
+    """After a transmission with beeps the radio chip is set exactly as after one without, on both boards. Only the last note's frequency is still there, and its tone is off."""
+    def after(both, **chip):
+        r = owned(group=1, memory=load_lists(calibrated()), zips=(98101,), both=both, beep=1, **chip)
+        r.run_ms(300)
+        r.talk(900)
+        r.run_ms(1_500)
+        same(len([x for x, _ in r.sent[0].sounds if "Hz" in x]) > 0, both > 0, "a beep on the air")
+        return r.rf.regs
+    for chip in ({}, {"chip": WITH_B}):
+        without = after(0, **chip)
+        for both in (2 * (1 + 5 * 1), 2 * (4 + 5 * 3)):
+            now = after(both, **chip)
+            same({hex(k): (without.get(k), now.get(k)) for k in {*without, *now} if without.get(k, 0) != now.get(k, 0)}.keys() <= {"0x71"}, True, f"only the last note, with {both}")
+
+
+def test_a_start_beep_behind_a_broken_off_text():
+    """Somebody presses the talk button while the radio answers a text by itself. The beep says that they can talk: so it comes when the transmitter is on for their voice, and not in the gap before that."""
+    r = owned(memory=said_who(calibrated()), group=1, both=2 * (1 + 5 * 1))
+    messages(r)
+    somebody_sends(r, packet(1, 777, b"N7XYZ", b"Hi"))
+    until(r, lambda: r.rf.sending, 6_000)
+    r.run_ms(250)
+    r.hums.clear()
+    r.talk(1_500)
+    text, voice = r.sent
+    same([x for x, _ in text.sounds], ["modem"], "what went out first, without a beep in it")
+    begins = next(t for t, v in r.hums if v) / 1000 - voice.at
+    assert 0.15 <= begins < 0.19 and "voice" in [x for x, ms in voice.sounds if ms > 800], (begins, voice.sounds)
+    plays(r, 1)
+
+
+def test_a_key_beep_beside_music():
+    """The music goes on beneath it, and its speaker stays on behind it."""
+    m = load_lists(calibrated())
+    write_channel(m, 1, "Music", 88_500_000)
+    r = owned(memory=m, zips=(98101,), group=8, beep=1, on_air=[Voice(88_500_000, -50)])
+    until(r, lambda: music(r) == 88_500_000 and r.speaker, 3_000)
+    r.run_ms(500)
+    before = len(r.sounds)
+    for _ in range(3):
+        r.hums.clear()
+        r.clicks = 0
+        r.tap("SIDE2")
+        # The pin comes and goes while the speaker is on, and there's no way around that.
+        r.clicks -= 2
+        plays(r, 9)
+    same((r.speaker, len(r.sounds), music(r)), (True, before, 88_500_000), "the music behind it")
+
+
+def test_no_key_beeps_where_they_would_hurt():
+    """While a beep sounds nothing else happens. So there's none while an app asks the receiver something, for Morse would get a gap, and none while the modem waits for a text, which could lose words."""
+    for name in ("learn", "sideband", "band", "texts"):
+        r = owned(memory=said_who(load_lists(calibrated())), zips=(98101,), group=1, beep=1)
+        r.hums.clear()
+        r.tap("UP")
+        plays(r, 9)
+        app(r, name)
+        r.run_ms(1_500)
+        r.hums.clear()
+        fetched = len(r.errands)
+        r.tap("DOWN", "UP", "1", "#")
+        same([v for _, v in r.hums if v], [], f"beeps in {name}")
+        assert len(r.errands) > fetched, "nobody has even asked for one: this test tests nothing"
+        r.tap("EXIT", after_ms=300)
+
+
+def test_key_beeps_during_a_digital_voice():
+    """A beep needs the timer that makes the voice, so there's none, and the voice goes on. Nothing is even fetched for it: it would lie right below the stack, which gets almost down there while the voice is worked out."""
+    r, (t,) = digital_radio(("clear", 1.2), beep=1, both=2 * (3 + 5 * 3))
+    until(r, lambda: loud(r)[0], 1_500)
+    r.hums.clear()
+    r.marks_anew()
+    n = 0
+    while r.t_us / 1e6 < t.ends - 0.5:
+        r.press("SIDE2", ms=45, after_ms=23 + 11 * (n % 7))
+        assert r.enabled, f"key {n} has ended it"
+        n += 1
+    assert n > 9 and not [x for x in holes(r, t)[0] if x[0] < r.t_us / 1000 - 100], (n, holes(r, t)[0])
+    same(r.errands, [], "what was fetched for a beep")
+    return f"{n} keys, the stack used {r.stack_used()} bytes"
+
+
 def test_what_do_i_say():
     """The words to say stay on the display while one says them, and the same page is there afterwards. What goes on the air is what the button always sends. From the channel itself it's as ever."""
     r = owned(memory=said_who(load_lists(calibrated())), zips=(98101,), group=1)
@@ -4099,7 +4279,9 @@ def random_keys(child, help=False):
     for n in range(1, 40):
         hz = random.Random(n).choice((146_520_000, 121_500_000, 155_700_000, 446_000_000, 462_562_500)) + n * 12_500
         write_channel(m, n * 7, f"channel {n}", hz, hz)
-    r = owned(memory=m, on_air=[Voice(family(3), -80, every=7, lasts=2), Voice(family(19), -60)])
+    # Two of the children have all beeps. So with a short press it sends a little longer: the one at the beginning, and the one at the end.
+    beeps = child % 2 == 0
+    r = owned(memory=m, on_air=[Voice(family(3), -80, every=7, lasts=2), Voice(family(19), -60)], beep=int(beeps), both=2 * (1 + 5 * 1) * beeps)
     rnd = random.Random(int(os.environ.get("SEED", 1)) * 100 + child)
     keys = ["UP", "DOWN", "MENU", "MENU", "EXIT", "VM", "AB", "BAND", "SIDE1", "SIDE2", "PTT", "PTT", "PTT", "*", "#", *"0123456789"] + ["SIDE2"] * 3 * help
     if help:
@@ -4118,7 +4300,7 @@ def random_keys(child, help=False):
     r.run_ms(500)
     for s in r.sent:
         assert (helpful if help else legal)(s), f"not allowed: {s}"
-        assert any(a <= s.at and s.at + s.seconds <= b + 0.4 for a, b in down), f"without the button: {s}, {down}"
+        assert any(a <= s.at and s.at + s.seconds <= b + 0.4 + 0.6 * beeps for a, b in down), f"without the button: {s}, {down}"
     assert not r.rf.sending, "still sending"
     for _ in range(2):
         r.hold("EXIT")
@@ -4335,13 +4517,27 @@ def test_somebody_answers_the_alarm_during_a_tone():
     return f"{late:.0f} ms after the tone"
 
 
+def test_the_short_way_to_the_memory_chip():
+    """What's read from the memory chip comes in one piece here, not byte by byte as on a radio. For that the emulator has to recognize a small loop in the program, and it's the same if it doesn't, only slower."""
+    short, long = Radio(nor=bytes(said_who(calibrated(), b""))), Radio(nor=bytes(said_who(calibrated(), b"")))
+    assert short.short_way, "the compiler makes that loop another way now: read_at_once in emu/radio.py has to know it"
+    long.nor.slow = True
+    for r in (short, long):
+        r.run_ms(700)
+        r.hold("MENU", after_ms=300)
+    same((short.snap() == long.snap(), short.nor_bytes, long.at_once), (True, long.nor_bytes, 0), "the same picture both ways, and the same bytes")
+    assert short.at_once > 0.8 * short.nor_bytes > 10_000, (short.at_once, short.nor_bytes)
+
+
 def test_the_small_letters_will_do():
     """The large letters are in the memory chip. Before the loader has put them there, or if they belong to another version, the radio works with its small ones."""
-    asked = bytes(load_apps(said_who(remember(calibrated(), 7), b"")))
+    # Without them nothing else is there either: the loader writes them first, because the settings' words are in the same file.
+    bare = bytes(said_who(remember(calibrated(), 7), b""))
+    asked = bytes(load_apps(bytearray(bare)))
     wrong = bytearray(load_letters(bytearray(asked)))
     wrong[0xB_FFF4] ^= 1
     pictures = []
-    for nor, letters in ((asked, True), (asked, False), (wrong, False)):
+    for nor, letters in ((asked, True), (wrong, False), (bare, False)):
         r = started(nor=bytes(nor), letters=letters)
         r.press("5", after_ms=300)
         shown = [r.snap()]
@@ -4353,7 +4549,8 @@ def test_the_small_letters_will_do():
         shown.append(r.snap()[14 * W:])
         pictures.append(shown)
     large, small, other = pictures
-    same(small == other, True, "the same small letters")
+    # What's in the program itself: the channel, again and again, and frequency mode.
+    same([small[i] == other[i] for i in (0, 2, 4, 6, 7)], [True] * 5, "the same small letters")
     # The background is the colour there's most of.
     fewer = [(len(b) - max(collections.Counter(b).values())) / (len(a) - max(collections.Counter(a).values())) for a, b in zip(large, small)]
     assert min(fewer) > 0.35 and max(fewer) <= 1 and sum(f < 1 for f in fewer) >= 4, fewer

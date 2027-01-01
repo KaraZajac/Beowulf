@@ -108,38 +108,16 @@ Work           | 12 | Work                     | İş
 Weekend        | 12 | Weekend                  | Hafta sonu
 Vacation       | 12 | Vacation                 | Tatil
 Trip           | 12 | On the way               | Yolda
-OptCode        | 11 | Code                     | Kod
-OptPower       | 11 | Power                    | Güç
-OptTalking     | 11 | Talking                  | Konuşma
-OptLicense     | 11 | License                  | Lisans
-OptSquelch     | 11 | Squelch                  | Squelch
-OptMatch       | 14 | Match a radio            | Telsiz kopyala
-OptApps        | 14 | Apps                     | Uygulamalar
-OptWatch       | 11 | Watch it                 | İzle
 OptBoth        | 11 | Watch list               | İzleme
-OptDirect      | 14 | Hear directly            | Doğrudan dinle
-OptKeep        | 18 | Keep in Mine             | Benim'e kaydet
-OptEdit        | 14 | Change it                | Değiştir
-OptShift       | 11 | Shift                    | Kaydırma
-OptTone        | 11 | Tone                     | Ton
-OptWidth       | 11 | Width                    | Genişlik
 OptStep        | 11 | Step                     | Adım
 Wide           |  8 | wide                     | geniş
 Narrow         |  8 | narrow                   | dar
-Settings       | 12 | Settings                 | Ayarlar
-SetLight       | 11 | Light                    | Işık
-SetBeep        | 11 | Key beep                 | Tuş sesi
-SetLimit       | 11 | Talk limit               | Süre sınırı
-SetSaver       | 14 | Battery saver            | Pil tasarrufu
-SetVoice       | 12 | Hands-free               | Ellersiz
 SetStorm       | 14 | Storm alert              | Fırtına alarmı
 Storm1         | 22 | Listen to what the       | İstasyonun dediğini
 Storm2         | 22 | station says.            | dinle.
 SetLanguage    |  9 | Language                 | Dil
 Itself         | 11 | English                  | Türkçe
 SetCall        | 18 | My call sign             | Çağrı işaretim
-SetQuestions   | 18 | Set up again             | Yeniden kur
-SetAbout       | 14 | About                    | Hakkında
 Always         |  8 | always                   | hep
 Scanning       | 12 | Scanning                 | Taranıyor
 Looking        | 16 | Looking around           | Çevreye bakıyor
@@ -372,6 +350,34 @@ SpellHint      | 21 | Say it, then look.       | Söyle, sonra bak.
 KeyPractice    |  8 | Practice                 | Alıştır
 KeyShow        |  8 | Show                     | Göster
 Lingo          | 18 | Ham lingo                | Telsizci dili
+OptCode        | 11 | Code                     | Kod
+OptPower       | 11 | Power                    | Güç
+OptTalking     | 11 | Talking                  | Konuşma
+OptLicense     | 11 | License                  | Lisans
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Telsiz kopyala
+OptApps        | 14 | Apps                     | Uygulamalar
+OptWatch       | 11 | Watch it                 | İzle
+OptDirect      | 14 | Hear directly            | Doğrudan dinle
+OptKeep        | 18 | Keep in Mine             | Benim'e kaydet
+OptEdit        | 14 | Change it                | Değiştir
+OptShift       | 11 | Shift                    | Kaydırma
+OptTone        | 11 | Tone                     | Ton
+OptWidth       | 11 | Width                    | Genişlik
+Settings       | 12 | Settings                 | Ayarlar
+SetLight       | 11 | Light                    | Işık
+SetBeep        | 11 | Key beep                 | Tuş sesi
+SetLimit       | 11 | Talk limit               | Süre sınırı
+SetSaver       | 14 | Battery saver            | Pil tasarrufu
+SetVoice       | 12 | Hands-free               | Ellersiz
+SetQuestions   | 18 | Set up again             | Yeniden kur
+SetAbout       | 14 | About                    | Hakkında
+SetStart       | 14 | Start beep               | Başlama bipi
+SetEnd         | 14 | End beep                 | Bitiş bipi
+TuneMorse      |  8 | Morse                    | Mors
+TuneHorn       |  8 | Horn                     | Boru
+TuneDragon     |  8 | Dragon                   | Ejderha
+TuneSword      |  8 | Sword                    | Kılıç
 Few1           | 22 | Hold the blue key on a   | Sevdiğin bir kanalda
 Few2           | 22 | channel you like.        | mavi tuşu basılı tut.
 FewOff         | 22 | Hold blue: on or off     | Mavi basılı: aç, kapa

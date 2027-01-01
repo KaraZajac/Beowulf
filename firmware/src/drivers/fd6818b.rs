@@ -34,7 +34,7 @@ pub const REG_BANDWIDTH: u8 = 0x43;
 /// | [1]     | txon                                         |
 /// | [0]     | rxon                                         |
 const STATE_RX_ON: u16 = 0xBFF1; // 1 0 1111 1 11111 0001
-const STATE_TX_ON: u16 = 0xC1FE; // 1 1 0000 0 11111 1110
+pub const STATE_TX_ON: u16 = 0xC1FE; // 1 1 0000 0 11111 1110
 /// The transmitter with the oscillators instead of the microphone, and with a sound output, so whoever dials hears it.
 pub const STATE_TX_TONE: u16 = 0xC3FA; // 1 1 0000 1 11111 1010
 
@@ -362,6 +362,9 @@ const TONE_GAIN_ON_BITS: u16 = 0x8000 | (60 << 8);
 
 /// Both oscillators at once, as strong as Baofeng's own source for a sister of this radio sends touch tones.
 const TOUCH_GAIN: u16 = 0xE0E0;
+
+/// A tone in place of the microphone, as loud as one of the two in a touch tone: for Morse, and for our own beeps.
+pub const MORSE_GAIN: u16 = 0xE000;
 
 /// REG_STATE for a tone on the speaker: the oscillator and the audio output, nothing of the transmitter.
 const STATE_TONE: u16 = 0x0302;
@@ -954,7 +957,7 @@ impl Fd6818 {
     /// `REG_TONE_FREQ`/`REG_FSK_BAUD`'s frequency-word encoding when used as
     /// the single-tone oscillator or DTMF's dual-tone generator: `hz *
     /// 1032444 / 100000`, `hz` in whole Hz
-    fn tone_reg_word(hz: u32) -> u16 {
+    pub fn tone_reg_word(hz: u32) -> u16 {
         (hz * 1_032_444 / 100_000) as u16
     }
 

@@ -3,6 +3,7 @@
 //! The squelch and its timing come from UV-5RM-Kestrel (GPL-3.0), where they were tuned by ear on real radios.
 
 use at32f421_pac as pac;
+use beowulf_core::beeps;
 use beowulf_core::codes::{self, Tone};
 use beowulf_core::copying::{Answer, Probe};
 use beowulf_core::extra::{self, Part};
@@ -16,7 +17,7 @@ use cortex_m::peripheral::SYST;
 
 use crate::board;
 use crate::digital;
-use crate::drivers::fd6818b::{Fd6818, Sound, AFC_DISABLE_BIT, REG_AFC_DISABLE, REG_AF_OUT, REG_BANDWIDTH, REG_IF_SEL, REG_STATE, REG_TONE_FREQ, REG_TONE_GAIN, STATE_TX_TONE};
+use crate::drivers::fd6818b::{Fd6818, Sound, AFC_DISABLE_BIT, REG_AFC_DISABLE, REG_AF_OUT, REG_BANDWIDTH, REG_IF_SEL, REG_STATE, REG_TONE_FREQ, REG_TONE_GAIN, MORSE_GAIN, STATE_TX_ON, STATE_TX_TONE};
 use crate::drivers::norflash::NorFlash;
 use crate::drivers::rda5807::Rda5807;
 use crate::hal::adc::Adc;
@@ -29,6 +30,10 @@ const BATTERY: u8 = 1;
 
 /// How long the tone at the end of a transmission lasts, in milliseconds.
 const TAIL: u32 = 300;
+/// So many milliseconds the transmitter is on before the beep that says "now you can talk".
+const OPENS: u32 = 150;
+#[link_section = ".errand17"]
+static BEEPS: [[u8; beeps::LONG]; beeps::NEWS as usize] = beeps::TUNES;
 /// Polls (10 ms apart) before the speaker opens, and before it closes: a weak, fluttering signal rides through instead of cutting in and
 /// out.
 const OPEN: i8 = 2;
@@ -62,7 +67,6 @@ const FADES: u8 = 8;
 /// Morse: from this number on `tone` isn't a touch tone, but the key's: up, and down. 700 Hz, as loud as one of the two in a touch tone.
 const KEYED: u8 = 98;
 const MORSE_TONE: u16 = 7_227;
-const MORSE_GAIN: u16 = 0xE000;
 /// Digital voices: in tenths of a millisecond, how long the speaker stays on after the last that came, and how long the radio waits for more before it listens as usual again. If nothing came at all, it
 /// wasn't one: a beginning of a frame comes at least every 1,800.
 const FADES_AWAY: u32 = 2_000;
@@ -464,23 +468,58 @@ impl<'a> Radio<'a> {
         }
     }
 
-    /// Short tones on the speaker, hertz and milliseconds: a key was pressed, or something ended. Not while somebody is heard, nor while the modem waits for a text: it would be deaf for a
-    /// moment, and if that's when one begins, it's lost. A digital voice would have to begin anew.
-    pub fn beep(&mut self, syst: &mut SYST, tones: &[(u16, u8)]) {
-        if self.voice || digital::runs() || self.sending || self.asked.is_some() || self.chip.modem {
+    /// One of our own beeps, by its number (`core/src/beeps.rs`, and `parts::ring` fetches this). Those for the end go out on the air, in place of the microphone, and whoever sends one hears it, too. All others are for
+    /// the owner alone: a key was pressed, the time is up, they're choosing one, or now they can talk. For that one the microphone stays closed, and the transmitter is on for a moment before it: so whoever is far away,
+    /// or a repeater, has opened by the time somebody speaks. Not while somebody is heard, and not into a text or a hidden radio's call. A key's has to stay away from two more, because nothing else happens while it sounds: when
+    /// an app asks the receiver something, and while the modem waits for a text. Morse would get a gap, and a text might lose words.
+    #[link_section = ".errand17"]
+    pub fn our_beep(&mut self, syst: &mut SYST, n: u8) {
+        let tune = match BEEPS.get(n as usize - 1) {
+            Some(t) => t,
+            None => return,
+        };
+        if self.sending {
+            if self.chip.modem || self.tone >= KEYED || n > 2 * beeps::MANY {
+                return;
+            }
+            self.chip.write_reg(syst, REG_TONE_GAIN, 0);
+            self.chip.write_reg(syst, REG_STATE, STATE_TX_TONE);
+        } else if self.voice || self.asked.is_some() || self.chip.modem {
             return;
         }
-        self.wake(syst);
-        for (i, &(hz, ms)) in tones.iter().enumerate() {
-            self.chip.beep(syst, hz as u32);
-            if i == 0 {
-                delay::ms(syst, 2);
-                self.speaker(true);
+        if self.sending && n > beeps::MANY {
+            self.speaker(true);
+            self.chip.sound(syst, Sound::Beep, true);
+            let (mut player, mut was) = (beeps::Player::NEW, 0);
+            while let Some(hz) = player.next(tune) {
+                if hz != was {
+                    was = hz;
+                    self.chip.write_reg(syst, REG_TONE_FREQ, Fd6818::tone_reg_word(hz));
+                    self.chip.write_reg(syst, REG_TONE_GAIN, if hz > 0 { MORSE_GAIN } else { 0 });
+                }
+                delay::ms(syst, beeps::STEP);
             }
-            delay::ms(syst, ms as u32);
+            self.speaker(false);
+        } else {
+            digital::our_beep_begins();
+            delay::ms(syst, 3);
+            self.speaker(true);
+            if self.sending {
+                // The speaker is on meanwhile, so its amplifier is surely awake by the first note, which may be a short one.
+                delay::ms(syst, OPENS);
+            }
+            digital::our_beep_plays(tune);
+            self.speaker(false);
+            digital::our_beep_ends();
         }
-        self.speaker(false);
-        self.chip.beep_off(syst);
+        if self.sending {
+            self.chip.write_reg(syst, REG_TONE_GAIN, 0);
+            self.chip.sound(syst, Sound::Mute, true);
+            if n <= beeps::MANY {
+                // Now they can talk. Behind the other one the microphone stays closed: what's left is the end of the transmission.
+                self.chip.write_reg(syst, REG_STATE, STATE_TX_ON);
+            }
+        }
     }
 
     /// Plays an FM station beside everything else, or none: 0. True if that's new.
@@ -702,7 +741,8 @@ impl<'a> Radio<'a> {
         if digital::two() {
             return None;
         }
-        if !digital::runs() || digital::kit().calls == self.calls {
+        // During a check the kit isn't there, but perhaps the settings, or an app: whoever asked then would jump into the middle of it.
+        if !digital::runs() || digital::checks() || digital::kit().calls == self.calls {
             return None;
         }
         self.calls = digital::kit().calls;

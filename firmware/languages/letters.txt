@@ -720,6 +720,9 @@ ja 2 削 17 0 0 0 6d86 2d86 2b66 c66 7f66 6166 6166 7f66 6166 6166 7f86 6186 618
 ja 0 前 12 208 110 ffe 0 7d4 454 7d4 454 7d4 444 4cc
 ja 1 前 13 0 0 0 618 330 1ffe 0 fac cac fac cac fac ccc ddc 0
 ja 2 前 17 0 0 0 1830 c60 fffe 0 7e0c 66cc 66cc 7ecc 66cc 66cc 7ecc 66cc 660c 660c 6e3c 0 0 0
+ja 0 剣 12 102 28a 44a baa 10a fea 92a fea 102 282 c6e
+ja 1 剣 13 0 0 0 306 596 cd6 1756 316 1fd6 1b56 1fd6 306 586 1cde 0
+ja 2 剣 17 0 0 0 c06 c06 1636 3336 5db6 ccb6 7fb6 6db6 6db6 7fb6 c36 1606 3306 6186 c01e 0 0 0
 ja 0 力 12 40 40 7fe 42 42 42 82 82 102 202 c1c
 ja 1 力 13 0 0 0 c0 c0 ffe c6 c6 c6 186 186 306 606 1c3c 0
 ja 2 力 17 0 0 0 600 600 600 600 fffc 60c 60c 60c c0c c0c c0c 180c 1818 3018 60f0 0 0 0
@@ -1254,6 +1257,12 @@ ja 2 種 17 0 0 0 1c3c f3e0 3060 37fe fc60 33fc 336c 7bfc 6b6c b3fc b060 33fc 30
 ja 0 空 12 40 ffe 912 210 c1e 0 7fc 40 40 40 ffe
 ja 1 空 13 0 0 0 c0 1ffe 1b36 630 1c3e 0 ffc c0 c0 c0 1ffe 0
 ja 2 空 17 0 0 0 180 180 7ffe 6006 66c6 6c0 cc6 787c 0 0 1ff8 180 180 180 7ffe 0 0 0
+ja 0 竜 12 40 7fc 208 110 ffe 444 7fc 444 7fc 42 3e
+ja 1 竜 13 0 0 0 c0 ffc 618 330 1ffe ccc ffc ccc ffc c6 7e 0
+ja 2 竜 17 0 0 0 180 180 7ffe c30 660 ffff 0 1ff8 1998 1ff8 1998 1998 1ffb 183 ff 0 0 0
+ja 0 笛 12 420 7be 948 40 7fc 444 444 7fc 444 444 7fc
+ja 1 笛 13 0 0 0 c60 f7e 1ad8 c0 ffc ccc ccc ffc ccc ccc ffc 0
+ja 2 笛 17 0 0 0 1830 1830 3f7f 6cd8 c58c 180 3ffc 318c 318c 318c 3ffc 318c 318c 318c 3ffc 0 0 0
 ja 0 符 12 420 7be 948 200 208 4fe c08 488 448 408 438
 ja 1 符 13 0 0 0 c60 f7e 1ad8 600 618 dfe 1c18 d98 cd8 c18 c78 0
 ja 2 符 17 0 0 0 3060 3060 3f7f 6cd8 c58c 18 1818 2fff 7018 b618 3318 3198 3018 3018 3078 0 0 0
@@ -1362,6 +1371,9 @@ ja 2 覚 17 0 0 0 1b18 d98 30 7ffe 6006 6ff6 c30 ff0 c30 ff0 c30 ff0 663 1c63 f0
 ja 0 親 12 13e fe2 47e 2a2 ffe 122 ffe 394 554 924 146
 ja 1 親 13 0 0 0 37e 1fe6 cfe 566 1ffe 366 1ffe 7ac aac 1b6c 2ce 0
 ja 2 親 17 0 0 0 1800 18fe fec6 66fe 36c6 2cc6 fefe 18c6 fec6 38fe 3c58 5658 5b5b d8db 1b8f 0 0 0
+ja 0 角 12 200 3f0 410 ffc 444 7fc 444 7fc 404 404 81c
+ja 1 角 13 0 0 0 600 7f0 c30 1ffc ccc ffc ccc ffc c0c c0c 183c 0
+ja 2 角 17 0 0 0 600 7e0 c60 18c0 7ffc 198c 198c 1ffc 198c 198c 1ffc 180c 300c 300c 603c 0 0 0
 ja 0 解 12 23e 392 492 fe6 540 7d4 55e 7e4 45e 444 8c4
 ja 1 解 13 0 0 0 67e 7b6 db6 1fee ac0 fac abe fec cbe ccc 19cc 0
 ja 2 解 17 0 0 0 3000 3dfe 6c66 6c66 fec6 57bc 55b0 7db0 55fe 5730 7e30 67ff 6630 c630 de30 0 0 0
@@ -1566,6 +1578,9 @@ ko 2 거 17 0 0 0 0 0 c 7f8c 18c 18c 18c 17c 30c 30c 60c 1c0c 700c c c c 0 0
 ko 0 걸 12 fc4 44 5c 84 f04 0 7fc 4 7fc 400 7fc
 ko 1 걸 13 0 0 0 1fcc cc bc 18c 1f0c 0 ffc c ffc c00 ffc 0
 ko 2 걸 17 0 0 0 0 0 7f8c 18c 18c 37c 30c e0c 780c c 0 3ffc c 3ff8 3000 1ffc 0 0
+ko 0 검 12 fc4 44 5c 84 104 e04 0 7fc 404 404 7fc
+ko 1 검 13 0 0 0 1fcc cc bc 18c 30c 1e0c 0 ffc c0c c0c ffc 0
+ko 2 검 17 0 0 0 0 0 7f8c 18c 18c 37c 30c e0c 780c c 0 3ffc 300c 300c 300c 1ffc 0 0
 ko 0 겁 12 fc4 44 5c 84 104 e04 0 404 7fc 404 7fc
 ko 1 겁 13 0 0 0 1fcc cc bc 18c 30c 1e0c 0 c0c ffc c0c ffc 0
 ko 2 겁 17 0 0 0 0 0 7f8c 18c 18c 37c 30c e0c 780c c 0 300c 300c 3ffc 300c 1ffc 0 0
@@ -2094,6 +2109,9 @@ ko 2 비 17 0 0 0 0 0 c 618c 618c 618c 618c 7f8c 618c 618c 618c 618c 3f8c c c c 
 ko 0 빼 12 a94 a94 a94 a94 f94 a9c a94 a94 a94 f94 14
 ko 1 빼 13 0 0 0 15ac 15ac 15ac 15ac 1fac 15bc 15ac 15ac 15ac 1fac 2c 0
 ko 2 빼 17 0 0 0 0 0 36 6db6 6db6 6db6 6db6 7fbe 6db6 6db6 6db6 6db6 3fb6 36 36 36 0 0
+ko 0 뿔 12 4a4 7bc 4a4 7bc ffe 40 7fc 4 7fc 400 7fc
+ko 1 뿔 13 0 0 0 d6c f7c d6c f7c 1ffe c0 ffc c ffc c00 ffc 0
+ko 2 뿔 17 0 0 0 0 0 32cc 32cc 3efc 32cc 1f7c 0 ffff 180 180 3ffc c 3ff8 3000 1ffc 0 0
 ko 0 삐 12 aa4 aa4 aa4 aa4 ee4 aa4 aa4 aa4 aa4 ee4 4
 ko 1 삐 13 0 0 0 156c 156c 156c 156c 1dec 156c 156c 156c 156c 1dec c 0
 ko 2 삐 17 0 0 0 0 0 c 6d8c 6d8c 6d8c 6d8c 7f8c 6d8c 6d8c 6d8c 6d8c 3f8c c c c 0 0
@@ -3129,6 +3147,9 @@ zh 2 制 17 0 0 0 c0c 6c0c 6c0c 7f6c cc6c c6c 1ffec c6c c6c 7f6c 6d6c 6d6c 6d8c 
 zh 0 前 12 208 110 ffe 0 7d4 454 7d4 454 7d4 444 4cc
 zh 1 前 13 0 0 0 618 330 1ffe 0 fac cac fac cac fac ccc ddc 0
 zh 2 前 17 0 0 0 3030 1830 1860 1fffe 0 7e18 66d8 66d8 7ed8 66d8 66d8 7ed8 6618 6618 5658 6c30 0 0
+zh 0 剑 12 102 28a 44a 82a 7ca 2a a2a 54a 542 e2 f0e
+zh 1 剑 13 0 0 0 306 596 cd6 1856 fd6 56 1656 ad6 ac6 1e6 1f1e 0
+zh 2 剑 17 0 0 0 180c 180c 2c0c 366c 636c c16c 17e6c 6c 336c 1b6c db6c 666c 660c f8c f82c 6018 0 0
 zh 0 剩 12 c2 70a 10a fea 54a d6a 54a d6a 382 542 92e
 zh 1 剩 13 0 0 0 1c6 f16 316 1fd6 ad6 1ad6 ad6 1ad6 786 ac6 1b5e 0
 zh 2 剩 17 0 0 0 f06 f806 1806 1ff86 5636 55b6 1d736 55b6 d5b6 15bb6 3c36 5636 db06 19986 1816 180c 0 0
@@ -4131,6 +4152,9 @@ zh 2 舶 17 0 0 0 1830 3030 7e60 65fc 758c 558c 558c 1fd8c 65fc 758c 558c 558c 6
 zh 0 船 12 23c 7a4 4a4 6a4 5c6 f80 4be 6a2 5a2 4a2 9be
 zh 1 船 13 0 0 0 67c f6c d6c d6c bce 1f80 d7e d66 b66 d66 1b7e 0
 zh 2 船 17 0 0 0 1800 30f8 7ed8 66d8 76d8 56d8 559e 1ff00 6600 75fc 558c 558c 658c c58c d5fc 18d8c 0 0
+zh 0 莫 12 110 ffe 110 7fc 404 7fc 404 ffe a0 318 c06
+zh 1 莫 13 0 0 0 330 1ffe 330 ffc c0c ffc c0c 1ffe 160 738 1c0e 0
+zh 2 莫 17 0 0 0 1860 1860 1fffe 1860 0 3ff0 3030 3ff0 3030 3ff0 300 fffc 580 cc0 3870 1e01e 0 0
 zh 0 获 12 110 ffe 110 a00 414 a12 2fe 610 a28 244 c82
 zh 1 获 13 0 0 0 330 1ffe 330 1600 c2c 1636 5fe e30 1658 6cc 1d86 0
 zh 2 获 17 0 0 0 1860 1860 1fffe 1860 ccc0 58b0 30d8 58c0 dffe 1b8c0 5960 d960 19b30 1b30 b618 6c0e 0 0
@@ -4164,6 +4188,9 @@ zh 2 见 17 0 0 0 0 3ff0 3030 3030 3330 3330 3330 3330 3330 35b0 35b0 d80 d80 19
 zh 0 规 12 27c 244 f54 254 254 f54 254 210 52a 54a 88e
 zh 1 规 13 0 0 0 6fc 6cc 1eac 6ac 6ac 1eac 6ac 630 b56 ad6 199e 0
 zh 2 规 17 0 0 0 3000 33fc 330c fb0c 336c 336c 336c 1ff6c 336c 32ac 30b0 59b0 6db0 cb36 18636 c1e 0 0
+zh 0 角 12 200 3f0 410 ffc 444 7fc 444 7fc 444 444 84c
+zh 1 角 13 0 0 0 600 7f0 c30 1ffc ccc ffc ccc ffc ccc ccc 18dc 0
+zh 2 角 17 0 0 0 1800 1800 3fe0 6060 c0c0 17ff8 6318 6318 7ff8 6318 6318 7ff8 6318 c318 c358 18030 0 0
 zh 0 解 12 23e 392 492 fe6 540 7d4 55e 7e4 55e 544 944
 zh 1 解 13 0 0 0 67e 7b6 db6 1fee ac0 fac abe fec abe acc 1acc 0
 zh 2 解 17 0 0 0 3000 31fc 7c6c 6c6c d8ac 17d98 5630 56b0 7efc 55b0 5630 7dfe 5630 d630 c630 18e30 0 0
@@ -4443,6 +4470,9 @@ zh 2 高 17 0 0 0 600 300 1fffe 0 1fe0 1860 1860 1fe0 0 fffc c00c dfec d86c d86c
 zh 0 黑 12 7fc 444 554 444 7fc 40 7fc 40 ffe 524 892
 zh 1 黑 13 0 0 0 ffc ccc aac ccc ffc c0 ffc c0 1ffe b6c 19b6 0
 zh 2 黑 17 0 0 0 0 7ff8 6318 5b58 6ad8 7ff8 300 300 7ff8 300 300 1fffe 0 d998 cccc 18ccc 0 0
+zh 0 龙 12 90 88 ffe a0 a0 124 128 230 222 462 89e
+zh 1 龙 13 0 0 0 1b0 198 1ffe 160 160 36c 358 670 666 ce6 19be 0
+zh 2 龙 17 0 0 0 c60 c30 c30 c00 1fffe d80 d98 d98 db0 1960 19c0 3186 3386 6586 ccfe 18000 0 0
 zh 0 ！ 12 0 200 700 700 700 200 200 200 0 200 0
 zh 1 ！ 13 0 0 0 0 600 f00 f00 f00 600 600 600 0 600 0 0
 zh 2 ！ 17 0 0 0 0 0 600 f00 f00 f00 f00 600 600 600 0 0 600 600 0 0 0 0

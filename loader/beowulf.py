@@ -1135,10 +1135,10 @@ class Loader:
                               "this with the copies.")
         self.have_copy()
         self.radio.percent(0)
-        # The settings are among them, so they come first.
-        news = self.fill("Writing the apps", APPS, apps, first_last=True)
+        # The settings are among the apps, and their words are with the letters: so those two come first, and never the settings without their words.
+        news = self.fill("Writing the letters", WORDS, words)
+        news |= self.fill("Writing the apps", APPS, apps, first_last=True)
         news |= self.fill("Writing the lists", LISTS, lists, first_last=True)
-        news |= self.fill("Writing the letters", WORDS, words)
         news |= self.fill("Writing the languages", LANGUAGES, languages)
         news |= self.fill("Writing the license questions", EXAMS, exams, first_last=True)
         if not news:

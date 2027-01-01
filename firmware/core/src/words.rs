@@ -317,32 +317,11 @@ words! {
     Vacation     BODY  90  "Vacation";
     Trip         BODY  90  "On the way";
     // the options of a channel
-    OptCode      BODY  80  "Code";
-    OptPower     BODY  80  "Power";
-    OptTalking   BODY  80  "Talking";
-    OptLicense   BODY  80  "License";
-    OptSquelch   BODY  80  "Squelch";
-    OptMatch     BODY 100  "Match a radio";
-    OptApps      BODY 100  "Apps";
-    /// Whether this channel is on the watch list, and what that's called.
-    OptWatch     BODY  80  "Watch it";
     OptBoth      BODY  80  "Watch list";
-    OptDirect    BODY 100  "Hear directly";
-    OptKeep      BODY 130  "Keep in Mine";
-    OptEdit      BODY 100  "Change it";
-    OptShift     BODY  80  "Shift";
-    OptTone      BODY  80  "Tone";
-    OptWidth     BODY  80  "Width";
     OptStep      BODY  80  "Step";
     Wide         BODY  60  "wide";
     Narrow       BODY  60  "narrow";
     // the settings
-    Settings     BODY  84  "Settings";
-    SetLight     BODY  80  "Light";
-    SetBeep      BODY  80  "Key beep";
-    SetLimit     BODY  80  "Talk limit";
-    SetSaver     BODY 100  "Battery saver";
-    SetVoice     BODY  90  "Hands-free";
     SetStorm     BODY 100  "Storm alert";
     Storm1       BODY 156  "Listen to what the";
     Storm2       BODY 156  "station says.";
@@ -350,8 +329,6 @@ words! {
     /// Its own name for itself.
     Itself       BODY  77  "English";
     SetCall      BODY 130  "My call sign";
-    SetQuestions BODY 130  "Set up again";
-    SetAbout     BODY 100  "About";
     Always       BODY  60  "always";
     // scanning
     Scanning     BODY  84  "Scanning";

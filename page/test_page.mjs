@@ -321,7 +321,46 @@ const examples = async (on, options, server, then = async () => {}) => Promise.a
   if (i === PARTS.length - 1) await then(p);
 }));
 
+// Its own beeps: each is heard as somebody chooses it, and both when they talk. What the page asks for is noted here, too.
+const beeps = async on => {
+  const p = await open(on, { viewport: { width: 1280, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' }, any, true);
+  await wait(p, 2500);
+  await p.evaluate(() => { window.notes = []; const was = AudioParam.prototype.setValueAtTime;
+    AudioParam.prototype.setValueAtTime = function (v, t) { notes.push([v, t]); return was.call(this, v, t); }; });
+  const press = async (k, ms = 80) => {
+    const key = p.locator(`.radio [data-k=${k}]`);
+    await key.dispatchEvent('pointerdown', { pointerId: 1 }); await wait(p, ms);
+    await key.dispatchEvent('pointerup', { pointerId: 1 }); await wait(p, 150);
+  };
+  // The notes, and how long each of them is there, in milliseconds: until the next one, with the pause between them.
+  const heard = async () => { const n = await p.evaluate(() => notes.splice(0)); return n.map(([v, t], i) => i + 1 < n.length ? `${v} ${Math.round((n[i + 1][1] - t) * 1000)}` : `${v}`).join(', '); };
+  const is = async (what, want) => { const got = await heard(); check(`${on}: ${what}`, got === want, `${got}, should be ${want}`); };
+  // An example answers the radio's first questions, and leaves it on channel 5.
+  await example(p, 'Talk for the first time');
+  await says(p, /462\.6625 MHz, low power/);
+  await wait(p, 4_000);
+  await press('menu', 1200);
+  for (const k of ['down', 'down', 'down']) await press(k);
+  await is('silent until somebody chooses one', '');
+  await press('menu');
+  await is('the one at the beginning is an R', '990 56, 660 112, 990');
+  await press('down'); await press('menu');
+  await is('the one at the end is a K', '660 112, 990 56, 660');
+  await shot(p, on);
+  await press('menu');
+  await is('and the next one a horn', '990 68, 660');
+  await press('exit');
+  await p.keyboard.down(' ');
+  check(`${on}: on the air`, await says(p, /on the air/, 4));
+  await wait(p, 900);
+  await is('heard while talking', '990 56, 660 112, 990');
+  await p.keyboard.up(' ');
+  await wait(p, 300);
+  await is('and when the button is let go', '990 68, 660');
+};
+
 await Promise.all([
+  beeps('beeps'),
   beside('chart on a desktop', { viewport: { width: 1280, height: 900 }, colorScheme: 'light' }, 6),
   beside('chart on a tablet', { viewport: { width: 768, height: 1000 }, colorScheme: 'dark' }, 2),
   beside('chart on a phone', { ...pw.devices['Pixel 7'], colorScheme: 'light' }, 1),

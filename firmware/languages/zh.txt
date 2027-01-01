@@ -108,38 +108,16 @@ Work           |  7 | Work                     | 公司
 Weekend        |  7 | Weekend                  | 周末
 Vacation       |  7 | Vacation                 | 度假
 Trip           |  7 | On the way               | 路上
-OptCode        |  6 | Code                     | 编码
-OptPower       |  6 | Power                    | 功率
-OptTalking     |  6 | Talking                  | 发射
-OptLicense     |  6 | License                  | 执照
-OptSquelch     |  6 | Squelch                  | 静噪
-OptMatch       |  8 | Match a radio            | 自动对频
-OptApps        |  8 | Apps                     | 应用
-OptWatch       |  6 | Watch it                 | 守候
 OptBoth        |  6 | Watch list               | 守候列表
-OptDirect      |  8 | Hear directly            | 直接收听
-OptKeep        | 10 | Keep in Mine             | 存到我的
-OptEdit        |  8 | Change it                | 修改
-OptShift       |  6 | Shift                    | 频差
-OptTone        |  6 | Tone                     | 亚音
-OptWidth       |  6 | Width                    | 带宽
 OptStep        |  6 | Step                     | 步进
 Wide           |  5 | wide                     | 宽
 Narrow         |  5 | narrow                   | 窄
-Settings       |  7 | Settings                 | 设置
-SetLight       |  6 | Light                    | 背光
-SetBeep        |  6 | Key beep                 | 按键音
-SetLimit       |  6 | Talk limit               | 发射限时
-SetSaver       |  8 | Battery saver            | 省电
-SetVoice       |  7 | Hands-free               | 声控
 SetStorm       |  8 | Storm alert              | 风暴警报
 Storm1         | 13 | Listen to what the       | 请收听
 Storm2         | 13 | station says.            | 天气台的内容。
 SetLanguage    |  5 | Language                 | 语言
 Itself         |  6 | English                  | 简体中文
 SetCall        | 10 | My call sign             | 我的呼号
-SetQuestions   | 10 | Set up again             | 重新设置
-SetAbout       |  8 | About                    | 关于
 Always         |  5 | always                   | 常亮
 Scanning       |  7 | Scanning                 | 扫描中
 Looking        |  9 | Looking around           | 正在搜索
@@ -372,6 +350,34 @@ SpellHint      | 12 | Say it, then look.       | 先说，再看答案。
 KeyPractice    |  4 | Practice                 | 练习
 KeyShow        |  4 | Show                     | 显示
 Lingo          | 10 | Ham lingo                | 火腿用语
+OptCode        |  6 | Code                     | 编码
+OptPower       |  6 | Power                    | 功率
+OptTalking     |  6 | Talking                  | 发射
+OptLicense     |  6 | License                  | 执照
+OptSquelch     |  6 | Squelch                  | 静噪
+OptMatch       |  8 | Match a radio            | 自动对频
+OptApps        |  8 | Apps                     | 应用
+OptWatch       |  6 | Watch it                 | 守候
+OptDirect      |  8 | Hear directly            | 直接收听
+OptKeep        | 10 | Keep in Mine             | 存到我的
+OptEdit        |  8 | Change it                | 修改
+OptShift       |  6 | Shift                    | 频差
+OptTone        |  6 | Tone                     | 亚音
+OptWidth       |  6 | Width                    | 带宽
+Settings       |  7 | Settings                 | 设置
+SetLight       |  6 | Light                    | 背光
+SetBeep        |  6 | Key beep                 | 按键音
+SetLimit       |  6 | Talk limit               | 发射限时
+SetSaver       |  8 | Battery saver            | 省电
+SetVoice       |  7 | Hands-free               | 声控
+SetQuestions   | 10 | Set up again             | 重新设置
+SetAbout       |  8 | About                    | 关于
+SetStart       |  8 | Start beep               | 开始提示音
+SetEnd         |  8 | End beep                 | 结束提示音
+TuneMorse      |  4 | Morse                    | 莫尔斯
+TuneHorn       |  4 | Horn                     | 号角
+TuneDragon     |  4 | Dragon                   | 龙
+TuneSword      |  4 | Sword                    | 剑
 Few1           | 13 | Hold the blue key on a   | 在喜欢的频道上
 Few2           | 13 | channel you like.        | 长按蓝键。
 FewOff         | 13 | Hold blue: on or off     | 长按蓝键：加入或移除

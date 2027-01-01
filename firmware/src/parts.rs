@@ -57,6 +57,26 @@ static TWO: beowulf_core::p25::two::Kit = beowulf_core::p25::two::Kit::NEW;
 #[used]
 #[link_section = ".extra12.doors"]
 static GROUP: [u8; beowulf_core::p25::GROUP.len()] = *beowulf_core::p25::GROUP;
+/// Our own beeps are an errand (`extra::errand`).
+type Ring = fn(&mut Radio, &mut SYST, u8);
+#[used]
+#[link_section = ".errand17.doors"]
+static BEEPS: Ring = our_beep;
+
+#[link_section = ".errand17"]
+fn our_beep(radio: &mut Radio, syst: &mut SYST, n: u8) {
+    radio.our_beep(syst, n);
+}
+
+/// One of them, by its number (`core/src/beeps.rs`), 0 for none: for the owner alone, or on the air at the end of a transmission. Without the memory chip there are none, and none during a digital voice: that needs the
+/// same timer, and while it's worked out the stack gets almost down to the place of the errands.
+#[inline(never)]
+pub fn ring(radio: &mut Radio, syst: &mut SYST, m: &mut NorFlash, n: u8) {
+    if n > 0 && !crate::digital::runs() && beowulf_core::extra::errand(m, Part::Beeps) {
+        let door: Ring = unsafe { core::mem::transmute(core::ptr::read_volatile(beowulf_core::extra::ERRANDS_AT as *const usize)) };
+        door(radio, syst, n);
+    }
+}
 
 type Round = fn(&mut Radio, &mut SYST, &mut Ui, &Status, &mut NorFlash);
 type Read = fn(&mut NorFlash, u8, &'static mut [u8; words::ROOM]) -> Lang;

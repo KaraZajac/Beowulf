@@ -12,6 +12,7 @@
 use core::ptr::{addr_of_mut, read_volatile, write_volatile};
 
 use at32f421_pac as pac;
+use beowulf_core::beeps::{Player, LONG, STEP};
 use beowulf_core::p25::check::{Check, Is};
 use beowulf_core::p25::{Digital, Kit, LOST, MIDDLE, PULSE, SOUND};
 #[cfg(feature = "two")]
@@ -351,10 +352,61 @@ pub fn start(strong: u16, #[cfg(feature = "two")] phase_2: bool) {
     #[cfg(not(feature = "two"))]
     set(0x4002_005C, SOUND as u32);
     timers(&STARTS);
-    // The pin is the timer's.
+    pin();
+    go(strong, false);
+}
+
+/// The speaker's pin is the timer's.
+#[inline(never)]
+fn pin() {
     set(A + 0x24, get(A + 0x24) & !(15 << 12) | 2 << 12);
     set(A, get(A) & !(3 << 22) | 2 << 22);
-    go(strong, false);
+}
+
+/// Timer 1, its flag for a new value, and the value in its fourth channel.
+const PULSES: usize = 0x4001_2C00;
+
+/// One of our own beeps (`beeps.rs`) out of the processor's pin, as the digital voices come out of it, with nothing but this loop. It lasts as long as it lasts, a quarter of a second at most. The radio chip has no
+/// part in it: whatever that sounds while it transmits could go out on the air, and this is for the owner alone. Not while a digital voice is heard, which needs the same timer: `parts::ring` looks after that.
+#[link_section = ".errand17"]
+pub fn our_beep_plays(tune: &[u8; LONG]) {
+    let (mut player, mut phase, mut turn) = (Player::NEW, 0i32, 0);
+    loop {
+        // Behind the end there's a moment of silence.
+        let next = player.next(tune);
+        let hz = next.unwrap_or(0) as i32;
+        if hz > 0 {
+            turn = hz * 8 + hz / 5;
+        }
+        for _ in 0..8 * STEP {
+            // 8,000 times a second.
+            while get(PULSES + 0x10) & 1 == 0 {}
+            set(PULSES + 0x10, 0);
+            phase = (phase + turn) as i16 as i32;
+            // A tone ends where it goes through the middle, or it would click.
+            if hz == 0 && phase.abs() < turn {
+                (phase, turn) = (0, 0);
+            }
+            // A parabola up and one down: nobody hears that it isn't quite a sine.
+            set(PULSES + 0x40, (MIDDLE as i32 + (phase * (0x8000 - phase.abs()) >> 19)) as u32);
+        }
+        crate::keys::look();
+        if next.is_none() {
+            break;
+        }
+    }
+}
+
+/// The pin is in the middle before the speaker is on, and until it's off: otherwise it would click.
+#[link_section = ".errand17"]
+pub fn our_beep_begins() {
+    timers(&STARTS[..QUICK]);
+    pin();
+}
+
+#[link_section = ".errand17"]
+pub fn our_beep_ends() {
+    set(PULSES + 0x44, 0);
 }
 
 /// Only to find out whether it's a digital voice: no sound, and nothing in the working memory has to make room.

@@ -108,38 +108,16 @@ Work           | 12 | Work                     | Kantor
 Weekend        | 12 | Weekend                  | Akhir pekan
 Vacation       | 12 | Vacation                 | Liburan
 Trip           | 12 | On the way               | Perjalanan
-OptCode        | 11 | Code                     | Kode
-OptPower       | 11 | Power                    | Daya
-OptTalking     | 11 | Talking                  | Bicara
-OptLicense     | 11 | License                  | Izin
-OptSquelch     | 11 | Squelch                  | Squelch
-OptMatch       | 14 | Match a radio            | Samakan radio
-OptApps        | 14 | Apps                     | Aplikasi
-OptWatch       | 11 | Watch it                 | Pantau
 OptBoth        | 11 | Watch list               | Pantauan
-OptDirect      | 14 | Hear directly            | Langsung
-OptKeep        | 18 | Keep in Mine             | Simpan di Milikku
-OptEdit        | 14 | Change it                | Ubah
-OptShift       | 11 | Shift                    | Offset
-OptTone        | 11 | Tone                     | Tone
-OptWidth       | 11 | Width                    | Lebar
 OptStep        | 11 | Step                     | Langkah
 Wide           |  8 | wide                     | lebar
 Narrow         |  8 | narrow                   | sempit
-Settings       | 12 | Settings                 | Setelan
-SetLight       | 11 | Light                    | Lampu
-SetBeep        | 11 | Key beep                 | Nada tombol
-SetLimit       | 11 | Talk limit               | Batas
-SetSaver       | 14 | Battery saver            | Hemat baterai
-SetVoice       | 12 | Hands-free               | Handsfree
 SetStorm       | 14 | Storm alert              | Siaga badai
 Storm1         | 22 | Listen to what the       | Dengarkan apa kata
 Storm2         | 22 | station says.            | stasiun itu.
 SetLanguage    |  9 | Language                 | Bahasa
 Itself         | 11 | English                  | Indonesia
 SetCall        | 18 | My call sign             | Tanda panggil saya
-SetQuestions   | 18 | Set up again             | Siapkan lagi
-SetAbout       | 14 | About                    | Tentang
 Always         |  8 | always                   | selalu
 Scanning       | 12 | Scanning                 | Memindai
 Looking        | 16 | Looking around           | Menjelajah
@@ -372,6 +350,34 @@ SpellHint      | 21 | Say it, then look.       | Ucapkan, lalu lihat.
 KeyPractice    |  8 | Practice                 | Latihan
 KeyShow        |  8 | Show                     | Lihat
 Lingo          | 18 | Ham lingo                | Istilah radio
+OptCode        | 11 | Code                     | Kode
+OptPower       | 11 | Power                    | Daya
+OptTalking     | 11 | Talking                  | Bicara
+OptLicense     | 11 | License                  | Izin
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Samakan radio
+OptApps        | 14 | Apps                     | Aplikasi
+OptWatch       | 11 | Watch it                 | Pantau
+OptDirect      | 14 | Hear directly            | Langsung
+OptKeep        | 18 | Keep in Mine             | Simpan di Milikku
+OptEdit        | 14 | Change it                | Ubah
+OptShift       | 11 | Shift                    | Offset
+OptTone        | 11 | Tone                     | Tone
+OptWidth       | 11 | Width                    | Lebar
+Settings       | 12 | Settings                 | Setelan
+SetLight       | 11 | Light                    | Lampu
+SetBeep        | 11 | Key beep                 | Nada tombol
+SetLimit       | 11 | Talk limit               | Batas
+SetSaver       | 14 | Battery saver            | Hemat baterai
+SetVoice       | 12 | Hands-free               | Handsfree
+SetQuestions   | 18 | Set up again             | Siapkan lagi
+SetAbout       | 14 | About                    | Tentang
+SetStart       | 14 | Start beep               | Bip awal
+SetEnd         | 14 | End beep                 | Bip akhir
+TuneMorse      |  8 | Morse                    | Morse
+TuneHorn       |  8 | Horn                     | Trompet
+TuneDragon     |  8 | Dragon                   | Naga
+TuneSword      |  8 | Sword                    | Pedang
 Few1           | 22 | Hold the blue key on a   | Tahan tombol biru di
 Few2           | 22 | channel you like.        | kanal yang disukai.
 FewOff         | 22 | Hold blue: on or off     | Tahan biru: ya/tidak

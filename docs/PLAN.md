@@ -135,6 +135,12 @@ Tap and hold for every key are in the [picture](../design/keys.png). The idea: f
 **Touch tones** (DTMF) are how hams talk to a repeater's controller: switching it on, or linking it to another one far away. The tone goes out instead of the voice, at least a
 tenth of a second long, whoever dials hears it, and the last eight stand on the screen. Not with locked keys, and not hands-free, where any key ends the transmission.
 
+**Beeps of our own** (a user's wish; that they should sound like nobody else's was Kara's idea, 2026-12-31). Nobody has them who didn't turn them on: two lines in the settings, and each choice is heard right away.
+"Start beep" says that one can talk now. Only the owner hears it: the transmitter has been on for 0.15 seconds by then, so whoever is far away, or a repeater, has opened, and the microphone opens behind the beep. Beginners often speak
+too early, and their first word is lost. "End beep" comes when the button is let go, for everybody: over to you. Not in a text, a hidden radio's call, or an alarm, and hands-free has no first one, because whoever talks there is talking already.
+There are four pairs (`firmware/core/src/beeps.rs`), and they can be mixed: **Morse,** R for ready and K for "over to you", which is the first letter that "Learn Morse" teaches; the horn of the king's hall; the dragon; and the sword.
+MDC-1200, which was wished for, too, isn't planned for now: only radios with MDC could show its number, and on the family channels the rules allow data only for short texts and places.
+
 **Hearing them directly** (hams call it reverse): the radio listens on the frequency the others use to talk to the repeater. Whoever can be heard that way is close enough to talk
 without it. It's in the options of a channel with a repeater: only hams need it, and only now and then, so it has no key of its own any more (Kara, 2026-12-31). The same line, the red key or another channel ends it, and so does the talk button: the answer comes through the repeater.
 
@@ -218,7 +224,7 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Scan | 90 ms a channel; stops when someone talks, goes on two seconds after |
 | Talking is off | says which kind of channel it is, and that you can listen |
 | High power | "Power" in the options goes up from what the rules allow on this channel. The last step, to high, is the owner's own choice where that's more, and this says so, once |
-| Settings | light, key beep, talk limit, battery saver, hands-free, storm alert, language, my call sign, set up again, about |
+| Settings | light, key beep, start beep, end beep, talk limit, battery saver, hands-free, storm alert, language, my call sign, set up again, about |
 | My call sign | in the settings, or a name. It stands under BEOWULF when the radio is turned on, and every message carries it. Whoever has told it theirs is reminded to say it after ten minutes of talking on ham channels (97.119). The radio never says it by itself |
 
 ### Turning on
@@ -314,7 +320,7 @@ Several texts wait in line. What still waits when "Messages" is closed stays "no
   went out just before. So a text may have to wait there for half a minute.
 - **Not over a repeater:** the modem's signal has parts that are too low for one, so it would hardly get through (nobody has tried). And where GMRS repeaters listen nobody may send data at all.
 
-They arrive only while "Messages" is open. The keys make no sound there, even if they do elsewhere: a beep makes the modem deaf for a moment, and a text that begins just then is lost. The last 192 at least stay in the memory chip, until the owner erases them: lime, in the list. The hash key there changes the name.
+They arrive only while "Messages" is open. The keys make no sound there, even if they do elsewhere: a beep holds everything else up for a moment, and a text that's just coming in could lose words. The last 192 at least stay in the memory chip, until the owner erases them: lime, in the list. The hash key there changes the name.
 
 **The rule for family radio.** Only certified transmitters may be used on FRS, GMRS and MURS (47 CFR 95.335), and a radio that also works on the ham bands can't be certified for GMRS (95.1761(c)). So talking
 there with a UV-5RM isn't allowed, even with a GMRS license. Listening is. That's why talking there is off until the owner switches it on, after one plain sentence about the rule.
@@ -330,17 +336,19 @@ into the memory chip. The [digital voices](P25.md) took all of the 8 KB that wer
 With the digital voices 8 bytes were left, and every repair became a puzzle. So on 2026-12-30 Kara wanted more of it out of the program: helpers that only parts need went into those, and the busy view's measuring to its screen.
 That made 1 KB, and nothing that the radio does has changed. For Phase 2 of the digital voices radio sense's search went to the part with the lists, reading another language than English to the
 part with the languages, and the lookup of a digital call's group into the kit of the digital voices: 2 KB more. Then the program as a whole was made smaller without moving anything, by building it for size
-(`firmware/build.sh` says how): 3.8 KB. The check that recognizes digital voices took some of that again. In 0.6.0 2 KB are free, and without Phase 2 it would be 4.8. The watch list took 620 bytes of them. The narrower filter for noisy stations, what digital voices needed after 0.6.0 and the first steps took most of the rest. Then the watch list's scan took the place of watching it in the background, and 0.2 KB are left in 0.7.0. What has to stay is whatever a radio with an empty memory chip needs: starting, the cable, and the talk button with its screen. CHIRP's language stays, too: while a computer works on the radio,
+(`firmware/build.sh` says how): 3.8 KB. The check that recognizes digital voices took some of that again. In 0.6.0 2 KB are free, and without Phase 2 it would be 4.8. The watch list took 620 bytes of them. The narrower filter for noisy stations, what digital voices needed after 0.6.0 and the first steps took most of the rest. Then the watch list's scan took the place of watching it in the background, and 0.2 KB are left in 0.7.0. Our own beeps cost nothing of that: what plays them is an errand (below), and for the two lines in the settings most of the
+settings' words moved to the memory chip. What has to stay is whatever a radio with an empty memory chip needs: starting, the cable, and the talk button with its screen. CHIRP's language stays, too: while a computer works on the radio,
 the stack needs the place of the parts.
 
 **What isn't needed all the time lies in the memory chip,** and is fetched into the working memory when somebody wants it, in some 15 ms. Of the 16 KB of working memory the program always remembers 3.25, 2.75 of them the
-words of a language (2,816 bytes; the longest, Español, takes 2,186 since 0.7.0, so there's half a KB to be had). The stack goes 5.5 KB deep while the radio starts, and 4.7 at most once it runs (measured in the emulator, 2026-12-29). So 6.25 KB are free for one part at a time,
+words of a language (2,816 bytes; the longest, Español, takes 2,186 since 0.7.0, so there's half a KB to be had). The stack goes 5.5 KB deep while the radio starts, almost as deep while a digital voice is worked out and somebody presses keys, and 4.7 at most otherwise (measured in the emulator, 2026-12-29 and 2026-12-31). So 6.25 KB are free for one part at a time,
 its program and what it remembers. Until 2026-12-30 it was 6 KB, and the words had 256 bytes more: Phase 2 needed them.
+Something small that's only needed for a moment is an **errand** (since 2026-12-31): it's fetched into the lowest kilobyte of the stack, runs once and is forgotten, while the part beside it stays. Our own beeps are the first one, 0.8 KB. There are none during a digital voice.
 There are two kinds. The apps are opened from their list: "First steps", "What do I say?" together with the spelling alphabet, "Ham lingo", the picture of the band together with who was on the air, "Match a radio" together with "Find a transmitter" and "A quiet channel", "My channels", "Messages", "SSB and Morse" together with
 "Share this channel", "Hide a radio" together with "Learn Morse", "License practice", and in one part together the animation, the list of the apps with its pictures, "About", the languages and the call sign. The
 others are screens of the program itself: options and settings in one part, groups, channels and bars in the second, the first questions and places in the third. One more has no program in it, only what digital voices need beside theirs. All parts are compiled together with the firmware and carry its stamp: one
 that's missing, damaged or made for another version isn't run. Without them the radio works on its channels and scans, and says that a computer can bring what's missing. The list of the apps has only those
-that are there, so a radio could do without some of them. They take 84 of the 96 KB they have.
+that are there, so a radio could do without some of them. They take 88 of the 96 KB they have.
 
 **The memory chip, 2,048 KB:**
 

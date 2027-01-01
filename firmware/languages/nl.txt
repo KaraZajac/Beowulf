@@ -108,38 +108,16 @@ Work           | 12 | Work                     | Werk
 Weekend        | 12 | Weekend                  | Weekend
 Vacation       | 12 | Vacation                 | Vakantie
 Trip           | 12 | On the way               | Onderweg
-OptCode        | 11 | Code                     | Code
-OptPower       | 11 | Power                    | Vermogen
-OptTalking     | 11 | Talking                  | Zenden
-OptLicense     | 11 | License                  | Licentie
-OptSquelch     | 11 | Squelch                  | Squelch
-OptMatch       | 14 | Match a radio            | Radio kopiëren
-OptApps        | 14 | Apps                     | Apps
-OptWatch       | 11 | Watch it                 | Volgen
 OptBoth        | 11 | Watch list               | Volglijst
-OptDirect      | 14 | Hear directly            | Direct horen
-OptKeep        | 18 | Keep in Mine             | Bewaar in Eigen
-OptEdit        | 14 | Change it                | Wijzigen
-OptShift       | 11 | Shift                    | Shift
-OptTone        | 11 | Tone                     | Toon
-OptWidth       | 11 | Width                    | Breedte
 OptStep        | 11 | Step                     | Stap
 Wide           |  8 | wide                     | breed
 Narrow         |  8 | narrow                   | smal
-Settings       | 12 | Settings                 | Instellingen
-SetLight       | 11 | Light                    | Licht
-SetBeep        | 11 | Key beep                 | Toetspiep
-SetLimit       | 11 | Talk limit               | Zendlimiet
-SetSaver       | 14 | Battery saver            | Accu sparen
-SetVoice       | 12 | Hands-free               | Handsfree
 SetStorm       | 14 | Storm alert              | Stormalarm
 Storm1         | 22 | Listen to what the       | Luister wat de
 Storm2         | 22 | station says.            | zender zegt.
 SetLanguage    |  9 | Language                 | Taal
 Itself         | 11 | English                  | Nederlands
 SetCall        | 18 | My call sign             | Mijn roepletters
-SetQuestions   | 18 | Set up again             | Opnieuw instellen
-SetAbout       | 14 | About                    | Over
 Always         |  8 | always                   | altijd
 Scanning       | 12 | Scanning                 | Scannen
 Looking        | 16 | Looking around           | Rondkijken
@@ -372,6 +350,34 @@ SpellHint      | 21 | Say it, then look.       | Zeg het en kijk dan.
 KeyPractice    |  8 | Practice                 | Oefenen
 KeyShow        |  8 | Show                     | Toon
 Lingo          | 18 | Ham lingo                | Radiojargon
+OptCode        | 11 | Code                     | Code
+OptPower       | 11 | Power                    | Vermogen
+OptTalking     | 11 | Talking                  | Zenden
+OptLicense     | 11 | License                  | Licentie
+OptSquelch     | 11 | Squelch                  | Squelch
+OptMatch       | 14 | Match a radio            | Radio kopiëren
+OptApps        | 14 | Apps                     | Apps
+OptWatch       | 11 | Watch it                 | Volgen
+OptDirect      | 14 | Hear directly            | Direct horen
+OptKeep        | 18 | Keep in Mine             | Bewaar in Eigen
+OptEdit        | 14 | Change it                | Wijzigen
+OptShift       | 11 | Shift                    | Shift
+OptTone        | 11 | Tone                     | Toon
+OptWidth       | 11 | Width                    | Breedte
+Settings       | 12 | Settings                 | Instellingen
+SetLight       | 11 | Light                    | Licht
+SetBeep        | 11 | Key beep                 | Toetspiep
+SetLimit       | 11 | Talk limit               | Zendlimiet
+SetSaver       | 14 | Battery saver            | Accu sparen
+SetVoice       | 12 | Hands-free               | Handsfree
+SetQuestions   | 18 | Set up again             | Opnieuw instellen
+SetAbout       | 14 | About                    | Over
+SetStart       | 14 | Start beep               | Startpiep
+SetEnd         | 14 | End beep                 | Eindpiep
+TuneMorse      |  8 | Morse                    | Morse
+TuneHorn       |  8 | Horn                     | Hoorn
+TuneDragon     |  8 | Dragon                   | Draak
+TuneSword      |  8 | Sword                    | Zwaard
 Few1           | 22 | Hold the blue key on a   | Houd de blauwe toets
 Few2           | 22 | channel you like.        | in op een fijn kanaal.
 FewOff         | 22 | Hold blue: on or off     | Blauw lang: aan of uit

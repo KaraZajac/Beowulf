@@ -16,7 +16,7 @@ pub const AT: u32 = 0x0B_8000;
 macro_rules! extra_words {
     ($($(#[$doc:meta])* $id:ident $font:ident $room:literal $en:literal;)*) => {
         #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-        #[repr(u8)]
+        #[repr(u16)]
         pub enum Say { $($(#[$doc])* $id),* }
 
         pub const COUNT: usize = [$(Say::$id),*].len();
@@ -228,6 +228,37 @@ extra_words! {
     KeyShow      BODY  56  "Show";
     // what hams say: the app's name. The terms are in `lingo.rs`.
     Lingo        BODY 128  "Ham lingo";
+    // the options and the settings: what each line is about. Those that the program says elsewhere, too, are in `words.rs`.
+    OptCode      BODY  80  "Code";
+    OptPower     BODY  80  "Power";
+    OptTalking   BODY  80  "Talking";
+    OptLicense   BODY  80  "License";
+    OptSquelch   BODY  80  "Squelch";
+    OptMatch     BODY 100  "Match a radio";
+    OptApps      BODY 100  "Apps";
+    /// Whether this channel is on the watch list, and what that's called.
+    OptWatch     BODY  80  "Watch it";
+    OptDirect    BODY 100  "Hear directly";
+    OptKeep      BODY 130  "Keep in Mine";
+    OptEdit      BODY 100  "Change it";
+    OptShift     BODY  80  "Shift";
+    OptTone      BODY  80  "Tone";
+    OptWidth     BODY  80  "Width";
+    Settings     BODY  84  "Settings";
+    SetLight     BODY  80  "Light";
+    SetBeep      BODY  80  "Key beep";
+    SetLimit     BODY  80  "Talk limit";
+    SetSaver     BODY 100  "Battery saver";
+    SetVoice     BODY  90  "Hands-free";
+    SetQuestions BODY 130  "Set up again";
+    SetAbout     BODY 100  "About";
+    /// Our own beeps (`beeps.rs`): the one that says "now you can talk", the one at the end for the others, and what they're called.
+    SetStart     BODY 100  "Start beep";
+    SetEnd       BODY 100  "End beep";
+    TuneMorse    BODY  56  "Morse";
+    TuneHorn     BODY  56  "Horn";
+    TuneDragon   BODY  56  "Dragon";
+    TuneSword    BODY  56  "Sword";
     // the watch list
     Few1         BODY 156  "Hold the blue key on a";
     Few2         BODY 156  "channel you like.";

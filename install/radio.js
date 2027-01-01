@@ -623,8 +623,8 @@ export class Loader {
     }
     await this.haveCopy();
     await this.radio.percent(0);
-    // The settings are among the apps, so those come first.
-    const news = [await this.fill("apps", APPS, apps, true), await this.fill("lists", LISTS, lists, true), await this.fill("words", WORDS, words), await this.fill("languages", LANGUAGES, languages),
+    // The settings are among the apps, and their words are with the letters: so those two come first, and never the settings without their words.
+    const news = [await this.fill("words", WORDS, words), await this.fill("apps", APPS, apps, true), await this.fill("lists", LISTS, lists, true), await this.fill("languages", LANGUAGES, languages),
       await this.fill("exams", EXAMS, exams, true)];
     if (!news.some(Boolean)) await person.tell("up to date");
     await this.radio.restart();

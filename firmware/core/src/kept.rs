@@ -2,6 +2,7 @@
 
 use core::mem::offset_of;
 
+use crate::beeps;
 use crate::channels::{Group, Place, CALLING, MINE, ROAD};
 use crate::codes::{NUMBERED, SORTED};
 use crate::family::WITH_REPEATERS;
@@ -39,8 +40,8 @@ pub struct Kept {
     pub beep: bool,
     /// While nobody talks the receiver sleeps most of the time.
     pub saver: bool,
-    /// Nothing any more: until 0.6.0 it was whether the radio watched two channels. Its place in the record stays, or all behind it would be somewhere else.
-    pub spare: bool,
+    /// Our own beeps, see `rings`. Until 0.6.0 this byte said whether the radio watched two channels, and a 1 from then must not switch one on.
+    pub beeps: u8,
     /// Looks at the weather station now and then, for its alarm.
     pub storm: bool,
     /// The code of each family channel, 0 for none.
@@ -156,10 +157,12 @@ const fn field(at: usize, size: u8, count: u8, least: u8, most: u32) -> Field {
     Field { at: at as u8, size, count, least, most }
 }
 
-const FIELDS: [Field; 22] = [
-    // Switches, eleven of them: what the owner may, what they use the radio for, and the five after it.
+const FIELDS: [Field; 24] = [
+    // Switches, nine of them: what the owner may, what they use the radio for, and the three after it.
     // Not the first one: an emergency ends when the radio is turned off.
-    field(offset_of!(Kept, owner.gmrs), 1, 11, 0, 1),
+    field(offset_of!(Kept, owner.gmrs), 1, 9, 0, 1),
+    field(offset_of!(Kept, beeps), 1, 1, 0, 2 * (beeps::MANY as u32 + 1).pow(2) - 1),
+    field(offset_of!(Kept, storm), 1, 1, 0, 1),
     field(offset_of!(Kept, lang), 1, 1, 0, 99),
     field(offset_of!(Kept, group), 1, 1, 0, Group::Vfo as u32),
     field(offset_of!(Kept, left), 1, 1, 0, Group::Vfo as u32),
@@ -215,13 +218,19 @@ impl Kept {
         areas: [UNKNOWN; 5],
         saver: true,
         hands_free: 0,
-        spare: false,
+        beeps: 0,
         storm: false,
     };
 
     /// The ZIP code of the place the radio is at.
     pub fn zip(&self) -> Option<u32> {
         self.zips.get(self.place as usize).copied().filter(|&z| z != 0)
+    }
+
+    /// Which of our own beeps (`beeps.rs`) sounds at the beginning, and which one at the end, 0 for none.
+    pub fn rings(&self) -> (u8, u8) {
+        let b = self.beeps / 2;
+        (b % (beeps::MANY + 1), b / (beeps::MANY + 1))
     }
 
     pub fn here(&self) -> Place {
@@ -299,7 +308,7 @@ mod tests {
             areas: [0x0123_4567, 0x0FFF_FFFF, UNKNOWN, 0, 0x000F_0000],
             saver: false,
             hands_free: 3,
-            spare: true,
+            beeps: 48,
             storm: true,
         };
         for i in 0..30 {

@@ -8,6 +8,7 @@
 
 use std::ptr::addr_of_mut;
 
+use beowulf_core::beeps;
 use beowulf_core::codes::Tone;
 use beowulf_core::copying::{Answer, Probe};
 use beowulf_core::family;
@@ -197,6 +198,8 @@ struct Page {
     /// Morse in the speaker: whether there's a tone, and since the browser asked last, every time it began or ended. How many, and then for each the millisecond, and whether it began.
     tone: bool,
     tones: [u32; 64],
+    /// One of our own beeps that the browser hasn't asked for yet: when it begins, and its number, or 0.
+    rang: (u32, u8),
     /// Somebody looks for a hidden transmitter: on which frequency, and since when. 0: there's none.
     fox: (u32, u32),
     /// What the page wants to know: see `info`.
@@ -297,6 +300,7 @@ impl Page {
             began: 0,
             tone: false,
             tones: [0; 64],
+            rang: (0, 0),
             fox: (0, 0),
             info: [0; 16],
         }
@@ -457,6 +461,9 @@ impl Page {
         self.dark = self.light();
         let key = if self.key < 10 { Key::Digit(self.key as u8) } else { KEYS[(self.key as usize - 10) % KEYS.len()] };
         self.ui.key(key, press, &mut self.chip);
+        if self.ui.kept.beep && press == Press::Tap && !self.sending && !self.status.audio && self.asked.is_none() && !self.ui.texts() {
+            self.rang = (self.now, beeps::KEY);
+        }
     }
 
     /// What `firmware/src/modem.rs` does with the chip's modem, and the friend at the other end.
@@ -514,6 +521,13 @@ impl Page {
             self.called |= self.ui.kept.owner.anywhere;
         }
         let mut elsewhere = was != self.sending;
+        // Our own beeps, when `Radio::our_beep` plays them: once the transmitter has been on for a moment, when somebody chooses one, and at the end of what somebody has said.
+        let (ring, end) = (std::mem::take(&mut self.ui.rings), self.ui.kept.rings().1);
+        if ring > 0 {
+            self.rang = (self.now + 150 * self.sending as u32, ring);
+        } else if was && !self.sending && end > 0 && !self.ui.hides() && !self.ui.texts() {
+            self.rang = (self.now, end + beeps::MANY);
+        }
         let asked = if self.sending && !self.ui.hides() { None } else { self.ui.probe(&mut self.chip) };
         let tone = matches!(asked, Some(Probe::Morse(what)) if what == keying::DOWN);
         if std::mem::replace(&mut self.tone, tone) != tone && self.tones[0] < 63 {
@@ -788,6 +802,26 @@ pub extern "C" fn tones() -> *const u32 {
         *out = std::mem::replace(&mut p.tones, [0; 64]);
         for t in &mut out[1..64] {
             *t = p.now.wrapping_sub(*t >> 1) << 1 | *t & 1;
+        }
+    }
+    out.as_ptr()
+}
+
+/// The beep that has begun since the last time, if there's one: in how many milliseconds, how many steps it has, and the tone in each of them, in hertz or 0. A step is four milliseconds.
+#[no_mangle]
+pub extern "C" fn beep() -> *const u32 {
+    static mut OUT: [u32; 128] = [0; 128];
+    // As above.
+    let out = unsafe { &mut *std::ptr::addr_of_mut!(OUT) };
+    *out = [0; 128];
+    if let Some(p) = page() {
+        let (at, n) = std::mem::take(&mut p.rang);
+        if let Some(tune) = (n as usize).checked_sub(1).and_then(|n| beeps::TUNES.get(n)) {
+            let (mut player, mut k) = (beeps::Player::NEW, 2);
+            while let Some(hz) = player.next(tune) {
+                (out[k], k) = (hz, k + 1);
+            }
+            (out[0], out[1]) = (at.saturating_sub(p.now), k as u32 - 2);
         }
     }
     out.as_ptr()

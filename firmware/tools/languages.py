@@ -65,7 +65,8 @@ def tidy(path, tables):
     for title, rows in tables:
         out += ["", f"[{title}]"]
         for name, font, room, english in rows:
-            word, was = words.get(title, {}).get(name, ("", english))
+            # One that has moved to another part takes its translation along.
+            word, was = next((w[name] for w in (words.get(title, {}), *words.values()) if name in w), ("", english))
             was = english if was == "?" else was  # a new file, written without the English
             if not word or was != english:
                 todo.append(f"{name}: {english!r}" + (f", was {was!r}: {word!r}" if word else ""))

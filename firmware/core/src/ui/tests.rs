@@ -1,4 +1,5 @@
 use super::*;
+use crate::beeps;
 use crate::channels::{write_mine, Name, MARKS};
 use crate::family;
 use crate::font;
@@ -2436,13 +2437,13 @@ fn settings() {
     b.hold(Key::Menu);
     assert_eq!(b.ui.screen, Screen::Settings);
     b.check(&SILENCE);
-    b.keys("dmdmdm");
+    b.keys("dmdmdddm");
     b.check(&SILENCE);
     assert_eq!((b.ui.light(), b.ui.kept.beep, b.ui.limit()), (30, true, 180_000));
     // No other language in this chip, so there's no line for it.
     let (rows, n) = b.ui.rows();
-    assert_eq!(rows[..n as usize], [Row::Places, Row::Light, Row::Beep, Row::Limit, Row::Saver, Row::Voice, Row::Storm, Row::Call, Row::Questions, Row::About]);
-    b.keys("um");
+    assert_eq!(rows[..n as usize], [Row::Places, Row::Light, Row::Beep, Row::Start, Row::End, Row::Limit, Row::Saver, Row::Voice, Row::Storm, Row::Call, Row::Questions, Row::About]);
+    b.keys("uuum");
     assert!(!b.ui.kept.beep);
     b.keys("uuum");
     b.check(&SILENCE);
@@ -5362,6 +5363,79 @@ fn the_words_are_for_real() {
         b.check(&SILENCE);
         assert!(!band(&b, 101, 12));
     }
+}
+
+/// Two lines of the settings choose our own beeps, and each choice is heard right away. The first one sounds when the owner presses the talk button, if they may talk here. Nobody hears it who didn't ask for it, and
+/// whoever talks hands-free is talking already.
+#[test]
+fn our_own_beeps() {
+    let heard = |b: &mut Bench| core::mem::take(&mut b.ui.rings);
+    let line = |b: &mut Bench, row: Row| {
+        b.hold(Key::Exit);
+        b.hold(Key::Menu);
+        let (rows, _) = b.ui.rows();
+        b.keys(&"d".repeat(rows.iter().position(|&r| r == row).unwrap()));
+    };
+    let mut b = beginner();
+    b.keys("b15");
+    b.wait(STAYED, &SILENCE);
+    assert_eq!(b.ui.kept.rings(), (0, 0), "a new radio has none");
+    b.talk(true);
+    assert_eq!((b.ui.screen, heard(&mut b)), (Screen::Talking, 0));
+    b.talk(false);
+    for (row, first) in [(Row::Start, 0), (Row::End, beeps::MANY)] {
+        line(&mut b, row);
+        for n in (1..=beeps::MANY).chain([0, 1, 2]) {
+            let other = b.ui.kept.rings();
+            b.keys("m");
+            b.check(&SILENCE);
+            let now = b.ui.kept.rings();
+            assert_eq!(now, if row == Row::Start { (n, other.1) } else { (other.0, n) });
+            assert_eq!(heard(&mut b), if n > 0 { n + first } else { 0 }, "{row:?} {n}");
+        }
+    }
+    // They're still there when it's turned on again, and nothing else has changed.
+    b.ui.kept.beeps = Kept::read(&b.ui.kept.write()).beeps;
+    assert_eq!(b.ui.kept.rings(), (2, 2));
+    // A radio that watched two channels with 0.6.0 doesn't begin to beep.
+    assert_eq!(Kept { beeps: 1, ..Kept::NEW }.rings(), (0, 0));
+    b.hold(Key::Exit);
+    b.talk(true);
+    assert_eq!((b.ui.permit().is_some(), heard(&mut b)), (true, 2));
+    b.talk(false);
+    b.keys("*");
+    b.wait(STAYED, &SILENCE);
+    b.talk(true);
+    assert_eq!((b.ui.permit().is_some(), heard(&mut b)), (false, 0), "nobody talks there");
+    b.talk(false);
+    // By voice.
+    b.hold(Key::Exit);
+    b.keys("x");
+    b.ui.kept.hands_free = 3;
+    b.wait(DEAF + 1_000, &SILENCE);
+    for _ in 0..200 {
+        b.ui.voice(255, &SILENCE, &mut b.chip);
+    }
+    assert_eq!((b.ui.screen, b.ui.by_voice, heard(&mut b)), (Screen::Talking, true, 0));
+    // Every one of them fits beside its line, in every language.
+    std::thread::scope(|all| {
+        for id in crate::tongues::ids() {
+            all.spawn(move || {
+                let mut b = beginner();
+                b.ui.speak(crate::tongues::lang(id));
+                for row in [Row::Start, Row::End] {
+                    b.hold(Key::Exit);
+                    b.hold(Key::Menu);
+                    let (rows, _) = b.ui.rows();
+                    b.keys(&"d".repeat(rows.iter().position(|&r| r == row).unwrap()));
+                    for _ in 0..=beeps::MANY {
+                        b.keys("m");
+                        b.check(&SILENCE);
+                    }
+                }
+            });
+        }
+    });
 }
 
 /// Whoever presses the talk button there has the same words on the screen while they talk, and the same page afterwards. Everywhere else the button does what it always did.
