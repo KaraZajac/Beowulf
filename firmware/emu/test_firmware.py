@@ -878,7 +878,8 @@ def test_the_busy_view():
 
 def lit(r, color):
     """How many steps of the meter have this color."""
-    return sum(r.lcd.fb[84 * W + 7 + i * 4] == color for i in range(24))
+    fb = r.lcd.fb
+    return sum(fb[84 * W + 7 + i * 4] == color for i in range(24))
 
 
 def test_a_noisy_place():
@@ -2631,7 +2632,7 @@ def test_the_tone_of_whoever_talks():
     r = owned(group=1, on_air=air)
     frequency(r, *"146580")
     r.run_ms(2_600)
-    corner = lambda: [r.snap()[160 * y + 130:160 * y + 157] for y in range(96, 109)]
+    corner = lambda: [fb[160 * y + 130:160 * y + 157] for fb in [r.snap()] for y in range(96, 109)]
     plain, found = corner(), []
     for k, v in enumerate(air[:4]):
         until(r, lambda: r.speaker, 20_000)
@@ -3056,7 +3057,8 @@ def test_a_repeaters_tail():
         rattled += r.speaker and not r.enabled
         spoke += r.speaker and r.t_us > (t.ends - 1.8) * 1e6
         # What stands at the right end of the line with the meter: P25 in green, then in white, then that it's quiet. But when it's just been started it uses the first gap to look for the weather station.
-        word = [r.lcd.fb[y * 160 + x] for y in range(78, 92) for x in range(118, 158)]
+        fb = r.lcd.fb
+        word = [fb[y * 160 + x] for y in range(78, 92) for x in range(118, 158)]
         away = r.t_us if abs(r.rf.freq_hz() - CALLS) > 20_000 else away
         # Seen twice, or this look may have come while the display was painting it.
         if word == was and said[-1:] != [word] and r.t_us - away > 200_000:
@@ -4244,7 +4246,7 @@ def test_ham_lingo():
     for lang in (0, 3):
         r = owned(memory=load_letters(load_lists(calibrated())), zips=(98101,), group=1, lang=lang, on_air=[Voice(146_520_000, -80)])
         # What stands there, and which frequency. The edge on the left is green while somebody talks, and below it says who was heard.
-        name = lambda: [r.snap()[160 * y + 4:160 * y + 160] for y in range(14, 70)]
+        name = lambda: [fb[160 * y + 4:160 * y + 160] for fb in [r.snap()] for y in range(14, 70)]
         channel = name()
         app(r, "lingo", after_ms=200)
         same(r.fetched(), LINGO, "what's there")
