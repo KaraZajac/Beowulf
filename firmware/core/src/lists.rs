@@ -107,20 +107,20 @@ pub struct Lists {
 /// The channels for emergencies, right after the header, in the same form as the owner's own.
 pub const CALLS: u32 = AT + 64;
 
-const LETTERS: &[u8; 64] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'";
+pub const LETTERS: &[u8; 64] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'";
 const CALL: &[u8; 37] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
 /// The cosine of a row, 32,768 for 1: a degree of longitude is that much shorter than one of latitude. By Bhaskara's rule, 1,400 years old, which is
 /// off by half a percent where it's worst.
 #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
-fn cosine(y: i32) -> i32 {
+pub fn cosine(y: i32) -> i32 {
     // 180 degrees in the same units, squared.
     const TURN: u32 = (180 * 256) * (180 * 256);
     let y = y.clamp(0, 55 * 256) as u32 + 17 * 256;
     ((TURN - 4 * y * y) / ((TURN + y * y) >> 15)) as i32
 }
 
-fn root(n: u32) -> u32 {
+pub fn root(n: u32) -> u32 {
     let (mut r, mut bit, mut n) = (0, 1 << 30, n);
     while bit > n {
         bit >>= 2;
@@ -137,7 +137,7 @@ fn root(n: u32) -> u32 {
     r
 }
 
-fn way(dy: i32, dx: i32) -> u8 {
+pub fn way(dy: i32, dx: i32) -> u8 {
     let (a, b) = (dy.abs(), dx.abs());
     // The tangent of 22.5 degrees is 53/128.
     match (dy >= 0, dx >= 0) {
@@ -357,7 +357,7 @@ fn on_the_map(middle: i32, by: u8, step: i32, most: i32) -> i32 {
 
 /// Puts one more into a list that's sorted by distance, if it's nearer than the last or there's room.
 #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
-fn insert(out: &mut [Near], found: usize, new: Near) -> usize {
+pub fn insert(out: &mut [Near], found: usize, new: Near) -> usize {
     let mut i = found.min(out.len());
     if i == out.len() && (i == 0 || out[i - 1].far <= new.far) {
         return i;

@@ -4,6 +4,7 @@
     python3 lists/safety.py --get      gets five tables of the FCC's file (270 MB) into cache/uls/, and packs them
     python3 lists/safety.py            packs what's there
     python3 lists/safety.py --near LAT LON [MILES]      what a radio would show at a place
+    python3 lists/safety.py --tests    a small one around Seattle for the firmware's tests, and what has to be found in it
 
 What's in: every active public safety license with a fixed transmitter, on a frequency that the radio hears, with a kind of signal that it understands: FM, or P25. Left out: what sends only data, DMR, NXDN or P25's Phase 2, and the
 channels that all teams share, which are in emergency.csv. Only the name of the licensee is read, nothing about persons.
@@ -28,10 +29,12 @@ URL = "https://data.fcc.gov/download/pub/uls/complete/l_LMpriv.zip"
 SERVICES = set("PW YW GE GF GP YE YF YP".split())
 BANDS = [(136.0, 174.0), (216.0, 260.0), (350.0, 390.0), (400.0, 520.0), (851.0, 869.0), (896.0, 901.0), (935.0, 940.0)]
 ROOM = 0x14_C000 - 0x0C_0000
-# Towers of one licensee that are closer than this are one. In degrees: some 25 miles, about as far as a handheld hears them.
-TOGETHER = 0.4
+# Towers of one licensee that are closer than this are one. In degrees of latitude: some 17 miles, about as far as a handheld hears them.
+TOGETHER = 0.25
 LETTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'"
 SOUTH, WEST = 17, -181
+# So many of the nearest ones the radio takes (MOST in firmware/core/src/around.rs).
+MOST = 48
 
 KINDS = ["Other", "Police", "Sheriff", "Fire", "Medical", "911", "School", "Roads", "Parks", "Utility", "State", "County", "Town"]
 # In this order: the first that fits says what it is, and the words for all of them go away.
@@ -129,17 +132,19 @@ def read():
 
 
 def stations(all_, together=TOGETHER):
-    """One for each licensee and neighborhood: (what, name), where its towers are in the middle, and its frequencies."""
-    out = collections.defaultdict(lambda: [[], set()])
+    """One for each licensee and neighborhood: what, the name, where, and its frequencies. Each begins where the licensee has the most frequencies that aren't in one yet, and takes in every tower closer than `together`."""
+    of = collections.defaultdict(lambda: collections.defaultdict(set))
     for kind, name, la, lo, hz in all_:
-        s = out[kind, name, math.floor(la / together), math.floor(lo / together)]
-        s[0].append((la, lo))
-        s[1].add(hz)
+        of[kind, name][round(la, 3), round(lo, 3)].add(hz)
     done = []
-    for (kind, name, _, _), (at, hz) in sorted(out.items()):
-        m = [sum(v) / len(at) for v in zip(*at)]
-        # Where one of the towers really is: the middle could be in a lake.
-        done.append((kind, name, *min(at, key=lambda p: (p[0] - m[0]) ** 2 + (p[1] - m[1]) ** 2), sorted(hz)))
+    for (kind, name), towers in sorted(of.items()):
+        left = sorted(towers, key=lambda p: (-len(towers[p]), p))
+        while left:
+            la, lo = left[0]
+            wide = together / math.cos(math.radians(la))
+            mine = [p for p in left if ((p[0] - la) / together) ** 2 + ((p[1] - lo) / wide) ** 2 < 1]
+            done.append((kind, name, la, lo, sorted(set().union(*(towers[p] for p in mine)))))
+            left = [p for p in left if p not in mine]
     return done
 
 
@@ -265,18 +270,35 @@ class Pack:
             yield kind, name, SOUTH + y + (la + .5) / 64, WEST + x + (lo + .5) / 64, f
 
 
-def near(p, la, lo, most=25):
+def near(p, la, lo, most=25, many=10 ** 6):
+    """The nearest first. Who's called the same is there only once, and the radio looks for that among the `many` it has room for."""
     out, mi = [], lambda a, b: 3959 * math.acos(min(1, math.sin(math.radians(la)) * math.sin(math.radians(a)) + math.cos(math.radians(la)) * math.cos(math.radians(a)) * math.cos(math.radians(b - lo))))
     for y in range(-1, 2):
         for x in range(-1, 2):
             out += [(mi(s[2], s[3]), s) for s in p.square(math.floor(la) - SOUTH + y, math.floor(lo) - WEST + x)]
-    return sorted((m, s) for m, s in out if m <= most)
+    out, seen = sorted((m, s) for m, s in out if m <= most)[:many], set()
+    return [(m, s) for m, s in out if not (s[:2] in seen or seen.add(s[:2]))]
+
+
+def tests(st):
+    """Only what's within a degree of Seattle. And what's near three places there, as plain text, one line for each: the place, how far in miles, in which direction, who, what, and the frequencies in hertz."""
+    to, places = HERE.parent / "firmware/core/tests", [(47.606, -122.332), (47.423, -120.310), (48.752, -122.479)]
+    b = pack([s for s in st if 46.4 < s[2] < 49.2 and -123.6 < s[3] < -119.2], (CACHE / "date").read_text())
+    (to / "seattle-safety.pack").write_bytes(b)
+    p, lines = Pack(b), []
+    for la, lo in places:
+        for m, (kind, name, y, x, f) in near(p, la, lo, 40, MOST):
+            way = round(math.degrees(math.atan2((x - lo) * math.cos(math.radians(la)), y - la)) / 45) % 8
+            lines.append(f"{la},{lo},{m:.1f},{way},{p.name(name)},{KINDS[kind]},{' '.join(str(p.hz(i)) for i in f)}")
+    (to / "seattle-safety.csv").write_text("\n".join(lines) + "\n")
+    print(len(b), "bytes,", len(lines), "lines")
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--get", action="store_true")
     a.add_argument("--near", nargs="+", type=float)
+    a.add_argument("--tests", action="store_true")
     a.add_argument("--file", type=pathlib.Path, default=HERE / "safety.pack")
     o = a.parse_args()
     if o.near:
@@ -287,6 +309,8 @@ def main():
     if o.get:
         get()
     st = stations(read())
+    if o.tests:
+        return tests(st)
     b = pack(st, (CACHE / "date").read_text())
     if len(b) > ROOM:
         raise SystemExit("too large")

@@ -3,6 +3,7 @@
 //! The radio links this, and so do the tests on the computer. Nothing in here touches a pin.
 #![cfg_attr(not(any(test, feature = "letters")), no_std)]
 
+pub mod around;
 pub mod beeps;
 pub mod cable;
 pub mod channels;

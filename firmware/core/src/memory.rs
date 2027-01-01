@@ -209,6 +209,8 @@ impl Chip {
     pub fn load_lists(&mut self) {
         let pack = include_bytes!("../tests/seattle.pack");
         self.bytes[crate::lists::AT as usize..][..pack.len()].copy_from_slice(pack);
+        let pack = include_bytes!("../tests/seattle-safety.pack");
+        self.bytes[crate::around::AT as usize..][..pack.len()].copy_from_slice(pack);
     }
 
     fn step(&mut self) -> bool {
