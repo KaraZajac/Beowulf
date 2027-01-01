@@ -298,6 +298,30 @@ extra_words! {
     Match2       BODY 156  "close to this one.";
     Match3       BODY 156  "Keep holding:";
     Match4       BODY 156  "looking for its code";
+    // Notices that only somebody with lists or channels of their own ever sees (`Notice::says`). All others are in the program: a radio whose memory chip is empty says why it can't talk, too. `Kept_` is the first one here.
+    Kept_        HEAD 150  "Kept as channel #";
+    Kept1        BODY 156  "Now it's in Mine.";
+    Full         HEAD 150  "No room left";
+    Full1        BODY 156  "Mine is full.";
+    Empty        HEAD 150  "Nothing here yet";
+    Empty1       BODY 156  "Load your channels";
+    Empty2       BODY 156  "with CHIRP.";
+    Elsewhere    HEAD 150  "Somewhere new?";
+    Elsewhere1   BODY 156  "The weather stations";
+    Elsewhere2   BODY 156  "aren't the usual ones.";
+    BackAgain    HEAD 150  "Back again?";
+    Watched      HEAD 150  "On your list: #";
+    Watched1     BODY 156  "The blue key shows it";
+    Watched2     BODY 156  "and scans it.";
+    Strong         HEAD 150  "High power";
+    Strong1        BODY 156  "More than the rules";
+    Strong2        BODY 156  "allow here.";
+    SayCall      HEAD 150  "Your call sign";
+    SayCall1     BODY 156  "Ten minutes are over:";
+    SayCall2     BODY 156  "say it once more.";
+    NotHere      HEAD 150  "Not here";
+    NotHere1     BODY 156  "Frequency mode has it:";
+    NotHere2     BODY 156  "hold the orange key.";
     // what the keys do
     KeyBack      BODY  49  "Back";
     KeyUse       BODY  56  "Use it";
@@ -313,10 +337,16 @@ extra_words! {
 
 impl Line {
     /// Adds a word of the apps, in the language that's spoken.
-    #[inline(never)]
+    #[inline(always)]
     pub fn say<M: Memory>(&mut self, w: Say, m: &mut M) -> &mut Self {
+        self.nth(w as usize, m)
+    }
+
+    /// The same by its number.
+    #[inline(never)]
+    pub fn nth<M: Memory>(&mut self, n: usize, m: &mut M) -> &mut Self {
         let mut b = [0; WIDE];
-        fetch(w as usize, m, &mut b);
+        fetch(n, m, &mut b);
         self.extra(&b)
     }
 

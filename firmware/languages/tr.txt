@@ -73,22 +73,13 @@ GmrsLicense    | 22 | GMRS license.            | GMRS lisansı gerekir.
 Help           | 21 | Loud alarm               | Yüksek sesli alarm
 Help1          | 22 | Talk on any channel,     | Sadece hayat kurtarmak
 Help2          | 22 | only to save a life.     | için her kanalda konuş
-Loud           | 21 | High power               | Yüksek güç
-Loud1          | 22 | More than the rules      | Kuralların burada
-Loud2          | 22 | allow here.              | izin verdiğinden fazla
 TimesUp        | 21 | Time's up                | Süre doldu
 TimesUp1       | 22 | Stop for a moment,       | Biraz dur,
 TimesUp2       | 22 | then go on.              | sonra devam et.
-SayCall        | 21 | Your call sign           | Çağrı işaretin
-SayCall1       | 22 | Ten minutes are over:    | On dakika doldu:
-SayCall2       | 22 | say it once more.        | bir kez daha söyle.
 Flat           | 21 | Battery too low          | Pil çok zayıf
 Flat1          | 22 | Charge it to talk.       | Konuşmak için şarj et.
 NoTable        | 21 | Can't talk               | Konuşulamıyor
 NoTable1       | 22 | Power table missing.     | Kalibrasyon eksik.
-Empty          | 21 | Nothing here yet         | Burada henüz yok
-Empty1         | 22 | Load your channels       | Kanallarını yükle:
-Empty2         | 22 | with CHIRP.              | CHIRP ile.
 NoLists        | 21 | No lists yet             | Henüz liste yok
 NoLists1       | 22 | Load them from           | Bir bilgisayardan
 NoLists2       | 22 | a computer.              | yükle.
@@ -130,17 +121,6 @@ LeaveOn        | 22 | Leave the radio on.      | Telsizi kapatma.
 Locked         | 21 | Keys are locked          | Tuşlar kilitli
 Locked1        | 22 | Hold * to unlock.        | Açmak için * basılı
 Locked2        | 22 | Talking works.           | tut. Konuşma çalışır.
-Kept_          | 21 | Kept as channel #        | Kaydedildi: kanal #
-Kept1          | 22 | Now it's in Mine.        | Artık Benim'de.
-Elsewhere      | 21 | Somewhere new?           | Yeni bir yer mi?
-Elsewhere1     | 22 | The weather stations     | Hava istasyonları
-Elsewhere2     | 22 | aren't the usual ones.   | alışılmış değil.
-BackAgain      | 21 | Back again?              | Geri mi döndün?
-Watched        | 21 | On your list: #          | İzleme: #
-Watched1       | 22 | The blue key shows it    | Mavi tuş listeyi
-Watched2       | 22 | and scans it.            | gösterir ve tarar.
-Full           | 21 | No room left             | Yer kalmadı
-Full1          | 22 | Mine is full.            | Benim dolu.
 Open           |  7 | Open                     | Açık
 Direct         |  7 | Direct                   | Direkt
 Low            |  8 | low                      | düşük
@@ -413,6 +393,29 @@ Match1         | 22 | Hold down talk on it,    | Ötekinin mandalını
 Match2         | 22 | close to this one.       | buna yakın basılı tut.
 Match3         | 22 | Keep holding:            | Basılı tut:
 Match4         | 22 | looking for its code     | kodu aranıyor
+Kept_          | 21 | Kept as channel #        | Kaydedildi: kanal #
+Kept1          | 22 | Now it's in Mine.        | Artık Benim'de.
+Full           | 21 | No room left             | Yer kalmadı
+Full1          | 22 | Mine is full.            | Benim dolu.
+Empty          | 21 | Nothing here yet         | Burada henüz yok
+Empty1         | 22 | Load your channels       | Kanallarını yükle:
+Empty2         | 22 | with CHIRP.              | CHIRP ile.
+Elsewhere      | 21 | Somewhere new?           | Yeni bir yer mi?
+Elsewhere1     | 22 | The weather stations     | Hava istasyonları
+Elsewhere2     | 22 | aren't the usual ones.   | alışılmış değil.
+BackAgain      | 21 | Back again?              | Geri mi döndün?
+Watched        | 21 | On your list: #          | İzleme: #
+Watched1       | 22 | The blue key shows it    | Mavi tuş listeyi
+Watched2       | 22 | and scans it.            | gösterir ve tarar.
+Strong         | 21 | High power               | Yüksek güç
+Strong1        | 22 | More than the rules      | Kuralların burada
+Strong2        | 22 | allow here.              | izin verdiğinden fazla
+SayCall        | 21 | Your call sign           | Çağrı işaretin
+SayCall1       | 22 | Ten minutes are over:    | On dakika doldu:
+SayCall2       | 22 | say it once more.        | bir kez daha söyle.
+NotHere        | 21 | Not here                 | Burada değil
+NotHere1       | 22 | Frequency mode has it:   | Yalnız frekansta var:
+NotHere2       | 22 | hold the orange key.     | turuncu tuşu tut.
 KeyBack        |  7 | Back                     | Geri
 KeyUse         |  8 | Use it                   | Kullan
 KeyPut         |  8 | Put here                 | Buraya

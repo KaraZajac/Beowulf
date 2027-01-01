@@ -7,7 +7,7 @@ use crate::channels::{Group, Place, CALLING, MINE, ROAD};
 use crate::codes::{NUMBERED, SORTED};
 use crate::family::WITH_REPEATERS;
 use crate::memory::ROOM;
-use crate::rules::{usual_shift, Owner, Power, Shift};
+use crate::rules::{is_music, usual_shift, Owner, Power, Shift};
 use crate::sense::{Area, UNKNOWN};
 
 /// In this order, because what follows the same rule stands together: `FIELDS` needs one line for it.
@@ -108,6 +108,16 @@ pub fn tunes(hz: u32) -> bool {
 
 impl Vfo {
     pub const NEW: Vfo = Vfo { hz: 146_520_000, shift: Shift::None, tone: 0, wide: true, power: Power::High, step: 1 };
+
+    /// How far an arrow goes from here, in hertz: as the owner has chosen it. Two places have a step of their own. FM stations stand on every tenth of a megahertz at most. And from 851 MHz on the channels are 12.5 kHz
+    /// apart: with the usual 5 every other one would be missed by 2.5, and a digital voice isn't understood any more then. Whoever has chosen another step than the usual one gets that there, too.
+    pub fn by(&self) -> u32 {
+        match STEPS[self.step as usize % STEPS.len()] {
+            _ if is_music(self.hz) => 100_000,
+            5_000 if self.hz > RANGES[0].1 => 12_500,
+            step => step,
+        }
+    }
 
     pub fn talks(&self) -> u32 {
         match self.shift {

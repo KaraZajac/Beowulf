@@ -13,3 +13,6 @@ critical-section = { version = "1.0", optional = true }
 [features]
 rt = []
 critical-section = ["dep:critical-section"]
+
+# Made by svd2rust, and not written by us: our rules don't count here.
+[lints]

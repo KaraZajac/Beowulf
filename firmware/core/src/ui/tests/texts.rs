@@ -573,8 +573,7 @@ fn only_whole_ones() {
         f[0] = 0x1234;
         assert!(hand_over(&mut b, f), "{more} too many");
     }
-    // Its own voice, a receipt for nothing, what only Kestrel knows, and one without a text.
-    assert!(!hand_over(&mut b, frame(TEXT, 1, "KJ7XQZ", b"me")));
+    // A receipt for nothing, what only Kestrel knows, and one without a text.
     assert!(!hand_over(&mut b, frame(RECEIPT, 1, "N7XYZ", &[1, 0])));
     for what in 3..=5 {
         assert!(!hand_over(&mut b, frame(what, 1, "N7XYZ", b"ALL")));
@@ -594,6 +593,15 @@ fn only_whole_ones() {
         });
         assert!(!hand_over(&mut b, f));
     }
+}
+
+/// Somebody with two radios has the same name on both, and they write to each other like any others. A radio never hears itself: it sends then. Until 0.8.0 it took such a text for its own, and the other one said "No answer".
+#[test]
+fn two_radios_of_one_owner() {
+    let mut b = bench(HAM);
+    named(&mut b, "KJ7XQZ");
+    assert!(hand_over(&mut b, frame(TEXT, 7, "KJ7XQZ", b"from my other radio")));
+    assert_eq!(texts(&b.chip).len(), 1);
 }
 
 /// Every one of its screens, in every language, with the widest texts and the longest names there can be.

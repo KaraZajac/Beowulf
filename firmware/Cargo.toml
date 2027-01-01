@@ -26,6 +26,25 @@ lab = ["beowulf-core/lab"]
 # P25's Phase 2, in every version since 0.6.0. Without it: ./build.sh --no-default-features
 two = ["beowulf-core/two"]
 
+# `./check.sh lint` runs clippy, and nothing may be left that it says. These are its rules that go against how this project is written, each with the reason. All others count.
+[workspace.lints.clippy]
+precedence = "allow"                  # shifts and masks without brackets, as the manuals of the chips have them
+identity_op = "allow"                 # `1 * SECTOR` beside `2 * SECTOR`: what belongs together stays lined up
+manual_is_multiple_of = "allow"       # `n % 8 == 0` is as clear, and shorter
+chunks_exact_to_as_chunks = "allow"   # the older name of the two, known to more people
+manual_range_contains = "allow"       # `a <= x && x < b` is 84 bytes smaller: `contains` and `div_ceil` become functions of their own in the program, where room is scarce
+manual_div_ceil = "allow"             # 24 bytes, for the same reason
+needless_range_loop = "allow"         # where the number means something, such as a register or a channel
+too_many_arguments = "allow"          # one place per line, as on paper
+wrong_self_convention = "allow"       # `to_frequency` is what a key does, not a conversion
+should_implement_trait = "allow"      # `next` is the word for it
+new_ret_no_self = "allow"             # `new` asks whether something is new
+new_without_default = "allow"         # constants of our own, known when the program is built
+some_filter = "allow"                 # `Some(x).filter(..)` reads from left to right
+
+[lints]
+workspace = true
+
 [profile.release]
 opt-level = "z"
 lto = true

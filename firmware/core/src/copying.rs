@@ -77,6 +77,7 @@ impl Ear {
 
     /// The receiver's answer, and the milliseconds since the last one. True when it's sure of the tone, or after `patience` that there's none; false when
     /// the voice has gone too early.
+    #[inline(always)]
     pub fn hear(&mut self, a: Answer, ms: u32, patience: u32) -> Option<bool> {
         self.spent += ms;
         self.gone = if a == Answer::Gone { self.gone + ms } else { 0 };
@@ -123,9 +124,18 @@ fn plausible(high: bool, hz: u32) -> Option<u32> {
 }
 
 /// The nearest channel for a measured frequency, if channels keep to one of these steps, counted in 1.25 kHz. The first one wins if there are two.
+#[inline(always)]
 pub fn nearest_step(hz: u32, steps: &[u8]) -> u32 {
-    let nearest = |&s: &u8| (hz + s as u32 * 625) / (s as u32 * 1_250) * (s as u32 * 1_250);
-    steps.iter().map(nearest).min_by_key(|c| c.abs_diff(hz)).unwrap_or(hz)
+    let (mut best, mut i) = (0, 0);
+    while i < steps.len() {
+        let step = steps[i] as u32 * 1_250;
+        let c = (hz + step / 2) / step * step;
+        if c.abs_diff(hz) < hz.abs_diff(best) {
+            best = c;
+        }
+        i += 1;
+    }
+    best
 }
 
 impl Copying {

@@ -73,22 +73,13 @@ GmrsLicense    | 13 | GMRS license.            | GMRS执照。
 Help           | 12 | Loud alarm               | 响亮警报
 Help1          | 13 | Talk on any channel,     | 可在任何频道发射，
 Help2          | 13 | only to save a life.     | 仅用于救命。
-Loud           | 12 | High power               | 高功率
-Loud1          | 13 | More than the rules      | 超过了这里的规则
-Loud2          | 13 | allow here.              | 允许的功率。
 TimesUp        | 12 | Time's up                | 时间到
 TimesUp1       | 13 | Stop for a moment,       | 请停一下，
 TimesUp2       | 13 | then go on.              | 然后继续。
-SayCall        | 12 | Your call sign           | 报呼号
-SayCall1       | 13 | Ten minutes are over:    | 已经十分钟了，
-SayCall2       | 13 | say it once more.        | 请再报一次。
 Flat           | 12 | Battery too low          | 电量太低
 Flat1          | 13 | Charge it to talk.       | 充电后才能发射。
 NoTable        | 12 | Can't talk               | 无法发射
 NoTable1       | 13 | Power table missing.     | 缺少功率表。
-Empty          | 12 | Nothing here yet         | 这里还没有频道
-Empty1         | 13 | Load your channels       | 请用CHIRP
-Empty2         | 13 | with CHIRP.              | 写入频道。
 NoLists        | 12 | No lists yet             | 还没有列表
 NoLists1       | 13 | Load them from           | 请从电脑
 NoLists2       | 13 | a computer.              | 载入。
@@ -130,17 +121,6 @@ LeaveOn        | 13 | Leave the radio on.      | 请勿关机。
 Locked         | 12 | Keys are locked          | 按键已锁
 Locked1        | 13 | Hold * to unlock.        | 长按*解锁。
 Locked2        | 13 | Talking works.           | 仍可发射。
-Kept_          | 12 | Kept as channel #        | 已存为频道 #
-Kept1          | 13 | Now it's in Mine.        | 现已存入“我的”。
-Elsewhere      | 12 | Somewhere new?           | 到了新地方？
-Elsewhere1     | 13 | The weather stations     | 这里的天气台
-Elsewhere2     | 13 | aren't the usual ones.   | 和平常不同。
-BackAgain      | 12 | Back again?              | 又回来了？
-Watched        | 12 | On your list: #          | 守候列表：#
-Watched1       | 13 | The blue key shows it    | 按蓝键查看，
-Watched2       | 13 | and scans it.            | 再按一次开始扫描。
-Full           | 12 | No room left             | 没有空位了
-Full1          | 13 | Mine is full.            | “我的”已满。
 Open           |  4 | Open                     | 常开
 Direct         |  4 | Direct                   | 直接
 Low            |  5 | low                      | 低
@@ -413,6 +393,29 @@ Match1         | 13 | Hold down talk on it,    | 靠近本机，按住
 Match2         | 13 | close to this one.       | 那台的发射键。
 Match3         | 13 | Keep holding:            | 继续按住：
 Match4         | 13 | looking for its code     | 正在寻找编码
+Kept_          | 12 | Kept as channel #        | 已存为频道 #
+Kept1          | 13 | Now it's in Mine.        | 现已存入“我的”。
+Full           | 12 | No room left             | 没有空位了
+Full1          | 13 | Mine is full.            | “我的”已满。
+Empty          | 12 | Nothing here yet         | 这里还没有频道
+Empty1         | 13 | Load your channels       | 请用CHIRP
+Empty2         | 13 | with CHIRP.              | 写入频道。
+Elsewhere      | 12 | Somewhere new?           | 到了新地方？
+Elsewhere1     | 13 | The weather stations     | 这里的天气台
+Elsewhere2     | 13 | aren't the usual ones.   | 和平常不同。
+BackAgain      | 12 | Back again?              | 又回来了？
+Watched        | 12 | On your list: #          | 守候列表：#
+Watched1       | 13 | The blue key shows it    | 按蓝键查看，
+Watched2       | 13 | and scans it.            | 再按一次开始扫描。
+Strong         | 12 | High power               | 高功率
+Strong1        | 13 | More than the rules      | 超过了这里的规则
+Strong2        | 13 | allow here.              | 允许的功率。
+SayCall        | 12 | Your call sign           | 报呼号
+SayCall1       | 13 | Ten minutes are over:    | 已经十分钟了，
+SayCall2       | 13 | say it once more.        | 请再报一次。
+NotHere        | 12 | Not here                 | 此处不适用
+NotHere1       | 13 | Frequency mode has it:   | 仅限频率模式：
+NotHere2       | 13 | hold the orange key.     | 长按橙键。
 KeyBack        |  4 | Back                     | 返回
 KeyUse         |  4 | Use it                   | 使用
 KeyPut         |  4 | Put here                 | 放这里

@@ -8,7 +8,9 @@ The modem does what a real one did on 2026-12-29 (docs/P25.md), and p25_signal.p
 puts eight numbers on its stack and takes them back afterwards. Only the two interrupts that this firmware uses are here. The processor's own work takes time, counted for every instruction (`cost`).
 """
 import bisect
+import ctypes
 import itertools
+import math
 import pathlib
 import random
 import struct
@@ -253,23 +255,59 @@ class Rest(emu.Sleep):
 
 class Digital(emu.Radio):
     def __init__(self, **k):
-        self.cycles, self.enabled, self.active, self.pendsv = {}, False, [], False
-        self.started, self.match, self.flag, self.prescale = None, None, False, 1  # timer 17
-        self.round = None                                                           # since when the speaker's ring has been going round, and how far
-        self.spoken, self.deepest, self.busy, self.late = [], 0x2000_4000, {}, 0
-        self.where = {}  # and in which blocks of the program the interrupts spent it
+        self.moving, self.enabled, self.active = {}, False, []
+        self.started, self.prescale = None, 1  # timer 17
+        self.round = None                      # since when the speaker's ring has been going round, and how far
+        self.spoken, self.deepest, self.late = [], 0x2000_4000, 0
         self.rows = 0    # so many interrupts came in the middle of a row of conditional instructions
         self.tick = True  # one of the bootloader's own ticks is still waiting
         self.group, self.slowest = 7, 0  # who may interrupt whom, as the bootloader leaves it (nobody anybody), and the slow interrupt's place in that. The fourth real try showed it
         self.fell, self.line = 0.0, 0  # when the radio chip's clock went down the last time, and what the chip has put on its wire
         # Only the plain chip is known to hear them, so that's the one, whatever CHIP says.
         super().__init__(**{"chip": emu.PLAIN, **k})
+        self.cost, self.spent = ((ctypes.c_double * emu.Shared.PLACES)() for _ in range(2))
+        self.shared.cost, self.shared.spent = self.cost, self.spent
+        self.loose = (ctypes.c_double * emu.Shared.LOOSE)()  # the same as `cost` for what's in the working memory now
+        self.shared.loose = self.loose
         self.sleep = Rest(self)
         self.rf.modem = Quick(self.rf)
         self.uc.mem_write(BACK, b"\x00\xbf\xfe\xe7")
-        self.uc.hook_add(UC_HOOK_BLOCK, self.block)
+        self.count_time()
         # The bootloader locks all interrupts before it starts a program (`cpsid i` at 0x08000F10). The first real radio showed that: nothing came, and the emulator had known nothing about it.
         self.uc.reg_write(arm.UC_ARM_REG_PRIMASK, 1)
+
+    # These lie where fast.c gets to them, too.
+    match = property(lambda self: None if self.shared.due == math.inf else self.shared.due, lambda self, v: setattr(self.shared, "due", math.inf if v is None else v))
+    flag = property(lambda self: bool(self.shared.look & 1), lambda self, v: setattr(self.shared, "look", self.shared.look & ~1 | bool(v)))
+    pendsv = property(lambda self: bool(self.shared.look & 2), lambda self, v: setattr(self.shared, "look", self.shared.look & ~2 | 2 * bool(v)))
+
+    @property
+    def busy(self):
+        """The cycles each interrupt has had, by its number, and 0 for the main loop."""
+        return {k: v for k, v in enumerate(self.shared.busy) if v}
+
+    @property
+    def where(self):
+        """In which blocks of the program the interrupts spent them."""
+        return {0x0800_0000 + 2 * i: v for i, v in enumerate(self.spent) if v}
+
+    def count_time(self):
+        """`block` at the beginning of every block: by way of fast.c, if that's there."""
+        c, uc = emu.in_c(), self.uc
+        if not c:
+            uc.hook_add(UC_HOOK_BLOCK, self.block)
+            return
+
+        def ask(at, size):
+            try:
+                self.block(uc, at, size, None)
+            except BaseException as e:
+                uc._hook_exception = uc._hook_exception or e
+                uc.emu_stop()
+        self.shared.ask = self.asked = emu.Shared.ASK(ask)
+        hook = ctypes.c_size_t()
+        status = emu.binding.uclib.uc_hook_add(uc._uch, ctypes.byref(hook), UC_HOOK_BLOCK, ctypes.cast(c.block, ctypes.c_void_p), ctypes.byref(self.shared), ctypes.c_uint64(1), ctypes.c_uint64(0))
+        assert status == 0, status
 
     def locked(self):
         """Nobody interrupts anything until the program allows it. Then whatever is still waiting comes at once."""
@@ -297,21 +335,31 @@ class Digital(emu.Radio):
     def read_at_once(self):
         """Not here: while the memory chip is read, interrupts have to come through."""
 
+    def fetched_something(self):
+        ctypes.memset(self.loose, 0, ctypes.sizeof(self.loose))
+
     # --- time, and what interrupts it ---
 
     def block(self, uc, at, size, _):
         if at == BACK:
             return self.back(uc)
-        c = self.cycles.get(at)
-        if c is None:
-            c = cost(bytes(uc.mem_read(at, size)), at)
-            if at >> 28 != 2:
-                self.cycles[at] = c
+        place = at - 0x0800_0000 >> 1
+        if 0 <= place < emu.Shared.PLACES:
+            c = self.cost[place]
+            if not c:
+                c = self.cost[place] = cost(bytes(uc.mem_read(at, size)), at)
+            if self.shared.who:
+                self.spent[place] += c
+        else:
+            # In the working memory there may be something else the next time. fast.c remembers it until something is fetched from the memory chip.
+            code = at, bytes(uc.mem_read(at, size))
+            c = self.moving.get(code)
+            if c is None:
+                c = self.moving[code] = cost(code[1], at)
+            if at >> 14 == 0x2000_0000 >> 14:
+                self.loose[(at & 0x3FFF) >> 1] = c
         self.t_us += c / 120
-        who = self.active[-1] if self.active else 0
-        self.busy[who] = self.busy.get(who, 0) + c
-        if who:
-            self.where[at] = self.where.get(at, 0) + c
+        self.shared.busy[self.shared.who] += c
         if self.match is not None and self.t_us >= self.match:
             self.late = max(self.late, self.t_us - self.match)
             self.flag, self.match = True, self.match + 65_536 * self.prescale / 120
@@ -339,6 +387,7 @@ class Digital(emu.Radio):
         uc.reg_write(arm.UC_ARM_REG_SP, sp)
         uc.reg_write(arm.UC_ARM_REG_LR, BACK | 1)
         self.active.append(number)
+        self.shared.who = number
         self.t_us += 12 / 120
         uc.reg_write(arm.UC_ARM_REG_PC, struct.unpack_from("<I", self.image, 4 * number)[0] | 1)
 
@@ -350,6 +399,7 @@ class Digital(emu.Radio):
         uc.reg_write(arm.UC_ARM_REG_SP, sp + 32 + (flags >> 7 & 4))
         uc.reg_write(arm.UC_ARM_REG_XPSR, flags & (self.RESULT | self.ROW) | 1 << 24)
         self.active.pop()
+        self.shared.who = self.active[-1] if self.active else 0
         self.t_us += 12 / 120
         uc.reg_write(arm.UC_ARM_REG_PC, pc | 1)
 

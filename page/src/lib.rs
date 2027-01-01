@@ -23,6 +23,8 @@ use beowulf_core::exam::EXAMS;
 use beowulf_core::letters::LANGUAGES;
 use beowulf_core::words::{self, Lang};
 
+/// A hidden radio goes dark after so long, even with the light on all the time.
+const HIDES: u32 = 15_000;
 /// One round of the main loop, in milliseconds, and so many rounds between two looks at the squelch, two pictures, and so on.
 const ROUND: u32 = 5;
 const SQUELCH: u32 = 2;
@@ -198,8 +200,8 @@ struct Page {
     /// Morse in the speaker: whether there's a tone, and since the browser asked last, every time it began or ended. How many, and then for each the millisecond, and whether it began.
     tone: bool,
     tones: [u32; 64],
-    /// One of our own beeps that the browser hasn't asked for yet: when it begins, and its number, or 0.
-    rang: (u32, u8),
+    /// Our own beeps that the browser hasn't asked for yet: when each of them begins, and its number, or 0. At the end of the time there are two at once.
+    rang: [(u32, u8); 2],
     /// Somebody looks for a hidden transmitter: on which frequency, and since when. 0: there's none.
     fox: (u32, u32),
     /// What the page wants to know: see `info`.
@@ -300,14 +302,14 @@ impl Page {
             began: 0,
             tone: false,
             tones: [0; 64],
-            rang: (0, 0),
+            rang: [(0, 0); 2],
             fox: (0, 0),
             info: [0; 16],
         }
     }
 
     fn light(&self) -> u32 {
-        self.ui.light() as u32 * 1_000
+        if self.ui.light() > 0 { self.ui.light() as u32 * 1_000 } else { HIDES }
     }
 
     /// Who's around: the same families everywhere, and what the lists know near the place.
@@ -429,7 +431,7 @@ impl Page {
         Some(match p {
             Probe::Sideband(hz) => Answer::Level(self.sideband(hz, since)),
             // The chip's filter is a narrow one then, and it can't measure anything stronger than this.
-            Probe::Trace(what) => Answer::Level(self.dbm((what & (finder::VOICE - 1)) * 10, false).max(self.fox((what & (finder::VOICE - 1)) * 10)).min(-42)),
+            Probe::Trace(what) => Answer::Level(self.dbm((what & (finder::VOICE - 1)) * 50, false).max(self.fox((what & (finder::VOICE - 1)) * 50)).min(-42)),
             Probe::Morse(_) => Answer::Level(0),
             Probe::Level(t) if t.wide || self.round % 2 == 0 => Answer::Level(self.dbm(t.hears, t.wide)),
             Probe::Level(_) => return None,
@@ -462,8 +464,13 @@ impl Page {
         let key = if self.key < 10 { Key::Digit(self.key as u8) } else { KEYS[(self.key as usize - 10) % KEYS.len()] };
         self.ui.key(key, press, &mut self.chip);
         if self.ui.kept.beep && press == Press::Tap && !self.sending && !self.status.audio && self.asked.is_none() && !self.ui.texts() {
-            self.rang = (self.now, beeps::KEY);
+            self.ring(0, beeps::KEY);
         }
+    }
+
+    /// One of our own beeps, by its number, in so many milliseconds.
+    fn ring(&mut self, later: u32, n: u8) {
+        self.rang[(self.rang[0].1 != 0) as usize] = (self.now + later, n);
     }
 
     /// What `firmware/src/modem.rs` does with the chip's modem, and the friend at the other end.
@@ -493,6 +500,7 @@ impl Page {
                 *self.ui.text_frame() = f;
                 if self.ui.text_came(&mut self.chip) && texts::what(&f).0 == TEXT {
                     self.wrote = (self.wrote.0 + 1, self.now);
+                    self.ring(0, beeps::NEWS);
                 }
                 self.dark = self.light();
             }
@@ -524,9 +532,15 @@ impl Page {
         // Our own beeps, when `Radio::our_beep` plays them: once the transmitter has been on for a moment, when somebody chooses one, and at the end of what somebody has said.
         let (ring, end) = (std::mem::take(&mut self.ui.rings), self.ui.kept.rings().1);
         if ring > 0 {
-            self.rang = (self.now + 150 * self.sending as u32, ring);
-        } else if was && !self.sending && end > 0 && !self.ui.hides() && !self.ui.texts() {
-            self.rang = (self.now, end + beeps::MANY);
+            self.ring(150 * self.sending as u32, ring);
+        } else if was && !self.sending && !self.ui.hides() && !self.ui.texts() {
+            if end > 0 {
+                self.ring(0, end + beeps::MANY);
+            }
+            // When the time is up the owner hears that, once the transmission is over.
+            if self.ui.notice() == Some(Notice::TimesUp) {
+                self.ring(600, beeps::TIME);
+            }
         }
         let asked = if self.sending && !self.ui.hides() { None } else { self.ui.probe(&mut self.chip) };
         let tone = matches!(asked, Some(Probe::Morse(what)) if what == keying::DOWN);
@@ -570,6 +584,10 @@ impl Page {
             (self.count, self.signals, self.before) = (0, 0, self.now);
             // The other chip's station stays where it is.
             self.status = Status { music: self.status.music, dbm: if self.status.music { self.status.dbm } else { NOTHING.dbm }, ..NOTHING };
+        }
+        // While the alarm sounds the display stays lit.
+        if self.ui.blinks() {
+            self.dark = self.light();
         }
         let music = if self.sending || self.status.audio || matches!(asked, Some(Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_))) { 0 } else { self.ui.music() };
         if music != self.plays.0 {
@@ -815,7 +833,8 @@ pub extern "C" fn beep() -> *const u32 {
     let out = unsafe { &mut *std::ptr::addr_of_mut!(OUT) };
     *out = [0; 128];
     if let Some(p) = page() {
-        let (at, n) = std::mem::take(&mut p.rang);
+        let [(at, n), next] = p.rang;
+        p.rang = [next, (0, 0)];
         if let Some(tune) = (n as usize).checked_sub(1).and_then(|n| beeps::TUNES.get(n)) {
             let (mut player, mut k) = (beeps::Player::NEW, 2);
             while let Some(hz) = player.next(tune) {
@@ -909,7 +928,7 @@ pub extern "C" fn screen() -> *const u32 {
 #[no_mangle]
 pub extern "C" fn info() -> *const i32 {
     let Some(p) = page() else { return std::ptr::null() };
-    let lit = p.on && (p.dark > 0 || p.ui.light() == 0);
+    let lit = p.on && (p.dark > 0 || p.ui.light() == 0 && !p.ui.hides());
     let lights = [p.status.audio, p.sending, lit, p.on && p.ui.lamp(), p.on, p.on && p.ui.alarms(), p.ui.kept.owner.anywhere];
     p.info[0] = lights.iter().rev().fold(0, |n, &on| n << 1 | on as i32);
     if !p.status.audio {

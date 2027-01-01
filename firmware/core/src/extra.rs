@@ -150,10 +150,12 @@ pub fn there<M: Memory>(m: &mut M) -> u32 {
     return !0;
     #[cfg(target_arch = "arm")]
     {
-        let (mut all, mut n) = (0, 0);
-        while n < 32 {
-            all |= (find(m, n).is_some() as u32) << n;
-            n += 1;
+        // Whoever asks has come from there just now, so the table is right (`find`).
+        let (mut all, mut e) = (0, [0; 8]);
+        m.read(APPS + 8, &mut e);
+        for i in 0..e[0] as u32 {
+            m.read(APPS + 12 + 8 * i, &mut e);
+            all |= 1 << (e[0] & 31);
         }
         all
     }

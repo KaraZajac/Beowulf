@@ -4,6 +4,8 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use beowulf_core::channels::{weather, Book, Group, Place};
+use beowulf_core::kept::Kept;
 use beowulf_core::lists::{units, Air, List, Lists, Near, AT, ROOM};
 use beowulf_core::memory::Memory;
 
@@ -322,4 +324,50 @@ fn damaged_lists() {
     }
     println!("at most {longest:.0} ms");
     assert!(longest < 1_000.0, "{longest:.0} ms: the radio would seem dead, and the watchdog would restart it");
+}
+
+/// A whole memory chip with nothing but the lists in it.
+struct Whole(Vec<u8>);
+
+impl Memory for Whole {
+    fn read(&mut self, at: u32, to: &mut [u8]) {
+        to.copy_from_slice(&self.0[at as usize..][..to.len()]);
+    }
+    fn write(&mut self, _: u32, _: &[u8]) {
+        panic!()
+    }
+    fn erase(&mut self, _: u32) {
+        panic!()
+    }
+}
+
+/// Two weather stations near a place may be on the same channel. Only the nearer one is heard there, so only that one is listed, and the nearest of all comes first. Until 0.8.0 such a channel was there twice.
+#[test]
+fn every_weather_channel_once() {
+    let Some(pack) = with_tables() else { return };
+    let mut m = Whole(vec![0xFF; 0x20_0000]);
+    m.0[AT as usize..][..pack.bytes.len()].copy_from_slice(&pack.bytes);
+    let l = Lists::open(&mut m).unwrap();
+    let mut b = Book::new();
+    b.open(&mut m);
+    let (zips, mut seed, mut fewer) = (table("zips.csv"), 11, 0);
+    for _ in 0..400 {
+        let Some(z) = l.zip(&mut m, zips[random(&mut seed) % zips.len()][0].parse().unwrap()) else { continue };
+        let mut near = [Near::NOTHING; 4];
+        let n = l.near(&mut m, List::Weather, z.spot, units(100), &mut near);
+        let mut once: Vec<u32> = vec![];
+        for s in &near[..n] {
+            let hz = weather(l.station(&mut m, s.at).channel - 1);
+            if !once.contains(&hz) {
+                once.push(hz);
+            }
+        }
+        b.go_to(&mut m, z.spot);
+        if n > 0 {
+            let listed: Vec<u32> = (1..=b.weather()).map(|n| b.at(&mut m, Place { group: Group::Weather, n }, &Kept::NEW).unwrap().hears).collect();
+            assert_eq!(listed, once);
+            fewer += (once.len() < n) as u32;
+        }
+    }
+    assert!(fewer > 5, "only {fewer} places have two stations on one channel: this test tests nothing");
 }

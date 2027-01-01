@@ -3,7 +3,7 @@
 
 use crate::digital::{self, kit};
 use crate::hal::uptime;
-use beowulf_core::p25::{Digital, Open, LOST};
+use beowulf_core::p25::{Open, LOST};
 use core::ptr::addr_of_mut;
 
 /// 0 to 2: so often the slow interrupt was at work, for how long in all and at most, in microseconds. 3, 4: so many beginnings were noticed, and followed.

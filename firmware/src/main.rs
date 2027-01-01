@@ -5,6 +5,8 @@
 //! from UV-5RM-Kestrel, as does the way the chips are started below.
 #![no_std]
 #![no_main]
+// It can't transmit, so nobody uses what's only for that.
+#![cfg_attr(feature = "lab", allow(dead_code))]
 #![allow(linker_messages)]
 
 mod battery;
@@ -30,6 +32,7 @@ use beowulf_core::copying::Probe;
 use beowulf_core::font;
 use beowulf_core::kept::Kept;
 use beowulf_core::memory::Keeper;
+#[cfg_attr(feature = "lab", allow(unused_imports))]
 use beowulf_core::ui::{Digital, Key, Notice, Press, Screen, Status, Ui};
 use beowulf_core::words::{self, Lang};
 use cortex_m_rt::{entry, exception};
@@ -42,6 +45,8 @@ use hal::clock::{self, SCLK_HZ};
 use hal::uptime;
 use radio::Radio;
 
+/// A hidden radio goes dark after so many milliseconds, even if its owner has the light on all the time.
+const HIDES: u32 = 15_000;
 /// One round of the main loop, in tenths of a millisecond. In between the processor sleeps.
 const ROUND: u32 = 50;
 /// So many rounds between two looks at the squelch (10 ms), two pictures (30 ms), two readings of the signal (120 ms) and of the battery
@@ -88,7 +93,6 @@ fn main() -> ! {
     chip.init(syst);
     let mut nor = NorFlash::new(&dp.gpioa, &dp.spi1);
     memory::calibrate(&mut nor, &mut chip);
-    chip.set_audio_response(syst);
 
     let held = keys::start();
     let (mut keeper, kept) = Keeper::open(&mut nor);
@@ -118,7 +122,7 @@ fn main() -> ! {
     let mut last = uptime::now32();
     let mut left = 0; // tenths of a millisecond not yet handed on
     // The light stays on for as long as the owner likes after the last key or voice.
-    let light = |ui: &Ui| ui.light() as u32 * 1_000;
+    let light = |ui: &Ui| if ui.light() > 0 { ui.light() as u32 * 1_000 } else { HIDES };
     let mut dark = light(&ui);
     let mut round: u32 = 0;
     // When the last question was answered.
@@ -147,18 +151,6 @@ fn main() -> ! {
         left %= 10;
         ui.tick(ms, &status, &mut nor);
 
-        keys::look();
-        while let Some((key, press)) = keys::next() {
-            dark = light(&ui);
-            ui.key(key, press, &mut nor);
-            if ui.kept.beep && press == Press::Tap {
-                parts::ring(&mut radio, syst, &mut nor, beeps::KEY);
-            }
-        }
-        if ui.wants_words() {
-            let lang = ui.kept.lang;
-            speak(&mut ui, &mut nor, lang);
-        }
         // What a computer says. Looking at the radio and pressing its keys goes on beside everything else, the rest takes the radio over.
         let mut bytes = false;
         while let Some(b) = port.next() {
@@ -168,6 +160,8 @@ fn main() -> ! {
                 Got::Nothing => {}
                 Got::Garbled => port.again(&mut frame),
                 Got::Frame(_) if frame[1] == HELLO => port.hello(&mut frame, nor.id(), &status),
+                // Not now: the button is looked at once in a round, and whoever lets go of it would stay on the air. The computer asks again.
+                Got::Frame(_) if frame[1] == SCREEN && radio.is_sending() => {}
                 Got::Frame(_) if matches!(frame[1], KEY | SCREEN | GAUGE) => {
                     let what = frame[1];
                     let mut data = 0;
@@ -204,6 +198,8 @@ fn main() -> ! {
                     if what == SCREEN {
                         ui.repaint();
                         copied(|| ui.draw(&mut lcd, &status, &mut nor));
+                        // One in a round: it takes half a second, and everything else waits.
+                        break;
                     }
                 }
                 _ => {
@@ -225,6 +221,19 @@ fn main() -> ! {
             dark = light(&ui);
             ui.talk(down, &status, &mut nor);
         }
+        // The keys come after the button: whoever presses both means the channel that's on the screen. (Until 0.8.0 it could happen that a key changed the channel, and the radio went on sending on the old one.)
+        keys::look();
+        while let Some((key, press)) = keys::next() {
+            dark = light(&ui);
+            ui.key(key, press, &mut nor);
+            if ui.kept.beep && press == Press::Tap {
+                parts::ring(&mut radio, syst, &mut nor, beeps::KEY);
+            }
+        }
+        if ui.wants_words() {
+            let lang = ui.kept.lang;
+            speak(&mut ui, &mut nor, lang);
+        }
 
         // Hands-free. While somebody is in the speaker the microphone would hear them. (The version for tests has no room for it.)
         #[cfg(not(feature = "lab"))]
@@ -235,8 +244,9 @@ fn main() -> ! {
         // The transmitter follows the permit: on with it, off without it, in every round of this loop.
         // A text that somebody talks into ends first: with its modem on, the chip doesn't hear the microphone.
         let mut elsewhere = false;
-        let go = if radio.sends_text() && !ui.texts() { None } else { ui.permit() };
         // The version for tests can't: it may lie beside a receiver that a transmission would break, with nobody there.
+        #[cfg(not(feature = "lab"))]
+        let go = if radio.sends_text() && !ui.texts() { None } else { ui.permit() };
         #[cfg(not(feature = "lab"))]
         match (go, radio.is_sending()) {
             (Some(go), false) => {
@@ -244,7 +254,7 @@ fn main() -> ! {
                 let go = if status.flat { go.softly() } else { go };
                 match memory::drive(&mut nor, go.hz(), go.power()).filter(|_| radio.known()) {
                     Some(drive) => {
-                        radio.send(syst, &go, drive, ui.tuning().hears);
+                        radio.send(syst, &go, drive, ui.tuning().hears, !ui.hides());
                         elsewhere = true;
                     }
                     None => ui.refuse(Notice::NoPowerTable),
@@ -254,7 +264,7 @@ fn main() -> ! {
                 let (_, end) = ui.kept.rings();
                 parts::ring(&mut radio, syst, &mut nor, if end > 0 { end + beeps::MANY } else { 0 });
                 radio.stop_sending(syst);
-                if ui.notice() == Some(Notice::TimesUp) {
+                if matches!(ui.notice(), Some(Notice::TimesUp)) {
                     parts::ring(&mut radio, syst, &mut nor, beeps::TIME);
                 }
                 elsewhere = true;
@@ -374,7 +384,7 @@ fn main() -> ! {
             ui.draw(&mut lcd, &status, &mut nor);
         }
         dark = dark.saturating_sub(ms);
-        board::set_lcd_backlight(&dp.gpioa, dark > 0 || ui.light() == 0, 0);
+        board::set_lcd_backlight(&dp.gpioa, dark > 0 || ui.light() == 0 && !ui.hides(), 0);
 
         round = round.wrapping_add(1);
         uptime::sleep(ROUND.saturating_sub(uptime::now32().wrapping_sub(now)).max(1) as u16);

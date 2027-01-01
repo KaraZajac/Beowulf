@@ -204,7 +204,7 @@ impl Ui {
             return p == self.kept.here();
         }
         match self.book.at(m, p, &self.kept) {
-            Some(c) => (c.hears, c.talks, c.wants, c.sends) == (h.hears, h.talks, h.wants, h.sends),
+            Some(c) => c.hears == h.hears && c.talks == h.talks && c.wants == h.wants && c.sends == h.sends,
             None => false,
         }
     }

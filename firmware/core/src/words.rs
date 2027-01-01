@@ -38,9 +38,15 @@ impl Lang {
     /// What a radio speaks before its words are there: nothing, so it mustn't. Tests and pictures begin with English.
     pub const START: Lang = Lang { words: if cfg!(any(test, feature = "picture")) { ENGLISH.as_bytes() } else { &[] }, letters: Letters::NONE };
 
+    #[inline(always)]
     pub fn text(self, w: Word) -> &'static [u8] {
+        self.nth(w as usize)
+    }
+
+    /// The same by its number.
+    pub fn nth(self, mut nth: usize) -> &'static [u8] {
         let b = self.words;
-        let (mut from, mut nth) = (0, w as usize);
+        let mut from = 0;
         while nth > 0 {
             nth -= (b[from] == 0) as usize;
             from += 1;
@@ -83,6 +89,7 @@ pub fn languages<M: Memory>(m: &mut M) -> u8 {
 }
 
 /// The number of the i-th one, and where it is in the memory chip.
+#[cfg_attr(target_arch = "arm", link_section = ".extra0")]
 pub fn language<M: Memory>(m: &mut M, i: u8) -> (u8, u32) {
     let mut b = [0; 4];
     m.read(LANGUAGES + 8 + 4 * i as u32, &mut b);
@@ -276,23 +283,13 @@ words! {
     Help         HEAD 150  "Loud alarm";
     Help1        BODY 156  "Talk on any channel,";
     Help2        BODY 156  "only to save a life.";
-    // the owner wants more
-    Loud         HEAD 150  "High power";
-    Loud1        BODY 156  "More than the rules";
-    Loud2        BODY 156  "allow here.";
     TimesUp      HEAD 150  "Time's up";
     TimesUp1     BODY 156  "Stop for a moment,";
     TimesUp2     BODY 156  "then go on.";
-    SayCall      HEAD 150  "Your call sign";
-    SayCall1     BODY 156  "Ten minutes are over:";
-    SayCall2     BODY 156  "say it once more.";
     Flat         HEAD 150  "Battery too low";
     Flat1        BODY 156  "Charge it to talk.";
     NoTable      HEAD 150  "Can't talk";
     NoTable1     BODY 156  "Power table missing.";
-    Empty        HEAD 150  "Nothing here yet";
-    Empty1       BODY 156  "Load your channels";
-    Empty2       BODY 156  "with CHIRP.";
     NoLists      HEAD 150  "No lists yet";
     NoLists1     BODY 156  "Load them from";
     NoLists2     BODY 156  "a computer.";
@@ -345,18 +342,6 @@ words! {
     Locked       HEAD 150  "Keys are locked";
     Locked1      BODY 156  "Hold * to unlock.";
     Locked2      BODY 156  "Talking works.";
-    Kept_        HEAD 150  "Kept as channel #";
-    Kept1        BODY 156  "Now it's in Mine.";
-    Elsewhere    HEAD 150  "Somewhere new?";
-    Elsewhere1   BODY 156  "The weather stations";
-    Elsewhere2   BODY 156  "aren't the usual ones.";
-    BackAgain    HEAD 150  "Back again?";
-    /// It's on the watch list now, with so many.
-    Watched      HEAD 150  "On your list: #";
-    Watched1     BODY 156  "The blue key shows it";
-    Watched2     BODY 156  "and scans it.";
-    Full         HEAD 150  "No room left";
-    Full1        BODY 156  "Mine is full.";
     Blank        BODY  21  "";
     /// The squelch is held open.
     Open         BODY  49  "Open";

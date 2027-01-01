@@ -4,6 +4,7 @@
 
 use at32f421_pac as pac;
 use beowulf_core::beeps;
+use beowulf_core::channels::MARKS;
 use beowulf_core::codes::{self, Tone};
 use beowulf_core::copying::{Answer, Probe};
 use beowulf_core::extra::{self, Part};
@@ -115,14 +116,13 @@ pub struct Radio<'a> {
     calls: u8,
     group: u16,
     fields: [[u32; 4]; 2],
-    /// The frequency where an ordinary voice was heard last, and no digital one since. Anywhere else it's found out first which one it is (`check`).
-    usual: u32,
+    /// Where an ordinary voice was heard, and no digital one since, and when: the latest first. Anywhere else it's found out first which one it is (`check`), and that takes the first moment of a voice. There are as many as
+    /// channels on the watch list, so its scan hears everybody there from the beginning.
+    usual: [(u32, u32); MARKS as usize],
     /// The frequency where a digital voice was heard last, and no ordinary one since. What comes there without any frames is the tail of its repeater, and in the speaker that would rattle. So it takes more
     /// before somebody there counts as an ordinary voice: the check has to say so several times in a row (`agreed`).
     rattles: u32,
     agreed: u8,
-    /// When a voice was in the speaker last.
-    heard_at: u32,
     /// In frequency mode whoever is heard may have a tone that nobody knows yet. So many rounds it's still looked for, the last one that was seen, and how often in a row. What's known: `Status::network`.
     asks: u16,
     last: u16,
@@ -163,10 +163,9 @@ impl<'a> Radio<'a> {
             calls: 0,
             group: 0,
             fields: [[0; 4]; 2],
-            usual: 0,
+            usual: [(0, 0); MARKS as usize],
             rattles: 0,
             agreed: 0,
-            heard_at: 0,
             asks: 0,
             last: 0,
             agree: 0,
@@ -289,7 +288,7 @@ impl<'a> Radio<'a> {
     /// program for that, behind its sixth door. The narrow filter also holds back what's beside the frequency, and that's what it's for here.
     #[link_section = ".extra2"]
     pub fn trace(&mut self, syst: &mut SYST, what: u32) -> i16 {
-        let (hz, voice, beep) = ((what & (VOICE - 1)) * 10, what & VOICE != 0, what >> BEEP);
+        let (hz, voice, beep) = ((what & (VOICE - 1)) * 50, what & VOICE != 0, what >> BEEP);
         if beep > 0 {
             self.chip.beep(syst, 400 + 50 * beep);
             delay::ms(syst, 2);
@@ -400,14 +399,14 @@ impl<'a> Radio<'a> {
     }
 
     /// Transmits, on what the permit says. `drive` comes from the factory's power table, and `answers` is the frequency where somebody may answer: with an ordinary voice, and that's heard from the beginning on.
-    pub fn send(&mut self, syst: &mut SYST, go: &Permit, drive: u8, answers: u32) {
+    pub fn send(&mut self, syst: &mut SYST, go: &Permit, drive: u8, answers: u32, red: bool) {
         self.ordinary(answers);
         // The end of the alarm sets the chip to listening, so it has to come before.
         self.siren(syst, false);
-        self.wake(syst);
+        // That ends whatever the chip was busy with: a digital voice, a question of an app, Morse in the speaker.
+        self.listen(syst, self.tuning);
         self.play(syst, 0);
-        self.quiet(syst);
-        board::set_tx_led(self.gpioa, true);
+        board::set_tx_led(self.gpioa, red);
         self.sending = true;
         self.chip.transmit(syst, go, drive);
     }
@@ -479,7 +478,7 @@ impl<'a> Radio<'a> {
             None => return,
         };
         if self.sending {
-            if self.chip.modem || self.tone >= KEYED || n > 2 * beeps::MANY {
+            if self.chip.modem || self.tone >= KEYED && n > beeps::MANY || n > 2 * beeps::MANY {
                 return;
             }
             self.chip.write_reg(syst, REG_TONE_GAIN, 0);
@@ -553,7 +552,7 @@ impl<'a> Radio<'a> {
         // For counting how many of them are noticed, each call is the first one here.
         #[cfg(feature = "lab")]
         if !self.signal {
-            self.usual = 0;
+            self.unsure();
         }
         let status = self.chip.status(syst);
         if self.chip.watches {
@@ -584,7 +583,7 @@ impl<'a> Radio<'a> {
                 let now = uptime::now32();
                 if !signal && now.wrapping_sub(self.came_at) < CRACKLE {
                     if now.wrapping_sub(self.crackled) > AGAIN {
-                        self.usual = 0;
+                        self.unsure();
                     }
                     self.crackled = now;
                 }
@@ -603,8 +602,8 @@ impl<'a> Radio<'a> {
                 }
                 self.voice = voice;
                 self.voice_count = 0;
-                self.heard_at = uptime::now32();
-                if voice {
+                // At the end, too: so it's remembered from then on.
+                if voice || self.usually_ordinary(self.tuning.hears) {
                     self.ordinary(self.tuning.hears);
                 }
                 if voice && wonders && self.tuning.tone == Tone::None && !self.tuning.am {
@@ -648,10 +647,32 @@ impl<'a> Radio<'a> {
 
     /// Whoever begins there next has an ordinary voice, and is heard at once.
     fn ordinary(&mut self, hz: u32) {
-        (self.usual, self.heard_at) = (hz, uptime::now32());
+        let mut newest = (hz, uptime::now32());
+        for u in &mut self.usual {
+            // The others move on by one, up to where this one was before. If it's new, the oldest falls out.
+            newest = core::mem::replace(u, newest);
+            if newest.0 == hz {
+                break;
+            }
+        }
         if self.rattles == hz {
             self.rattles = 0;
         }
+    }
+
+    /// Nobody knows any more what's on this channel.
+    fn unsure(&mut self) {
+        for u in &mut self.usual {
+            if u.0 == self.tuning.hears {
+                u.0 = 0;
+            }
+        }
+    }
+
+    /// Has an ordinary voice been heard there lately, and no digital one since?
+    fn usually_ordinary(&self, hz: u32) -> bool {
+        let now = uptime::now32();
+        self.usual.iter().any(|&(at, when)| at == hz && now.wrapping_sub(when) <= LONG_AGO)
     }
 
     /// May somebody who begins now be a digital voice? Not where none is allowed, on the weather channels and on the family channels (FRS and GMRS), nor where a tone is wanted: it has none. With an open squelch everything is
@@ -661,8 +682,7 @@ impl<'a> Radio<'a> {
         let never = hz.wrapping_sub(162_400_000) <= 150_000 || hz.wrapping_sub(462_550_000) <= 175_000 || hz.wrapping_sub(467_550_000) <= 175_000;
         #[cfg(feature = "lab")]
         let (hz, never) = if crate::lab::all() { (1, false) } else { (hz, never) };
-        let forgotten = self.usual != hz || uptime::now32().wrapping_sub(self.heard_at) > LONG_AGO;
-        forgotten && !never && self.chip.watches && self.tuning.tone == Tone::None && self.tuning.squelch != 0
+        !never && !self.usually_ordinary(hz) && self.chip.watches && self.tuning.tone == Tone::None && self.tuning.squelch != 0
     }
 
     /// The chip listens at its double speed for a moment, to find out what it is. It's quiet meanwhile, and `follow` asks for the answer.
@@ -687,7 +707,7 @@ impl<'a> Radio<'a> {
     /// Hears it (`digital.rs`), if there's `room` in the working memory: then what it needs is there already. The rest goes by itself, and `listen` ends it. Without room it stays silent, and
     /// soon it's looked at again.
     pub fn hear_digital(&mut self, syst: &mut SYST, room: bool) {
-        self.usual = 0;
+        self.unsure();
         if !room {
             if self.digital {
                 self.usually(syst);

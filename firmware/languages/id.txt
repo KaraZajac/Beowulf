@@ -73,22 +73,13 @@ GmrsLicense    | 22 | GMRS license.            | izin GMRS.
 Help           | 21 | Loud alarm               | Alarm keras
 Help1          | 22 | Talk on any channel,     | Bicara di semua kanal,
 Help2          | 22 | only to save a life.     | hanya demi nyawa.
-Loud           | 21 | High power               | Daya tinggi
-Loud1          | 22 | More than the rules      | Lebih dari yang
-Loud2          | 22 | allow here.              | diizinkan di sini.
 TimesUp        | 21 | Time's up                | Waktu habis
 TimesUp1       | 22 | Stop for a moment,       | Berhenti sebentar,
 TimesUp2       | 22 | then go on.              | lalu lanjutkan.
-SayCall        | 21 | Your call sign           | Tanda panggil Anda
-SayCall1       | 22 | Ten minutes are over:    | Sudah sepuluh menit:
-SayCall2       | 22 | say it once more.        | sebutkan sekali lagi.
 Flat           | 21 | Battery too low          | Baterai lemah
 Flat1          | 22 | Charge it to talk.       | Isi daya untuk bicara.
 NoTable        | 21 | Can't talk               | Tak bisa bicara
 NoTable1       | 22 | Power table missing.     | Kalibrasi tidak ada.
-Empty          | 21 | Nothing here yet         | Belum ada apa-apa
-Empty1         | 22 | Load your channels       | Muat kanal Anda
-Empty2         | 22 | with CHIRP.              | dengan CHIRP.
 NoLists        | 21 | No lists yet             | Belum ada daftar
 NoLists1       | 22 | Load them from           | Muat dari
 NoLists2       | 22 | a computer.              | komputer.
@@ -130,17 +121,6 @@ LeaveOn        | 22 | Leave the radio on.      | Jangan matikan radio.
 Locked         | 21 | Keys are locked          | Tombol terkunci
 Locked1        | 22 | Hold * to unlock.        | Tahan * untuk membuka.
 Locked2        | 22 | Talking works.           | Bicara tetap bisa.
-Kept_          | 21 | Kept as channel #        | Disimpan: kanal #
-Kept1          | 22 | Now it's in Mine.        | Kini ada di Milikku.
-Elsewhere      | 21 | Somewhere new?           | Tempat baru?
-Elsewhere1     | 22 | The weather stations     | Stasiun cuacanya bukan
-Elsewhere2     | 22 | aren't the usual ones.   | yang biasa.
-BackAgain      | 21 | Back again?              | Kembali lagi?
-Watched        | 21 | On your list: #          | Pantauan: #
-Watched1       | 22 | The blue key shows it    | Tombol biru membuka
-Watched2       | 22 | and scans it.            | dan memindainya.
-Full           | 21 | No room left             | Tidak ada ruang
-Full1          | 22 | Mine is full.            | Milikku penuh.
 Open           |  7 | Open                     | Terbuka
 Direct         |  7 | Direct                   | Direct
 Low            |  8 | low                      | rendah
@@ -413,6 +393,29 @@ Match1         | 22 | Hold down talk on it,    | Tahan tombol bicara di
 Match2         | 22 | close to this one.       | radio lain, dekat sini
 Match3         | 22 | Keep holding:            | Tetap tahan:
 Match4         | 22 | looking for its code     | mencari kodenya
+Kept_          | 21 | Kept as channel #        | Disimpan: kanal #
+Kept1          | 22 | Now it's in Mine.        | Kini ada di Milikku.
+Full           | 21 | No room left             | Tidak ada ruang
+Full1          | 22 | Mine is full.            | Milikku penuh.
+Empty          | 21 | Nothing here yet         | Belum ada apa-apa
+Empty1         | 22 | Load your channels       | Muat kanal Anda
+Empty2         | 22 | with CHIRP.              | dengan CHIRP.
+Elsewhere      | 21 | Somewhere new?           | Tempat baru?
+Elsewhere1     | 22 | The weather stations     | Stasiun cuacanya bukan
+Elsewhere2     | 22 | aren't the usual ones.   | yang biasa.
+BackAgain      | 21 | Back again?              | Kembali lagi?
+Watched        | 21 | On your list: #          | Pantauan: #
+Watched1       | 22 | The blue key shows it    | Tombol biru membuka
+Watched2       | 22 | and scans it.            | dan memindainya.
+Strong         | 21 | High power               | Daya tinggi
+Strong1        | 22 | More than the rules      | Lebih dari yang
+Strong2        | 22 | allow here.              | diizinkan di sini.
+SayCall        | 21 | Your call sign           | Tanda panggil Anda
+SayCall1       | 22 | Ten minutes are over:    | Sudah sepuluh menit:
+SayCall2       | 22 | say it once more.        | sebutkan sekali lagi.
+NotHere        | 21 | Not here                 | Tidak di sini
+NotHere1       | 22 | Frequency mode has it:   | Ada di mode frekuensi:
+NotHere2       | 22 | hold the orange key.     | tahan tombol oranye.
 KeyBack        |  7 | Back                     | Kembali
 KeyUse         |  8 | Use it                   | Pakai
 KeyPut         |  8 | Put here                 | Di sini

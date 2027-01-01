@@ -45,6 +45,7 @@ const BANDWIDTH_NARROW: u16 = 0x4048;
 const PLAIN_MEDIUM: u16 = 0x1028;
 /// From so much noise on (`REG_NOISE`) the wide one isn't good enough any more, and below so much it is again. A loud voice reads up to 28 with the wide one and 16 with the other, and its pauses 17 and 8.
 const NOISY: [u16; 2] = [32, 11];
+const NOBODY: u16 = 50;
 /// The BK4829's stock AM preset (as other firmwares on it use): RF filter
 /// 3.5 kHz, 3.0 kHz on weak signals, +6 dB after the demodulator. The FM
 /// wide filter (7 kHz) let in noise around AM's 3 kHz audio.
@@ -146,38 +147,33 @@ const SUBAUDIO_TAIL_WORD: u16 = 0x01CD | 0x2000;
 /// running a second tone alongside it.
 const SEND_TAIL_WORD: u16 = 0x0471;
 
-#[derive(Clone, Copy)]
+/// What the factory measured for the squelch.
 pub struct SquelchCal {
-    /// RSSI threshold to open, indexed by squelch level 0..9 (0 = always
-    /// open). REG 0x78 units, 0.5dB/step.
-    pub th_in: [u8; 10],
-    pub th_out: [u8; 10],
-    pub off_u400: [u8; 16],
-    pub off_u350: [u8; 16],
-    pub off_v136: [u8; 16],
-    pub off_v200: [u8; 16],
+    /// Six lines, as they lie in the memory chip from 0xF0C0 on: how strong somebody has to be to open it, and to keep it open, at each of ten levels (in the units of register 0x78), and by how much less that is in each part of
+    /// four bands.
+    pub lines: [[u8; 16]; 6],
     /// REG_4F noise threshold by band class (>= 400 MHz, other, 200-300,
     /// 300-400 MHz) and the hysteresis taken off it for the close value.
-    pub noise: [u8; 4],
-    pub noise_hyst: u8,
+    noise: [u8; 4],
+    noise_hyst: u8,
 }
-
-#[derive(Clone, Copy)]
-enum SqlBand {
-    U400,
-    U350,
-    V136,
-    V200,
-}
+const OPENS: usize = 0;
+const STAYS: usize = 1;
+const FROM_400: usize = 2;
+const FROM_130: usize = 3;
+const FROM_200: usize = 4;
+const FROM_350: usize = 5;
 
 impl SquelchCal {
-    pub const DEFAULT: SquelchCal = SquelchCal {
-        th_in: [0, 89, 91, 93, 95, 97, 99, 102, 105, 107],
-        th_out: [0, 87, 89, 91, 93, 95, 97, 99, 102, 105],
-        off_u400: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0],
-        off_u350: [0; 16],
-        off_v136: [4, 4, 4, 4, 4, 4, 4, 4, 2, 2, 0, 0, 0, 0, 0, 0],
-        off_v200: [0; 16],
+    const DEFAULT: SquelchCal = SquelchCal {
+        lines: [
+            [0, 89, 91, 93, 95, 97, 99, 102, 105, 107, 0, 0, 0, 0, 0, 0],
+            [0, 87, 89, 91, 93, 95, 97, 99, 102, 105, 0, 0, 0, 0, 0, 0],
+            [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0],
+            [4, 4, 4, 4, 4, 4, 4, 4, 2, 2, 0, 0, 0, 0, 0, 0],
+            [0; 16],
+            [0; 16],
+        ],
         // Stock's compiled-in noise thresholds (>= 400 MHz, other, 200-300,
         // 300-400) for a sector whose values don't check out, as on this
         // radio. The old fixed 0x2F was looser: on UHF indoors the RSSI sits
@@ -455,7 +451,7 @@ static PLAIN_START: [[u8; 3]; 27] = [
 ];
 
 /// What the FD6818B is told at the start, in this order, from Kestrel.
-static START: [[u8; 3]; 53] = [
+static START: [[u8; 3]; 59] = [
     set(REG_POWER, POWER_UP_VALUE),
     set(REG_PA, PA_OFF_VALUE), // the output stage stays off
     set(REG_RXAGC_1, 0x03DF),
@@ -509,6 +505,13 @@ static START: [[u8; 3]; 53] = [
     set(REG_SUBAUDIO_FREQ, 0x61CE),
     set(REG_GPIO, 0x9000),
     set(REG_WORK_MODE, 0x0000),
+    // How the sound is shaped, for the receiver and for the microphone: the driver's own flat setting. This radio's calibration has nothing about it (Kestrel).
+    set(REG_AF_RX_300_D1, 0x9009),
+    set(REG_AF_RX_300_D2, 0x31A9),
+    set(REG_AF_RX_3K, 0xF50B),
+    set(REG_AF_TX_300_D1, 0x9009),
+    set(REG_AF_TX_300_D2, 0x31A9),
+    set(REG_AF_TX_3K, 0xF50B),
 ];
 /// Which crystal the chip has: 26 MHz, and what makes it believe in half of that.
 const REG_CRYSTAL: u8 = 0x3C;
@@ -568,7 +571,7 @@ pub struct Fd6818 {
     /// REG_42 and REG_2A as they were before AM was switched on.
     fm_42_2a: (u16, u16),
     band_uhf: bool,
-    squelch_cal: SquelchCal,
+    pub squelch_cal: SquelchCal,
     /// It hears nothing, and only `listen` wakes it.
     pub asleep: bool,
     /// The modem is on.
@@ -615,29 +618,12 @@ impl Fd6818 {
         self.xtal_adjust = value;
     }
 
-    fn set_gpio_bit(&mut self, syst: &mut SYST, gpiox: u16, high: bool) {
-        let mut val = self.read_reg(syst, REG_GPIO);
-        val &= !(gpiox << 8); // clear enable-bar: enable this GPIO's output
-        if high {
-            val |= gpiox;
-        } else {
-            val &= !gpiox;
-        }
-        self.write_reg(syst, REG_GPIO, val);
-    }
-
-    fn select_band(&mut self, syst: &mut SYST) {
-        let uhf = self.band_uhf;
-        self.set_gpio_bit(syst, GPIO5, !uhf);
-        self.set_gpio_bit(syst, GPIO6, uhf);
-    }
-
-    /// Lets go of the antenna switches.
-    fn set_tx_band_off(&mut self, syst: &mut SYST) {
-        self.set_gpio_bit(syst, GPIO3, false);
-        self.set_gpio_bit(syst, GPIO4, false);
-        self.set_gpio_bit(syst, GPIO5, false);
-        self.set_gpio_bit(syst, GPIO6, false);
+    /// Sets the antenna's switches: only this one, or none of the four (0). In one go, because that's what takes the time when the channel changes.
+    #[inline(never)]
+    fn antenna(&mut self, syst: &mut SYST, on: u16) {
+        const ALL: u16 = GPIO3 | GPIO4 | GPIO5 | GPIO6;
+        let rest = self.read_reg(syst, REG_GPIO) & !(ALL << 8 | ALL);
+        self.write_reg(syst, REG_GPIO, rest | on);
     }
 
     /// The FD6818. Anything but the FD6818B is treated like it, but only the two known ones may transmit.
@@ -667,7 +653,7 @@ impl Fd6818 {
         self.sound(syst, Sound::Mute, true);
         self.idle(syst);
         self.pa_off(syst);
-        self.set_tx_band_off(syst);
+        self.antenna(syst, 0);
     }
 
     /// From the factory's block at 0xF210: the microphone, how strong the two kinds of tone are sent, and the volume for wide and for narrow channels. The
@@ -696,7 +682,6 @@ impl Fd6818 {
         self.want(syst, t.tone);
         self.apply_modulation(syst, t.am);
         self.band_uhf = is_uhf(t.hears);
-        self.select_band(syst);
         self.rx_on(syst);
         self.sound(syst, Sound::Mute, t.wide);
         if !self.plain() {
@@ -738,8 +723,7 @@ impl Fd6818 {
             _ => PLAIN_PA_FULL,
         };
         self.write_reg(syst, REG_PA, (drive as u16) << 8 | gain);
-        self.set_gpio_bit(syst, GPIO3, !self.band_uhf);
-        self.set_gpio_bit(syst, GPIO4, self.band_uhf);
+        self.antenna(syst, if self.band_uhf { GPIO4 } else { GPIO3 });
     }
 
     /// The tone other radios close their squelch on, so they don't hear the noise after a transmission. On, wait, off.
@@ -887,7 +871,6 @@ impl Fd6818 {
     /// A quick change of frequency while listening, without anything the ears would need. Good enough to measure.
     pub fn glance(&mut self, syst: &mut SYST, hz: u32, wide: bool) {
         self.band_uhf = is_uhf(hz);
-        self.select_band(syst);
         self.set_frequency_hz(syst, hz);
         self.set_wide_bandwidth(syst, wide);
         self.rx_on(syst);
@@ -1044,37 +1027,17 @@ impl Fd6818 {
         status & STATUS_SQ_OPEN != 0
     }
 
-    pub fn set_squelch_cal(&mut self, cal: SquelchCal) {
-        self.squelch_cal = cal;
-    }
-
-    fn set_squelch_level(
-        &mut self,
-        syst: &mut SYST,
-        freq_hz: u32,
-        level: u8,
-    ) {
-        let cal = &self.squelch_cal;
-        let level = (level as usize).min(cal.th_in.len() - 1);
-        let (th_in, th_out) = match Self::squelch_band_offset(freq_hz) {
-            Some((table, idx)) => {
-                let offset = match table {
-                    SqlBand::U400 => cal.off_u400[idx],
-                    SqlBand::U350 => cal.off_u350[idx],
-                    SqlBand::V136 => cal.off_v136[idx],
-                    SqlBand::V200 => cal.off_v200[idx],
-                };
-                if cal.th_in[level] > offset {
-                    (
-                        cal.th_in[level] - offset,
-                        cal.th_out[level].saturating_sub(offset),
-                    )
-                } else {
-                    (cal.th_in[level], cal.th_out[level])
-                }
-            }
+    fn set_squelch_level(&mut self, syst: &mut SYST, freq_hz: u32, level: u8) {
+        let level = level.min(9) as usize;
+        let lines = &self.squelch_cal.lines;
+        let (opens, stays) = (lines[OPENS][level], lines[STAYS][level]);
+        let (th_in, th_out) = match Self::squelch_band(freq_hz) {
+            Some((band, part)) => match lines[band][part] {
+                less if opens > less => (opens - less, stays.saturating_sub(less)),
+                _ => (opens, stays),
+            },
             None => {
-                let th = cal.th_in[9].saturating_sub(cal.off_v136[0]);
+                let th = lines[OPENS][9].saturating_sub(lines[FROM_130][0]);
                 (th, th.saturating_sub(3))
             }
         };
@@ -1091,85 +1054,16 @@ impl Fd6818 {
         self.write_reg(syst, REG_OOB_NOISE, noise);
     }
 
-    fn squelch_band_offset(freq_hz: u32) -> Option<(SqlBand, usize)> {
-        let mhz = freq_hz / 1_000_000;
-        if freq_hz >= 400_000_000 {
-            Some((SqlBand::U400, (((mhz - 400) / 10) as usize).min(15)))
-        } else if freq_hz >= 350_000_000 {
-            Some((SqlBand::U350, (((mhz - 350) / 5) as usize).min(15)))
-        } else if (130_000_000..180_000_000).contains(&freq_hz) {
-            Some((SqlBand::V136, (((mhz - 130) / 5) as usize).min(9)))
-        } else if freq_hz >= 200_000_000 {
-            Some((SqlBand::V200, (((mhz - 200) / 5) as usize).min(15)))
-        } else {
-            None
-        }
-    }
-
-    /// (d1, d2) register payload for one AF response trim step.
-    /// `db` is a per-radio calibration byte: 0 = default, 1..4 = +1..+4dB,
-    /// 5..7 = -1..-3dB. `d2` is unused (0) for the 3kHz corner, which is a
-    /// single-register trim.
-    fn af_response_coeffs(f3k: bool, db: u8) -> (u16, u16) {
-        if f3k {
-            let d1 = match db {
-                1 => 0xE61C,
-                2 => 0xDF22,
-                3 => 0xD42D,
-                4 => 0xCC35,
-                5 => 0xFA02,
-                6 => 0xFCFA,
-                7 => 0xFEF0,
-                _ => 0xF50B,
-            };
-            (d1, 0)
-        } else {
-            match db {
-                1 => (0x8F90, 0x31F3),
-                2 => (0x8F46, 0x31E7),
-                3 => (0x8ED8, 0x3232),
-                4 => (0x8D8F, 0x3359),
-                5 => (0x91C1, 0x3040),
-                6 => (0x920B, 0x3010),
-                7 => (0x935A, 0x2EFF),
-                _ => (0x9009, 0x31A9),
-            }
-        }
-    }
-
-    /// `tx`=true for the transmit path, false for receive;
-    /// `f3k`=true for the 3kHz corner, false for the 300Hz corner.
-    fn set_af_response(
-        &mut self,
-        syst: &mut SYST,
-        tx: bool,
-        f3k: bool,
-        db: u8,
-    ) {
-        let (d1, d2) = Self::af_response_coeffs(f3k, db);
-        match (tx, f3k) {
-            (true, true) => self.write_reg(syst, REG_AF_TX_3K, d1),
-            (true, false) => {
-                self.write_reg(syst, REG_AF_TX_300_D1, d1);
-                self.write_reg(syst, REG_AF_TX_300_D2, d2);
-            }
-            (false, true) => self.write_reg(syst, REG_AF_RX_3K, d1),
-            (false, false) => {
-                self.write_reg(syst, REG_AF_RX_300_D1, d1);
-                self.write_reg(syst, REG_AF_RX_300_D2, d2);
-            }
-        }
-    }
-
-    /// This radio's calibration has nothing about the audio filters, so all four get the driver's own flat setting (Kestrel). The plain chip has its own from
-    /// the start.
-    pub fn set_audio_response(&mut self, syst: &mut SYST) {
-        if self.plain() {
-            return;
-        }
-        for (tx, f3k) in [(false, false), (false, true), (true, false), (true, true)] {
-            self.set_af_response(syst, tx, f3k, 0);
-        }
+    /// Which line says how much less is enough here, and where in it.
+    fn squelch_band(freq_hz: u32) -> Option<(usize, usize)> {
+        let (band, from, step, last) = match freq_hz / 1_000_000 {
+            400.. => (FROM_400, 400, 10, 15),
+            350.. => (FROM_350, 350, 5, 15),
+            130..180 => (FROM_130, 130, 5, 9),
+            200.. => (FROM_200, 200, 5, 15),
+            _ => return None,
+        };
+        Some((band, ((freq_hz / 1_000_000 - from) / step).min(last) as usize))
     }
 
     // --- bus primitives ---
@@ -1226,7 +1120,8 @@ impl Fd6818 {
     pub fn fits(&mut self, syst: &mut SYST) {
         if self.current_wide && self.plain() && !self.am && !self.modem && self.usual_way == 0 {
             let noise = self.read_reg(syst, REG_NOISE) & 0x7F;
-            self.filter(syst, noise >= NOISY[self.medium as usize]);
+            // With the narrower one nobody reads 57, and at its two lowest levels the squelch only closes above that. So the wide one says whether somebody is still there.
+            self.filter(syst, noise >= NOISY[self.medium as usize] && !(self.medium && noise >= NOBODY));
         }
     }
 
@@ -1253,7 +1148,7 @@ impl Fd6818 {
         self.write_reg(syst, REG_STATE, prefix);
         self.write_reg(syst, REG_STATE, STATE_RX_ON);
         self.write_af_filter(syst);
-        self.select_band(syst);
+        self.antenna(syst, if self.band_uhf { GPIO6 } else { GPIO5 });
     }
 
     fn write_af_filter(&mut self, syst: &mut SYST) {

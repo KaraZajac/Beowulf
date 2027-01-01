@@ -285,9 +285,7 @@ impl Ui {
         let before = self.goes_to(last.n);
         if matches!(job, Job::Move | Job::Delete) {
             self.unplace(true, m);
-            if self.left_in == Group::Mine {
-                self.left_out = [0; OUT];
-            }
+            self.left_in = Group::Vfo;
         }
         if !self.rewrite(m) {
             self.show(View::Failed);

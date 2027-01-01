@@ -7,7 +7,7 @@ use beowulf_core::font::{small, LARGE_AT, LARGE_END};
 use beowulf_core::memory::{is_mark, Memory, CHANNELS_END, END, OURS, SECTOR};
 use beowulf_core::rules::Power;
 
-use crate::drivers::fd6818b::{Fd6818, SquelchCal};
+use crate::drivers::fd6818b::Fd6818;
 use crate::drivers::norflash::NorFlash;
 
 /// All writes in the whole program go through here or through `Open` below. None of these can change the factory's part: settings, calibration, font and
@@ -69,12 +69,7 @@ const DRIVE_HIGH: u32 = 0xF000;
 const DRIVE_MID: u32 = 0xF040;
 const DRIVE_LOW: u32 = 0xF080;
 /// Squelch thresholds to open and to close, for each squelch step, and what to take off them for each part of a band.
-const SQUELCH_IN: u32 = 0xF0C0;
-const SQUELCH_OUT: u32 = 0xF0D0;
-const SQUELCH_400: u32 = 0xF0E0;
-const SQUELCH_136: u32 = 0xF0F0;
-const SQUELCH_200: u32 = 0xF100;
-const SQUELCH_350: u32 = 0xF110;
+const SQUELCH: u32 = 0xF0C0;
 const BATTERY: u32 = 0xF200;
 /// Tone levels, volumes, crystal; from its sixth byte on the noise squelch.
 const AUDIO: u32 = 0xF210;
@@ -111,15 +106,8 @@ pub fn calibrate(m: &mut NorFlash, chip: &mut Fd6818) {
     m.read_bytes(AUDIO, &mut a);
     chip.set_audio_calibration(a[0], a[1], a[2], a[3], a[4]);
     chip.set_xtal_adjust(a[6]);
-    let mut cal = SquelchCal::DEFAULT;
-    m.read_bytes(SQUELCH_IN, &mut cal.th_in);
-    m.read_bytes(SQUELCH_OUT, &mut cal.th_out);
-    m.read_bytes(SQUELCH_400, &mut cal.off_u400);
-    m.read_bytes(SQUELCH_350, &mut cal.off_u350);
-    m.read_bytes(SQUELCH_136, &mut cal.off_v136);
-    m.read_bytes(SQUELCH_200, &mut cal.off_v200);
-    cal.set_noise([a[5], a[6], a[7], a[8], a[9]]);
-    chip.set_squelch_cal(cal);
+    m.read_bytes(SQUELCH, chip.squelch_cal.lines.as_flattened_mut());
+    chip.squelch_cal.set_noise([a[5], a[6], a[7], a[8], a[9]]);
 }
 
 /// The battery's six steps, from empty to full. Usual ones if the radio has none of its own.

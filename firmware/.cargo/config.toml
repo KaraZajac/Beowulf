@@ -9,6 +9,10 @@ rustflags = [
   "-C", "link-arg=--no-check-sections",
   # Who refers to whom, for tools/elf2bin.py: no part may need something out of another one.
   "-C", "link-arg=--emit-relocs",
+  # Functions that came out the same are there only once: 40 bytes. Two other switches stay off (2027-01-01):
+  # `target-cpu=cortex-m4` puts the instructions in another order, which saves 40 more. But the wire to the radio chip is worked by hand (src/digital.rs), it gets too quick then, and digital voices lose frames.
+  # `-arm-promote-constant` would save 484. LLVM has switched it off because it can make wrong programs (its bug 32780).
+  "-C", "link-arg=--icf=all",
   # A panic is one instruction, without a word about where and why: nobody could read it. See build.sh.
   "-C", "panic=immediate-abort", "-Z", "unstable-options",
 ]

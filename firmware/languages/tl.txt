@@ -73,22 +73,13 @@ GmrsLicense    | 22 | GMRS license.            | ang GMRS license.
 Help           | 21 | Loud alarm               | Malakas na alarma
 Help1          | 22 | Talk on any channel,     | Magsalita kahit saan,
 Help2          | 22 | only to save a life.     | pansagip-buhay lang.
-Loud           | 21 | High power               | Malakas na power
-Loud1          | 22 | More than the rules      | Higit sa pinapayagan
-Loud2          | 22 | allow here.              | ng patakaran dito.
 TimesUp        | 21 | Time's up                | Tapos na ang oras
 TimesUp1       | 22 | Stop for a moment,       | Tumigil sandali,
 TimesUp2       | 22 | then go on.              | saka magpatuloy.
-SayCall        | 21 | Your call sign           | Ang call sign mo
-SayCall1       | 22 | Ten minutes are over:    | Sampung minuto na:
-SayCall2       | 22 | say it once more.        | sabihin itong muli.
 Flat           | 21 | Battery too low          | Mahina ang baterya
 Flat1          | 22 | Charge it to talk.       | I-charge muna.
 NoTable        | 21 | Can't talk               | Di makapagsalita
 NoTable1       | 22 | Power table missing.     | Kulang ang calibration
-Empty          | 21 | Nothing here yet         | Wala pa rito
-Empty1         | 22 | Load your channels       | I-load ang channels mo
-Empty2         | 22 | with CHIRP.              | gamit ang CHIRP.
 NoLists        | 21 | No lists yet             | Wala pang listahan
 NoLists1       | 22 | Load them from           | I-load mula sa
 NoLists2       | 22 | a computer.              | computer.
@@ -130,17 +121,6 @@ LeaveOn        | 22 | Leave the radio on.      | Huwag patayin.
 Locked         | 21 | Keys are locked          | Naka-lock ang keys
 Locked1        | 22 | Hold * to unlock.        | Hold * para ma-unlock.
 Locked2        | 22 | Talking works.           | Puwede pang magsalita.
-Kept_          | 21 | Kept as channel #        | Naitabi: channel #
-Kept1          | 22 | Now it's in Mine.        | Nasa Akin na ito.
-Elsewhere      | 21 | Somewhere new?           | Bagong lugar?
-Elsewhere1     | 22 | The weather stations     | Iba ang mga istasyon
-Elsewhere2     | 22 | aren't the usual ones.   | ng panahon dito.
-BackAgain      | 21 | Back again?              | Bumalik ka?
-Watched        | 21 | On your list: #          | Watch list: #
-Watched1       | 22 | The blue key shows it    | Ipapakita at i-scan
-Watched2       | 22 | and scans it.            | ito ng asul na key.
-Full           | 21 | No room left             | Wala nang lugar
-Full1          | 22 | Mine is full.            | Puno na ang Akin.
 Open           |  7 | Open                     | Bukas
 Direct         |  7 | Direct                   | Direkta
 Low            |  8 | low                      | mababa
@@ -413,6 +393,29 @@ Match1         | 22 | Hold down talk on it,    | I-hold doon ang talk,
 Match2         | 22 | close to this one.       | malapit dito.
 Match3         | 22 | Keep holding:            | Huwag bitawan:
 Match4         | 22 | looking for its code     | hinahanap ang code
+Kept_          | 21 | Kept as channel #        | Naitabi: channel #
+Kept1          | 22 | Now it's in Mine.        | Nasa Akin na ito.
+Full           | 21 | No room left             | Wala nang lugar
+Full1          | 22 | Mine is full.            | Puno na ang Akin.
+Empty          | 21 | Nothing here yet         | Wala pa rito
+Empty1         | 22 | Load your channels       | I-load ang channels mo
+Empty2         | 22 | with CHIRP.              | gamit ang CHIRP.
+Elsewhere      | 21 | Somewhere new?           | Bagong lugar?
+Elsewhere1     | 22 | The weather stations     | Iba ang mga istasyon
+Elsewhere2     | 22 | aren't the usual ones.   | ng panahon dito.
+BackAgain      | 21 | Back again?              | Bumalik ka?
+Watched        | 21 | On your list: #          | Watch list: #
+Watched1       | 22 | The blue key shows it    | Ipapakita at i-scan
+Watched2       | 22 | and scans it.            | ito ng asul na key.
+Strong         | 21 | High power               | Malakas na power
+Strong1        | 22 | More than the rules      | Higit sa pinapayagan
+Strong2        | 22 | allow here.              | ng patakaran dito.
+SayCall        | 21 | Your call sign           | Ang call sign mo
+SayCall1       | 22 | Ten minutes are over:    | Sampung minuto na:
+SayCall2       | 22 | say it once more.        | sabihin itong muli.
+NotHere        | 21 | Not here                 | Hindi dito
+NotHere1       | 22 | Frequency mode has it:   | Nasa frequency mode:
+NotHere2       | 22 | hold the orange key.     | i-hold ang orange key.
 KeyBack        |  7 | Back                     | Balik
 KeyUse         |  8 | Use it                   | Gamitin
 KeyPut         |  8 | Put here                 | Dito

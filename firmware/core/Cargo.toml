@@ -7,6 +7,9 @@ description = "Everything in Beowulf that isn't hardware: channels, codes, rules
 
 [dependencies]
 
+[lints]
+workspace = true
+
 [features]
 default = ["two"]
 # The large letters as part of the program. The radio has them in its memory chip.

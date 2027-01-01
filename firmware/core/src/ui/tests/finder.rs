@@ -49,7 +49,7 @@ impl Fox {
         let here = self.b.ui.here.hears;
         while self.b.ui.now < end {
             let Some(Probe::Trace(what)) = self.b.ui.probe(&mut self.b.chip) else { panic!("it doesn't look") };
-            let (hz, beep) = ((what & (VOICE - 1)) * 10, what >> BEEP);
+            let (hz, beep) = ((what & (VOICE - 1)) * 50, what >> BEEP);
             let mut took = 6;
             if beep > 0 {
                 self.beeps.push((self.b.ui.now, beep));

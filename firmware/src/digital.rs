@@ -458,13 +458,10 @@ pub fn aside(yes: bool) {
 pub fn halt() {
     if runs() {
         NVIC::mask(pac::Interrupt::TMR17);
-        unsafe {
-            (CHECKS, RUNS) = (false, false);
-            // One that's been called for doesn't come any more.
-            (*cortex_m::peripheral::SCB::PTR).icsr.write(1 << 27);
-        }
+        // One that's under way may still come until here, and it would look at the flags. The slow one looks at them itself, and does nothing.
         cortex_m::asm::dsb();
         cortex_m::asm::isb();
+        unsafe { (CHECKS, RUNS) = (false, false) };
         for at in [0x4001_4800, 0x4001_2C44, 0x4002_0058] {
             set(at, 0);
         }

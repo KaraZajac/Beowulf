@@ -63,7 +63,7 @@ mod tests {
         for step in [1, 7, 30, 33, 250, 999] {
             assert!(run(step).dots == whole.dots, "{step}");
         }
-        assert!(whole.dots.iter().any(|&d| d == INK) && !whole.dots.iter().any(|&d| d == MARK));
+        assert!(whole.dots.contains(&INK) && !whole.dots.contains(&MARK));
         assert_eq!((front(0), front(RUN)), (0, W + GLOW));
     }
 }

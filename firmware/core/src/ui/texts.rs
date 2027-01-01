@@ -535,6 +535,10 @@ impl Ui {
             }
             _ => {}
         }
+        if self.texting {
+            // Also if somebody breaks it off: it was on the air.
+            self.texted_at = now;
+        }
     }
 
     /// What to send, once the transmitter is on. And the place for what comes in: never both at a time.
@@ -563,14 +567,13 @@ impl Ui {
         let t = self.rooms.texts();
         let p = unpack(framed(&mut self.levels));
         let mut from = [0; NAME];
-        let (mut i, mut mine) = (0, true);
+        let mut i = 0;
         while i < NAME {
             from[i] = p[11 + i];
-            mine &= from[i] == t.me[i];
             i += 1;
         }
         let (id, n) = (two(&p, 7), p[27]);
-        if p[0] == 0 || mine {
+        if p[0] == 0 {
             return false;
         }
         if p[5] == RECEIPT {

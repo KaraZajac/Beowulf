@@ -73,22 +73,13 @@ GmrsLicense    | 13 | GMRS license.            | GMRS免許が必要。
 Help           | 12 | Loud alarm               | 大音量の警報
 Help1          | 13 | Talk on any channel,     | 命を救うためだけに
 Help2          | 13 | only to save a life.     | 全チャンネルで送信可。
-Loud           | 12 | High power               | 高出力
-Loud1          | 13 | More than the rules      | この周波数の規則を
-Loud2          | 13 | allow here.              | 超える出力です。
 TimesUp        | 12 | Time's up                | 時間切れ
 TimesUp1       | 13 | Stop for a moment,       | 少し待ってから
 TimesUp2       | 13 | then go on.              | 続けてください。
-SayCall        | 12 | Your call sign           | コールサイン
-SayCall1       | 13 | Ten minutes are over:    | 10分たちました。
-SayCall2       | 13 | say it once more.        | もう一度言いましょう。
 Flat           | 12 | Battery too low          | 電池残量不足
 Flat1          | 13 | Charge it to talk.       | 充電すると送信可。
 NoTable        | 12 | Can't talk               | 送信できません
 NoTable1       | 13 | Power table missing.     | 出力の表がありません。
-Empty          | 12 | Nothing here yet         | まだありません
-Empty1         | 13 | Load your channels       | CHIRPでチャンネルを
-Empty2         | 13 | with CHIRP.              | 入れてください。
 NoLists        | 12 | No lists yet             | リストがありません
 NoLists1       | 13 | Load them from           | パソコンから
 NoLists2       | 13 | a computer.              | 入れてください。
@@ -130,17 +121,6 @@ LeaveOn        | 13 | Leave the radio on.      | 電源を切らないでくだ�
 Locked         | 12 | Keys are locked          | キーロック中
 Locked1        | 13 | Hold * to unlock.        | *の長押しで解除。
 Locked2        | 13 | Talking works.           | 送信はできます。
-Kept_          | 12 | Kept as channel #        | チャンネル#に保存
-Kept1          | 13 | Now it's in Mine.        | マイCHにあります。
-Elsewhere      | 12 | Somewhere new?           | 移動しましたか？
-Elsewhere1     | 13 | The weather stations     | 天気放送局がいつもと
-Elsewhere2     | 13 | aren't the usual ones.   | 違います。
-BackAgain      | 12 | Back again?              | 戻りましたか？
-Watched        | 12 | On your list: #          | 待受リスト：#
-Watched1       | 13 | The blue key shows it    | 青キーで表示、
-Watched2       | 13 | and scans it.            | もう一度でスキャン。
-Full           | 12 | No room left             | 空きがありません
-Full1          | 13 | Mine is full.            | マイCHが一杯です。
 Open           |  4 | Open                     | 開放
 Direct         |  4 | Direct                   | 直接
 Low            |  5 | low                      | 低
@@ -413,6 +393,29 @@ Match1         | 13 | Hold down talk on it,    | 近くで相手の無線機の
 Match2         | 13 | close to this one.       | 送信ボタンを長押し。
 Match3         | 13 | Keep holding:            | そのまま押し続けて：
 Match4         | 13 | looking for its code     | コードを探しています
+Kept_          | 12 | Kept as channel #        | チャンネル#に保存
+Kept1          | 13 | Now it's in Mine.        | マイCHにあります。
+Full           | 12 | No room left             | 空きがありません
+Full1          | 13 | Mine is full.            | マイCHが一杯です。
+Empty          | 12 | Nothing here yet         | まだありません
+Empty1         | 13 | Load your channels       | CHIRPでチャンネルを
+Empty2         | 13 | with CHIRP.              | 入れてください。
+Elsewhere      | 12 | Somewhere new?           | 移動しましたか？
+Elsewhere1     | 13 | The weather stations     | 天気放送局がいつもと
+Elsewhere2     | 13 | aren't the usual ones.   | 違います。
+BackAgain      | 12 | Back again?              | 戻りましたか？
+Watched        | 12 | On your list: #          | 待受リスト：#
+Watched1       | 13 | The blue key shows it    | 青キーで表示、
+Watched2       | 13 | and scans it.            | もう一度でスキャン。
+Strong         | 12 | High power               | 高出力
+Strong1        | 13 | More than the rules      | この周波数の規則を
+Strong2        | 13 | allow here.              | 超える出力です。
+SayCall        | 12 | Your call sign           | コールサイン
+SayCall1       | 13 | Ten minutes are over:    | 10分たちました。
+SayCall2       | 13 | say it once more.        | もう一度言いましょう。
+NotHere        | 12 | Not here                 | ここでは使えません
+NotHere1       | 13 | Frequency mode has it:   | 周波数モード専用：
+NotHere2       | 13 | hold the orange key.     | 橙キーを長押し。
 KeyBack        |  4 | Back                     | 戻る
 KeyUse         |  4 | Use it                   | 使う
 KeyPut         |  4 | Put here                 | ここへ

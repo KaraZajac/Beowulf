@@ -50,7 +50,8 @@ const WORTH: i16 = 8;
 #[cfg_attr(target_arch = "arm", link_section = ".extra2")]
 static BESIDE: [u32; 3] = [0, 10_000, 25_000];
 
-/// What `Probe::Trace` asks for: the frequency in tens of hertz, whether what's heard goes to the speaker, and a beep, as high as this times 50 Hz and 400.
+/// What `Probe::Trace` asks for: the frequency in steps of 50 Hz, whether what's heard goes to the speaker, and a beep, as high as this times 50 Hz and 400. Until 0.8.0 the steps were of 10 Hz, and above 671 MHz they ran into the bit for
+/// the speaker.
 pub const VOICE: u32 = 1 << 26;
 pub const BEEP: u32 = 27;
 /// And the answer: how strong it is in dBm, but less by so much if that's noise and nobody.
@@ -263,7 +264,7 @@ impl Ui {
         let f = self.rooms.finder();
         let v = f.last() as u32;
         let mut what = hz + BESIDE[f.range as usize % 3];
-        what /= 10;
+        what /= 50;
         if f.voice && f.range == 0 && f.step == Step::Listens {
             what |= (v > 0) as u32 * VOICE;
         } else if v > 0 && f.beep == 0 && f.step == Step::Listens {

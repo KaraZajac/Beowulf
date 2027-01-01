@@ -184,7 +184,7 @@ impl Half {
         let pitch = self.pitch.max(low).min(high);
         let pitch = pitch + ((low + high >> 1) - pitch >> 2);
         let many = ((exp2(-2_048 - pitch) + 128 >> 8) * 9_254 / 10_000).max(9).min(MOST as i32) as usize;
-        let height = (exp2(2_048 - pitch) - 9_984 >> 8).max(0).min(207) as usize;
+        let height = (exp2(2_048 - pitch) - 9_984 >> 8).clamp(0, 207) as usize;
         (pitch, many, height, exp2(pitch + 4 * 2_048))
     }
 
@@ -363,8 +363,8 @@ impl Half {
         let mut l = 0;
         while l < many {
             let x = of(&t, l) + ((self.likely(l + 1, many) - mean) * STAYS >> 11) + self.gain - less;
-            *to(&mut v.last, l + 1) = (x + LEVEL).max(-32_768).min(32_767) as i16;
-            *to(&mut t, l) = x.max(-32_768).min(32_767);
+            *to(&mut v.last, l + 1) = (x + LEVEL).clamp(-32_768, 32_767) as i16;
+            *to(&mut t, l) = x.clamp(-32_768, 32_767);
             l += 1;
         }
         // Only now: until here the last piece's were wanted.

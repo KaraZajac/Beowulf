@@ -8,7 +8,6 @@ belongs to everybody, coded by Pavel Yazev's IMBE coder in OP25; voice frames of
 """
 import pathlib
 import struct
-import sys
 
 import numpy as np
 

@@ -22,7 +22,7 @@ pub const TEST_SYSTEM: (u32, u16, u16) = (0xB_EE00, 0x1A4, 0x293);
 /// tables (`half.rs`). Its program is behind it, in the same part: all but the slots and the words of a piece, which are in the program's own, and so is the net: the part is full.
 #[repr(C, align(4))]
 pub struct Kit {
-    pub work: fn(&mut Two, *const u32),
+    pub work: unsafe fn(&mut Two, *const u32),
     pub two: Two,
     tables: [u8; 1_332],
 }
@@ -126,9 +126,12 @@ impl Two {
     }
 
     /// Everything that has come since the last time. `left` is where the speaker's timer counts how many of its samples it has still to go in its ring. From the slow interrupt, through `Kit::work`.
+    ///
+    /// # Safety
+    /// `left` has to be the counter of a timer or something else that can be read at any time.
     #[inline(never)]
     #[cfg_attr(target_arch = "arm", link_section = ".extra13")]
-    pub fn work(&mut self, left: *const u32) {
+    pub unsafe fn work(&mut self, left: *const u32) {
         loop {
             self.feed((SOUND - unsafe { left.read_volatile() } as usize) % SOUND);
             let waiting = unsafe { core::ptr::read_volatile(&self.came) }.wrapping_sub(self.went);

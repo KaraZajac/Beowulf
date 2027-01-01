@@ -54,22 +54,29 @@ pub const GREEN: Color = rgb(0xa6e3a1);
 pub const RED: Color = rgb(0xf38ba8);
 pub const ORANGE: Color = rgb(0xfab387);
 
+/// So many rows are filled in one go. After each the radio looks at its keys (`close`): a whole screen takes it 22 ms, and a quick finger is gone by then.
+const STRIP: i16 = 32;
+
 /// Fills what of the rectangle is on the screen.
 pub fn fill<C: Canvas>(c: &mut C, x: i16, y: i16, w: i16, h: i16, color: Color) {
-    let (x0, y0, x1, y1) = (x.max(0), y.max(0), (x + w).min(W), (y + h).min(H));
+    let (x0, mut y0, x1, y1) = (x.max(0), y.max(0), (x + w).min(W), (y + h).min(H));
     if x1 <= x0 || y1 <= y0 {
         return;
     }
-    let dots = (x1 - x0) as i32 * (y1 - y0) as i32;
+    let w = x1 - x0;
     // The small ones are part of a drawing: a keyhole, the inside of a box.
-    if dots >= 256 && *c.wiped() == Some(color) {
-        return c.left_out(x0, y0, x1 - x0, y1 - y0, color);
+    if w as i32 * (y1 - y0) as i32 >= 256 && *c.wiped() == Some(color) {
+        return c.left_out(x0, y0, w, y1 - y0, color);
     }
-    c.open(x0, y0, x1 - x0, y1 - y0);
-    for _ in 0..dots {
-        c.dot(color);
+    while y0 < y1 {
+        let h = (y1 - y0).min(STRIP);
+        c.open(x0, y0, w, h);
+        for _ in 0..w as i32 * h as i32 {
+            c.dot(color);
+        }
+        c.close();
+        y0 += h;
     }
-    c.close();
 }
 
 /// A small picture of one colour: 16 dots wide at most, one number per row, its highest used bit on the left.

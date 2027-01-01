@@ -114,8 +114,11 @@ impl Ui {
                     self.row += 1;
                 }
                 if self.row == n {
-                    // There's nothing like that to set on this channel.
-                    self.go(Screen::Channel);
+                    // There's nothing like that to set on this channel. Where nobody can talk there's no power, and the notice says why not.
+                    self.tell(match self.leave() {
+                        Err(why) if what == Row::Power => Notice::NoTalking(why),
+                        _ => Notice::NotHere,
+                    });
                 }
             }
             (Screen::Options | Screen::Settings, Go::Back) => self.home(m),
@@ -216,9 +219,8 @@ impl Ui {
     /// What the green key does on a line. Another part never comes from in here: that's asked for with `wants`, because it would take the place of this one.
     #[cfg_attr(target_arch = "arm", link_section = ".extra8")]
     pub(super) fn change<M: Memory>(&mut self, row: Row, m: &mut M) {
-        match row {
-            Row::Direct => return self.hear_directly(m),
-            _ => {}
+        if row == Row::Direct {
+            return self.hear_directly(m);
         }
         (self.came, self.came_row) = (self.screen, self.row);
         // Whatever it is, it's about the channel as it really is, also while it hears the others directly.
@@ -368,10 +370,7 @@ impl Ui {
             }
             Name::Number => {}
         }
-        match self.book.keep(m, &self.here, name.letters(12)) {
-            Some(n) => n,
-            None => 0,
-        }
+        self.book.keep(m, &self.here, name.letters(12)).unwrap_or(0)
     }
 
     /// The blue key, held. From a channel: it goes on the watch list. `inside` that list: the marked one is taken off, and as long as nobody has chosen one, that's the channel the radio is on.
@@ -422,7 +421,7 @@ impl Ui {
         }
         let h = &self.here;
         match self.book.at(m, p, &self.kept) {
-            Some(c) => (c.hears, c.talks, c.wants, c.sends) == (h.hears, h.talks, h.wants, h.sends),
+            Some(c) => c.hears == h.hears && c.talks == h.talks && c.wants == h.wants && c.sends == h.sends,
             None => false,
         }
     }
@@ -536,7 +535,7 @@ impl Ui {
                 }
                 Row::Width => (About::Says(Say::OptWidth), if vfo.wide { Word::Wide } else { Word::Narrow }),
                 Row::Step => {
-                    let step = STEPS[vfo.step as usize % STEPS.len()];
+                    let step = vfo.by();
                     value.number(step / 1_000, 1);
                     if step % 1_000 > 0 {
                         value.add(b".").number(step / 10 % 100, 2).trim(b'0');

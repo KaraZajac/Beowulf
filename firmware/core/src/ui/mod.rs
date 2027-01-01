@@ -36,6 +36,7 @@ use crate::channels::{loud, self, Book, Channel, Group, Name, Place};
 use crate::codes::{self, Tone, CODES, SORTED};
 use crate::copying::{Answer, Probe};
 use crate::extra::{self, Part};
+use crate::extra_words::Say;
 use crate::family;
 use crate::letters;
 use crate::kept::{reach, tunes, Kept, Vfo, HIGHEST, LIGHT, LIMITS, LOWEST, SQUELCH, STEPS};
@@ -255,6 +256,15 @@ pub enum Notice {
     Emergency,
     /// Ten minutes of talking are over.
     CallSign,
+    /// Somebody has held a key whose setting this channel hasn't got.
+    NotHere,
+}
+
+/// The number of a notice's word in the memory chip, among those a notice says: behind all words of the program.
+const fn there(w: Say) -> u8 {
+    let n = words::COUNT + w as usize - Say::Kept_ as usize;
+    assert!(n < 256);
+    n as u8
 }
 
 /// The places of the keys among the touch tones, by their numbers: 0 to 9, `*`, `#`, and then green, red, up and down, which are A, D, B and C as on
@@ -353,7 +363,7 @@ const ALARM: u32 = 1_100;
 const TOUCH: u32 = 100;
 const GAP: u32 = 60;
 /// The alarm, SOS: three short, three long, three short, and a pause. A bit is a quarter of a second, the last one comes first.
-const SOS: u32 = 0b0_0000_1010_1000_1110_1110_1110_0010_101;
+const SOS: u32 = 0b0000_0101_0100_0111_0111_0111_0001_0101;
 /// So many taps on the light's key are a call for help, if each comes so soon after the last one. One key that's held could be a pocket (Kara, 2026-12-27).
 const TAPS: u8 = 5;
 const QUICK: u32 = 700;
@@ -363,8 +373,9 @@ const EARLY: u32 = 30_000;
 /// The most bars of the busy view, and in frequency mode how many of them are left of the middle.
 const BARS: usize = 50;
 const LEFT: u32 = 24;
-/// Where a scan in frequency mode stays, in megahertz.
-const SCANS: [(u16, u16); 10] = [(87, 108), (108, 137), (137, 174), (200, 260), (350, 390), (400, 520), (851, 869), (896, 902), (902, 928), (928, 960)];
+/// Where a scan in frequency mode stays, in tenths of a megahertz: in the band that it begins in.
+const TENTH: u32 = 100_000;
+const SCANS: [(u16, u16); 10] = [(875, 1_080), (1_080, 1_370), (1_370, 1_740), (2_000, 2_600), (3_500, 3_900), (4_000, 5_200), (8_510, 8_690), (8_960, 9_020), (9_020, 9_280), (9_280, 9_600)];
 /// A bit for each of the most channels a group can have.
 const OUT: usize = crate::channels::MINE as usize / 8 + 1;
 /// Loud enough to be somebody, in dBm: about where the squelch opens.
@@ -664,8 +675,8 @@ impl Ui {
 
     /// And the second half.
     pub fn wake<M: Memory>(&mut self, m: &mut M) {
-        if extra::fetch(m, Part::Start) {
-            (self.part, self.fetched) = (Part::Start, Part::Start.number() as u8);
+        if self.borrow(Part::Start, m) {
+            self.part = Part::Start;
             self.extra_open(m);
         }
         self.book.open(m);
@@ -704,9 +715,8 @@ impl Ui {
     fn around<M: Memory>(&mut self, go: Go, m: &mut M) {
         self.looked = true;
         let was = self.part;
-        self.fetched = extra::NOBODY;
-        if extra::fetch(m, Part::Area) {
-            (self.part, self.fetched) = (Part::Area, Part::Area.number() as u8);
+        if self.borrow(Part::Area, m) {
+            self.part = Part::Area;
             self.extra_key(go, m);
         }
         if matches!(self.screen, Screen::Start | Screen::Extra) {
@@ -1045,7 +1055,7 @@ impl Ui {
             self.take(m);
         }
         self.typing.stop();
-        if self.music() != 0 && self.has_other() {
+        if self.guards() {
             // Nobody talks to a music station.
             self.swap(self.kept.last, m);
             self.guest = true;
@@ -1157,7 +1167,7 @@ impl Ui {
                 if scans {
                     self.take(m);
                 }
-                self.came = Screen::Channel;
+                (self.came, self.extra_row) = (Screen::Channel, 0);
                 self.open_extra(Part::Steps, m);
             }
         }
@@ -1175,7 +1185,7 @@ impl Ui {
             Screen::Channel if !st.signal && !away && self.reading == READ && self.now.wrapping_sub(self.check) < 1 << 31 && self.kept.zip().is_some() => self.reading = 0,
             // It stays while the button is down.
             Screen::Notice if self.held => self.since = self.now,
-            Screen::Notice if here >= if self.notice.offers() || self.notice == Notice::CallSign { OFFER } else { EXPLAIN } => self.go(Screen::Channel),
+            Screen::Notice if here >= if self.notice.offers() || matches!(self.notice, Notice::CallSign) { OFFER } else { EXPLAIN } => self.go(Screen::Channel),
             _ => {}
         }
         if let Some(n) = self.typing.wait(self.now) {
@@ -1313,7 +1323,7 @@ impl Ui {
             // The owner is looking now.
             return self.break_news();
         }
-        if key == Key::Menu && self.notice() == Some(Notice::Emergency) {
+        if key == Key::Menu && matches!(self.notice(), Some(Notice::Emergency)) {
             // Until the radio is turned off.
             (self.kept.owner.anywhere, self.locked) = (true, false);
             return self.call_for_help(true, m);
@@ -1433,21 +1443,17 @@ impl Ui {
             None if self.screen == Screen::Start && self.part == Part::Start => Part::Start,
             None => return true,
         };
-        if self.fetched != part.number() as u8 {
-            self.fetched = extra::NOBODY;
-            if !extra::fetch(m, part) {
-                if part == Part::Start {
-                    // No animation, then. The radio goes on without it.
-                    self.part = Part::List;
-                } else {
-                    self.tell(Notice::NoLists);
-                }
-                return false;
-            }
-            self.fetched = part.number() as u8;
+        if self.borrow(part, m) {
+            self.part = part;
+            return true;
         }
-        self.part = part;
-        true
+        if part == Part::Start {
+            // No animation, then. The radio goes on without it.
+            self.part = Part::List;
+        } else {
+            self.tell(Notice::NoLists);
+        }
+        false
     }
 
     /// Something of the program's own wants this part, for a moment: it's fetched unless it's there. False if it can't be had, or if an app has the place.
@@ -1563,6 +1569,7 @@ impl Ui {
             }
             // Orange: the apps.
             (Key::Vfo, Press::Tap) => {
+                self.look_again(m);
                 (self.came, self.came_row, self.extra_row) = (Screen::Channel, 0, 0);
                 self.open_extra(Part::List, m);
             }
@@ -1664,7 +1671,7 @@ impl Ui {
     fn turn(&mut self, up: bool) -> u32 {
         self.digits = 0;
         let v = &self.kept.vfo;
-        let step = if is_music(v.hz) { 100_000 } else { STEPS[v.step as usize % STEPS.len()] };
+        let step = v.by();
         // Onto the grid of the step first, then along it.
         let hz = if up { (v.hz / step + 1) * step } else { (v.hz - 1) / step * step };
         reach(hz, up)
@@ -1762,15 +1769,15 @@ impl Ui {
         if self.pick.group == Group::Caught {
             // Among its finds it would only find those. So it goes looking for others.
             self.pick.n = 0;
-            self.rover.go_on();
+            self.rover.leave();
             self.passing();
         } else if self.pick.group == Group::Vfo {
             // Within its band, or it would take a day.
-            let mhz = (self.kept.vfo.hz / 1_000_000) as u16;
-            let (low, high) = SCANS.iter().find(|&&(low, high)| (low..high).contains(&mhz)).map_or((LOWEST, HIGHEST), |&(low, high)| (low as u32 * 1_000_000, high as u32 * 1_000_000));
+            let at = (self.kept.vfo.hz / TENTH) as u16;
+            let (low, high) = SCANS.iter().find(|&&(low, high)| (low..high).contains(&at)).map_or((LOWEST, HIGHEST), |&(low, high)| (low as u32 * TENTH, high as u32 * TENTH));
             let mut hz = self.turn(self.up);
             if !(low..high).contains(&hz) {
-                hz = if self.up { low } else { high - STEPS[self.kept.vfo.step as usize % STEPS.len()] };
+                hz = if self.up { low } else { reach(high - self.kept.vfo.by(), false) };
             }
             // What has been set by hand comes back behind a repeater that was on the way.
             self.kept.vfo = self.from;
@@ -1798,8 +1805,8 @@ impl Ui {
     }
 
     fn scan_on<M: Memory>(&mut self, st: &Status, m: &mut M) {
-        if self.naps() || self.outlook != 0 {
-            // Asleep, or at the weather station for a moment. Whoever's turn it is has all of it afterwards.
+        if self.music() == 0 && self.naps() || self.outlook != 0 {
+            // Asleep, or at the weather station for a moment. Whoever's turn it is has all of it afterwards. While it looks for music the receiver rests, too, if it has no channel to guard: that isn't a nap.
             self.hopped = self.now;
             return;
         }
@@ -1858,6 +1865,7 @@ impl Ui {
     }
 
     /// The place that belongs to a bar.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
     fn behind(&self, i: u16) -> Option<Place> {
         self.book.nth(self.kept.group, i + self.before(), self.kept.owner.gmrs)
     }
@@ -1867,8 +1875,9 @@ impl Ui {
     fn bar<M: Memory>(&self, i: u16, m: &mut M) -> Option<Channel> {
         if self.kept.group == Group::Vfo {
             let v = &self.kept.vfo;
-            let step = STEPS[v.step as usize % STEPS.len()];
-            return Some(Channel::plain((v.hz + i as u32 * step).checked_sub(LEFT * step)?, v.wide));
+            let step = v.by();
+            // Beside a gap in what the chip can tune to, and at either end, the last frequency before it.
+            return Some(Channel::plain(reach((v.hz + i as u32 * step).saturating_sub(LEFT * step).max(LOWEST), false), v.wide));
         }
         self.book.at(m, self.behind(i)?, &self.kept)
     }
@@ -2029,6 +2038,8 @@ impl Ui {
             self.shown = draw::Shown::NOTHING;
         }
         self.screen = s;
+        // The talk button, the lock or the weather can end the first questions in the middle.
+        self.asking &= s != Screen::Channel;
         self.since = self.now;
         self.texting = false;
         self.reading = READ;
@@ -2125,44 +2136,45 @@ impl Notice {
         }
     }
 
-    /// The title and the two lines under it.
-    fn says(self) -> [Word; 3] {
+    /// The title and the two lines under it, by their numbers: a word of the program, or one from the memory chip (`there`).
+    fn says(self) -> [u8; 3] {
         match self {
             Notice::NoTalking(why) => {
                 let (a, b) = match why {
-                    Why::FamilyOff => (Word::WhyFamily, Word::CanListen),
-                    Why::NeedsGmrs => (Word::GmrsNeeds, Word::GmrsLicense),
-                    Why::NeedsHam => (Word::HamNeeds, Word::HamLicense),
+                    Why::FamilyOff => (Word::WhyFamily as u8, Word::CanListen as u8),
+                    Why::NeedsGmrs => (Word::GmrsNeeds as u8, Word::GmrsLicense as u8),
+                    Why::NeedsHam => (Word::HamNeeds as u8, Word::HamLicense as u8),
                     Why::OnlyListening(what) => (
                         match what {
-                            Use::Aircraft => Word::WhyAircraft,
-                            Use::Weather => Word::WhyWeather,
-                            Use::Boats => Word::WhyBoats,
-                            Use::Trains => Word::WhyTrains,
-                            Use::Music => Word::WhyMusic,
-                            Use::Other => Word::WhyOther,
-                            Use::Family | Use::GmrsRepeater | Use::Ham => Word::WhyLocked,
+                            Use::Aircraft => Word::WhyAircraft as u8,
+                            Use::Weather => Word::WhyWeather as u8,
+                            Use::Boats => Word::WhyBoats as u8,
+                            Use::Trains => Word::WhyTrains as u8,
+                            Use::Music => Word::WhyMusic as u8,
+                            Use::Other => Word::WhyOther as u8,
+                            Use::Family | Use::GmrsRepeater | Use::Ham => Word::WhyLocked as u8,
                         },
-                        Word::CanListen,
+                        Word::CanListen as u8,
                     ),
                 };
-                [Word::TalkOff, a, b]
+                [Word::TalkOff as u8, a, b]
             }
-            Notice::TimesUp => [Word::TimesUp, Word::TimesUp1, Word::TimesUp2],
-            Notice::Flat => [Word::Flat, Word::Flat1, Word::CanListen],
-            Notice::NoPowerTable => [Word::NoTable, Word::NoTable1, Word::CanListen],
-            Notice::Empty => [Word::Empty, Word::Empty1, Word::Empty2],
-            Notice::NoLists => [Word::NoLists, Word::NoLists1, Word::NoLists2],
-            Notice::Locked => [Word::Locked, Word::Locked1, Word::Locked2],
-            Notice::Kept(_) => [Word::Kept_, Word::Kept1, Word::Blank],
-            Notice::Full => [Word::Full, Word::Full1, Word::Blank],
-            Notice::Elsewhere => [Word::Elsewhere, Word::Elsewhere1, Word::Elsewhere2],
-            Notice::BackAgain(i) => [Word::BackAgain, PLACES[i as usize % 5], Word::Blank],
-            Notice::Watched(_) => [Word::Watched, Word::Watched1, Word::Watched2],
-            Notice::Storm => [Word::SetStorm, Word::Storm1, Word::Storm2],
-            Notice::Loud => [Word::Loud, Word::Loud1, Word::Loud2],
-            Notice::Emergency => [Word::Help, Word::Help1, Word::Help2],
-            Notice::CallSign => [Word::SayCall, Word::SayCall1, Word::SayCall2],
+            Notice::TimesUp => [Word::TimesUp as u8, Word::TimesUp1 as u8, Word::TimesUp2 as u8],
+            Notice::Flat => [Word::Flat as u8, Word::Flat1 as u8, Word::CanListen as u8],
+            Notice::NoPowerTable => [Word::NoTable as u8, Word::NoTable1 as u8, Word::CanListen as u8],
+            Notice::Empty => [const { there(Say::Empty) }, const { there(Say::Empty1) }, const { there(Say::Empty2) }],
+            Notice::NoLists => [Word::NoLists as u8, Word::NoLists1 as u8, Word::NoLists2 as u8],
+            Notice::Locked => [Word::Locked as u8, Word::Locked1 as u8, Word::Locked2 as u8],
+            Notice::Kept(_) => [const { there(Say::Kept_) }, const { there(Say::Kept1) }, Word::Blank as u8],
+            Notice::Full => [const { there(Say::Full) }, const { there(Say::Full1) }, Word::Blank as u8],
+            Notice::Elsewhere => [const { there(Say::Elsewhere) }, const { there(Say::Elsewhere1) }, const { there(Say::Elsewhere2) }],
+            Notice::BackAgain(i) => [const { there(Say::BackAgain) }, PLACES[i as usize % 5] as u8, Word::Blank as u8],
+            Notice::Watched(_) => [const { there(Say::Watched) }, const { there(Say::Watched1) }, const { there(Say::Watched2) }],
+            Notice::Storm => [Word::SetStorm as u8, Word::Storm1 as u8, Word::Storm2 as u8],
+            Notice::Loud => [const { there(Say::Strong) }, const { there(Say::Strong1) }, const { there(Say::Strong2) }],
+            Notice::Emergency => [Word::Help as u8, Word::Help1 as u8, Word::Help2 as u8],
+            Notice::NotHere => [const { there(Say::NotHere) }, const { there(Say::NotHere1) }, const { there(Say::NotHere2) }],
+            Notice::CallSign => [const { there(Say::SayCall) }, const { there(Say::SayCall1) }, const { there(Say::SayCall2) }],
         }
     }
 }

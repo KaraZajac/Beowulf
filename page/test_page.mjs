@@ -334,7 +334,7 @@ const beeps = async on => {
   };
   // The notes, and how long each of them is there, in milliseconds: until the next one, with the pause between them.
   const heard = async () => { const n = await p.evaluate(() => notes.splice(0)); return n.map(([v, t], i) => i + 1 < n.length ? `${v} ${Math.round((n[i + 1][1] - t) * 1000)}` : `${v}`).join(', '); };
-  const is = async (what, want) => { const got = await heard(); check(`${on}: ${what}`, got === want, `${got}, should be ${want}`); };
+  const is = async (what, want) => { const got = await heard(); check(`${on}: ${what}`, want.test ? want.test(got) : got === want, `${got}, should be ${want}`); };
   // An example answers the radio's first questions, and leaves it on channel 5.
   await example(p, 'Talk for the first time');
   await says(p, /462\.6625 MHz, low power/);
@@ -357,6 +357,30 @@ const beeps = async on => {
   await p.keyboard.up(' ');
   await wait(p, 300);
   await is('and when the button is let go', '990 68, 660');
+  // Two minutes of talking are the limit. Then the transmission ends by itself, with its beep, and another one tells the owner.
+  await p.keyboard.down(' ');
+  await wait(p, 900);
+  await heard();
+  await wait(p, 120_500);
+  // (Between the two it waits for the next round of the radio, so that's half a second, more or less.)
+  await is('the time is up', /^990 68, 660 5\d\d, 1000 80, 600$/);
+  await p.keyboard.up(' ');
+  await press('exit');
+  // A star on the computer's keys is Shift and 8. Whoever lets go of Shift first has let go of the star all the same: it isn't held, and nothing is locked.
+  for (const first of [['Digit8', 'Shift'], ['Shift', 'Digit8']]) {
+    await p.keyboard.down('Shift'); await p.keyboard.down('Digit8'); await wait(p, 60);
+    for (const k of first) { await p.keyboard.up(k); await wait(p, 30); }
+    check(`${on}: a star, ${first[0]} let go first`, await says(p, /Weather radio/, 3));
+    await wait(p, 2_000);
+    check(`${on}: and no key is down any more`, await p.locator('.radio .hit').count() === 0);
+    await press('exit', 1200);
+  }
+  // While the alarm sounds the display stays lit, however long it takes: 15 seconds are usual.
+  const state = () => p.evaluate(() => { const c = document.querySelector('#radio').radio.core; return new Int32Array(c.memory.buffer, c.info(), 16)[0]; });
+  for (let i = 0; i < 5; i++) await press('torch', 60);
+  await press('menu');
+  await wait(p, 25_000);
+  check(`${on}: the alarm, and it's still light`, (await state() & 36) === 36, String(await state()));
 };
 
 await Promise.all([

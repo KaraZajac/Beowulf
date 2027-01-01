@@ -49,7 +49,7 @@ impl Player {
     pub fn next(&mut self, tune: &[u8; LONG]) -> Option<u32> {
         if self.left == 0 {
             // The last byte is never part of a stretch, so behind five of them it ends, too.
-            let Some(&[hz, _, steps]) = tune.get(self.at..self.at + 3).and_then(|s| s.first_chunk()) else { return None };
+            let &[hz, _, steps] = tune.get(self.at..self.at + 3)?.first_chunk()?;
             if steps == 0 {
                 return None;
             }

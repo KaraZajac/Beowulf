@@ -93,7 +93,7 @@ impl Radio {
         for _ in 0..ms / 8 {
             let here = self.ui.tuning().hears;
             let Some(Probe::Trace(what)) = self.ui.probe(&mut self.chip) else { return };
-            let beside = ((what & (finder::VOICE - 1)) * 10 - here) as i32 / 350;
+            let beside = ((what & (finder::VOICE - 1)) * 50 - here) as i32 / 350;
             self.ui.answer(Answer::Level((dbm - beside).min(-42) as i16), 8);
             self.ui.tick(8, &QUIET, &mut self.chip);
         }
@@ -415,5 +415,7 @@ fn main() {
         r.save("32-no-table", &QUIET);
         r.ui.refuse(Notice::Empty);
         r.save("33-empty", &QUIET);
+        r.ui.refuse(Notice::NotHere);
+        r.save("34-not-here", &QUIET);
     }
 }

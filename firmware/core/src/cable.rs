@@ -38,6 +38,7 @@ pub const PERCENT: u8 = b'P';
 pub const KEY: u8 = b'K';
 /// Paint the screen anew and send a copy. After the answer come rectangles without a frame: x, y, width and height, then runs of dots, how many (1 to 255) and
 /// their colour, until it's full. 255 instead of an x is the end, and after that the sum of all these bytes before it (2).
+/// While the radio transmits there's no answer: each picture takes half a second, and whoever lets go of the talk button would be on the air for longer.
 pub const SCREEN: u8 = b'S';
 /// One of the radio chip's 128 registers (2 bytes), or, with 128 for a number, the battery as it's measured.
 pub const GAUGE: u8 = b'G';

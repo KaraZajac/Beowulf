@@ -156,8 +156,10 @@ def test_a_bouncing_key_counts_once():
 
 
 def test_quick_fingers():
-    """Twelve keys a second, through one new picture after the other, with the time the processor needs for them: none is lost."""
+    """Twelve keys a second, through one new picture after the other, with the time the processor needs for them: none is lost. That mustn't be luck: a finger that's down for 40 ms has to be seen twice, 10 ms
+    apart, however the looks fall."""
     r = owned(memory=load_lists(calibrated()), zips=(60601,), works=True)
+    r.blind = 0
 
     def quick(*keys):
         for k in keys:
@@ -174,6 +176,8 @@ def test_quick_fingers():
     second = r.mhz
     quick("DOWN", "BAND", "2", "UP")
     same(r.mhz, second, "the same repeater, reached another way")
+    assert r.blind < 19_000, f"nobody looked at the keys for {r.blind / 1000:.0f} ms"
+    return f"nobody looked for {r.blind / 1000:.0f} ms at most"
 
 
 def test_hears_only_its_own_channel():
@@ -316,6 +320,23 @@ def test_a_filter_for_noise():
     until(r, lambda: r.speaker, 1_500)
     r.run_ms(600)
     same(r.rf.regs[0x43], narrow, "on a narrow channel")
+
+
+def test_the_squelch_closes_after_noise():
+    """With the narrower filter nobody at all reads less noise than the squelch needs to close at its lowest levels. Then it mustn't stay open, hissing, until somebody presses a key."""
+    took = []
+    for level in (1, 2, 3, 6):
+        r = owned(memory=load_lists(calibrated()), zips=(98101,), group=1, squelch=level, chip=PLAIN, on_air=[Voice(CALLS, -104 if level < 6 else -101)])
+        r.tap("BAND", "2")
+        until(r, lambda: r.speaker, 2_500)
+        until(r, lambda: r.rf.regs[0x43] == 0x1028, 500)
+        r.run_ms(600)
+        assert r.speaker, f"at level {level} it isn't heard any more"
+        r.rf.voices = []
+        took.append(until(r, lambda: not r.speaker, 400))
+        r.run_ms(1_000)
+        assert not r.speaker, f"at level {level} it opens again"
+    return f"{max(took):.0f} ms after the station is gone"
 
 
 def test_the_meter_stands_still():
@@ -863,7 +884,7 @@ def lit(r, color):
 def test_a_noisy_place():
     """As on Kara's desk, where noise alone is as strong as a voice, on every channel. It isn't taken for one, and whoever really talks is found."""
     green, gray = 0xA714, 0x6BB0
-    r = owned()
+    r = owned(chip=PLAIN)
     r.rf.floor = -98
     r.run_ms(1_500)
     same((r.speaker, r.green, lit(r, green), lit(r, gray) >= 6), (False, False, 0, True), "speaker, light, green steps, and gray ones enough")
@@ -895,7 +916,8 @@ def test_a_noisy_place():
 def test_squelch_levels():
     """From 1 to 9 it takes a cleaner and cleaner voice, also where noise is stronger than all of the factory's limits."""
     def weakest(level):
-        r = owned(squelch=level)
+        # The FD6818B has the factory's own levels.
+        r = owned(squelch=level, chip=PLAIN)
         r.rf.floor = -98
         r.tap("5")
         r.run_ms(1_000)
@@ -1370,6 +1392,126 @@ def test_hands_free():
     return f"on after {late:.0f} ms, off {900 + after:.0f} ms after the last word"
 
 
+def test_the_button_and_an_arrow_at_once():
+    """Hands-free: a voice holds the transmitter. A finger lets go of an arrow, and the talk button goes down at the same moment. Until 0.8.0 the radio could go on sending on the old channel, with the new one on the screen."""
+    r = owned(hands_free=3)
+    r.run_ms(1_500)
+    for off in range(4, 32, 3):
+        r.mic = 0xC00
+        until(r, lambda: r.rf.sending, 2_000)
+        r.run_ms(100)
+        r.key = "UP"
+        r.run_ms(60)
+        # The arrow counts when it's let go, and the button after 25 ms.
+        r.cable.pressed()
+        r.thumb = True
+        r.run_ms(off)
+        r.key = None
+        # A transmission that ends takes its time, and then there's the next one.
+        r.run_ms(500)
+        assert r.rf.sending, f"it doesn't send with the button down ({off} ms)"
+        on = r.rf.sending.hz
+        r.mic, r.thumb = 0x180, False
+        until(r, lambda: not r.rf.sending, 3_000)
+        r.run_ms(200)
+        same(on, round(r.mhz * 1e6), f"where it sent, and the channel on the screen ({off} ms)")
+
+
+def test_talking_while_a_computer_looks():
+    """A program on a computer asks for one picture after the other, as soon as it has one. Whoever lets go of the button is off the air as soon as always, and the watchdog gets what it needs."""
+    r = owned(group=1, memory=load_lists(calibrated()), zips=(98101,))
+    r.run_ms(2_000)
+    came = pictures = still = 0
+
+    def looks():
+        """Four milliseconds. It asks again 20 ms after the last byte of a picture, or after a second without any."""
+        nonlocal came, pictures, still
+        r.run_ms(4)
+        still = still + 1 if len(r.cable.said) == came else 0
+        came = len(r.cable.said)
+        if still >= (5 if came else 250) and not r.cable.coming:
+            pictures, came, still = pictures + (came > 1_000), 0, 0
+            r.cable.said.clear()
+            r.cable.send(frame(b"S"))
+    for _ in range(600):
+        looks()
+    assert pictures > 1, "no pictures"
+    r.key, t = "PTT", r.t_us
+    while not r.rf.sending:
+        looks()
+        assert r.t_us - t < 2_000_000, "the button doesn't get through"
+    for _ in range(175):
+        looks()
+    r.key, t = None, r.t_us
+    while r.rf.sending:
+        looks()
+        assert r.t_us - t < 3_000_000, "it stays on the air"
+    late = (r.t_us - t) / 1000
+    assert late < 400, f"off the air only {late:.0f} ms after the button"
+    # And twelve questions at once.
+    r.run_ms(700)
+    r.hungry, t = 0, r.t_us
+    r.cable.send(frame(b"S") * 12)
+    until(r, lambda: r.hungry > 100_000, 9_000)
+    assert r.hungry < 1_000_000, f"the watchdog waited {r.hungry / 1000:.0f} ms"
+    return f"off {late:.0f} ms after the button, the watchdog waited {r.hungry / 1000:.0f} ms"
+
+
+def test_talking_out_of_an_app():
+    """The talk button sends from every app, and whatever the app has set up in the chip ends before that. Until 0.8.0 the counter of "Match a radio" ran on beside the voice, "Learn Morse" let its 700 Hz and the microphone out
+    together for a moment, and the beep at the start that the owner has chosen stayed away, as it did when somebody talked out of a hidden radio's call."""
+    for name in ("match", "learn", "hide"):
+        r = owned(memory=said_who(load_lists(calibrated())), zips=(98101,), group=1, both=12)
+        r.run_ms(500)
+        if name == "match":
+            r.tap("MENU", "UP", "MENU")
+        else:
+            app(r, name, *(("DOWN", "MENU") if name == "hide" else ()))
+        if name == "hide":
+            until(r, lambda: r.rf.sending, 20_000)
+        r.run_ms(1_500)
+        r.hums.clear()
+        r.key = "PTT"
+        until(r, lambda: r.rf.sending, 1_500)
+        r.run_ms(900)
+        same(r.rf.regs.get(0x32, 0) & 1, 0, f"{name}: the counter of frequencies")
+        assert any(v for _, v in r.hums), f"{name}: no beep at the start"
+        assert r.lights[0], f"{name}: no red light"
+        r.key = None
+        until(r, lambda: not r.rf.sending, 1_500)
+        # Nothing between the two beeps but the voice.
+        assert any(what == "voice" and ms > 400 for what, ms in r.sent[-1].sounds), f"{name}: {r.sent[-1].sounds}"
+
+
+def test_a_hidden_radio_is_dark():
+    """Also if its owner has the light on all the time, and it doesn't blink when a call begins: whoever looks for it in the dark would see that. A key lights it up again."""
+    r = owned(memory=said_who(calibrated()), group=1)
+    r.hold("6")
+    r.tap("MENU", "MENU", "MENU", "EXIT")
+    r.run_ms(61_000)
+    assert r.light, "the light isn't on all the time"
+    app(r, "hide")
+    red, plain = [], r._set_odt
+
+    def told(port, new):
+        if port == "A" and (r.odt["A"] ^ new) & 1 << 13:
+            red.append(r.t_us)
+        plain(port, new)
+    r._set_odt = told
+    r.tap("DOWN", "MENU")
+    r.run_ms(3_000)
+    assert r.light, "dark before anybody has read what it says"
+    until(r, lambda: not r.light, 14_000)
+    until(r, lambda: len(r.sent) > 1, 120_000)
+    r.run_ms(3_000)
+    assert not r.light and not red, f"it shines: {len(red)} changes of the red light"
+    # It ends the call first.
+    r.tap("UP", after_ms=600)
+    assert r.light, "a key doesn't light it up"
+    r.run_ms(17_000)
+    assert not r.light, "it doesn't go dark again"
+
+
 MUSIC = 5  # the group's number in the list, for somebody who uses all of them
 
 
@@ -1509,6 +1651,20 @@ def test_music_after_the_weather():
     same((len(r.rf.tuned) - n, music(r)), (0, kexp), "what the radio chip does meanwhile, and the music")
 
 
+def test_a_search_for_stations_after_the_weather():
+    """Music plays and no channel has to be guarded: then the receiver rests. A search for the next station took that for a nap, and stood still until somebody pressed a key."""
+    far = 94_900_000
+    r = owned(memory=load_lists(calibrated()), on_air=[Voice(162_550_000, -60), Voice(far, -50)], zips=[98101])
+    r.run_ms(2_500)
+    r.tap("*")
+    r.run_ms(4_000)
+    frequency(r, "8", "8", "5")
+    r.run_ms(2_800)
+    r.hold("UP")
+    late = until(r, lambda: music(r) == far, 40_000)
+    return f"64 stations further on in {late / 1000:.0f} s"
+
+
 def test_a_call_in_a_menu():
     """Music, a menu is open, and somebody calls: the menu stays, the music stops at once, and it's back right after them."""
     kexp = 90_300_000
@@ -1522,7 +1678,7 @@ def test_a_call_in_a_menu():
     r.run_ms(200)
     menu = r.snap()
     for _ in range(2):
-        stops = until(r, lambda: not r.fm.on, 9_000)
+        until(r, lambda: not r.fm.on, 9_000)
         r.run_ms(200)
         assert r.speaker and r.rf.regs[0x47] & 0x0F00 == 0x0100, "no voice from channel 5"
         back = until(r, lambda: music(r) == kexp, 2_500)
@@ -2783,6 +2939,36 @@ def digital_radio(*on_air, screen=(), beep=0, both=0, **k):
     return r, talks
 
 
+def test_the_fast_parts():
+    """What the emulator does millions of times is written in C (emu/fast.c): the time that the processor's work takes, and the dots for the display. Python does the same, to the last bit, and takes three times as long."""
+    import radio
+    if not radio.in_c():
+        return "there's no C compiler here, so Python does it all"
+
+    def everything(r):
+        return r.t_us, r.snap(), r.first_dot, r.nor_bytes, r.sounds, r.rf.regs, bytes(r.uc.mem_read(0x2000_0000, 0x4000))
+
+    def keys():
+        r = owned(memory=load_lists(calibrated()), zips=(98101,), beep=1)
+        r.tap("UP", "MENU", "DOWN", "EXIT", "BAND", "2")
+        return everything(r)
+
+    def voice():
+        r, _ = digital_radio(("clear", 0.9))
+        r.run_ms(1_500 - r.t_us / 1000)
+        assert len(r.said()) > 1_000 and sum(v for k, v in r.busy.items() if k) > 1e6, "there was nothing to hear"
+        return *everything(r), r.busy, r.where, r.said(), r.deepest, r.late
+    was, took, seen = radio.in_c, [], []
+    for way in (was, lambda: None):
+        radio.in_c, t0 = way, time.time()
+        seen.append((keys(), voice()))
+        took.append(time.time() - t0)
+    radio.in_c = was
+    for what, a, b in zip(("keys", "a voice"), *seen):
+        same([x == y for x, y in zip(a, b)], [True] * len(a), what)
+    return f"{took[0]:.0f} s instead of {took[1]:.0f}"
+
+
 def cut_off(r, t):
     """Every 1.4 seconds the modem begins anew, and a millisecond is missing. Now and then that's where the end says that it's the end, 23 to 11 ms before it. Then the noise behind it counts as voice until the
     next frame would be due (docs/P25.md). A packet begins with a frame, and our recordings are always the same, so it meets them far more often than a real call. Which ones changes with every version of the
@@ -3341,7 +3527,8 @@ def test_a_digital_voice_out_of_nowhere():
 
 
 def test_a_digital_voice_while_the_settings_are_open():
-    """There's no room for it then, so the radio is silent. Also when the beginning of a frame can't be made out: the next one is 180 ms later."""
+    """There's no room for it then, so the radio is silent. Also when the beginning of a frame can't be made out: the next one is 180 ms later. Three times in a hundred the check is wrong (`p25::check`), and which time that
+    is depends on a millisecond more or less. Then it rattles once, and not for long."""
     import p25_radio
     r, _ = digital_radio()
     r.tap("MENU")
@@ -3355,7 +3542,9 @@ def test_a_digital_voice_while_the_settings_are_open():
         now = now + 10 if r.enabled else 0
         longest = max(longest, now)
     assert 50 < longest < 200, f"it's heard after all, for {longest} ms"
-    same(r.sounds, [], "what was in the speaker, from when to when")
+    rattled = sum(to - since for since, to in r.sounds)
+    assert len(r.sounds) < 2 and rattled < 340, f"what was in the speaker, from when to when: {r.sounds}"
+    return f"it rattled for {rattled:.0f} ms"
 
 
 def test_a_scan_finds_somebody_who_flutters():
@@ -3429,6 +3618,27 @@ def test_the_first_voice_on_a_channel():
     r.rf.voices.append(Voice(r.rf.freq_hz(), -80, at=r.t_us / 1e6, every=.1, lasts=.03))
     flutters = until(r, lambda: r.speaker, 1_000)
     return f"the first after {first:.0f} ms, the second after {second:.0f}, out of its sleep after {late:.0f}, an answer after {answer:.0f}, one that flutters after {flutters:.0f}"
+
+
+def test_the_first_voices_on_eight_channels():
+    """The radio finds out once for each channel that somebody there isn't a digital voice, and remembers that for half a minute, for as many channels as the watch list has. Whoever goes on talking there is heard at
+    once. A ninth one costs the memory of the one that was longest ago."""
+    r, _ = digital_radio()
+    r.rf.voices.clear()
+    hams, took = [int(CALLS + 15_000 * n) for n in range(9)], []
+    for turn in (range(8), range(8), (8, 0)):
+        for n in turn:
+            frequency(r, *f"{hams[n] // 1_000}") if r.rf.freq_hz() == CALLS and not took else r.tap(*f"{hams[n] // 1_000}")
+            r.run_ms(250)
+            r.rf.voices = [Voice(r.rf.freq_hz(), -80)]
+            took.append(until(r, lambda: r.speaker, 500))
+            # Whoever is gone at once could be a digital voice after all, or only a crackle.
+            r.run_ms(700)
+            r.rf.voices = []
+            until(r, lambda: not r.speaker, 500)
+    first, again, (ninth, forgotten) = took[:8], took[8:16], took[16:]
+    assert min(first) > 100 and max(again) < 80 and min(ninth, forgotten) > 100, [round(x) for x in took]
+    return f"the first ones after {min(first):.0f} to {max(first):.0f} ms, and then after {min(again):.0f} to {max(again):.0f}"
 
 
 def test_the_alarm_and_a_digital_voice():
@@ -3861,6 +4071,8 @@ def test_our_own_beeps():
     for n in range(1, 5):
         r = owned(group=0, memory=load_apps(load_letters(load_lists(calibrated()))), zips=(98101,), both=2 * (n + 5 * n))
         r.run_ms(500)
+        # The start goes deeper than anything else, and nothing is fetched into the stack before it's over.
+        r.marks_anew()
         since = r.t_us / 1000
         r.talk(1_500)
         r.run_ms(700)

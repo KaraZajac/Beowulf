@@ -73,22 +73,13 @@ GmrsLicense    | 22 | GMRS license.            | GMRS-licentie.
 Help           | 21 | Loud alarm               | Luid alarm
 Help1          | 22 | Talk on any channel,     | Zenden op elk kanaal,
 Help2          | 22 | only to save a life.     | alleen in levensgevaar
-Loud           | 21 | High power               | Hoog vermogen
-Loud1          | 22 | More than the rules      | Meer dan de regels
-Loud2          | 22 | allow here.              | hier toestaan.
 TimesUp        | 21 | Time's up                | Tijd is om
 TimesUp1       | 22 | Stop for a moment,       | Stop even,
 TimesUp2       | 22 | then go on.              | ga dan verder.
-SayCall        | 21 | Your call sign           | Je roepletters
-SayCall1       | 22 | Ten minutes are over:    | Tien minuten voorbij:
-SayCall2       | 22 | say it once more.        | zeg ze nog een keer.
 Flat           | 21 | Battery too low          | Accu te leeg
 Flat1          | 22 | Charge it to talk.       | Laad op om te zenden.
 NoTable        | 21 | Can't talk               | Zenden kan niet
 NoTable1       | 22 | Power table missing.     | Kalibratie ontbreekt.
-Empty          | 21 | Nothing here yet         | Nog niets hier
-Empty1         | 22 | Load your channels       | Laad je kanalen
-Empty2         | 22 | with CHIRP.              | met CHIRP.
 NoLists        | 21 | No lists yet             | Nog geen lijsten
 NoLists1       | 22 | Load them from           | Laad ze vanaf
 NoLists2       | 22 | a computer.              | een computer.
@@ -130,17 +121,6 @@ LeaveOn        | 22 | Leave the radio on.      | Laat de radio aan.
 Locked         | 21 | Keys are locked          | Toetsen op slot
 Locked1        | 22 | Hold * to unlock.        | Van slot: houd * in.
 Locked2        | 22 | Talking works.           | Zenden kan wel.
-Kept_          | 21 | Kept as channel #        | Bewaard: kanaal #
-Kept1          | 22 | Now it's in Mine.        | Nu staat het in Eigen.
-Elsewhere      | 21 | Somewhere new?           | Ergens anders?
-Elsewhere1     | 22 | The weather stations     | De weerzenders zijn
-Elsewhere2     | 22 | aren't the usual ones.   | niet de gewone.
-BackAgain      | 21 | Back again?              | Weer terug?
-Watched        | 21 | On your list: #          | Volglijst: #
-Watched1       | 22 | The blue key shows it    | De blauwe toets toont
-Watched2       | 22 | and scans it.            | en scant hem.
-Full           | 21 | No room left             | Geen plaats meer
-Full1          | 22 | Mine is full.            | Eigen is vol.
 Open           |  7 | Open                     | Open
 Direct         |  7 | Direct                   | Direct
 Low            |  8 | low                      | laag
@@ -413,6 +393,29 @@ Match1         | 22 | Hold down talk on it,    | Houd daar de zendknop
 Match2         | 22 | close to this one.       | in, dicht bij deze.
 Match3         | 22 | Keep holding:            | Blijf drukken:
 Match4         | 22 | looking for its code     | zoekt de code
+Kept_          | 21 | Kept as channel #        | Bewaard: kanaal #
+Kept1          | 22 | Now it's in Mine.        | Nu staat het in Eigen.
+Full           | 21 | No room left             | Geen plaats meer
+Full1          | 22 | Mine is full.            | Eigen is vol.
+Empty          | 21 | Nothing here yet         | Nog niets hier
+Empty1         | 22 | Load your channels       | Laad je kanalen
+Empty2         | 22 | with CHIRP.              | met CHIRP.
+Elsewhere      | 21 | Somewhere new?           | Ergens anders?
+Elsewhere1     | 22 | The weather stations     | De weerzenders zijn
+Elsewhere2     | 22 | aren't the usual ones.   | niet de gewone.
+BackAgain      | 21 | Back again?              | Weer terug?
+Watched        | 21 | On your list: #          | Volglijst: #
+Watched1       | 22 | The blue key shows it    | De blauwe toets toont
+Watched2       | 22 | and scans it.            | en scant hem.
+Strong         | 21 | High power               | Hoog vermogen
+Strong1        | 22 | More than the rules      | Meer dan de regels
+Strong2        | 22 | allow here.              | hier toestaan.
+SayCall        | 21 | Your call sign           | Je roepletters
+SayCall1       | 22 | Ten minutes are over:    | Tien minuten voorbij:
+SayCall2       | 22 | say it once more.        | zeg ze nog een keer.
+NotHere        | 21 | Not here                 | Niet hier
+NotHere1       | 22 | Frequency mode has it:   | Alleen bij frequentie:
+NotHere2       | 22 | hold the orange key.     | houd oranje toets in.
 KeyBack        |  7 | Back                     | Terug
 KeyUse         |  8 | Use it                   | Gebruik
 KeyPut         |  8 | Put here                 | Hier

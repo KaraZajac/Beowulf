@@ -73,22 +73,13 @@ GmrsLicense    | 22 | GMRS license.            | licencia GMRS.
 Help           | 21 | Loud alarm               | Alarma fuerte
 Help1          | 22 | Talk on any channel,     | Abre todos los canales
 Help2          | 22 | only to save a life.     | solo para salvar vidas
-Loud           | 21 | High power               | Potencia alta
-Loud1          | 22 | More than the rules      | Más de lo que las
-Loud2          | 22 | allow here.              | reglas permiten aquí.
 TimesUp        | 21 | Time's up                | Se acabó el tiempo
 TimesUp1       | 22 | Stop for a moment,       | Para un momento
 TimesUp2       | 22 | then go on.              | y luego sigue.
-SayCall        | 21 | Your call sign           | Tu indicativo
-SayCall1       | 22 | Ten minutes are over:    | Pasaron diez minutos:
-SayCall2       | 22 | say it once more.        | dilo otra vez.
 Flat           | 21 | Battery too low          | Batería muy baja
 Flat1          | 22 | Charge it to talk.       | Cárgala para hablar.
 NoTable        | 21 | Can't talk               | No se puede hablar
 NoTable1       | 22 | Power table missing.     | Falta la calibración.
-Empty          | 21 | Nothing here yet         | Aún no hay nada
-Empty1         | 22 | Load your channels       | Carga tus canales
-Empty2         | 22 | with CHIRP.              | con CHIRP.
 NoLists        | 21 | No lists yet             | Aún sin listas
 NoLists1       | 22 | Load them from           | Cárgalas desde
 NoLists2       | 22 | a computer.              | una computadora.
@@ -130,17 +121,6 @@ LeaveOn        | 22 | Leave the radio on.      | No apagues el radio.
 Locked         | 21 | Keys are locked          | Teclas bloqueadas
 Locked1        | 22 | Hold * to unlock.        | Mantén *: desbloquear
 Locked2        | 22 | Talking works.           | Hablar sí funciona.
-Kept_          | 21 | Kept as channel #        | Guardado: canal #
-Kept1          | 22 | Now it's in Mine.        | Ahora está en Míos.
-Elsewhere      | 21 | Somewhere new?           | ¿Otro lugar?
-Elsewhere1     | 22 | The weather stations     | Las emisoras de aquí
-Elsewhere2     | 22 | aren't the usual ones.   | no son las de siempre.
-BackAgain      | 21 | Back again?              | ¿De vuelta?
-Watched        | 21 | On your list: #          | Vigilancia: #
-Watched1       | 22 | The blue key shows it    | La tecla azul la
-Watched2       | 22 | and scans it.            | muestra y la recorre.
-Full           | 21 | No room left             | No queda sitio
-Full1          | 22 | Mine is full.            | Míos está lleno.
 Open           |  7 | Open                     | Abierto
 Direct         |  7 | Direct                   | Directo
 Low            |  8 | low                      | baja
@@ -413,6 +393,29 @@ Match1         | 22 | Hold down talk on it,    | Pulsa hablar en el
 Match2         | 22 | close to this one.       | otro, cerca de este.
 Match3         | 22 | Keep holding:            | No lo sueltes:
 Match4         | 22 | looking for its code     | buscando su código
+Kept_          | 21 | Kept as channel #        | Guardado: canal #
+Kept1          | 22 | Now it's in Mine.        | Ahora está en Míos.
+Full           | 21 | No room left             | No queda sitio
+Full1          | 22 | Mine is full.            | Míos está lleno.
+Empty          | 21 | Nothing here yet         | Aún no hay nada
+Empty1         | 22 | Load your channels       | Carga tus canales
+Empty2         | 22 | with CHIRP.              | con CHIRP.
+Elsewhere      | 21 | Somewhere new?           | ¿Otro lugar?
+Elsewhere1     | 22 | The weather stations     | Las emisoras de aquí
+Elsewhere2     | 22 | aren't the usual ones.   | no son las de siempre.
+BackAgain      | 21 | Back again?              | ¿De vuelta?
+Watched        | 21 | On your list: #          | Vigilancia: #
+Watched1       | 22 | The blue key shows it    | La tecla azul la
+Watched2       | 22 | and scans it.            | muestra y la recorre.
+Strong         | 21 | High power               | Potencia alta
+Strong1        | 22 | More than the rules      | Más de lo que las
+Strong2        | 22 | allow here.              | reglas permiten aquí.
+SayCall        | 21 | Your call sign           | Tu indicativo
+SayCall1       | 22 | Ten minutes are over:    | Pasaron diez minutos:
+SayCall2       | 22 | say it once more.        | dilo otra vez.
+NotHere        | 21 | Not here                 | Aquí no
+NotHere1       | 22 | Frequency mode has it:   | Solo con frecuencias:
+NotHere2       | 22 | hold the orange key.     | mantén tecla naranja.
 KeyBack        |  7 | Back                     | Atrás
 KeyUse         |  8 | Use it                   | Usarlo
 KeyPut         |  8 | Put here                 | Poner

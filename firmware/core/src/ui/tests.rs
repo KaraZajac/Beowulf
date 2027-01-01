@@ -13,6 +13,7 @@ use crate::tongues;
 use crate::typing::WAIT;
 
 mod finder;
+mod found;
 mod keying;
 mod quiet;
 mod quiz;
@@ -1645,6 +1646,78 @@ fn above_620_megahertz() {
     assert!(seen.iter().all(|h| (851_000_000..869_000_000).contains(h)) && seen.contains(&851_000_000), "{seen:?}");
 }
 
+/// Every number has its setting printed on it. Where a channel hasn't got that one, holding the key says so: step and width are for frequency mode, and where nobody can talk there's no power. Until 0.8.0 nothing happened.
+#[test]
+fn a_number_held_where_it_has_nothing_to_set() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.ui.kept.owner.family_talk = true;
+    b.keys("b15");
+    for (key, says) in [(1, Some(Notice::NotHere)), (5, Some(Notice::NotHere)), (2, None)] {
+        b.hold(Key::Digit(key));
+        b.check(&SILENCE);
+        assert_eq!((b.ui.notice(), b.ui.screen), (says, if says.is_some() { Screen::Notice } else { Screen::Options }), "{key}");
+        b.keys("x");
+        b.hold(Key::Exit);
+        assert_eq!(b.ui.screen, Screen::Channel, "red leads back");
+    }
+    // On the weather channel there's no power, because there's only listening. And in frequency mode there are all three.
+    b.keys("*");
+    b.hold(Key::Digit(2));
+    assert_eq!(b.ui.notice(), Some(Notice::NoTalking(Why::OnlyListening(Use::Weather))));
+    b.keys("x");
+    b.hold(Key::Vfo);
+    b.keys("446000");
+    for (key, row) in [(1, Row::Step), (2, Row::Power), (5, Row::Width)] {
+        b.hold(Key::Digit(key));
+        assert_eq!((b.ui.screen, b.ui.rows().0[b.ui.row as usize]), (Screen::Options, row));
+        b.keys("x");
+    }
+}
+
+/// Among the FM stations an arrow and a scan go by tenths of a megahertz, and the scan from one end of the band straight to the other: below 87.5 there's nobody. Until 0.8.0 it crept through there in steps of 5 kHz, for 20 seconds.
+#[test]
+fn a_scan_through_the_fm_stations() {
+    for (typed, way, next) in [("1078", Key::Up, [107_900_000, 87_500_000, 87_600_000]), ("876", Key::Down, [87_500_000, 107_900_000, 107_800_000])] {
+        let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+        b.keys("7o");
+        b.keys(typed);
+        b.wait(2_000, &SILENCE);
+        b.hold(way);
+        let mut seen = vec![];
+        for _ in 0..3_500 {
+            if seen.last() != Some(&b.ui.kept.vfo.hz) {
+                seen.push(b.ui.kept.vfo.hz);
+            }
+            b.wait(20, &SILENCE);
+        }
+        assert_eq!(seen[..3], next, "{typed}");
+        assert!(seen.len() > 205 && seen[..205].iter().collect::<std::collections::BTreeSet<_>>().len() == 205, "{typed}: every one of them once in a round, {}", seen.len());
+    }
+}
+
+/// The step of an arrow: what the owner has chosen, but from 851 MHz on the channels are 12.5 kHz apart, and the usual step would miss every other one. What the options say is what the arrows do.
+#[test]
+fn the_step_above_851_megahertz() {
+    let mut b = bench(Kept { owner: EVERYTHING, ..USED });
+    b.keys("7o");
+    for (typed, up, says) in [("856037", 856_050_000, "12.5 kHz"), ("935012", 935_025_000, "12.5 kHz"), ("446000", 446_005_000, "5 kHz"), ("925000", 925_012_500, "12.5 kHz")] {
+        b.keys(typed);
+        b.keys("u");
+        assert_eq!(b.ui.tuning().hears, up, "{typed}");
+        b.keys("m");
+        let (rows, n) = b.ui.rows();
+        assert!(rows[..n as usize].contains(&Row::Step));
+        b.check(&SILENCE);
+        b.keys("x");
+        assert_eq!(b.ui.kept.vfo.by(), if says == "5 kHz" { 5_000 } else { 12_500 }, "{says}");
+    }
+    // Another step is another step, there too.
+    b.keys("856037");
+    b.ui.kept.vfo.step = 2;
+    b.keys("u");
+    assert_eq!(b.ui.tuning().hears, 856_043_750);
+}
+
 /// Typed in frequency mode, an FM station takes away the line that says when somebody was last heard.
 #[test]
 fn from_a_frequency_to_music() {
@@ -2534,10 +2607,10 @@ fn the_blue_labels() {
     assert_eq!(b.ui.screen, Screen::Squelch);
     b.keys("5m");
     assert_eq!(b.ui.kept.squelch, 5);
-    // Step and width belong to frequency mode.
+    // Step and width belong to frequency mode, and the radio says so.
     b.hold(Key::Digit(1));
-    assert_eq!(b.ui.screen, Screen::Channel);
-    b.keys("o");
+    assert_eq!(b.ui.notice(), Some(Notice::NotHere));
+    b.keys("xo");
     b.hold(Key::Digit(1));
     assert_eq!(b.ui.rows().0[b.ui.row as usize], Row::Step);
 }
@@ -3132,7 +3205,7 @@ fn anything(seed: u32) -> (Vec<Screen>, u32) {
                     Answer::Level(-130 + random(90) as i16)
                 }
                 Probe::Trace(what) => {
-                    let off = ((what & (super::finder::VOICE - 1)) * 10).wrapping_sub(b.ui.here.hears / 10 * 10);
+                    let off = ((what & (super::finder::VOICE - 1)) * 50).wrapping_sub(b.ui.here.hears / 50 * 50);
                     let silent = what & super::finder::VOICE == 0 || what >> super::finder::BEEP == 0;
                     assert!(b.ui.screen == Screen::Extra && matches!(off, 0 | 10_000 | 25_000) && silent, "{off}");
                     Answer::Level(-130 + random(120) as i16)

@@ -8,6 +8,8 @@ pub const CLEAR: &[u8] = include_bytes!("../../../emu/p25-clear.modem");
 const SECRET: &[u8] = include_bytes!("../../../emu/p25-secret.modem");
 /// The other kind of signal, on another network and for another group.
 pub const SIMULCAST: &[u8] = include_bytes!("../../../emu/p25-simulcast.modem");
+/// Weak: six signs in a hundred are wrong.
+pub const WEAK: &[u8] = include_bytes!("../../../emu/p25-weak.modem");
 /// Encrypted, too, on the same network as the clear one. But only the algorithm and the key say so.
 const ZERO: &[u8] = include_bytes!("../../../emu/p25-zero.modem");
 
@@ -28,13 +30,18 @@ fn dice(seed: &mut u32, n: u32) -> u32 {
 
 /// The bytes of a call, and when each one was ready, in microseconds.
 pub fn bytes(file: &[u8]) -> Vec<(u8, u32)> {
+    bytes_from(file, 0)
+}
+
+/// The same if the modem begins with this bit.
+pub fn bytes_from(file: &[u8], first: usize) -> Vec<(u8, u32)> {
     let word = |i: usize| u32::from_le_bytes(file[i..i + 4].try_into().unwrap()) as usize;
     let bits = &file[12 + word(0).div_ceil(8)..];
     let (mut looks, mut out, mut b) = (word(8), vec![], 0u8);
     for (i, &x) in bits.iter().enumerate() {
         looks += if i > 0 { (x & 127) as usize } else { 0 };
         b = b << 1 | x >> 7;
-        if i % 8 == 7 {
+        if i >= first && (i - first) % 8 == 7 {
             out.push((b, 1_000 + (looks as u64 * 256 / 13) as u32));
         }
     }

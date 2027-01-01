@@ -8,7 +8,6 @@ The header is mbelib's (https://github.com/szechyjs/mbelib, ISC), which has them
 1 rows of 4, i8), and for each count of harmonics from 9 to 56 how long its four blocks are, and half its logarithm (u8 x 4, i16).
 """
 import re
-import struct
 import sys
 from pathlib import Path
 

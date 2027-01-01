@@ -10,14 +10,17 @@ It runs the real firmware file, build/beowulf.bin. Nothing here talks to a real 
 import binascii
 import bisect
 import collections
+import ctypes
 import dataclasses
 import functools
+import hashlib
 import math
 import os
 import pathlib
 import random
 import re
 import struct
+import subprocess
 import sys
 
 from unicorn import UC_HOOK_BLOCK
@@ -381,6 +384,7 @@ class Chip(base.Rf):
         self.radio, self.voices, self.tone_word, self.dcs_word, self.sending = radio, list(on_air), 0, [0, 0], None
         self.counts_since = self.hunts_since = 0
         self.since, self.woke, self.asleep, self.deaf, self.slept = 0, -1e9, False, False, 0
+        self.opened = None  # the squelch of the plain one is open, and this is the `since` it belongs to
         self.tuned, self.tuned_at = [], []  # every frequency it has listened to, and when, in milliseconds
         self.modem = Modem(self)
         self.half = None  # since when the chip's own part of the transmitter has been on without the output stage
@@ -468,6 +472,9 @@ class Chip(base.Rf):
         if not self.hears(12_000):
             return 50, 255
         if over < 10:
+            if self.regs.get(WIDTH) == 0x1028:
+                # Nobody at all reads 57 with the narrower filter. How much it crackles then hasn't been measured: here it's never enough to shut the squelch.
+                return 55 + k // 3, 18 + k
             return (62 + k, 40 + 5 * k) if self.hears(36_000) else (48, 17 + k)
         noise = max(16, round(50 - (over - 10) * 1.6))
         # A narrower filter lets in less of it: 40 is 16 then, and 17, a strong station, 8 (measured on 2026-12-31).
@@ -533,19 +540,23 @@ class Chip(base.Rf):
     def squelch(self):
         """Is there somebody, and with the right tone?"""
         v = self.loudest()
-        if not v:
-            return 0
         if self.kind == PLAIN:
-            delays, (noise, glitches) = self.regs.get(DELAYS, 0x6F08), self.unclean()
-            if noise >= self.regs.get(LIMITS, 0) & 0x7F or glitches >= delays & 0xFF or not self.hears(self.OPENS[delays >> 11 & 7]):
+            delays, limits, (noise, glitches) = self.regs.get(DELAYS, 0x6F08), self.regs.get(LIMITS, 0), self.unclean()
+            if self.opened == self.since:
+                # It takes more noise to shut it than it took to open it, and it's not the chip that knows whether somebody is there.
+                shut = noise >= limits >> 8 & 0x7F
+            else:
+                shut = not v or noise >= limits & 0x7F or glitches >= delays & 0xFF or not self.hears(self.OPENS[delays >> 11 & 7])
+            self.opened = None if shut or glitches >= self.regs.get(HELD, 0xA020) & 0xFF else self.since
+            if shut:
                 return 0
             assert delays >> 9 & 3 == 3, "the squelch would flutter"
             # And so much crackling shuts it again. The chip has a limit of its own for that, A020. On a real radio nothing was heard any more after the first digital voice: the limit was still at nothing.
             if glitches >= self.regs.get(HELD, 0xA020) & 0xFF:
                 return 0
-        elif v.dbm <= -112 or not self.hears(self.SOMEBODY):
+        elif not v or v.dbm <= -112 or not self.hears(self.SOMEBODY):
             return 0
-        if not self.hears(self.TONE):
+        if not v or not self.hears(self.TONE):
             return 2
         want, match = self.subtone(), False
         if self.regs.get(SUBTONE, 0) & 0x0400:
@@ -730,6 +741,8 @@ class Nor(base.Nor):
             self.ignored += 1
             return
         self.leave = c == 0x06
+        if c == 0x03 and len(self.buf) > 32:
+            self.radio.fetched_something()
         if c in (0x02, 0x20):
             super()._finish()
             self.erased += c == 0x20
@@ -805,6 +818,66 @@ class Cable:
         self.radio.t_us += self.BYTE
 
 
+class Dots(ctypes.Structure):
+    """The display, as fast.c has it."""
+    _fields_ = [(n, ctypes.c_int32) for n in ("painting", "half", "x", "y", "x0", "x1")] + [("dots", ctypes.c_uint16 * (base.W * base.H))]
+
+
+class Shared(ctypes.Structure):
+    """What fast.c and the emulator both work with."""
+    ASK, READ, WRITE = ctypes.CFUNCTYPE(None, ctypes.c_uint64, ctypes.c_uint32), binding.MMIO_READ_CFUNC, binding.MMIO_WRITE_CFUNC
+    PLACES, LOOSE = 0x1_0000 // 2, 0x4000 // 2
+    _fields_ = [("now", ctypes.c_double), ("due", ctypes.c_double), ("cost", ctypes.POINTER(ctypes.c_double)), ("spent", ctypes.POINTER(ctypes.c_double)), ("busy", ctypes.c_double * 64), ("who", ctypes.c_int32),
+                ("look", ctypes.c_int32), ("ask", ASK), ("access", ctypes.c_double), ("dot", ctypes.c_double), ("sent", ctypes.c_double), ("display", ctypes.POINTER(Dots)), ("read", READ), ("write", WRITE),
+                ("loose", ctypes.POINTER(ctypes.c_double))]
+
+
+@functools.lru_cache
+def in_c():
+    """fast.c, made with the computer's own C compiler the first time. Without one there's none, and everything is the same, only far slower. SLOW=1 does without it, too."""
+    source = pathlib.Path(__file__).with_name("fast.c")
+    made = source.parent / "__pycache__" / f"fast-{hashlib.sha256(source.read_bytes()).hexdigest()[:12]}.so"
+    if os.environ.get("SLOW"):
+        return None
+    if not made.exists():
+        made.parent.mkdir(exist_ok=True)
+        new = made.with_suffix(f".{os.getpid()}")
+        try:
+            subprocess.run(["cc", "-O2", "-shared", "-fPIC", "-o", new, source], check=True, capture_output=True)
+        except (OSError, subprocess.CalledProcessError):
+            return None
+        os.replace(new, made)
+    return ctypes.CDLL(str(made))
+
+
+class Lcd(base.Lcd):
+    """The display. Its dots lie where fast.c gets to them, too."""
+    def __init__(self):
+        self.its = Dots()
+        super().__init__()
+
+    fb = property(lambda self: list(self.its.dots), lambda self, v: None)
+    x, y, x0, x1 = (property(lambda self, n=n: getattr(self.its, n), lambda self, v, n=n: setattr(self.its, n, v)) for n in ("x", "y", "x0", "x1"))
+    hi = property(lambda self: None if self.its.half < 0 else self.its.half, lambda self, v: setattr(self.its, "half", -1 if v is None else v))
+
+    def data(self, d):
+        if self.cmd != 0x2C:
+            return super().data(d)
+        if self.hi is None:
+            self.hi = d
+            return
+        if 0 <= self.x < base.W and 0 <= self.y < base.H:
+            self.its.dots[self.y * base.W + self.x] = self.hi << 8 | d
+        self.hi = None
+        self.x += 1
+        if self.x > self.x1:
+            self.x = self.x0
+            self.y += 1
+
+
+base.Lcd = Lcd
+
+
 def quick(*args, processor=base.Uc):
     """Unicorn hands every access to a register through four functions of its own, and the firmware makes a hundred thousand a second. This
     processor takes the short way."""
@@ -828,7 +901,13 @@ def quick(*args, processor=base.Uc):
             except BaseException as e:
                 failed(e)
         calls = binding.MMIO_READ_CFUNC(read), binding.MMIO_WRITE_CFUNC(write)
-        status = binding.uclib.uc_mmio_map(uc._uch, address, size, calls[0], None, calls[1], None)
+        to, its = calls, None
+        fast, shared = getattr(read_cb, "fast", (None, None))
+        if fast:
+            # What fast.c doesn't do itself it hands on to these.
+            shared.read, shared.write = calls
+            to, its = (ctypes.cast(fast.reads, binding.MMIO_READ_CFUNC), ctypes.cast(fast.writes, binding.MMIO_WRITE_CFUNC)), ctypes.byref(shared)
+        status = binding.uclib.uc_mmio_map(uc._uch, address, size, to[0], its, to[1], its)
         if status:
             raise base.UcError(status)
         uc._mmio_callbacks[address, address + size] = calls
@@ -911,9 +990,10 @@ class Radio(base.Radio):
         if letters and nor[LETTERS:END].count(0xFF) == END - LETTERS:
             load_letters(nor)
         nor = bytes(nor)
-        self.lcd_busy = 0.0
+        self.shared = Shared(due=math.inf, access=self.ACCESS, dot=self.DOT)
         self.sent, self.first_rx, self.first_dot, self.until = [], None, None, 0
         self.fed, self.hungry = None, 0  # when the watchdog was last fed, and the longest wait between two times
+        self.seen_keys, self.blind = None, 0  # when the program last looked at its keys, and the longest time it didn't
         self.mic, self.bounce, self.waiting = 0x40, 0, False
         self.thumb = False  # on the talk button, while other fingers press other keys
         self.cable = Cable(self)
@@ -936,7 +1016,8 @@ class Radio(base.Radio):
 
         def data(d):
             if self.lcd.cmd == 0x2C:
-                self.first_dot, self.lcd.data = self.t_us / 1000, plain
+                self.first_dot = self.t_us / 1000
+                del self.lcd.data
             plain(d)
         self.lcd.data = data
         self.nor, self.nor_bytes = Nor(nor, self), 0
@@ -1005,6 +1086,7 @@ class Radio(base.Radio):
         return True
 
     def run_ms(self, ms):
+        self.paints()
         self.until = self.t_us + ms * 1000
         while self.t_us < self.until:
             # With the speaker on the firmware doesn't rest, it waits by looking at the clock. Small steps, or that runs past the end.
@@ -1031,6 +1113,11 @@ class Radio(base.Radio):
             self.key = key
             return v
         v = super()._gpio_idt(port)
+        if port == "B" or self.key == "SIDE2":
+            # All keys but one are on this port, and while that one is down nobody looks at the others.
+            if self.seen_keys is not None:
+                self.blind = max(self.blind, self.t_us - self.seen_keys)
+            self.seen_keys = self.t_us
         if port == "A" and (self.thumb or self.cable.coming and not self.cable.level()):
             v &= ~(1 << 10)
         return v | 1 if port == "B" and self.key == "POWER" else v
@@ -1049,6 +1136,14 @@ class Radio(base.Radio):
     # half a microsecond on its way, at 15 million bits a second, and while one is on its way the next can wait: a whole screen is 22 ms.
     ACCESS, DOT = 0.05, 8 / 15  # microseconds
 
+    t_us = property(lambda self: self.shared.now, lambda self, v: setattr(self.shared, "now", v))
+    lcd_busy = property(lambda self: self.shared.sent, lambda self, v: setattr(self.shared, "sent", v))
+
+    def paints(self):
+        """Do dots come now? fast.c takes them, unless a test wants to see each byte."""
+        pins, lcd = self.odt["B"], self.lcd
+        lcd.its.painting = pins & 0x4004 == 0x4000 and lcd.cmd == 0x2C and "data" not in lcd.__dict__
+
     def _reader(self, base):
         read, access = self._read, self.ACCESS
 
@@ -1062,7 +1157,11 @@ class Radio(base.Radio):
                 self.nor_rx_full = False
                 return self.nor_rx
             return read(base + off)
-        return of if base == 0x4000_0000 else lambda _uc, off, size, _d: read(base + off)
+        if base != 0x4000_0000:
+            return lambda _uc, off, size, _d: read(base + off)
+        self.shared.display = ctypes.pointer(self.lcd.its)
+        of.fast = in_c(), self.shared
+        return of
 
     def _writer(self, base):
         lcd, pins, write, access, dot = self.lcd, self.odt, self._write, self.ACCESS, self.DOT
@@ -1074,6 +1173,7 @@ class Radio(base.Radio):
                 self.lcd_busy = max(self.t_us, self.lcd_busy) + dot
                 if not pins["B"] & 4:
                     (lcd.data if pins["B"] & 0x4000 else lcd.command)(value & 0xFF)
+                    self.paints()
             elif off == 0x1_300C:
                 self.nor_rx, self.nor_rx_full = self.nor.transfer(value & 0xFF), True
             else:
@@ -1147,6 +1247,8 @@ class Radio(base.Radio):
                 elif log:
                     log[-1][1] = self.t_us / 1000
         super()._set_odt(port, new)
+        if port == "B":
+            self.paints()
 
     def snap(self):
         self.want_snap, self.snap_fb = True, None
@@ -1234,6 +1336,9 @@ class Radio(base.Radio):
     def turn_off(self):
         self.press("POWER", ms=200, after_ms=50)
         return bytes(self.nor.mem)
+
+    def fetched_something(self):
+        """From the memory chip, and that may be a part of the program."""
 
     def fetched(self):
         """Which part from the memory chip is in the working memory, by its number. What it remembers is at its end, and changes, or at its beginning, as Phase 2's does (`p25::two::Kit`): one half

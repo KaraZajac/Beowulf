@@ -73,22 +73,13 @@ GmrsLicense    | 22 | GMRS license.            | лицензия GMRS.
 Help           | 21 | Loud alarm               | Громкая тревога
 Help1          | 22 | Talk on any channel,     | Все каналы, но только
 Help2          | 22 | only to save a life.     | чтобы спасти жизнь.
-Loud           | 21 | High power               | Высокая мощность
-Loud1          | 22 | More than the rules      | Больше, чем здесь
-Loud2          | 22 | allow here.              | разрешают правила.
 TimesUp        | 21 | Time's up                | Время вышло
 TimesUp1       | 22 | Stop for a moment,       | Сделайте паузу,
 TimesUp2       | 22 | then go on.              | потом продолжайте.
-SayCall        | 21 | Your call sign           | Ваш позывной
-SayCall1       | 22 | Ten minutes are over:    | Прошло десять минут,
-SayCall2       | 22 | say it once more.        | назовите его ещё раз.
 Flat           | 21 | Battery too low          | Батарея разряжена
 Flat1          | 22 | Charge it to talk.       | Зарядите для передачи.
 NoTable        | 21 | Can't talk               | Нельзя передавать
 NoTable1       | 22 | Power table missing.     | Нет калибровки.
-Empty          | 21 | Nothing here yet         | Пока пусто
-Empty1         | 22 | Load your channels       | Загрузите каналы
-Empty2         | 22 | with CHIRP.              | через CHIRP.
 NoLists        | 21 | No lists yet             | Списков пока нет
 NoLists1       | 22 | Load them from           | Загрузите их
 NoLists2       | 22 | a computer.              | с компьютера.
@@ -130,17 +121,6 @@ LeaveOn        | 22 | Leave the radio on.      | Не выключайте ра�
 Locked         | 21 | Keys are locked          | Блокировка клавиш
 Locked1        | 22 | Hold * to unlock.        | Снять: держите *.
 Locked2        | 22 | Talking works.           | Передача работает.
-Kept_          | 21 | Kept as channel #        | Сохранено: канал #
-Kept1          | 22 | Now it's in Mine.        | Теперь он в Моих.
-Elsewhere      | 21 | Somewhere new?           | Новое место?
-Elsewhere1     | 22 | The weather stations     | Станции погоды здесь
-Elsewhere2     | 22 | aren't the usual ones.   | не те, что обычно.
-BackAgain      | 21 | Back again?              | Снова здесь?
-Watched        | 21 | On your list: #          | Наблюдение: #
-Watched1       | 22 | The blue key shows it    | Синяя кнопка покажет
-Watched2       | 22 | and scans it.            | список и обойдёт его.
-Full           | 21 | No room left             | Нет места
-Full1          | 22 | Mine is full.            | Мои заполнены.
 Open           |  7 | Open                     | Открыт
 Direct         |  7 | Direct                   | Прямо
 Low            |  8 | low                      | низкая
@@ -413,6 +393,29 @@ Match1         | 22 | Hold down talk on it,    | Держите на ней кн
 Match2         | 22 | close to this one.       | передачи, рядом.
 Match3         | 22 | Keep holding:            | Не отпускайте:
 Match4         | 22 | looking for its code     | ищу её код
+Kept_          | 21 | Kept as channel #        | Сохранено: канал #
+Kept1          | 22 | Now it's in Mine.        | Теперь он в Моих.
+Full           | 21 | No room left             | Нет места
+Full1          | 22 | Mine is full.            | Мои заполнены.
+Empty          | 21 | Nothing here yet         | Пока пусто
+Empty1         | 22 | Load your channels       | Загрузите каналы
+Empty2         | 22 | with CHIRP.              | через CHIRP.
+Elsewhere      | 21 | Somewhere new?           | Новое место?
+Elsewhere1     | 22 | The weather stations     | Станции погоды здесь
+Elsewhere2     | 22 | aren't the usual ones.   | не те, что обычно.
+BackAgain      | 21 | Back again?              | Снова здесь?
+Watched        | 21 | On your list: #          | Наблюдение: #
+Watched1       | 22 | The blue key shows it    | Синяя кнопка покажет
+Watched2       | 22 | and scans it.            | список и обойдёт его.
+Strong         | 21 | High power               | Высокая мощность
+Strong1        | 22 | More than the rules      | Больше, чем здесь
+Strong2        | 22 | allow here.              | разрешают правила.
+SayCall        | 21 | Your call sign           | Ваш позывной
+SayCall1       | 22 | Ten minutes are over:    | Прошло десять минут,
+SayCall2       | 22 | say it once more.        | назовите его ещё раз.
+NotHere        | 21 | Not here                 | Не здесь
+NotHere1       | 22 | Frequency mode has it:   | Только для частот:
+NotHere2       | 22 | hold the orange key.     | держите оранжевую.
 KeyBack        |  7 | Back                     | Назад
 KeyUse         |  8 | Use it                   | Взять
 KeyPut         |  8 | Put here                 | Сюда

@@ -1,6 +1,6 @@
 //! Has a digital voice begun, or an ordinary one? The modem at full speed says when what's heard changes sides, and nothing else is needed. In P25 the changes lie around the borders between the symbols, and those come
-//! 4,800 times a second, in Phase 2 6,000 times. A voice, noise or a carrier knows nothing of such a clock. So it takes 30 to 80 milliseconds, wherever in a call the radio has come in, and nobody has to wait for a
-//! frame to begin.
+//! 4,800 times a second, in Phase 2 6,000 times. A voice, noise or a carrier knows nothing of such a clock. So it takes 30 to 100 milliseconds, wherever in a call the radio has come in, and nobody has to wait for a
+//! frame to begin. Only a weak call may take twice as long.
 //!
 //! For each of the two clocks the changes are counted in eight bins, by how far through a symbol they come, and as arrows on the face of that clock they're added up. If they have nothing to do with it, the square of the sum's
 //! length is as large as there are arrows, in the mean, and nine times that hardly ever. On a computer, 2,700 pieces of voices, noise and carriers were taken for what they are but for two in a thousand; of Phase 2 and of what
@@ -17,13 +17,20 @@ use super::{of, to, LOST};
 const CLOCKS: [i32; 2] = [SYMBOL, SYMBOL_TWO];
 #[cfg(not(feature = "two"))]
 const CLOCKS: [i32; 1] = [SYMBOL];
-/// From so many quarters on it fits, and below so many it doesn't.
+/// From so many quarters on it fits, and at the end that's enough.
 const FITS: u32 = 4 * 9;
-const DOESNT: u32 = 4 * 2;
-/// In microseconds: so long it takes at least to say yes, and to say no, and no longer than that.
+const PERHAPS: u32 = 4 * 7;
+/// In microseconds: so long it takes at least to say yes, and then nothing but the end is waited for.
 const YES: u32 = 30_000;
-const NO: u32 = 60_000;
 const ENOUGH: u32 = 160_000;
+/// When it doesn't: from so many microseconds on a quarter more is asked for in every `STEP`, up to `DOESNT`. A call begins with 25 milliseconds in which hardly anything changes, and a weak one fits badly at first.
+///
+/// Worked out on 2027-01-01 with every bit that a call can be heard from, and with 40,000 pieces of a clear voice on FM, strong and weak. Until 0.8.0 it said no after 60 ms to everything below eight quarters, and took the beginning of a
+/// call for an ordinary voice 19 times in a hundred, and of a weak one 93 times. Now it's 6 and 25. An ordinary voice is known after 80 ms instead of 68 in the mean, and three in a thousand are taken for a digital one, where it were two.
+/// (In the emulated radio, of 42 calls each: no clear one instead of 4, and 15 weak ones instead of 36.)
+const HOPES: u32 = 50_000;
+const STEP: u32 = 5_000;
+const DOESNT: u32 = 8;
 /// Something that both clocks go into without a rest, and longer than a byte: from there on the times are counted.
 const START: u32 = 32_500;
 
@@ -115,17 +122,18 @@ impl Check {
                 (best, is) = (two, Is::Two);
             }
         }
-        if took >= YES && best >= FITS {
+        if took >= YES && best >= FITS || took >= ENOUGH && best >= PERHAPS {
             return Some(is);
         }
-        (over || took >= NO && best < DOESNT || took >= ENOUGH).then_some(Is::Ordinary)
+        let least = (took.saturating_sub(HOPES) / STEP).min(DOESNT);
+        (over || best < least).then_some(if best >= PERHAPS { is } else { Is::Ordinary })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::p25::tests::{bytes, CLEAR, SIMULCAST};
+    use crate::p25::tests::{bytes, bytes_from, CLEAR, SIMULCAST, WEAK};
 
     /// What it says about these bytes from the `k`-th on, and after how many of them.
     fn asked(bytes: &[(u8, u32)], k: usize) -> Option<(Is, usize)> {
@@ -133,7 +141,7 @@ mod tests {
         bytes[k..].iter().enumerate().find_map(|(n, &(b, at))| {
             c.put(b, at);
             // The radio looks every ten milliseconds.
-            (n % 15 == 14).then(|| c.says(false)).flatten().map(|is| (is, n + 1))
+            (n % 15 == 14).then(|| c.says(n > 15 * 22)).flatten().map(|is| (is, n + 1))
         })
     }
 
@@ -146,6 +154,16 @@ mod tests {
             let right: Vec<_> = all.iter().filter(|a| a.0 == Is::Digital).collect();
             assert!(all.len() >= 30 && right.len() * 100 >= all.len() * sure, "{} of {}", right.len(), all.len());
             assert!(right.iter().all(|a| a.1 <= most), "{right:?}");
+        }
+    }
+
+    /// The modem begins with any bit, and each one makes other bytes. The radio comes in 15 to 35 ms after a call began, if it was on the channel already: those are the bits from 190 to 440.
+    #[test]
+    fn from_every_bit() {
+        for (file, bits, sure) in [(CLEAR, 190..440, 92), (CLEAR, 440..9_000, 99), (WEAK, 190..440, 66), (WEAK, 440..6_000, 88)] {
+            let all: Vec<_> = bits.clone().step_by(3).map(|k| asked(&bytes_from(file, k), 0).unwrap().0 == Is::Digital).collect();
+            let right = all.iter().filter(|&&is| is).count();
+            assert!(right * 100 >= all.len() * sure, "{bits:?}: {right} of {}", all.len());
         }
     }
 

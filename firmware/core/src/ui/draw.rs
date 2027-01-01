@@ -12,7 +12,7 @@ use crate::fonts::BODY;
 use crate::keycaps::{self, Cap};
 use crate::memory::Memory;
 use crate::paint::{self, Canvas, Color, H, W};
-use crate::words::{Line, Word};
+use crate::words::{self, Line, Word};
 
 const PARTS: usize = 60;
 /// From the left edge of a name to the right edge of the screen.
@@ -225,7 +225,7 @@ impl Ui {
             Screen::Notice => {
                 self.draw_top(c, st);
                 if fresh {
-                    self.draw_notice(c, self.notice);
+                    self.draw_notice(c, self.notice, m);
                 }
             }
             // All others live in the memory chip, and by now they're here.
@@ -261,7 +261,7 @@ impl Ui {
     pub(super) fn draw_top<C: Canvas>(&mut self, c: &mut C, st: &Status) {
         let mut call = Line::new();
         call.own(&self.here.call);
-        let help = self.kept.owner.anywhere || self.notice() == Some(Notice::Emergency);
+        let help = self.kept.owner.anywhere || matches!(self.notice(), Some(Notice::Emergency));
         let title = match self.screen {
             _ if help => Word::Emergency,
             _ if self.wanders() => Word::Looking,
@@ -382,7 +382,7 @@ impl Ui {
             // Large if there's room, which two-digit channels and long words don't leave.
             put(c, t.text(), at(beside, 38).font(fitting(t.text(), W - 2 - beside)).ink(if code == 0 { DIM } else { MARK }));
         }
-        if self.shown.new(DETAIL, n as u32) {
+        if self.shown.new(DETAIL, self.here.hears + n as u32) {
             let mut t = Line::new();
             t.frequency(self.here.hears);
             if n > family::CHANNELS {
@@ -596,7 +596,7 @@ impl Ui {
         }
         // The end is near, or else the touch tones so far.
         let ends = left <= LAST;
-        if self.shown.new(HEARD, if ends { left } else { self.code.wrapping_mul(31) + self.digits as u32 + LAST }) {
+        if self.shown.new(HEARD, if ends { left } else { self.code.wrapping_mul(31) + self.digits as u32 + LAST + 1 }) {
             let mut t = Line::new();
             if ends {
                 t.word(Word::SecondsLeft, self.lang, left);
@@ -642,7 +642,7 @@ impl Ui {
 
     // --- pages with something to read ---
 
-    fn draw_notice<C: Canvas>(&self, c: &mut C, n: Notice) {
+    fn draw_notice<C: Canvas, M: Memory>(&self, c: &mut C, n: Notice, m: &mut M) {
         if let Notice::NoTalking(_) | Notice::Locked = n {
             // A padlock.
             fill(c, 73, 22, 14, 2, SOFT);
@@ -663,16 +663,23 @@ impl Ui {
             fill(c, 78, 41, 4, 4, PAPER);
         }
         let [title, one, two] = n.says();
-        let mut t = Line::new();
+        let (mut t, mut says) = (Line::new(), |n: u8| {
+            let mut t = Line::new();
+            match (n as usize).checked_sub(words::COUNT) {
+                Some(k) => t.nth(Say::Kept_ as usize + k, m),
+                None => t.add(self.lang.nth(n as usize)),
+            };
+            t
+        });
         let number = match n {
             Notice::Kept(n) => n as u32,
             Notice::Watched(n) => n as u32,
             _ => 0,
         };
-        t.word(title, self.lang, number);
+        t.with(says(title).text(), number);
         put(c, t.text(), at(W / 2, 67).head().mid());
-        self.say(c, one, at(W / 2, 86).mid().ink(SOFT));
-        self.say(c, two, at(W / 2, 100).mid().ink(SOFT));
+        put(c, says(one).text(), at(W / 2, 86).mid().ink(SOFT));
+        put(c, says(two).text(), at(W / 2, 100).mid().ink(SOFT));
         match n.green() {
             Some(does) => self.keys(c, Cap::Menu, does, Cap::Exit, Word::KeyBack),
             None => self.keys(c, Cap::Exit, Word::KeyBack, Cap::None, Word::Blank),

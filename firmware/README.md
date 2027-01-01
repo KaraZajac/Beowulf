@@ -6,9 +6,10 @@ Beowulf for the Baofeng UV-5RM with the radio chip FD6818 or FD6818B (the screen
 ## Build and test
 
 ```sh
-./build.sh          # makes build/beowulf.bin; the first run downloads Rust 1.100.1 into .toolchain/, about 1 GB, nothing outside this folder
-./check.sh          # builds and runs every test, under two minutes; needs Python with unicorn (pip install unicorn)
+./build.sh          # makes build/beowulf.bin; takes Linux on an ordinary PC, rustup, a C compiler and Python 3. The first run downloads Rust 1.100.1 into .toolchain/, about 1 GB, nothing outside this folder
+./check.sh          # builds and runs every test; needs Python with unicorn (pip install unicorn), and ../reference/get.sh once
 ./check.sh voice    # only the emulator tests with "voice" in their name
+./check.sh lint     # only Rust's strict checker; what it may not say stands in Cargo.toml
 ```
 
 `PYTHON=/path/to/python ./check.sh` uses another Python.
@@ -27,7 +28,7 @@ What everything goes through:
 - **Talking:** `core/src/rules.rs` hands out a permit, and `transmit` in `src/drivers/fd6818b.rs` is the only code that switches the
   transmitter on. It doesn't work without a permit.
 - **The memory chip:** `src/memory.rs` is the only code that writes to it, and only from `0x14C000` on. The factory's settings and
-  calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there. Only `core/src/ui/edit.rs` erases a sector with channels, and
+  calibration can't be reached. A channel the owner wants to keep goes into a blank place among the channels, never over one that's there. Into that only the mark of the watch list is written, four bytes that the factory leaves blank. Only `core/src/ui/edit.rs` erases a sector with channels, and
   only when the whole new one is in a place of our own, with a mark: whenever the power goes, it's all of a change or nothing of it. Messages have their place at `0x1A0000`.
   A computer at the cable may write channels, lists, languages, the large letters, the license questions and the apps, and nothing else (`may_erase` in `core/src/cable.rs`).
 - **What's fetched from the memory chip:** whatever isn't needed all the time lies in the memory chip, in parts of up to 6,400 bytes, and one of them at a time is fetched into the working memory when somebody wants it
@@ -41,8 +42,8 @@ What everything goes through:
 - **A part never fetches another one:** that would take its own place, and it would come back to something else. It says `wants`, or `done` after one of the first questions, and the program goes on from there (`goes_on`).
 - **A new part** takes these steps: a name in `extra::Part` and its number in `Part::number`, a file in `core/src/ui/` with the five functions, a line in `Doors::of` and in the five functions
   below it, one each in `src/parts.rs` and `extra.x`, and the file's name in `MODULES` in `tools/elf2bin.py`. Its words go into `core/src/extra_words.rs`: they lie in the memory chip as well and cost the program nothing. An app also needs a line in `LIST` in
-  `core/src/ui/extras.rs`, and at the same place a drawing of twelve by twelve dots in `core/src/ui/icons.txt`: the tests and the page find it by the name there. Something
-  small better shares a part with another one, as "Find a transmitter" does with "Match a radio" (`two_open` and the four after it).
+  `core/src/ui/extras.rs`, and at the same place a drawing of twelve by twelve dots in `core/src/ui/icons.txt`, under its name in `extra::Part`, in small letters. The same name goes into `APPS` in `page/player.js`, `WALK` in `loader/beside.py` counts the lines of the list, and the website
+  wants a text in `site/src/lib/apps.js`. Something small better shares a part with another one, as "Find a transmitter" does with "Match a radio" (`two_open` and the four after it).
 - **An errand** is something small that the main loop sends for now and then, such as our own beeps: up to 1,024 bytes, which are fetched in two milliseconds into the lowest kilobyte of the stack, run there once and are forgotten. Whatever part
   is in the other place stays. The stack only gets down there while the radio starts, and close to it while a digital voice is worked out, when there are no errands. Otherwise there are 1.7 KB between them, and the emulated radio complains
   if it's less than 0.6. So only the main loop sends for one, and not from deep inside. Its functions
@@ -53,7 +54,7 @@ What everything goes through:
   the part again; what has been done is worked out in there, from who was heard, the owner's name, the channels and the letters of Morse. The other apps tick off what only they can know with `steps::mark`. Their bits are in the
   order of the list, for good. A new one goes to the end of it and needs three words and a picture of 16 by 16 dots.
 - **What one says:** `core/src/ui/phrases.rs`, with the words in `phrases.txt`, a line for each page. It's the only part that also paints while somebody talks: `talk` notes in `Ui::reads` that somebody begins in here, and then the
-  talking screen is its own (`draw`), and it's this part again afterwards. It's still in the working memory then, because nothing is fetched while the radio sends.
+  talking screen is its own (`draw`), and it's this part again afterwards. It's still in the working memory then, because only a beep is fetched while the radio sends, and that has a place of its own.
 - **Ham lingo:** the words are in `core/src/lingo.rs`, a line for each: the term, how it's used, and what it means. Only the last one is translated, in the part `[ham lingo]` of each language. It's one text there, and the radio breaks it into at most
   three lines at the spaces; Japanese and Chinese have none, so a `/` says where the next line begins. The test wants the terms in the order of the alphabet.
 - **Morse out of the radio:** `core/src/ui/keying.rs` says in every round whether the key is down, and `Radio::key`, behind that part's sixth door, makes a tone of it, on the air or in the speaker. `Ui::hides` is a radio that's
@@ -86,7 +87,7 @@ What everything goes through:
   switches it on, it goes through the same permit, and holding the red key ends it.
 
 The lists of repeaters, airports and weather stations come from [lists/](../lists), their format is in [docs/LISTS.md](../docs/LISTS.md). The tests
-of the lists need `python3 lists/build.py --get` once; without it they are skipped.
+of the lists need the plain tables, which [lists/README.md](../lists/README.md) says how to get; without them they are skipped.
 
 ## What the tests check
 
@@ -106,7 +107,8 @@ of the lists need `python3 lists/build.py --get` once; without it they are skipp
 
 The emulated radio has the FD6818, as Kara's has. The tests that look at the chip closely run a second time on the FD6818B, and `CHIP=4829 emu/test_firmware.py` runs all of them there.
 
-The emulated radio takes the time a real one takes: for the display's wire, the memory chip and waiting, and with `works=True` for the processor's own work, too.
+The emulated radio takes the time a real one takes: for the display's wire, the memory chip and waiting, and with `works=True` for the processor's own work, too. What it does millions of times,
+the dots for the display and the time of the processor's work, is in C (`emu/fast.c`). The first test makes that with the computer's own C compiler, and without one Python does it, exactly as well and six times slower.
 It sleeps as the manual says, and stops the test when a wake-up call could get lost. Its radio chip isn't too kind either: it needs its time for a level, a carrier
 and a tone, hears nothing while it sleeps, and complains when somebody transmits before its supplies are steady, or, for the FD6818, writes to a register that neither Baofeng's firmware nor Quansheng's modem needs. The modem has room for eight words, and what isn't fetched in time is lost. The chip for FM stations takes its time to tune, and doesn't answer when it's off.
 

@@ -8,7 +8,6 @@ EXAMPLE is that program, CODER is made from tools/p25_coder.cc, and dev-clean.ta
 seventh one the net hears nothing: by them it's judged. Each piece of voice comes with the right signs and with wrong ones, and the net learns to like the right ones more.
 """
 import collections
-import io
 import os
 import subprocess
 import sys

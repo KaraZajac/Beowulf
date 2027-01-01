@@ -16,7 +16,8 @@ fn main() {
         let played = ((micros - t0) as u64 * 8 / 1000) as usize;
         left = (SOUND - played % SOUND) as u32;
         two.put(r[0], micros & 0xFF_FFFF);
-        two.work(&left as *const u32);
+        // A number that stands still, in place of the timer's.
+        unsafe { two.work(&left as *const u32) };
         let now = (two.pieces, two.heads, two.open as u8);
         if now != shown {
             if i % 50 == 0 || now.2 != shown.2 {

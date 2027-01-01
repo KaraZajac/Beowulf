@@ -141,6 +141,7 @@ impl Ui {
         (self.strange, self.check) = (STRANGE, self.now.wrapping_add(SOON));
         // What the scan left out was something else.
         self.left_in = Group::Vfo;
+        self.guest = false;
         self.look_around(m);
         for g in Group::ALL.into_iter().filter(|g| g.is_local()) {
             self.kept.at[g as usize] = self.book.opens(g);

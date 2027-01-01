@@ -73,22 +73,13 @@ GmrsLicense    | 13 | GMRS license.            | GMRS 면허 필요.
 Help           | 12 | Loud alarm               | 큰 경보음
 Help1          | 13 | Talk on any channel,     | 모든 채널에서 송신,
 Help2          | 13 | only to save a life.     | 생명이 위급할 때만.
-Loud           | 12 | High power               | 고출력
-Loud1          | 13 | More than the rules      | 이곳 규정이 허용하는
-Loud2          | 13 | allow here.              | 것보다 셉니다.
 TimesUp        | 12 | Time's up                | 시간 종료
 TimesUp1       | 13 | Stop for a moment,       | 잠깐 멈췄다가
 TimesUp2       | 13 | then go on.              | 계속하세요.
-SayCall        | 12 | Your call sign           | 호출부호
-SayCall1       | 13 | Ten minutes are over:    | 10분이 지났습니다.
-SayCall2       | 13 | say it once more.        | 다시 말해 주세요.
 Flat           | 12 | Battery too low          | 배터리 부족
 Flat1          | 13 | Charge it to talk.       | 충전 후 송신하세요.
 NoTable        | 12 | Can't talk               | 송신할 수 없음
 NoTable1       | 13 | Power table missing.     | 출력 표가 없습니다.
-Empty          | 12 | Nothing here yet         | 아직 없습니다
-Empty1         | 13 | Load your channels       | CHIRP로 채널을
-Empty2         | 13 | with CHIRP.              | 넣어 주세요.
 NoLists        | 12 | No lists yet             | 아직 목록 없음
 NoLists1       | 13 | Load them from           | 컴퓨터에서
 NoLists2       | 13 | a computer.              | 넣어 주세요.
@@ -130,17 +121,6 @@ LeaveOn        | 13 | Leave the radio on.      | 전원을 끄지 마세요.
 Locked         | 12 | Keys are locked          | 버튼 잠김
 Locked1        | 13 | Hold * to unlock.        | *를 길게 눌러 해제.
 Locked2        | 13 | Talking works.           | 송신은 됩니다.
-Kept_          | 12 | Kept as channel #        | 채널 #에 저장
-Kept1          | 13 | Now it's in Mine.        | 내 채널에 있습니다.
-Elsewhere      | 12 | Somewhere new?           | 새로운 곳인가요?
-Elsewhere1     | 13 | The weather stations     | 날씨 방송이 평소와
-Elsewhere2     | 13 | aren't the usual ones.   | 다릅니다.
-BackAgain      | 12 | Back again?              | 돌아오셨나요?
-Watched        | 12 | On your list: #          | 대기 목록: #
-Watched1       | 13 | The blue key shows it    | 파란 키로 보고,
-Watched2       | 13 | and scans it.            | 다시 누르면 스캔.
-Full           | 12 | No room left             | 자리가 없습니다
-Full1          | 13 | Mine is full.            | 내 채널이 찼습니다.
 Open           |  4 | Open                     | 열림
 Direct         |  4 | Direct                   | 직접
 Low            |  5 | low                      | 낮음
@@ -413,6 +393,29 @@ Match1         | 13 | Hold down talk on it,    | 가까이에서 상대 무전�
 Match2         | 13 | close to this one.       | 송신 버튼을 길게 누르세요
 Match3         | 13 | Keep holding:            | 계속 누르세요:
 Match4         | 13 | looking for its code     | 코드를 찾는 중
+Kept_          | 12 | Kept as channel #        | 채널 #에 저장
+Kept1          | 13 | Now it's in Mine.        | 내 채널에 있습니다.
+Full           | 12 | No room left             | 자리가 없습니다
+Full1          | 13 | Mine is full.            | 내 채널이 찼습니다.
+Empty          | 12 | Nothing here yet         | 아직 없습니다
+Empty1         | 13 | Load your channels       | CHIRP로 채널을
+Empty2         | 13 | with CHIRP.              | 넣어 주세요.
+Elsewhere      | 12 | Somewhere new?           | 새로운 곳인가요?
+Elsewhere1     | 13 | The weather stations     | 날씨 방송이 평소와
+Elsewhere2     | 13 | aren't the usual ones.   | 다릅니다.
+BackAgain      | 12 | Back again?              | 돌아오셨나요?
+Watched        | 12 | On your list: #          | 대기 목록: #
+Watched1       | 13 | The blue key shows it    | 파란 키로 보고,
+Watched2       | 13 | and scans it.            | 다시 누르면 스캔.
+Strong         | 12 | High power               | 고출력
+Strong1        | 13 | More than the rules      | 이곳 규정이 허용하는
+Strong2        | 13 | allow here.              | 것보다 셉니다.
+SayCall        | 12 | Your call sign           | 호출부호
+SayCall1       | 13 | Ten minutes are over:    | 10분이 지났습니다.
+SayCall2       | 13 | say it once more.        | 다시 말해 주세요.
+NotHere        | 12 | Not here                 | 여기서는 안 돼요
+NotHere1       | 13 | Frequency mode has it:   | 주파수 모드 전용:
+NotHere2       | 13 | hold the orange key.     | 주황 키를 길게.
 KeyBack        |  4 | Back                     | 뒤로
 KeyUse         |  4 | Use it                   | 사용
 KeyPut         |  4 | Put here                 | 여기로

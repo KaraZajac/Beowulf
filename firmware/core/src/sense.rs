@@ -38,6 +38,8 @@ enum Stage {
     Middle(u8),
     Tone,
     Found,
+    /// On to the next one, as soon as the part that wanders is there.
+    Next,
 }
 
 pub struct Rover {
@@ -62,13 +64,22 @@ impl Rover {
 
     /// What to measure next. Radio sense lies in the memory chip, in the part with the groups and lists, and the picture of the band has its own way to the middle of a signal (`closer`).
     #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
-    pub fn probe(&self) -> Option<Probe> {
+    pub fn probe(&mut self) -> Option<Probe> {
+        if self.stage == Stage::Next {
+            self.go_on();
+        }
         match self.stage {
             Stage::Sweep => level(self.hz, true),
             Stage::Middle(i) => level(self.first() + i as u32 * LOOK, false),
             Stage::Tone => Some(Probe::Tone { hz: self.hz, least: LEAST }),
-            Stage::Found => None,
+            _ => None,
         }
+    }
+
+    /// Enough of this one.
+    #[inline(always)]
+    pub fn leave(&mut self) {
+        self.stage = Stage::Next;
     }
 
     /// The first of the looks for the middle.
@@ -177,6 +188,7 @@ impl Rover {
     }
 
     /// To the next frequency, and after the last one to the next band.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra9")]
     pub fn go_on(&mut self) {
         self.stage = Stage::Sweep;
         let (from, to, step) = BANDS[self.band as usize % BANDS.len()];

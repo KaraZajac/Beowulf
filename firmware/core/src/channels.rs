@@ -68,6 +68,7 @@ impl Place {
     }
 
     /// The place with this number. Not for frequency mode and for what radio sense found: those places are only for now.
+    #[inline(always)]
     pub fn of(key: u16) -> Place {
         Place { group: Group::ALL[(key >> 12) as usize % Group::ALL.len()], n: key & 0xFFF }
     }
@@ -511,7 +512,19 @@ impl Book {
     pub fn go_to<M: Memory>(&mut self, m: &mut M, spot: Spot) {
         let Some(l) = self.lists else { return };
         self.hams = l.near(m, List::Repeaters, spot, units(HAM_REACH), &mut self.ham) as u8;
-        self.stations = l.near(m, List::Weather, spot, units(WEATHER_REACH), &mut self.station) as u8;
+        let all = l.near(m, List::Weather, spot, units(WEATHER_REACH), &mut self.station);
+        // Two of them may be on the same channel. Only the nearer one is heard there, so only that one is listed.
+        self.stations = 0;
+        let mut taken = 0u8;
+        for i in 0..all.min(STATIONS) {
+            let near = self.station[i];
+            let channel = 1 << (l.station(m, near.at).channel & 7);
+            if taken & channel == 0 {
+                taken |= channel;
+                self.station[self.stations as usize] = near;
+                self.stations += 1;
+            }
+        }
         self.ports = l.near(m, List::Airports, spot, units(PORT_REACH), &mut self.port) as u8;
         self.musics = l.near(m, List::Music, spot, units(MUSIC_REACH), &mut self.music) as u8;
         // The airports' channels, the nearest airport first. Small fields share frequencies: the nearest one gets it.
@@ -622,6 +635,7 @@ impl Book {
     }
 
     /// The k-th channel of a group, counted from 0.
+    #[inline(always)]
     pub fn nth(&self, g: Group, mut k: u16, gmrs: bool) -> Option<Place> {
         let (mut p, last) = (Place { group: g, n: 0 }, self.last(g, gmrs));
         while p.n < last {
