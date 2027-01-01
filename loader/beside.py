@@ -92,7 +92,9 @@ WALK = [
     ("boats", "BAND 6", 0.7, "chip"),
     ("trains", "BAND 7", 0.7, "chip"),
     ("trains 46", "4 6", 0.7),
-    ("emergency", "BAND 8", 0.7, "chip"),
+    # On a station with several frequencies it would begin to look through them, and then nothing stands still.
+    ("police and fire", "BAND 8 #", 0.6),
+    ("what rescuers share", "EXIT DOWN", 0.7, "chip"),
     ("its channels", "#", 0.6),
     ("a question", "EXIT SIDE2 SIDE2 SIDE2 SIDE2 SIDE2", 0.5),
     ("more groups", "EXIT BAND", 0.4),
