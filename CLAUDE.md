@@ -5,7 +5,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 
 ## Where it stands (2027-01-01)
 
-- **0.8.0 is the last release on GitHub** (Kara's yes of 2027-01-01, a few hours after 0.7.0 and 0.7.1). She wants Beowulf to be for people who want to get into ham radio: it lets them listen, practice and learn, and the website says so first. **One of Kara's radios runs it since then,**
+- **0.8.1 is the last release on GitHub** (Kara's yes of 2027-01-01, half a day after 0.7.0, 0.7.1 and 0.8.0). She wants Beowulf to be for people who want to get into ham radio: it lets them listen, practice and learn, and the website says so first. **One of Kara's radios runs it since then,**
   put there with the loader. The other one had 0.4.0 the last we heard, since 2026-12-28. What's new since 0.6.0:
   - **Beeps of our own** ([docs/PLAN.md](docs/PLAN.md#the-keys)), in 0.8.0. A user wished for them, and Kara wanted ones that no other radio has: a start beep that only the owner hears, an end beep for everybody, four of each, and **none until somebody
     chooses one** (Kara). She has tried them on her radio. Nobody has measured what's on the air ([docs/FIRST-RADIO.md](docs/FIRST-RADIO.md#whats-open)): for that the HackRF's antenna has to come off, because a radio that sends beside it can destroy it.
@@ -19,12 +19,13 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
     ([docs/P25.md](docs/P25.md#what-a-real-radio-did)). Ordinary voices were "oddly scratchy/muted" between words, more so if they're weak: that's measured and changed, too,
     and since 2026-12-31 stations with noise around them get a narrower filter ([docs/HARDWARE.md](docs/HARDWARE.md#what-the-plain-chip-does-to-a-voice)). Kara has heard it from the radio's own speaker, much better than before with some hiss left; the tester hasn't yet.
     Kara wants less hiss by better reception, not by quiet pauses.
-- **A search for faults** (Kara, 2027-01-01: "looking for bugs, optimizing code, fixing those bugs"), **in `main` and not released yet.** Four readers went through all of it, and a strict checker and a hundred simulated users besides. Some thirty faults are repaired, and each has a test that says
+- **A search for faults** (Kara, 2027-01-01: "looking for bugs, optimizing code, fixing those bugs"), **released as 0.8.1.** Four readers went through all of it, and a strict checker and a hundred simulated users besides. Some thirty faults are repaired, and each has a test that says
   what happened until 0.8.0 (`firmware/core/src/ui/tests/found.rs` has the radio's own). The worst ones:
-  - **Both loaders, also the one online:** in flash mode a copy of *any* radio was enough to replace the firmware without a question. A board with a B could lose Baofeng's that way, for good. They always ask now. That's the reason for a 0.8.1 soon.
+  - **Both loaders, also the one online:** in flash mode a copy of *any* radio was enough to replace the firmware without a question. A board with a B could lose Baofeng's that way, for good. They always ask now. That's why it was released the same day.
   - After "Hear directly" a hidden radio and the short texts could send into a repeater. A key and the talk button at the same moment could send on the old channel. A search through the FM stations stood still after the weather.
   - The first call in P25 on a channel rattled, a weak one nearly always ([docs/P25.md](docs/P25.md#what-a-real-radio-did)).
   - With the squelch at 1 or 2 it may have stayed open after a station with noise around it. No radio has shown that, and nobody has tried it ([docs/FIRST-RADIO.md](docs/FIRST-RADIO.md#whats-open)).
+- **The search for FM stations stops where there's none** if something near the radio makes noise: it goes by strength alone. Found on Kara's radio on 2027-01-01, and still to do ([docs/FIRST-RADIO.md](docs/FIRST-RADIO.md#whats-open)).
 - **A picture over the cable** (`loader/beowulf.py screen`, `loader/beside.py`) makes the radio paint its whole screen anew. Whoever watches it sees that, and it isn't a fault. While the radio transmits it sends none.
 - **Phase 2 only opens our own test signal.** It needs a real system's three numbers (WACN, system, NAC), and there's no way to type them in yet. That's still to do.
 - **A third radio runs Beowulf since 2026-12-28, the first one that isn't Kara's.** A tester put it on with the page in the browser, over Baofeng's own firmware. It says `5RHNRF`, too, and got 0.4.0, in
@@ -39,7 +40,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   `firmware/README.md`): the animation, all of the apps, and also the settings, the first questions and the lists of groups and channels, which Kara wanted out of the program to make room for them.
   Something small that's only needed for a moment, like those beeps, is an **errand:** it's fetched into the lowest kilobyte of the stack, whatever part is there.
   The parts are a file of their own, `apps.pack` at `0x1E8000`, which both loaders write. Besides English there are fifteen languages. No voice.
-- **beowulf.karazajac.io has 0.8.0** since 2027-01-01, with a page for the apps. Its installer is a copy in `site/public/installer/`, and gets a new version once that has passed every test, `install/test_whole.py` included. With a release
+- **beowulf.karazajac.io has 0.8.1** since 2027-01-01, with a page for the apps. Its installer is a copy in `site/public/installer/`, and gets a new version once that has passed every test, `install/test_whole.py` included. With a release
   `RELEASED` and `ON_RADIOS` in `site/src/lib/stage.js` get the new number, and `UNTRIED` there loses what a real radio has done meanwhile. Whatever is in `main` can go online at any time: so what the site says about a version that isn't out yet
   stays out of `main` until it is. The questions of the license exams have a file and a place of their own in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write.
 - [The plain chip's modem](docs/HARDWARE.md#the-modem) and [its SSB](docs/HARDWARE.md#ssb-and-morse) work on both radios since 0.4.0: a text went from one to the other, and its receipt back. Nobody has measured either.

@@ -271,7 +271,7 @@ Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. 
   Half the number, less 160, is about the strength in dBm; `radio.rs` has a correction for each band.
 - **Among the aircraft the noise there is almost 50 dB above the radio's own,** so nobody gets through. Turning the receiver down doesn't make it better, which speaks against a receiver
   that's overloaded by FM stations, and for noise that comes in. Perhaps it's the computer's; a look far away from it would tell. On 130.000 MHz there's a steady signal, probably the radio's own: five times 26 MHz.
-- **The FM chip hardly ever says "that's a station":** for about one in three of those that came in with 33 to 57 and more decibels above a microvolt. Without an antenna it reads 24 to 32. So Beowulf plays what has 33.
+- **The FM chip hardly ever says "that's a station":** for about one in three of those that came in with 33 to 57 and more decibels above a microvolt. Without an antenna it reads 24 to 32. So Beowulf plays what has 33. In a noisy place that isn't enough: with an antenna, at a computer, 14 frequencies in a row, 100 kHz apart, were all stronger than that, and there can't be a station on each of them (2027-01-01).
 
 ### What the plain chip does to a voice
 

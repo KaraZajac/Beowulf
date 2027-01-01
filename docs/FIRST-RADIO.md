@@ -1,6 +1,6 @@
 # Beowulf on real radios
 
-**Beowulf 0.8.0 runs on one of our two radios since 2026-12-31,** and 0.7.1 and 0.7.0 did a few hours before. 0.6.0 came on the same one on 2026-12-30, 0.4.0 on both on 2026-12-28, and 0.2.0 on 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
+**Beowulf 0.8.1 runs on one of our two radios since 2027-01-01.** 0.8.0, 0.7.1 and 0.7.0 came on the same one the evening before, 0.6.0 on 2026-12-30, 0.4.0 on both on 2026-12-28, and 0.2.0 on 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
 
 **A third one has it since 2026-12-28, too, the first that isn't Kara's.** It says `5RHNRF` as well, and it still had Baofeng's own firmware. Its owner put Beowulf 0.4.0 on it from the browser and says that everything worked
 perfectly. What exactly was tried on it we don't know.
@@ -28,12 +28,14 @@ perfectly. What exactly was tried on it we don't know.
 | The keys since 2026-12-31 | Blue for one's favorites, their list and its scan, orange for the apps, held for a frequency: on one of Kara's radios the same day. She has used them, and they work well |
 | Which tone somebody has, in frequency mode | On one of Kara's radios, on 2026-12-31, with our own signal from a HackRF. At the first try it knew both digital codes, and no tone at all: to the chip a tone looks like a code, too, and the program believed that ([more](HARDWARE.md#finding-a-tone)). Repaired on the same evening, it was right for eight voices out of eight, each a real one: 67.0, 103.5, 162.2 and 254.1 Hz, the codes 023 and 754, and two deep voices with nothing under them. It takes the radio about a second |
 | The beeps of its own | On one of Kara's radios. In the evening of 2026-12-31 a computer at the cable chose all eight, and each took exactly as long as it should. Then Kara tried them: "it looks like its working" (2027-01-01). The notes of the end beep go out as strong as those of [Baofeng's own](HARDWARE.md#the-beep-at-the-end) |
+| 0.8.1 | On one of Kara's radios, on 2027-01-01, from the release file. Channels, settings, messages and the calibration were the same afterwards, byte for byte. Then a computer at the cable pressed its keys, listening only: the search for FM stations goes on after the weather now, "Heard" went through the bands and stopped where something stood out, and its own frequency and the channel came back as they were. Where the radio was, at the computer, noise hid the weather station most of the time |
 | 800 and 900 MHz | Listening only, on 2026-12-30: it hears what's there, a digital voice at 850 to 860 MHz among it, but weaker than a receiver made for it. Between 630 and 840 MHz it's deaf ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)) |
 
 ## What's open
 
 - **Digital voices** in the version for everybody, and of real stations, above all of systems with several towers. And talking right after one: the radio chip gets its usual speed back and two milliseconds to settle, and nobody has measured yet whether that's enough.
 - **The storm alert,** and **the emergency mode:** until they've worked on a real radio, nobody should rely on them. Every Wednesday between 11 and noon the weather stations test their alarm.
+- **The search for FM stations in a noisy place.** It takes whatever is strong enough for a station. On 2027-01-01, at a computer, each of 14 frequencies in a row was, so the search got no further than the next one. It has to tell a station from noise, and from the edge of a strong station beside it.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).
 - A call while the battery saver sleeps, and in the scan of the watch list. And one that has to stop the music.
 - **First steps, "What do I say?", the spelling alphabet and the ham lingo:** they've passed every test in the emulator, and nobody has said yet what they're like on a radio.
