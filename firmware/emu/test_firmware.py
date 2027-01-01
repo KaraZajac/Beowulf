@@ -3004,6 +3004,26 @@ def test_police_and_fire():
     return f"{who[0]}: {many} channels in {long / 1000:.1f} s, somebody was found after {found / 1000:.1f}, {min(r.errands)} bytes below the stack"
 
 
+def test_police_and_fire_in_a_noisy_place():
+    """As on Kara's desk, where noise alone is as strong as a voice. At first the radio listens to each channel for a tenth of a second. Once it knows how strong the noise is, it's nearly as quick as elsewhere."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), group=7, at=(1, 1, 1, 1, 1, 16, 7, 1), chip=PLAIN)
+    r.rf.floor = -98
+    r.tap("UP", after_ms=900)
+    first = looks_through(r, 2_000)
+    r.run_ms(8_000)
+    went = looks_through(r, 3_000)
+    all_ = next(all_ for _, all_ in around_seattle() if len(all_) > 40)
+    same(set(went), all_, "where it is, once it knows the noise")
+    assert not r.speaker and not r.sounds, "it took noise for somebody"
+    for hz in (min(all_), max(all_)):
+        talks = Voice(hz, -72, every=1e6, lasts=4, at=r.t_us / 1e6 + 0.5)
+        r.rf.voices.append(talks)
+        until(r, lambda: r.speaker, 3_500)
+        at(r, hz, "where somebody talks")
+        until(r, lambda: not r.speaker, 6_000)
+    return f"{len(first)} channels in the first two seconds, {len(went) * 2 // 3} afterwards"
+
+
 def test_police_with_a_digital_voice():
     """A P25 call on one of a station's channels: it's found like any other, and it can be heard."""
     import p25_radio
@@ -3162,7 +3182,8 @@ def test_a_digital_voice():
     # Afterwards the chip is set as it was before, everything about it.
     r.run_ms(5_000 - r.t_us / 1000)
     same({hex(x): (hex(usual.get(x, 0)), hex(v)) for x, v in r.rf.regs.items() if v != usual.get(x, 0)}, {}, "what's different afterwards")
-    r.run_ms(5_600 - r.t_us / 1000)
+    # Right after a digital call it makes sure first that the next voice isn't digital, too. So that one is heard 335 to 405 ms after it has begun, whenever the first one came.
+    r.run_ms(5_700 - r.t_us / 1000)
     assert not r.enabled and r.rf.regs[CRYSTAL] == 0x4F88 and r.speaker and r.rf.voice(), "an ordinary voice isn't heard afterwards"
     same(r.sent, [], "transmissions")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"

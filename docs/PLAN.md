@@ -99,7 +99,8 @@ One picks who, not a frequency. "Seattle, Town" is one line in the list, and it 
 somebody talks it stays with them, like every scan, and shows on which frequency that is. The green key stays there for good. An arrow goes to the next one of the list, and an arrow that's held scans all of them together. Every other key does
 what it does on a channel: the looking began by itself, so nobody has to end it first. Side key 1 shows all channels of the station at once, as bars.
 
-**It looks by strength,** and only listens where there's somebody: that takes 8 ms for a channel and not 100. In the emulator it's once around 73 channels in 0.6 seconds, and around everybody near Seattle, 302 channels, in 4. Where something buzzes day
+**It looks by strength,** and only listens where there's somebody: that takes 8 ms for a channel and not 100. In the emulator it's once around 73 channels in 0.6 seconds, and around everybody near Seattle, 302 channels, in 4. Beside a
+computer, noise alone can be stronger than somebody far away ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)): the radio learns how strong it usually is, for each 20 MHz of the dial, and stops for what's 6 dB above that. Where something buzzes day
 and night, such as an older network's own data, the star key leaves out that one channel until the radio is turned off. What calls itself data in P25 is left out without a key.
 
 In frequency mode, under "Heard" and wherever else a frequency is known to belong to somebody around here, their name stands beside it now and not "Unknown". Nobody can talk there, as ever. [Where the list is from, and what it can't know](LISTS.md#police-fire-and-towns):

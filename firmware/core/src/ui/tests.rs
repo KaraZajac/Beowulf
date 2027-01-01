@@ -3698,16 +3698,21 @@ fn the_search_can_be_stopped() {
 }
 
 /// Time goes by as in the main loop: the scan's questions are answered by who's on the air, and where the receiver stays with them for 60 ms, their voice is in the speaker. `each` sees every frequency it was on.
-fn live(b: &mut Bench, ms: u32, air: &[u32], mut each: impl FnMut(&Bench, u32)) {
+fn live(b: &mut Bench, ms: u32, air: &[u32], each: impl FnMut(&Bench, u32)) {
+    live_in(b, ms, |_| -124, air, each);
+}
+
+/// The same where it isn't quiet: how strong the noise is on a frequency. Everybody who talks is 15 dB stronger.
+fn live_in(b: &mut Bench, ms: u32, noise: impl Fn(u32) -> i16, air: &[u32], mut each: impl FnMut(&Bench, u32)) {
     let (mut on, mut since) = (0, 0);
     for t in (0..ms).step_by(10) {
         if on != b.ui.tuning().hears {
             (on, since) = (b.ui.tuning().hears, t);
         }
-        b.wait(10, if air.contains(&on) && t - since >= 60 { &SPEECH } else { &SILENCE });
+        b.wait(10, &if air.contains(&on) && t - since >= 60 { SPEECH } else { Status { dbm: noise(on), ..SILENCE } });
         each(b, b.ui.tuning().hears);
         if let Some(Probe::Level(q)) = b.ui.probe(&mut b.chip) {
-            b.ui.answer(Answer::Level(if air.contains(&q.hears) { -80 } else { -124 }), 10);
+            b.ui.answer(Answer::Level(noise(q.hears) + if air.contains(&q.hears) { 15.max(-80 - noise(q.hears)) } else { 0 }), 10);
             (on, since) = (0, t);
             // On the channel it's only asking the weather stations where it is.
             if b.ui.screen == Screen::Scan {
@@ -3819,6 +3824,29 @@ fn every_key_while_it_looks() {
                 let is = |b: &Bench| (b.ui.screen, b.at(), b.ui.notice(), b.ui.torch, b.ui.part);
                 assert_eq!(is(&looks), is(&still), "{key:?} {press:?}");
             }
+        }
+    }
+}
+
+/// Beside a computer, noise alone is as strong as somebody far away: on Kara's desk up to -74 dBm. The radio learns that within a round, for each part of the dial, and then it's as quick as anywhere. Whoever stands out is found.
+#[test]
+fn police_and_fire_in_a_noisy_place() {
+    let noise = |hz: u32| if hz < 200_000_000 { -80 } else if hz < 600_000_000 { -95 } else { -108 } + (hz / 12_500 % 5) as i16 - 2;
+    for begins in [-128, 20_000, -30_000, -40] {
+        let mut b = on_a_station(60, Kept { storm: false, saver: false, ..USED });
+        b.ui.levels = [begins; BARS];
+        let many = b.ui.here.many as u32;
+        b.wait(QUICK, &SILENCE);
+        // At first it stops at many of them, and sees that it's only noise.
+        live_in(&mut b, 9_000, noise, &[], |b, _| assert!(!b.ui.stopped));
+        let mut all = std::collections::BTreeSet::new();
+        live_in(&mut b, many * 25, noise, &[], |_, hz| _ = all.insert(hz));
+        assert_eq!(all.len(), many as usize, "all of them in {} ms, after {begins}", many * 25);
+        for hz in [all.first(), all.last()] {
+            let hz = *hz.unwrap();
+            live_in(&mut b, many * 25 + 500, noise, &[hz], |_, _| {});
+            assert!(b.ui.stopped && b.ui.tuning().hears == hz, "{hz} after {begins}");
+            live_in(&mut b, 2_500, noise, &[], |_, _| {});
         }
     }
 }
