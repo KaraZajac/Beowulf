@@ -533,6 +533,12 @@ impl<'a> Radio<'a> {
         new
     }
 
+    /// For tests: the music chip's own registers, see `Rda5807::tell`.
+    #[cfg(feature = "lab")]
+    pub fn tell_music(&mut self, syst: &mut SYST, words: &[u16], ms: u8) -> [u8; 12] {
+        self.fm.tell(syst, words, ms)
+    }
+
     /// Is the station there, and how strong? Eight times a second, but as seldom as possible while somebody calls in P25: that needs the wire.
     pub fn station(&mut self, syst: &mut SYST) -> (bool, i16) {
         let (there, dbm) = self.fm.station(syst);

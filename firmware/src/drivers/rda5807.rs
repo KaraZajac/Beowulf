@@ -101,14 +101,30 @@ impl Rda5807<'_> {
 
     /// Is there a station, and how strong is it, in dBm?
     pub fn station(&self, syst: &mut SYST) -> (bool, i16) {
-        self.start(syst, READ);
-        let mut b = [0; 4];
-        for (i, b) in b.iter_mut().enumerate() {
-            // It goes on until a byte isn't answered.
-            *b = self.nine(syst, (i == 3) as u16, 0x1FE);
-        }
-        self.stop(syst);
+        let b = self.says::<4>(syst);
         // It has finished tuning, and it says that's a station, or it's strong enough.
         (b[0] & 0x40 != 0 && (b[2] & 1 != 0 || b[2] >> 1 >= PLAYS), (b[2] >> 1) as i16 - 107)
+    }
+
+    /// For tests: gets these words, beginning with register 2, and says so many milliseconds later what it has in the registers 0x0A to 0x0F.
+    #[cfg(feature = "lab")]
+    pub fn tell(&self, syst: &mut SYST, words: &[u16], ms: u8) -> [u8; 12] {
+        if !words.is_empty() {
+            self.write(syst, words);
+        }
+        delay::ms(syst, ms as u32);
+        self.says(syst)
+    }
+
+    /// Its registers from 0x0A on, two bytes each.
+    fn says<const N: usize>(&self, syst: &mut SYST) -> [u8; N] {
+        self.start(syst, READ);
+        let mut b = [0; N];
+        for (i, b) in b.iter_mut().enumerate() {
+            // It goes on until a byte isn't answered.
+            *b = self.nine(syst, (i == N - 1) as u16, 0x1FE);
+        }
+        self.stop(syst);
+        b
     }
 }

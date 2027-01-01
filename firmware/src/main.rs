@@ -188,6 +188,17 @@ fn main() -> ! {
                         radio.put(syst, frame[6], u16::from_be_bytes([frame[7], frame[8]]));
                         data = 2;
                     }
+                    #[cfg(feature = "lab")]
+                    if what == GAUGE && frame[3] == 251 {
+                        // The FM chip: words for its registers from 2 on, if there are any, and after how many milliseconds it's asked what it has found.
+                        let (mut words, n) = ([0; 8], (frame[5] as usize / 2).min(8));
+                        for (i, w) in words[..n].iter_mut().enumerate() {
+                            *w = u16::from_be_bytes([frame[7 + 2 * i], frame[8 + 2 * i]]);
+                        }
+                        let said = radio.tell_music(syst, &words[..n], frame[6]);
+                        frame[6..18].copy_from_slice(&said);
+                        data = 12;
+                    }
                     if what == GAUGE && data == 0 {
                         let v = if frame[3] < 128 { radio.register(syst, frame[3]) } else { radio.battery() };
                         frame[6..8].copy_from_slice(&v.to_be_bytes());
