@@ -1,6 +1,6 @@
 # Beowulf on real radios
 
-**Beowulf 0.7.0 runs on one of our two radios since 2026-12-31.** 0.6.0 came on the same one on 2026-12-30, 0.4.0 on both on 2026-12-28, and 0.2.0 on 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
+**Beowulf 0.7.1 runs on one of our two radios since 2026-12-31,** and 0.7.0 did a few hours before. 0.6.0 came on the same one on 2026-12-30, 0.4.0 on both on 2026-12-28, and 0.2.0 on 2026-12-27. Both say `5RHNRF`, `V0.22`, `Factory`. Everything else here is what has been tried on them, what hasn't, and what to look at on another one.
 
 **A third one has it since 2026-12-28, too, the first that isn't Kara's.** It says `5RHNRF` as well, and it still had Baofeng's own firmware. Its owner put Beowulf 0.4.0 on it from the browser and says that everything worked
 perfectly. What exactly was tried on it we don't know.

@@ -8,10 +8,10 @@ export const later = globalThis.process?.env.SAYS === "later";
 export const FIRST_RADIO = "2026-12-27";
 /** How many real radios have it by now, and the day the last of them got it. Two more sentences count them by hand: "Where it stands" on /about/, and the first board on /install/. */
 export const RADIOS = { many: "three", since: "2026-12-28" };
-/** The newest version that one of them has. As long as the site shows a newer one (src/radio/made.json), the pages say that no real radio has it yet. 0.7.0 is on one of our two since 2026-12-31. */
-export const ON_RADIOS = "0.7.0";
+/** The newest version that one of them has. As long as the site shows a newer one (src/radio/made.json), the pages say that no real radio has it yet. 0.7.1 is on one of our two since 2026-12-31. */
+export const ON_RADIOS = "0.7.1";
 /** The newest release on GitHub: what the program for Python brings. */
-export const RELEASED = "0.7.0";
+export const RELEASED = "0.7.1";
 /** true once install/build.py says READY: then the installer writes to real radios. */
 export const INSTALLS = true;
 /** true once the site is open, and the source code with it. They belong together: the pages carry the firmware, and what it's built on is under the GPL. */

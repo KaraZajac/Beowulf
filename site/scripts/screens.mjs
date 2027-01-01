@@ -126,7 +126,7 @@ const SCREENS = {
   apps: (x) => x.zip(98101).steps(["band"], ["2"], ["1", 90, 1500], ["vfo", 90, 900]),
   // The first of the fifteen has happened: somebody was heard at the weather station. The mark is at the next one.
   steps: (x) => extra(x.zip(98101), "steps").steps(["menu", 90, 900], ["menu", 90, 900], ["menu", 90, 6000], ["menu", 90, 900]),
-  words: (x) => extra(x.zip(98101).steps(...HAM, ...CALL), "phrases").steps(["menu", 90, 900], ["menu", 90, 900]),
+  words: (x) => extra(x.zip(98101).steps(...HAM, ...CALL), "phrases").steps(["menu", 90, 900], ["menu", 90, 900], ["menu", 90, 900]),
   lingo: (x) => extra(x.zip(98101), "lingo").steps(["menu", 90, 700], ["7", 90, 400], ["7", 90, 400], ...again(7, ["down", 90, 170]), ["menu", 90, 700]),
   spelling: (x) => extra(x.zip(98101), "spell").steps(["menu", 90, 900], ["5", 90, 160], ["5", 90, 1300], ["2", 90, 1300], ["8", 90, 1300], ["3", 90, 160], ["3", 90, 1500]),
   band: (x) => extra(x.zip(98101), "band").steps(["menu", 90, 700]).best([0xa4, 0xe2, 0xa4]),

@@ -5,12 +5,13 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 
 ## Where it stands (2026-12-31)
 
-- **0.7.0 is the last release on GitHub** (Kara's yes of 2026-12-31). She wants it to be for people who want to get into ham radio: it lets them listen, practice and learn, and the website says so first. **One of Kara's radios runs it since then,**
+- **0.7.1 is the last release on GitHub** (Kara's yes of 2026-12-31, a few hours after 0.7.0). She wants Beowulf to be for people who want to get into ham radio: it lets them listen, practice and learn, and the website says so first. **One of Kara's radios runs it since then,**
   put there with the loader. The other one had 0.4.0 the last we heard, since 2026-12-28. What's new in it:
   - **Two keys** ([docs/PLAN.md](docs/PLAN.md#the-keys)): blue is for one's favorites, up to eight: held, it puts a channel on the watch list, pressed, it shows the list, and pressed again it scans it. Orange opens the apps, and held it's frequency
     mode. Hearing directly is only in the options now, and the radio doesn't watch channels in the background any more: the scan does that. Kara: "It works well. I like it."
   - **What was called extras is called apps,** each with a picture (`firmware/core/src/ui/icons.txt` has the drawings and the order), and those for beginners come first: "First steps", fifteen small adventures that the radio ticks off by itself,
-    "What do I say?", whose words stay on the screen while one talks, "Ham lingo", 80 words (`firmware/core/src/lingo.rs`), and the spelling alphabet ([docs/PLAN.md](docs/PLAN.md#the-screens)). [More like that](docs/IDEAS.md#for-somebodys-first-radio).
+    "What do I say?", whose words stay on the screen while one talks, "Ham lingo", 80 words (`firmware/core/src/lingo.rs`), and the spelling alphabet ([docs/PLAN.md](docs/PLAN.md#the-screens)). Since 0.7.1
+    "What do I say?" begins with a page that says that others will hear you, and on which channel (Kara): the talk button sends from every app, and a beginner could take it for a practice. [More like that](docs/IDEAS.md#for-somebodys-first-radio).
   - **In frequency mode it shows the tone or the code of whoever talks** (the tester's wish). On Kara's radio it was right for eight voices out of eight, after a repair ([docs/HARDWARE.md](docs/HARDWARE.md#finding-a-tone)).
   - **What the tester on the third radio found with 0.6.0 and a real P25 station** (2026-12-30): digital voices are louder, the noise at the end of a call is gone, and the NAC stands beside the group
     ([docs/P25.md](docs/P25.md#what-a-real-radio-did)). Ordinary voices were "oddly scratchy/muted" between words, more so if they're weak: that's measured and changed, too,
@@ -29,7 +30,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - **The program is nearly full again:** 0.2 of its 60 KB are free. A word that only an app or a setting needs belongs in `extra_words.rs`, which lies in the memory chip, not in `words.rs`. Digital voices (P25, [docs/P25.md](docs/P25.md)) had filled it to the last ten bytes, and since 2026-12-30 it's built for size as a whole (`firmware/build.sh`). A check that can't fail costs some ten bytes each: `of`, `to` and `some` in `firmware/core/src/p25/mod.rs` leave them out on the radio and look in the tests. What isn't needed all the time is fetched from the memory chip in parts (`firmware/core/src/extra.rs`, and how to add one is in
   `firmware/README.md`): the animation, all of the apps, and also the settings, the first questions and the lists of groups and channels, which Kara wanted out of the program to make room for them.
   The parts are a file of their own, `apps.pack` at `0x1E8000`, which both loaders write. Besides English there are fifteen languages. No voice.
-- **beowulf.karazajac.io has 0.7.0** since 2026-12-31, with a page for the apps. Its installer is a copy in `site/public/installer/`, and gets a new version once that has passed every test, `install/test_whole.py` included. With a release
+- **beowulf.karazajac.io has 0.7.1** since 2026-12-31, with a page for the apps. Its installer is a copy in `site/public/installer/`, and gets a new version once that has passed every test, `install/test_whole.py` included. With a release
   `RELEASED` and `ON_RADIOS` in `site/src/lib/stage.js` get the new number, and `UNTRIED` there loses what a real radio has done meanwhile. Whatever is in `main` can go online at any time: so what the site says about a version that isn't out yet
   stays out of `main` until it is. The questions of the license exams have a file and a place of their own in the memory chip, `exams.pack` at `0x1B0000`, which both loaders write.
 - [The plain chip's modem](docs/HARDWARE.md#the-modem) and [its SSB](docs/HARDWARE.md#ssb-and-morse) work on both radios since 0.4.0: a text went from one to the other, and its receipt back. Nobody has measured either.

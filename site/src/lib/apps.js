@@ -14,10 +14,10 @@ const SAYS = {
   phrases: {
     name: "What do I say?",
     short: "The words for the first call, a goodbye or an emergency",
-    says: ["The words for a first call, an answer, a radio check, a goodbye or an emergency, with your own name or call sign in them. Hold the talk button, and they stay on the screen while you read them aloud. Families get other ones than hams."],
+    says: ["The words for a first call, an answer, a radio check, a goodbye or an emergency, with your own name or call sign in them. Hold the talk button, and they stay on the screen while you read them aloud. You're really on the air then, so the app tells you first that others will hear you, and on which channel. Families get other words than hams."],
     example: "words",
     shows: "words",
-    alt: "What do I say? Hello, this is W7XYZ. Is anybody there?",
+    alt: "What do I say? Hello, this is W7XYZ. Is anybody there? Below it the channel where the talk button sends: Calling 2 m.",
   },
   lingo: {
     name: "Ham lingo",
