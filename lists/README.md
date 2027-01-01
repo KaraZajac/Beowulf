@@ -25,7 +25,7 @@ with `on` or `off`; what its owners say is `off` also leaves the radio if HearHa
 [`collect.py`](collect.py) helps, and explains itself: `page` shows what a club's page says, `add` takes entries written by hand into the list, after checking each
 one against its page: frequency, tone, call sign and town. `check again` asks all pages anew and says what has changed. `test_collect.py` tests it.
 
-After adding: `python3 build.py`, then `firmware/check.sh`.
+After adding: `python3 lists/build.py`, then `firmware/check.sh`. The first time the sources have to be there: `python3 lists/fcc.py` gets the FM stations (some 200 MB, five to ten minutes), and then `python3 lists/build.py --get` the rest and builds.
 
 ## Lists that others give away
 

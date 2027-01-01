@@ -34,7 +34,7 @@ phone and no internet.
 - **Channels in ten groups:** family radio, ham, weather, aircraft, FM radio, boats, trains, emergency, your own, and whatever it hears by itself.
 - **It finds who's talking:** a scan, all channels at once as bars, and a search through the bands that needs no list. Hold down talk on a friend's radio beside it, and it reads that one's channel and
   code.
-- **It hears digital voices:** P25, which many police and fire departments and some hams use, the classic kind and that of systems with several towers. No wire has to be soldered for it. Encrypted calls stay silent.
+- **It hears digital voices:** P25, which many police and fire departments and some hams use, the classic kind and that of systems with several towers. That takes a radio that says `5RHNRF`, without a B, and no wire has to be soldered for it. Encrypted calls stay silent.
   The newer Phase 2 is in it as a beginning: so far it only opens our own test signal, and a real system stays silent, with a padlock on the screen. [How all that's possible](docs/P25.md)
 - **It listens where the factory firmware can't:** everything from 18 to 620 MHz, and 851 to 869 and 896 to 960 MHz, where many of those digital systems are. All of that new part is for listening only.
 - **Your favorites have a key of their own,** the blue one: held, it puts a channel on the watch list, up to eight; pressed, it shows them, and once more, it scans just those.
@@ -53,7 +53,7 @@ phone and no internet.
 **Beowulf 0.8.0 runs on a real radio since December 31, 2026,** one of ours. 0.6.0 followed every one of 48 digital test calls there. 0.4.0 has been on three radios since December 28, put there from the browser: two are ours, and the third is a
 tester's and still had Baofeng's own firmware. Its owner says that everything worked perfectly. Part of what Beowulf does has only been tried in an emulator so far, the storm alert and the emergency mode among it. Until those have
 worked on a real radio, don't rely on them.
-[What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens)
+[What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens) · [What each version brought](https://github.com/KaraZajac/Beowulf/releases)
 
 ## Does it fit your radio?
 
@@ -99,12 +99,21 @@ If the power goes or the cable comes out, start it again: the part of the radio 
 Listening takes no license. On the ham bands, talking takes a ham license. On family radio, FRS and GMRS, the FCC allows only radios that it has approved for that. This one isn't, whichever firmware is on it,
 and GMRS also takes a license. Beowulf says so when you press the talk button. What you switch on is your own responsibility.
 
+To switch talking on, go to a ham or family channel and press the green key. "License" says what you have, and "Talking" is the switch for family radio.
+
+## If something goes wrong
+
+- **It speaks a language you can't read, or the settings are a mess:** turn it off, hold the red key, and turn it on. All settings are new then, and the first question is the language. Your channels stay.
+- **The keys do nothing but show a lock:** hold `*`.
+- **A dark screen after an update that was broken off:** hold both small side keys, turn it on, and install again. What the radio starts with is never touched, so that always works.
+- **Anything else:** [what one sees, and what to do](docs/FIRST-RADIO.md#if-somethings-wrong)
+
 ## Build it, test it
 
 ```sh
 git clone https://github.com/KaraZajac/Beowulf && cd Beowulf
 
-# Makes firmware/build/beowulf.bin. The first time it gets Rust, about 1 GB
+# Makes firmware/build/beowulf.bin. Takes Linux on an ordinary PC with rustup, a C compiler and Python 3. The first time it gets Rust, about 1 GB
 firmware/build.sh
 
 # Puts it on a radio
@@ -128,15 +137,19 @@ keys at random, cut the power at every moment of saving, and compare what the ra
 | [page/](page/README.md) | The real screens and keys in a browser |
 | [site/](site/README.md) | The website |
 | [dumper/](dumper/README.md) | How two radios give a complete copy of their factory firmware |
-| [docs/](docs) | [The plan](docs/PLAN.md) and why things are as they are, [the hardware](docs/HARDWARE.md), [ideas](docs/IDEAS.md) |
+| [docs/](docs) | [The plan](docs/PLAN.md) and why things are as they are, [the hardware](docs/HARDWARE.md), [ideas](docs/IDEAS.md), and [how a release is made](docs/RELEASE.md) |
+| [tools/](tools) | What packs a release, and a few helpers |
+| [design/](design) | The picture of the keys, the animation at the start, and the fonts |
 | [reference/](reference/README.md) | Other people's projects that Beowulf is built on or has learned from |
 
 ## You can help
 
 - **You have a radio with a B?** Beowulf hasn't been on a real one. [What to look at](docs/FIRST-RADIO.md#trying-it-on-another-radio)
 - **You know a repeater that's missing or wrong?** Tell us, and where the people who run it say so. [What may go into the list](lists/README.md)
-- **You grew up with another language than English?** The next version speaks sixteen: [every word in a text file](firmware/languages), with the English beside it. Nobody who grew up with them has read
+- **You grew up with another language than English?** The radio speaks sixteen: [every word in a text file](firmware/languages), with the English beside it. Nobody who grew up with them has read
   them yet, so please do, and correct what sounds wrong.
+- **You want to change the code?** [How it's built](firmware/README.md), and [what's decided](docs/PLAN.md). `firmware/check.sh` has to pass, and every new word on the radio has to be in all languages (`firmware/tools/languages.py` says which are
+  missing). What you send in is under the same license as the rest. Use call signs that nobody can have, and no places that lead to somebody.
 
 [Open an issue](https://github.com/KaraZajac/Beowulf/issues), and say what the first line of your radio is and which version of Beowulf it has (hold the green key, "About").
 

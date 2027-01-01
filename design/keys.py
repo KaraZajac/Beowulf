@@ -1,12 +1,23 @@
-"""What every key does, as one picture.    /tmp/draw/bin/python design/keys.py"""
+"""What every key does, as one picture.    python3 design/keys.py, with pillow"""
 import pathlib
 from subprocess import check_output
 
 from PIL import Image, ImageDraw, ImageFont
 
-from icons24 import mix, rgb
-
 HERE = pathlib.Path(__file__).resolve().parent
+# The colors that have a name here: Catppuccin Mocha's.
+C = dict(mantle="#181825", subtext0="#a6adc8", text="#cdd6f4")
+
+
+def rgb(c):
+    c = C.get(c, c).lstrip("#")
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def mix(a, b, t):
+    """a with t of b in it."""
+    a, b = rgb(a) if isinstance(a, str) else a, rgb(b) if isinstance(b, str) else b
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
 def font(family, style, size):

@@ -4,14 +4,14 @@ Two boards, the same but for the radio chip: `5RHNRF`, like Kara's, has an [FD68
 else here holds for both. Collected
 on 2026-12-25 from Kestrel's source at `010f67d`, the
 [teardown of this version](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE/issues/18) and
-[amoxu's notes](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE). Nothing here has been
-measured on a radio of our own, except under [Two real radios](#two-real-radios).
+[amoxu's notes](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE). What was measured on a radio of
+our own says so, with its date. Everything else is what others have found out.
 
 ## Chips
 
 | Part | Chip | Notes |
 |---|---|---|
-| Processor | Artery AT32F421C8T7, marked `SYN2A-000` | Cortex-M4 at 120 MHz, no floating point unit, 64 KB flash, 16 KB RAM. Said to be read-protected; [not certain](STOCK-DUMP.md#3-debug-pins) |
+| Processor | Artery AT32F421C8T7, marked `SYN2A-000` | Cortex-M4 at 120 MHz, no floating point unit, 64 KB flash, 16 KB RAM. Read-protected on both of Kara's radios ([how one reads it all the same](STOCK-DUMP.md)) |
 | Radio | FD6818B, or FD6818 | FD6818B: chip ID `0x4829`; BK4829 drivers work, FD6818 and BK4819 firmware doesn't. FD6818: [below](#the-other-radio-chip-fd6818) |
 | FM broadcast | RDA5807 | Shares its data line with the radio chip |
 | Memory chip | XMC 25QH16C | 2 MB SPI flash: channels, settings, calibration, apps |
@@ -161,6 +161,8 @@ From the [5RM manual](https://www.miklor.com/5RM/DOC/5RM%20Manual.pdf) (section 
 
 ## Processor memory
 
+The working memory (`0x20000000` and up) is as Kestrel uses it. How Beowulf does is in [the plan](PLAN.md#inside-the-radio), and in `firmware/memory.x`.
+
 | Address | Size | Use |
 |---|---|---|
 | `0x08000000` | 4 KB | Bootloader (KDH). Flashing never overwrites it |
@@ -175,7 +177,9 @@ priority group is 7 (`AIRCR` reads `FA050700`), so no interrupt can interrupt an
 
 ## Memory chip
 
-| Address | Use | Erased at the first start |
+As the factory and Kestrel use it. What Beowulf keeps where is in [the plan](PLAN.md#inside-the-radio): it erases none of the first 64 KB, except a sector with channels when one of them is changed on the radio.
+
+| Address | Use | Erased at Kestrel's first start |
 |---|---|---|
 | `0x000000` | 1,000 channels of 32 bytes, then 16 band records | |
 | `0x008000` | VFOs | yes |
@@ -326,7 +330,8 @@ the cable. In Baofeng's V0.22 and in Beowulf every register on the way from the 
   A weak station in clean surroundings gains 1 to 3 dB, and a strong one nothing. Worked out with these filters, the recognizer understood 46 percent of a voice's words with the wide one where the noise is 4 dB below it, and 78 to 82 with the two narrower
   ones. With a strong station it's 98, and 96 to 97.
 - **So Beowulf takes `1028` on a wide channel as soon as it hears noise,** and goes by what the chip says about that (`0x65`), eight times a second: from 32 on, and back below 11. A loud voice of a strong station reads 15 to 28 with the wide filter, and its
-  pauses 17. With the other one it's 7 to 16, and 8. With nobody there it's always `3028`: the squelch opens below 50, and nobody reads 61 with it, but only 57 with the other one. Narrow channels stay as they are: `2448` was a little less noisy, but the
+  pauses 17. With the other one it's 7 to 16, and 8. With nobody there it's always `3028`: the squelch opens below 50, and nobody reads 61 with it, but only 57 with the other one. So at its two lowest levels, where the squelch closes above 63 and 59, it could stay open and hiss after such a station was gone.
+  (That was found by reading on 2027-01-01, no radio has shown it.) Since then the wide filter comes back as soon as the other one reads 50, and that one says whether somebody is still there. Narrow channels stay as they are: `2448` was a little less noisy, but the
   recognizer understood fewer words.
 - **More amplification doesn't help.** With the first amplifier (`0x13`, bits 7 to 5) at 9 dB less than the most it can, at 4 dB less as Baofeng has it, or at the most, there was as much noise, as long as the filter stayed the same. With more of it the chip
   takes a weak station for a strong one, and changes over to the wide filter: 60 instead of 29.
@@ -377,7 +382,8 @@ plain. Of the others, block number mod 3 decides: 0 is plain, 1 is XORed with `K
 
 ## Programming port
 
-With the custom firmware running and the main screen showing: send `PROGRAMBF-5RH`, get `06`.
+With Kestrel or Radio-Mod running and the main screen showing: send `PROGRAMBF-5RH`, get `06`. Beowulf doesn't answer that. It has a language of its own, and the head of `firmware/core/src/cable.rs` explains it.
+
 Frame: `A6`, command, address (2), length (2), data, CRC-16/XMODEM (2), big-endian. The radio
 restarts after two seconds without data.
 
@@ -392,6 +398,8 @@ restarts after two seconds without data.
 No command can write to the calibration.
 
 ## App file
+
+These are Kestrel's apps. Beowulf's are parts of its own program ([how](../firmware/README.md)).
 
 A `.app` file starts with `OVL1`, the interface hash (the CRC-32 of `firmware/abi/src/lib.rs`),
 the number of parts (1 to 4) and a 16-byte name. Then 20 bytes per part: offset, size, zeroed

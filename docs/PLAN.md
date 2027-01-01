@@ -10,7 +10,7 @@ radio to work. You type a ZIP code and the radio sets itself up.
 
 **Rules we build by**
 
-1. One channel at a time. The second one is there for those who look for it, off by default.
+1. One channel at a time. Whoever wants to hear several starts a scan.
 2. Names and channel numbers first, frequencies and tones second.
 3. A key does the same thing everywhere. The red key always leads back.
 4. Nothing the owner entered is ever overwritten by a list.
@@ -218,13 +218,13 @@ channel of the last group. A radio that jumps between channels or starts to talk
 | Hide a radio | the thirteenth, and the other half of it: this radio sends "FOX DE" and its owner's call sign in Morse, as a tone in an ordinary FM channel, again and again, and others look for it. The arrows choose the pause, from 15 seconds to 5 minutes. Only on ham channels where radios talk directly, with the license and a call sign, never into somebody else's words. It stays dark and silent, its microphone is off, and it ends by itself after an hour, when the battery is low, or with any key. Whoever hides it stays in charge of it (97.7) |
 | A quiet channel | the fourteenth: listens to the 22 family channels for a minute, a moment each, over and over, with a bar for how often somebody was on each of them, and suggests the one with the least going on. Among equals it's never 1, where every radio begins, nor 8 to 14, which allow only little power. For a ham on a ham channel it's the 22 usual frequencies in the 2-meter band where radios talk directly, never 146.520, where everybody calls. Green goes there, lime does it once more. It can't know who comes later |
 | Share this channel | the fifteenth: a QR code for the camera of any phone, with the frequency and what else has to be set on another radio. Plain text, so it takes no app and no internet, and always in English |
-| Options here | the green key: code, power, licenses, squelch, watch it, hear directly, apps, match a radio, keep in Mine, change it |
+| Options here | the green key: code, power, talking (the switch for family radio), licenses, squelch, watch it, hear directly, apps, match a radio, keep in Mine, change it |
 | Match a radio | hold down talk on the other radio, close by: this one finds its frequency and tone in a second or two and says which channel and code that is. No table of brands |
 | Frequency | type a frequency. Shift, tone and name come from the lists if they know the repeater, the rest from the band. All of it can be changed. Which tone somebody has stands at the bottom right |
-| Scan | 90 ms a channel; stops when someone talks, goes on two seconds after |
+| Scan | 100 ms a channel; stops when someone talks, goes on two seconds after |
 | Talking is off | says which kind of channel it is, and that you can listen |
 | High power | "Power" in the options goes up from what the rules allow on this channel. The last step, to high, is the owner's own choice where that's more, and this says so, once |
-| Settings | light, key beep, start beep, end beep, talk limit, battery saver, hands-free, storm alert, language, my call sign, set up again, about |
+| Settings | places, light, key beep, start beep, end beep, talk limit, battery saver, hands-free, storm alert, language, my call sign, set up again, about |
 | My call sign | in the settings, or a name. It stands under BEOWULF when the radio is turned on, and every message carries it. Whoever has told it theirs is reminded to say it after ten minutes of talking on ham channels (97.119). The radio never says it by itself |
 
 ### Turning on
@@ -283,7 +283,7 @@ One firmware for everybody, tested once. What differs comes as a pack that the l
 
 - **Region:** the lists for the US fit as a whole, so there's one US pack. Other countries get their own, with their channel plans (PMR446
   instead of FRS and GMRS in Europe) and their rules about who may talk where.
-- **Languages:** English is in the program, fifteen others are in the memory chip, all in one file of 152 KB: Chinese, Dutch, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish,
+- **Languages:** English is in the program, fifteen others are in the memory chip, all in one file of 224 KB: Chinese, Dutch, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish,
   Portuguese, Russian, Spanish, Turkish and Ukrainian. Each brings the letters along that the radio hasn't got, in every size, so it costs the program nothing. A new radio asks for the language first, in a
   list where each one has the name it gives itself, and speaks it at once. The words are [text files](../firmware/languages) that anybody can correct. **Nobody who grew up with any of them has read them
   yet.** Vietnamese needs letters with two accents, which the small font has no room for, and Arabic is written from right to left: both would be new work.
@@ -302,8 +302,8 @@ One function decides, and every transmission goes through it. The owner ticks th
 **Power is what the rules allow on each channel, until the owner wants more** (Kara, 2026-12-27). "Power" in the options goes over that to high, for this one channel. The radio
 says once that it's more than the rules allow, and remembers the choice. Who may talk where doesn't change by that.
 
-Low power is about 2 W on this radio (measured by Kestrel's author), which is still more than the half watt of channels 8 to 14. No transmission is longer than two
-minutes. The radio refuses with an empty battery, and when the factory's power table is missing: a blank table would mean full power.
+Low power is about 2 W on this radio (measured by Kestrel's author), which is still more than the half watt of channels 8 to 14. No transmission is longer than the
+talk limit: two minutes, unless the owner sets it, from one to five. The radio refuses with an empty battery, and when the factory's power table is missing: a blank table would mean full power.
 
 Whatever is set, never outside those bands: aircraft, weather, boats, trains, public safety. The one exception is [an emergency](#in-an-emergency), after a question,
 until the radio is turned off, and it's never remembered.
@@ -336,7 +336,7 @@ into the memory chip. The [digital voices](P25.md) took all of the 8 KB that wer
 With the digital voices 8 bytes were left, and every repair became a puzzle. So on 2026-12-30 Kara wanted more of it out of the program: helpers that only parts need went into those, and the busy view's measuring to its screen.
 That made 1 KB, and nothing that the radio does has changed. For Phase 2 of the digital voices radio sense's search went to the part with the lists, reading another language than English to the
 part with the languages, and the lookup of a digital call's group into the kit of the digital voices: 2 KB more. Then the program as a whole was made smaller without moving anything, by building it for size
-(`firmware/build.sh` says how): 3.8 KB. The check that recognizes digital voices took some of that again. In 0.6.0 2 KB are free, and without Phase 2 it would be 4.8. The watch list took 620 bytes of them. The narrower filter for noisy stations, what digital voices needed after 0.6.0 and the first steps took most of the rest. Then the watch list's scan took the place of watching it in the background, and 0.2 KB are left in 0.7.0. Our own beeps cost nothing of that: what plays them is an errand (below), and for the two lines in the settings most of the
+(`firmware/build.sh` says how): 3.8 KB. The check that recognizes digital voices took some of that again. In 0.6.0 2 KB are free, and without Phase 2 it would be 4.8. The watch list took 620 bytes of them. The narrower filter for noisy stations, what digital voices needed after 0.6.0 and the first steps took most of the rest. Then the watch list's scan took the place of watching it in the background, and 0.2 KB are left in 0.7.0 and 0.8.0. On 2027-01-01 that became 1.5 KB, although some twenty faults were repaired: what only the parts need lies with them now, so do the words of the notices that only somebody with lists or channels of their own ever sees, the tones are in one list instead of three, and what the chips are told at the start stands in tables. Our own beeps cost nothing of that: what plays them is an errand (below), and for the two lines in the settings most of the
 settings' words moved to the memory chip. What has to stay is whatever a radio with an empty memory chip needs: starting, the cable, and the talk button with its screen. CHIRP's language stays, too: while a computer works on the radio,
 the stack needs the place of the parts.
 
@@ -424,7 +424,7 @@ Each step ends with something to look at, in the emulator. No radio is touched b
 | 6e ✓ | **Emergency:** its channels, an alarm, and leave to talk everywhere until the radio is turned off (Kara, 2026-12-27) | done 2026-12-27; light and alarm say SOS in the emulator, every frequency is tried with and without the leave, and it's gone after turning off |
 | 7 ✓ | **First radio.** Copies, the factory firmware out of both and back on one, then Beowulf, each step when Kara said go. [How it went, and what's open](FIRST-RADIO.md) | the radio receives, and talks on a ham channel |
 | 7a | **Apps from the memory chip,** called extras at first (Kara, 2026-12-27). First the picture of the band ✓, who was on the air ✓, my channels ✓, messages from radio to radio ✓, SSB and Morse to listen to ✓. Since 0.4.0 (Kara, 2026-12-27: "and more") the call sign ✓, finding a transmitter ✓, hiding one ✓, learning Morse ✓, practicing for the license ✓, a quiet channel ✓ and a channel as a QR code ✓ | built 2026-12-27; in the emulator it names every kind of channel, and says no to a part that's damaged. On both real radios since 2026-12-28, and all of it works there; a message and its receipt went from one to the other (Kara) |
-| 7b | **For somebody's first radio** (Kara, 2026-12-31). "First steps" ✓, "What do I say?" ✓, the spelling alphabet ✓, and more from [the ideas](IDEAS.md#for-somebodys-first-radio) | built 2026-12-31; in the emulator the weather ticks itself off two seconds after somebody is heard, a friend has to answer, and an emergency isn't disturbed by it. On no real radio yet |
+| 7b | **For somebody's first radio** (Kara, 2026-12-31). "First steps" ✓, "What do I say?" ✓, the spelling alphabet ✓, "Ham lingo" ✓, and more from [the ideas](IDEAS.md#for-somebodys-first-radio) | built 2026-12-31; in the emulator the weather ticks itself off two seconds after somebody is heard, a friend has to answer, and an emergency isn't disturbed by it. On one of Kara's radios since 0.7.0, and nobody has said yet what they're like there |
 | 8 | **Computer companion and AIOC** | see below |
 
 ## Computer companion, later

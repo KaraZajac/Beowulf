@@ -2,7 +2,7 @@
 
 Collected with Kara on 2026-12-26 and sorted out since. **Nothing here is decided,** except that Kara wants the data link one day. What has been built is in [the plan](PLAN.md).
 
-What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). Where they lie there's room for two more like the ones there are, and elsewhere in the chip 80 KB are free. The place of the languages has 32 KB left, and a new program with some forty words takes 10 to 15 of those, for its words and their letters in fifteen languages. In front of it another 28 KB are free. The program itself hardly notices a new one, but it has only 0.2 KB left ([English words that only screens from the memory chip need](../firmware/README.md) can still move there, some 500 letters of them), so one that has to know what the radio is doing, as "First steps" does, has to be frugal there.
+What isn't needed every day is fetched from the memory chip instead of filling up the program ([how](../firmware/README.md)). Where they lie there's room for two more like the ones there are, and elsewhere in the chip 80 KB are free. The place of the languages has 32 KB left, and a new program with some forty words takes 10 to 15 of those, for its words and their letters in fifteen languages. In front of it another 28 KB are free. The program itself hardly notices a new one, and it has 1.5 KB left ([English words that only screens from the memory chip need](../firmware/README.md) can still move there, some 500 letters of them), so one that has to know what the radio is doing, as "First steps" does, has to be frugal there.
 
 "License" means sending, which takes a ham license. Listening takes none.
 
@@ -77,7 +77,7 @@ Kara, 2026-12-31: the radio itself is done, and what it needs now are small prog
 
 - The radio chip has a modem: 1,200 baud, by its list of registers also 2,400. That's about 100 to 200 bytes a second. A text takes about a second, a page of text 20, a picture of 10 KB nearly two minutes.
 - Kestrel's Messages uses it for texts of up to 36 characters with receipts. Radio-Mod's TEXT has run between two real radios, at 450 baud.
-- Beowulf's Messages does the same with the same packets, and in the emulator the two understand each other. Neither has been tried on the plain chip.
+- Beowulf's Messages does the same with the same packets, and in the emulator the two understand each other. Between two real radios with the plain chip a text and its receipt went through on 2026-12-28.
 - To build: any data instead of short texts, big things in numbered pieces with the missing ones sent again, and the link to the computer.
 - The rules (47 CFR 97.111, 97.113 and 97.119, read on 2026-12-26): telecommand, telemetry and information bulletins are allowed. Hiding what a message means, business, and broadcasting to the public are not. A code that
   proves who sent something is fine, as long as the message itself can be read. The call sign at least every ten minutes.
@@ -100,11 +100,11 @@ As [Quansheng Dock](https://github.com/nicsure/QuanshengDock) does it for the UV
 
 ## Apps that one chooses (Kara, 2026-12-28)
 
-"I only want these 5 apps and nothing else." Today all apps are made together with the program, which knows by heart where each one lies and its checksum.
+"I only want these 5 apps and nothing else." Today all apps are made together with the program. Since 2026-12-29 a table of contents in the memory chip says where each one lies, how long it is, and its checksum. What's missing is an installer that writes only what's chosen.
 
 1. **Hiding:** ticks in the settings say which apps are in the list. All of them stay in the memory chip.
-2. **Choosing in the installer:** the memory chip gets a directory of its apps, with name, place, length and checksum, and the program reads that instead of its own table. The installer writes what's chosen. If every app also gets the same doors, the sixth one included, a new one costs the program nothing, and
-   that's the larger gain: the 150 KB that are free hold some 25 of them. They're still made for one version of the firmware, and an update brings all of them anew.
+2. **Choosing in the installer:** the installer writes what's chosen, and the table of contents that belongs to it. If every app also gets the same doors, a new one costs the program nothing, and
+   that's the larger gain: the 80 KB that are free hold some 13 of them. They're still made for one version of the firmware, and an update brings all of them anew.
 3. **Apps by others,** that run with any version: that takes a list of functions which never changes, and somebody who looks at each app, because one could transmit wherever it likes. Kestrel and Radio-Mod load apps this way, and theirs have to be made again whenever the interface changes.
 
 The questions of the license exams were the beginning, in 0.5.0: they're only data, in a place of their own with a directory, and one chooses on the radio. In the installer one can't choose yet.
@@ -113,20 +113,16 @@ The questions of the license exams were the beginning, in 0.5.0: they're only da
 
 Found by reading on 2026-12-28, and not repaired yet. None of them does any harm.
 
-- **Two weather stations on one channel:** the group shows that channel twice, once under each name. The nearer one is what's heard. Leaving out the other takes 112 bytes of the program.
-- **Steps of 12.5 kHz above 851 MHz, from the start.** Channels there are that far apart, but the arrows go by 5 kHz as everywhere else. So a scan from a typed frequency takes longer than it has to, and it passes every other channel
-  2.5 kHz beside its middle, where a digital voice may not be understood any more. Until then one can set the step by hand: hold 1 (`Vfo::NEW` and `usual` in `firmware/core/src/`; seen on 2026-12-30).
-- **Holding 1 or 5 on an ordinary channel** (step and width) does nothing, because they're for frequency mode, and the radio doesn't say so. That takes a new word in all languages.
 - **While one of one's own channels is being changed in frequency mode,** the talk button uses the band's usual shift, as the screen says. A satellite's channel, or a GMRS repeater's, has its own frequency to talk on again
   once it's back in "Mine".
-- **The storm alert during a scan:** it doesn't look then, and nothing on the screen says so.
+- **The storm alert during a scan:** it doesn't look then, except in the scan of the watch list, and nothing on the screen says so.
 - **CHIRP's Settings page** can't read the factory's settings from a radio with Beowulf ([why](../loader/README.md#chirp)). Handing out the newest entry as the factory does would open the page, but nothing changed there would have any effect. Worth more: that page setting
   Beowulf's own squelch, light, beep and the like.
 - **Two radios fresh from one box** can have the same calibration and the same list of channels, and then the loader and the page take them for one: the second one gets no copy of its own memory chip, and `restore` doesn't
   ask whose copy it is. The processor's own number (`Hello.number`) would tell them apart as soon as Beowulf runs. Kara's two radios have the same calibration too, but their lists differ, so they're never mixed up.
 - **A copy made under the factory firmware** comes over the cable without a checksum, and each block is read only once. The copy that counts is the one made after that, by Beowulf, and that one is compared with the radio.
-- **The first ordinary voice on a channel loses its first moment,** 0.17 seconds in the emulator (2026-12-30): the radio finds out first that it's no digital one ([how](P25.md#how-thats-possible-without-a-wire)). It
-  remembers only one channel where that's over, and for half a minute. So when two are watched, whoever talks on the other one than the last pays for it again.
+- **The first ordinary voice on a channel loses its first moment,** 0.17 seconds in the emulator (2026-12-30): the radio finds out first that it's no digital one ([how](P25.md#how-thats-possible-without-a-wire)). Since 2027-01-01 it
+  remembers eight channels where that's over, as many as the watch list has, each for half a minute after the last voice. Before that it was one, so a scan of the favorites paid for it again and again.
 - **"Back at" one of the places, and the green key does nothing,** if the memory chip has no part for the places: after an update that was broken off. Everything else that needs a part says so then (`Ui::around`, 2026-12-29).
 - **Digital voices, small things for the next change** (the sixth reader, 2026-12-30, all calculated). Nobody would hear most of them, so the program stayed as it had been tried on the real radio:
   - Behind a fade that muted the voice there can be a gap of 4 to 7 milliseconds, because the speaker's reserve isn't filled again: `first = true` where `piece` returns early (`core/src/p25/mod.rs`).

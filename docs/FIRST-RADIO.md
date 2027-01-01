@@ -39,7 +39,7 @@ perfectly. What exactly was tried on it we don't know.
 - **First steps, "What do I say?", the spelling alphabet and the ham lingo:** they've passed every test in the emulator, and nobody has said yet what they're like on a radio.
 - **The beeps on the air:** that nothing of the first one gets out, and how strong the last one arrives. Nobody has measured either. And beside music the key's beep may click: since 0.8.0 it comes out of the processor, and not out of the radio chip any more.
 - A privacy code: that the radio opens for somebody with the right one, and stays silent for everybody else.
-- The nine steps of the squelch, touch tones, hands-free talking.
+- The nine steps of the squelch, touch tones, hands-free talking. With the squelch at 1 or 2: does it close when a station with noise around it goes off? Until 0.8.0 it may not have ([why](HARDWARE.md#what-the-plain-chip-does-to-a-voice)).
 - Matching a friend's radio (its search for the tone works since 2026-12-31, the rest of it nobody has tried), searching the bands, hearing others without the repeater, noticing that it's somewhere else.
 - Channels from a file, with `loader/beowulf.py`.
 - **The license practice with three exams** to choose from, and its questions in a new place in the memory chip. It has passed every test in the emulator and is on a radio with 0.6.0, but nobody has said yet how it works there.
@@ -74,7 +74,7 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 8. Fifteen seconds without a key: the light goes out. Any key: it's back.
 9. Turn it off and on: the same channel.
 10. `BAND 0`, the group "Heard", for five minutes: what does it find? And `BAND 7` near a railroad, an arrow held.
-11. Leave it alone for ten seconds, then talk to it from another radio: how much of the first word is missing? Hold `3`: the battery saver off, and once more.
+11. Leave it alone for ten seconds, then talk to it from another radio: how much of the first word is missing? Hold `3`, then green: the battery saver is off. Once more.
 12. Your favorites: `BAND 1 5`, hold the blue key: "On your list: 1". `1 2`, hold it again, and on a third channel. Press blue: are they all there? Press it again: the radio scans them. Talk on each of them from another radio, also after half a minute without a key: it
     stops there within a second, and your talk button answers.
 13. With an ordinary walkie-talkie: green key, "Match a radio", and hold down talk on the other one right beside it.
@@ -88,7 +88,7 @@ For somebody with a `5RHNRFB`, or anybody who wants to know. Install it as [the 
 20. Orange, "SSB and Morse": does it hiss, without a click for every picture? Now another radio talks on 146.520, and this one is typed to that: a whistle that changes with every 100 Hz. Is a real beacon or a voice
     on 144.200 to be heard? What does it make of Morse? With a long wire, `2 0 0 0 0`: WWV ticks every second.
 21. Hold the green key, "Language": Japanese, and a look at a few screens. Do the words change at once, and are the letters whole? Then back, to English at the top of the list.
-22. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4` for hands-free and shout: still dark.
+22. **The talk button has to say that talking is off, and the red light stays dark.** Then hold `4`, press green until it says "high", then red, and shout: still dark.
 23. Tap the small black side key five times, quickly: it asks. Green: how loud is the alarm, and does the light say SOS with it? A key ends it. **Nobody touches the talk button now,** those channels are for
     real emergencies. Turned off and on, it has to be over: no orange "Emergency" at the top.
 
