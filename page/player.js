@@ -34,9 +34,12 @@ const VOICES=[null,
  [say("A rescue team"),[say("Team two, we're at the trail sign."),say("Copy. Bring the stretcher and two blankets."),say("I can hear somebody calling, north of the creek."),
   say("Found them. Cold, but fine."),say("We need one more rope up here.")]],
  [say("They heard you"),[say("We hear you. Stay where you are, and keep the light on."),say("Help is on its way. Is anybody hurt?"),say("Good that you called. How many of you are there?")]],
- [say("A fire department, in P25"),[say("Engine four, we're at the school. It was only burned toast."),say("Engine two can go home. Thanks, everybody."),say("Ladder one. The cat is down from the tree.")]]];
+ [say("A fire department, in P25"),[say("Engine four, we're at the school. It was only burned toast."),say("Engine two can go home. Thanks, everybody."),say("Ladder one. The cat is down from the tree.")]],
+ // Encrypted (SECRET): nobody knows.
+ null,
+ [say("Somebody on duty"),[say("I'm back in the car. What's next?"),say("The road is clear again."),say("Copy that. Two minutes.")]]];
 // The next one of those kinds says nothing that anybody else could hear.
-const SECRET=VOICES.length;
+const SECRET=VOICES.indexOf(null,1);
 
 const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
 const toText=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
@@ -122,8 +125,8 @@ const EXAMPLES={
  music:[say("Music, until a call comes"),()=>[...HOME,['3',90,3300],['band'],['5'],['up'],['up']]],
  // Five, where nobody talks: the radio only looks in on the weather when it's quiet.
  storm:[say("A storm warning"),x=>[...HOME,['5'],...x.info()[10]&2?[]:[['menu',HOLD],...again(5,['up']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
- // The second one in the list has dozens of channels, and somebody talks on one of them now and then.
- police:[say("Police and fire around you"),()=>[...OPENED,['band'],['8',90,900],['up',90,2600]]],
+ // In Chicago the sixth one of the list is the police, with 152 channels. Somebody is on one of them now and then.
+ police:[say("Police and fire around you"),()=>[...OPENED,['band'],['8',90,900],...again(5,['up',90,420]),[()=>{},0,2600]]],
  // The second time the radio doesn't ask any more: every channel is open until it's turned off.
  help:[say("Call for help"),x=>[...OPENED,['band'],['8'],...again(4,['torch',90,180]),...x.info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['up',90,1700],
   [on=>on&&x.button(true),0,2600],[on=>on&&x.button(false),0,300],[()=>x.core.somebody_talks(),0,100]]],

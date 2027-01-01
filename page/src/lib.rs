@@ -124,6 +124,8 @@ enum Kind {
     /// Digital voices (P25): one that everybody may hear, and one that's encrypted.
     Digital,
     Secret,
+    /// Whoever has a license in the list of police, fire and towns: a bus driver as well as an officer.
+    Duty,
 }
 
 impl Station {
@@ -391,12 +393,12 @@ impl Page {
             let hz = [162_550_000, 162_400_000, 162_475_000, 162_425_000, 162_450_000, 162_500_000, 162_525_000][channel as usize - 1];
             self.air.push(Station::new(hz, -56 - o.miles() as i16 / 2, Tone::None, Kind::Weather));
         }
-        // Police, fire and towns: at every third one somebody is on the air now and then, on one of its frequencies. So the radio has something to find when it looks through them.
+        // Police, fire and towns: at every other one somebody is on the air now and then, on one of its frequencies. So the radio has something to find when it looks through them.
         let n = around::near(&mut self.chip, z.spot, around::REACH, &mut near[..around::MOST]);
-        for i in (1..n).step_by(3) {
+        for i in (1..n).step_by(2) {
             let mut c = Channel::plain(0, false);
             if around::tell(&mut self.chip, &near[i..n], i as u32 * 5 + 2, &mut c) {
-                self.air.push(Station::new(c.hears, -72 - near[i].miles() as i16 / 2, Tone::None, Kind::Rescue));
+                self.air.push(Station::new(c.hears, -72 - near[i].miles() as i16 / 2, Tone::None, Kind::Duty));
             }
         }
     }
