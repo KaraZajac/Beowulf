@@ -101,8 +101,11 @@ pub fn near<M: Memory>(m: &mut M, here: Spot, reach: i32, out: &mut [Near]) -> u
         m.read(AT + h.at[3] + 7 * i, &mut e);
         let number = u16::from_le_bytes([e[0], e[1]]) as i32;
         let corner = Spot { y: number >> 7 << 8, x: (number & 127) << 8 };
-        // Is any of it in reach?
-        if (corner.y + 128 - here.y).abs() > reach + 128 || (corner.x + 128 - here.x).abs() > wide + 128 {
+        // From south to north, and from west to east: is any of it in reach, and will there be any more?
+        if corner.y > here.y + reach {
+            break;
+        }
+        if corner.y + 256 < here.y - reach || (corner.x + 128 - here.x).abs() > wide + 128 {
             continue;
         }
         let mut b = Bits::new(h.at[3] + 7 * h.squares + u32::from_le_bytes([e[2], e[3], e[4], 0]), 0);

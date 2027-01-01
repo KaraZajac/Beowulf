@@ -439,6 +439,7 @@ AsUtility      | 10 | Utility                  | Serbisyo
 AsState        | 10 | State                    | Estado
 AsCounty       | 10 | County                   | County
 AsTown         | 10 | Town                     | Lungsod
+Channels       |  4 | ch                       | ch
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Band na 144 hanggang 148 MHz. Dito ang simula ng marami.

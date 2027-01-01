@@ -461,6 +461,8 @@ impl Ui {
             let mut t = Line::new();
             if hears > 0 {
                 t.frequency(hears);
+            } else {
+                t.channels(h.many, m);
             }
             fill(c, 4, 45, W - 4, 24, PAPER);
             put(c, t.text(), at(8, 60).head().ink(SOFT));

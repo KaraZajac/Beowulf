@@ -439,6 +439,7 @@ AsUtility      |  6 | Utility                  | 공공시설
 AsState        |  6 | State                    | 주
 AsCounty       |  6 | County                   | 카운티
 AsTown         |  6 | Town                     | 시
+Channels       |  2 | ch                       | 채널
 
 [ham lingo]
 M2             | 36 | The ham band from 144 to 148 MHz. Most start here. | 144~148MHz 밴드. 대부분 여기서 시작해요.

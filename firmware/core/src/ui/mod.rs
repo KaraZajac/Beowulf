@@ -1198,8 +1198,8 @@ impl Ui {
             Screen::Scan if self.seeks() => {}
             Screen::Scan => self.scan_on(&self.heard_here(st), m),
             Screen::Channel if self.alarm => {}
-            // Somebody has chosen a station with several frequencies, and nobody talks on this one.
-            Screen::Channel if self.looks && self.here.many > 1 && !st.signal && self.calm() >= QUICK => {
+            // Somebody has chosen a station with several frequencies, and nobody talks on this one. In an emergency it stays: whoever calls for help wants to hear the answer.
+            Screen::Channel if self.looks && self.here.many > 1 && !st.signal && self.calm() >= QUICK && !self.kept.owner.anywhere => {
                 self.pick = self.kept.here();
                 self.go(Screen::Scan);
                 self.hop(m);
@@ -1310,7 +1310,7 @@ impl Ui {
         if first || self.here.never_quiet() {
             // Without lists it begins on the first family channel.
             self.tune(Place::FIRST, m);
-            self.tune(Place { group: Group::Emergency, n: 1 }, m);
+            self.tune(Place { group: Group::Emergency, n: self.book.shared() }, m);
         }
         (self.alarm, self.guest, self.torch, self.open) = (true, false, false, false);
         // Nothing may come over this screen now.
@@ -1467,13 +1467,7 @@ impl Ui {
             return;
         }
         match (self.screen, go) {
-            (Screen::Scan, Go::Ok) => {
-                // On this frequency, if it's one of several.
-                let sub = self.book.sub;
-                self.take(m);
-                (self.looks, self.book.sub) = (false, sub);
-                self.look_again(m);
-            }
+            (Screen::Scan, Go::Ok) => self.take(m),
             // From one station to the next one. That's looked through, too.
             (Screen::Scan, Go::Up | Go::Down) if self.looks => {
                 let p = self.book.step(self.pick, go == Go::Up, self.kept.owner.gmrs);
@@ -1592,10 +1586,15 @@ impl Ui {
 
     /// The channel that was only looked at becomes the one the radio is on.
     fn take<M: Memory>(&mut self, m: &mut M) {
-        let p = self.book.real(self.pick);
+        let (p, sub, scans) = (self.book.real(self.pick), self.book.sub, self.screen == Screen::Scan);
         self.from = self.kept.vfo;
         self.home(m);
         self.tune(p, m);
+        if scans {
+            // The scan was on this frequency, and that's the one, if the station has several.
+            (self.looks, self.book.sub) = (false, sub);
+            self.look_again(m);
+        }
         self.meant();
     }
 

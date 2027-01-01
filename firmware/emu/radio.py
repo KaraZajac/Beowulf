@@ -663,12 +663,14 @@ def calibrated():
 
 
 LISTS = pathlib.Path(__file__).resolve().parents[2] / "lists" / "us.pack"
+SAFETY = LISTS.with_name("safety.pack")
 
 
 def load_lists(memory):
-    """Puts the lists of the whole country where the loader will. Without them, the small pack of the core's tests: what's around Seattle."""
-    pack = (LISTS if LISTS.exists() else pathlib.Path(__file__).resolve().parents[1] / "core" / "tests" / "seattle.pack").read_bytes()
-    memory[0x1_0000:0x1_0000 + len(pack)] = pack
+    """Puts the lists of the whole country where the loader will. Without them, the small packs of the core's tests: what's around Seattle."""
+    for at, whole, small in ((0x1_0000, LISTS, "seattle.pack"), (0xC_0000, SAFETY, "seattle-safety.pack")):
+        pack = (whole if whole.exists() else pathlib.Path(__file__).resolve().parents[1] / "core" / "tests" / small).read_bytes()
+        memory[at:at + len(pack)] = pack
     return memory
 
 

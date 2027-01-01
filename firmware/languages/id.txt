@@ -439,6 +439,7 @@ AsUtility      | 10 | Utility                  | Utilitas
 AsState        | 10 | State                    | Neg. bag.
 AsCounty       | 10 | County                   | County
 AsTown         | 10 | Town                     | Kota
+Channels       |  4 | ch                       | kn.
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Band 144 sampai 148 MHz. Kebanyakan mulai di sini.

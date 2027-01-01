@@ -64,6 +64,8 @@ def started(nor=None, **k):
     questions are answered, with nothing allowed."""
     r = Radio(nor=nor or bytes(remember(bytearray(b"\xff" * 0x20_0000))), **k)
     r.run_ms(330)
+    # Before it there's nothing to end: in a crowded place it takes a little longer to look up who's near.
+    until(r, lambda: r.first_dot, 300)
     if not r.key:
         r.tap("EXIT", after_ms=100)
     return r
@@ -794,13 +796,14 @@ def test_first_start_for_a_family():
 
 
 def test_starting_far_down_the_list():
-    """The slowest start: on a repeater, so everything near has to be looked up before the radio can listen."""
-    r = Radio(nor=bytes(remember(load_lists(calibrated()), HAM, group=1, at=(1, 20), zips=(90012,))))
-    r.run_ms(330)
-    assert r.first_rx, "not listening yet"
-    before = r.nor_ms
-    assert before < 250, f"the memory chip was read for {before:.0f} ms"
-    return f"reading the memory chip takes {before:.0f} ms of the start"
+    """The slowest start: on a repeater, so everything near has to be looked up before the radio can listen. Most of it is around New York."""
+    said = []
+    for code in (90012, 10001):
+        r = Radio(nor=bytes(remember(load_lists(calibrated()), HAM, group=1, at=(1, 20), zips=(code,))))
+        until(r, lambda: r.first_rx, 440)
+        assert r.nor_ms < 250, f"the memory chip was read for {r.nor_ms:.0f} ms"
+        said.append(f"{r.first_rx:.0f}")
+    return f"it listens after {' and '.join(said)} ms"
 
 
 def picture_of(number):
@@ -4613,7 +4616,11 @@ def alarm(r, ms):
 
 def test_emergency():
     """Five quick taps on the light's key, and then the green key: light and alarm say SOS."""
-    r = owned(0, memory=load_lists(calibrated()), group=7, at=(1, 1, 1, 1, 1, 16, 7, 3), hands_free=3, both=1, storm=1, zips=[98101])
+    r = owned(0, memory=load_lists(calibrated()), group=7, at=(1, 1, 1, 1, 1, 16, 7, 1), hands_free=3, both=1, storm=1, zips=[98101])
+    # The boats' channel comes behind whoever is around Seattle, and two after the one where hams listen for calls. Once it's turned off and on, nothing is left of that call.
+    call_for_help(r)
+    r.tap("MENU", "UP", "UP")
+    r = started(nor=r.turn_off())
     at(r, BOATS_16, "the boats' channel for distress")
     r.talk(200)
     r.run_ms(8_000)

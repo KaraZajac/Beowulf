@@ -393,7 +393,8 @@ impl Ui {
             _ => Group::Emergency,
         };
         for group in [Group::Mine, group] {
-            for n in 1..=self.book.last(group, self.kept.owner.gmrs) {
+            // Whoever is around here has a name in frequency mode, whatever they send on.
+            for n in if group == Group::Emergency { self.book.shared() } else { 1 }..=self.book.last(group, self.kept.owner.gmrs) {
                 let p = Place { group, n };
                 if self.book.exists(p, self.kept.owner.gmrs) {
                     if let Some(c) = self.book.at(m, p, &self.kept).filter(|c| c.hears.abs_diff(hz) <= NEAR) {

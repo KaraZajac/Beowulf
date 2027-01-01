@@ -439,6 +439,7 @@ AsUtility      | 10 | Utility                  | Services
 AsState        | 10 | State                    | État
 AsCounty       | 10 | County                   | Comté
 AsTown         | 10 | Town                     | Ville
+Channels       |  4 | ch                       | can.
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | La bande de 144 à 148 MHz. Presque tous débutent là.

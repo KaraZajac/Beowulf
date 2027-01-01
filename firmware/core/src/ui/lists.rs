@@ -379,7 +379,12 @@ impl Ui {
             put(c, t.text(), at(6, y + 10).ink(ink).on(paper));
             put(c, right.text(), at(156, y + 10).right().ink(if chosen { PAPER } else { SOFT }).on(paper));
             let mut t = Line::new();
-            t.frequency(h.hears).add(b" ");
+            if h.many > 1 {
+                t.channels(h.many, m);
+            } else {
+                t.frequency(h.hears);
+            }
+            t.add(b" ");
             self.detail(&mut t, &h, m);
             put(c, t.text(), at(6, y + 21).ink(soft).on(paper));
         }

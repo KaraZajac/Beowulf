@@ -439,6 +439,7 @@ AsUtility      | 10 | Utility                  | Мережі
 AsState        | 10 | State                    | Штат
 AsCounty       | 10 | County                   | Округ
 AsTown         | 10 | Town                     | Місто
+Channels       |  4 | ch                       | кан.
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | Діапазон 144-148 МГц. Тут починають майже всі.

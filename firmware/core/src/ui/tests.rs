@@ -3753,6 +3753,45 @@ fn police_and_fire() {
     assert_eq!(seen.len(), all as usize, "every one of them has its turn");
 }
 
+/// Somebody calls for help where the list knows police and fire. The alarm is on the hams' calling channel all the same, and the arrows lead to the channels that rescuers share. On a station with several
+/// frequencies it never goes on by itself then, and after a scan the talk button works where somebody was heard, not on the first of them: the answer comes there.
+#[test]
+fn an_emergency_among_police_and_fire() {
+    let mut b = bench(Kept { owner: EVERYTHING, zips: [98101, 0, 0, 0, 0], ..USED });
+    b.wait(4_000, &SILENCE);
+    b.call_for_help();
+    b.keys("m");
+    assert!(b.ui.alarm && b.at().1 > 20, "{:?}", b.at());
+    assert_eq!(b.ui.tuning().hears, 146_520_000);
+    b.keys("x");
+    for hears in [155_160_000, 156_800_000] {
+        b.keys("u");
+        assert_eq!(b.ui.tuning().hears, hears);
+    }
+    // To a station with several of them.
+    b.keys("b8");
+    b.ui.tune(Place { group: Group::Emergency, n: 1 }, &mut b.chip);
+    while b.ui.here.many < 5 {
+        b.keys("u");
+    }
+    let (at, first) = (b.at(), b.ui.tuning().hears);
+    b.wait(20_000, &SILENCE);
+    assert_eq!((b.ui.screen, b.ui.tuning().hears), (Screen::Channel, first), "it stays");
+    // The scan of the whole group stops at the same station, on another frequency.
+    b.hold(Key::Up);
+    while b.ui.pick.n != at.1 || b.ui.book.sub != 3 {
+        b.wait(10, &SILENCE);
+    }
+    let there = b.ui.tuning().hears;
+    assert_ne!(there, first);
+    b.wait(1_000, &SPEECH);
+    b.talk(true);
+    assert_eq!((b.at(), b.ui.screen, b.ui.permit().unwrap().hz()), (at, Screen::Talking, there));
+    b.talk(false);
+    b.wait(20_000, &SILENCE);
+    assert_eq!((b.ui.screen, b.ui.tuning().hears), (Screen::Channel, there), "and there it waits for the answer");
+}
+
 /// Somebody is heard on a frequency that was typed: the list knows who that is, and what.
 #[test]
 fn it_says_who_has_a_frequency() {
@@ -4057,20 +4096,22 @@ fn emergency() {
     b.call_for_help();
     b.keys("m");
     assert!(b.ui.kept.owner.anywhere && !b.ui.locked);
-    assert_eq!((b.at(), b.ui.screen), ((Group::Emergency, 1), Screen::Channel));
+    // Behind whoever is around here come the channels that all rescuers share, and the first of those is where hams listen for calls.
+    let calls = b.ui.book.shared();
+    assert_eq!((b.at(), b.ui.screen, b.ui.tuning().hears), ((Group::Emergency, calls), Screen::Channel, 146_520_000));
     // SOS: three short, three long, three short, a pause, and again.
     let on: Vec<_> = alarm(&mut b, 20);
     let (s, o) = ([(true, 2), (false, 2), (true, 2), (false, 2), (true, 2)], [(true, 6), (false, 2), (true, 6), (false, 2), (true, 6)]);
     let sos = [&s[..], &[(false, 6)], &o, &[(false, 6)], &s, &[(false, 10)]].concat();
     assert_eq!(on[1..1 + 2 * sos.len()], sos.repeat(2));
     // Any key ends it, and does its job. Five more taps, and it begins again, wherever the radio is. The light's own key leaves it dark.
-    for (key, to) in [("*", (Group::Weather, 1)), ("x", (Group::Emergency, 1)), ("u", (Group::Emergency, 2)), ("b3", (Group::Weather, 1)), ("m", (Group::Emergency, 1))] {
+    for (key, to) in [("*", (Group::Weather, 1)), ("x", (Group::Emergency, calls)), ("u", (Group::Emergency, calls + 1)), ("b3", (Group::Weather, 1)), ("m", (Group::Emergency, calls))] {
         assert!(b.ui.alarm);
         b.keys(key);
         assert_eq!((b.ui.alarm, b.at()), (false, to), "{key}");
         b.call_for_help();
         // A weather station never lets anybody get a word in, nor the alarm.
-        assert_eq!((b.ui.screen, b.at()), (Screen::Channel, if to.0 == Group::Weather { (Group::Emergency, 1) } else { to }));
+        assert_eq!((b.ui.screen, b.at()), (Screen::Channel, if to.0 == Group::Weather { (Group::Emergency, calls) } else { to }));
         assert!(alarm(&mut b, 9).len() > 9, "{key}");
     }
     b.tap(Key::Side2);
@@ -4132,13 +4173,13 @@ fn no_music_in_an_emergency() {
     let was = b.at();
     b.call_for_help();
     b.keys("m");
-    assert_eq!(b.at(), (Group::Emergency, 1));
+    assert_eq!((b.at(), b.ui.tuning().hears), ((Group::Emergency, b.ui.book.shared()), 146_520_000));
     alarm(&mut b, 9);
     b.keys("b5");
     assert!(b.at() == was && b.ui.music() != 0);
     b.wait(3_000, &SILENCE);
     b.call_for_help();
-    assert_eq!(b.at(), (Group::Emergency, 1));
+    assert_eq!((b.at(), b.ui.tuning().hears), ((Group::Emergency, b.ui.book.shared()), 146_520_000));
     alarm(&mut b, 9);
     // A call has interrupted the music. It doesn't come back into the alarm.
     b.keys("b5");
@@ -4463,7 +4504,7 @@ fn the_question_before_an_emergency_comes_first() {
         } else {
             b.keys("m");
         }
-        assert!(b.ui.alarm && b.ui.kept.owner.anywhere && b.at() == (Group::Emergency, 1), "hold: {hold}");
+        assert!(b.ui.alarm && b.ui.kept.owner.anywhere && b.at() == (Group::Emergency, b.ui.book.shared()) && b.ui.tuning().hears == 146_520_000, "hold: {hold}");
     }
     for no in ["x", ""] {
         for from in ["#dddd", "scan", "busy", "b0"] {

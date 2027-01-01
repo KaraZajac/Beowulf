@@ -439,6 +439,7 @@ AsUtility      | 10 | Utility                  | Altyapı
 AsState        | 10 | State                    | Eyalet
 AsCounty       | 10 | County                   | İlçe
 AsTown         | 10 | Town                     | Şehir
+Channels       |  4 | ch                       | kan.
 
 [ham lingo]
 M2             | 63 | The ham band from 144 to 148 MHz. Most start here. | 144 ile 148 MHz arası bant. Çoğu kişi burada başlar.

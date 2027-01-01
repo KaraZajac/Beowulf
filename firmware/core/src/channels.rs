@@ -582,6 +582,11 @@ impl Book {
         }
     }
 
+    /// The first of the channels that all rescuers share: hams listen there for calls for help. Before it in the group comes whoever is around here.
+    pub fn shared(&self) -> u16 {
+        self.arounds as u16 + 1
+    }
+
     /// The weather channels are the first ones to listen to.
     pub fn weather(&self) -> u16 {
         if self.stations > 0 {

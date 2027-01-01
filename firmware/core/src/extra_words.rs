@@ -346,6 +346,8 @@ extra_words! {
     AsState      BODY  72  "State";
     AsCounty     BODY  72  "County";
     AsTown       BODY  72  "Town";
+    // so many channels, behind a number
+    Channels     HEAD  30  "ch";
 }
 
 impl Line {
@@ -361,6 +363,12 @@ impl Line {
         let mut b = [0; WIDE];
         fetch(n, m, &mut b);
         self.extra(&b)
+    }
+
+    /// So many channels: what a station has whose frequencies the radio looks through.
+    #[inline(never)]
+    pub fn channels<M: Memory>(&mut self, many: u16, m: &mut M) -> &mut Self {
+        self.number(many as u32, 1).add(b" ").say(Say::Channels, m)
     }
 
     /// One with a number in it, in place of its `#`. Only the list of who was on the air has any (`calls.rs`), so it's in the same part.
