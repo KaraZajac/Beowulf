@@ -94,7 +94,7 @@ the screen, and the talk button answers there. Six seconds after the last word t
 
 **Storm alert:** when it's switched on in the settings, the radio looks at a weather station every four seconds, for less than half a second and without a sound. It's the one that was on last: `*`
 goes to the nearest one, and on to the others if that can't be heard. If nobody is there any more, because the radio has traveled, for example, it tries that one and the nearest in turn, and stays with whichever
-it can hear. A station sends its alarm, 1,050 Hz, for ten seconds before a warning; when the radio is sure, after one of them, it goes to
+it can hear. A station sends its alarm, 1,050 Hz, for ten seconds before a warning; when the radio is sure, after two of them, it goes to
 the station and says so. It doesn't look while somebody talks, or within two seconds after that. **And not during a scan, unless it's that of the watch list, while all channels are shown at once, or in an app that has the receiver
 for itself,** like messages, the picture of the band or SSB. In the others, like the practice for the license, it does. Every Wednesday between 11 and noon the stations test their alarm.
 

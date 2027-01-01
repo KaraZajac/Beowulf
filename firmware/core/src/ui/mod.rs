@@ -367,7 +367,8 @@ const BACK: u32 = 6_000;
 const LOOKS: u32 = 4_000;
 const LOOK: u32 = 400;
 const NOBODY: u32 = 150;
-const ALARM: u32 = 1_100;
+/// A forecaster's beep of 0.7 seconds was enough for an alarm until 0.8.1, if the look began with it: the receiver goes on for 0.4 seconds when a tone is over.
+const ALARM: u32 = 2_000;
 /// Touch tones: one lasts at least so long, and after it there's silence for so long. Some repeaters don't understand quicker ones.
 const TOUCH: u32 = 100;
 const GAP: u32 = 60;

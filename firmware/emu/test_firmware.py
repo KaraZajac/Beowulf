@@ -1769,13 +1769,14 @@ def test_storm_alert_while_the_battery_saver_sleeps():
 
 
 def test_a_beep_is_no_storm():
-    """A forecaster's beeps have the right pitch, but none of them lasts. Nobody hears anything of that."""
+    """A forecaster's beeps have the right pitch, but none of them lasts. Nobody hears anything of that. It looks every four seconds, so after thirteen looks it has begun at every moment of a beep. In half
+    that time it was luck whether the alarm went off."""
     station = Voice(162_550_000, -85)
     r = owned(memory=load_lists(calibrated()), on_air=[station], zips=[98101], storm=1)
     station.alarm = lambda now: now % 1.3 < 0.7
-    r.run_ms(25_000)
+    r.run_ms(56_000)
     looks = sum(hz == station.hz for hz in r.rf.tuned)
-    assert looks >= 5 and not r.sounds, (looks, r.sounds)
+    assert looks >= 13 and not r.sounds, (looks, r.sounds)
 
 
 def test_music_by_hand():

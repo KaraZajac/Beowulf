@@ -29,6 +29,8 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
   - **The search for FM stations goes from hill to hill** ([docs/HARDWARE.md](docs/HARDWARE.md#the-fm-chip)). It went by strength alone, and on Kara's desk 205 of 206 frequencies were strong enough. Now her radio stops 28 times on its way around the dial, and 21 of the 28 stations in its list are among them.
   - **Digital voices are 3 dB louder** (Kara: "it still needs to be louder"). Their peaks were at the pin's limit already, and the knob comes after that, so it's what's below the peaks that got louder ([docs/P25.md](docs/P25.md#what-a-real-radio-did)). Nobody has heard it on a radio yet.
     The next step is Kara's idea: ordinary voices get so much softer that both are equal wherever the knob is. Five pairs of calls for the HackRF will say how much, once she's at her desk and says go.
+  - **The storm alert doesn't fall for a beep any more.** A forecaster's beep of 0.7 seconds was enough for an alarm, if a look began with it. The test for that had only passed by luck: it tries every moment of a beep now.
+    No radio has this yet.
 - **A picture over the cable** (`loader/beowulf.py screen`, `loader/beside.py`) makes the radio paint its whole screen anew. Whoever watches it sees that, and it isn't a fault. While the radio transmits it sends none.
 - **Phase 2 only opens our own test signal.** It needs a real system's three numbers (WACN, system, NAC), and there's no way to type them in yet. That's still to do.
 - **A third radio runs Beowulf since 2026-12-28, the first one that isn't Kara's.** A tester put it on with the page in the browser, over Baofeng's own firmware. It says `5RHNRF`, too, and got 0.4.0, in
