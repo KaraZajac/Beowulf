@@ -247,9 +247,11 @@ async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,
  box.querySelectorAll('[data-k]').forEach(b=>press(b,()=>{mine();down(b.dataset.k)},()=>up(b.dataset.k)));
  $('.knob').addEventListener('click',()=>x.knob());
  // The computer's own keys, except where they mean something else.
+ // Which one it was when it went down: whoever lets go of Shift first lets go of an 8, and not of a star.
+ const typed={};
  addEventListener('keydown',e=>{if(!listens()||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('a,input,textarea,select,summary,[data-own-keys]'))return;const k=keyOf(e);
-  if(!k||e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;e.preventDefault();if(!e.repeat){mine();down(k)}});
- addEventListener('keyup',e=>{const k=keyOf(e);if(k)up(k)});
+  if(!k||e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;e.preventDefault();if(!e.repeat){typed[e.code]=k;mine();down(k)}});
+ addEventListener('keyup',e=>{const k=typed[e.code];delete typed[e.code];if(k)up(k)});
  addEventListener('blur',()=>{if(held)up(held);up('ptt')});
  // The radio saves what's new when it has been quiet for a while, or when it's turned off. Whoever leaves the page turns it off, and whoever comes back finds it on.
  let left=false;
