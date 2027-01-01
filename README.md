@@ -29,12 +29,13 @@ phone and no internet.
 
 - **It teaches you ham radio,** with apps behind the orange key: first steps with a new radio, fifteen small adventures; the words for a first call, a goodbye or an emergency; 80 words of ham lingo explained; the spelling alphabet; Morse code, letter by letter; and practice for the
   Technician, General and Extra exams, with their official questions.
-- **It sets itself up.** 10,266 ham repeaters, 5,078 airports, 1,031 weather stations and 21,445 FM transmitters fit into 0.6 megabytes of the radio's memory chip. The nearest come first, with name,
+- **It sets itself up.** 10,294 ham repeaters, 5,078 airports, 1,031 weather stations, 21,445 FM transmitters and 35,443 police, fire, town and county stations fit into a megabyte of the radio's memory chip. The nearest come first, with name,
   distance and direction.
-- **Channels in ten groups:** family radio, ham, weather, aircraft, FM radio, boats, trains, emergency, your own, and whatever it hears by itself.
+- **Channels in ten groups:** family radio, ham, weather, aircraft, FM radio, boats, trains, police and fire, your own, and whatever it hears by itself.
+- **Police and fire, by name,** from the FCC's licenses. You pick who, not a frequency: the radio looks through all of their channels about once a second and stays where somebody talks. [What the list can't know](docs/LISTS.md#police-fire-and-towns): above all, who's encrypted.
 - **It finds who's talking:** a scan, all channels at once as bars, and a search through the bands that needs no list. Hold down talk on a friend's radio beside it, and it reads that one's channel and
   code.
-- **It hears digital voices:** P25, which many police and fire departments and some hams use, the classic kind and that of systems with several towers. That takes a radio that says `5RHNRF`, without a B, and no wire has to be soldered for it. Encrypted calls stay silent.
+- **It hears digital voices:** P25, which many police and fire departments and some hams use, the classic kind and that of systems with several towers. That takes a radio that says `5RHNRF`, without a B, and no wire has to be soldered for it. They're as loud as ordinary calls, wherever the knob is. Encrypted ones stay silent.
   The newer Phase 2 is in it as a beginning: so far it only opens our own test signal, and a real system stays silent, with a padlock on the screen. [How all that's possible](docs/P25.md)
 - **It listens where the factory firmware can't:** everything from 18 to 620 MHz, and 851 to 869 and 896 to 960 MHz, where many of those digital systems are. All of that new part is for listening only.
 - **Your favorites have a key of their own,** the blue one: held, it puts a channel on the watch list, up to eight; pressed, it shows them, and once more, it scans just those.
@@ -92,7 +93,7 @@ If the power goes or the cable comes out, start it again: the part of the radio 
 **A radio that says `5RHNRF` can have Baofeng's firmware back at any time,** from [the browser](https://beowulf.karazajac.io/installer/#back) or with `python3 beowulf.py stock`. That puts Baofeng's V0.22 on it, from
 [a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). Your channels and the calibration stay. From the browser that has worked on a real radio; the program for Python has only met simulated ones so far.
 
-**For a radio with a B there's a way back, too,** since January 1, 2027: a user with two of them has given us Baofeng's V0.07. The browser and `beowulf.py stock` don't have it yet. [How to put it on until then](https://github.com/KaraZajac/baofeng-5rhnrf-stock#how-to-put-it-on).
+**A radio with a B gets Baofeng's V0.07,** in the same way: a user with two of them has given us that one. Both see by themselves which of the two fits. On a radio with a B only simulated ones have tried it this way so far.
 
 ## May I talk with it?
 
