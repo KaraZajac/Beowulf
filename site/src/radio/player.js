@@ -34,9 +34,12 @@ const VOICES=[null,
  [say("A rescue team"),[say("Team two, we're at the trail sign."),say("Copy. Bring the stretcher and two blankets."),say("I can hear somebody calling, north of the creek."),
   say("Found them. Cold, but fine."),say("We need one more rope up here.")]],
  [say("They heard you"),[say("We hear you. Stay where you are, and keep the light on."),say("Help is on its way. Is anybody hurt?"),say("Good that you called. How many of you are there?")]],
- [say("A fire department, in P25"),[say("Engine four, we're at the school. It was only burned toast."),say("Engine two can go home. Thanks, everybody."),say("Ladder one. The cat is down from the tree.")]]];
+ [say("A fire department, in P25"),[say("Engine four, we're at the school. It was only burned toast."),say("Engine two can go home. Thanks, everybody."),say("Ladder one. The cat is down from the tree.")]],
+ // Encrypted (SECRET): nobody knows.
+ null,
+ [say("Somebody on duty"),[say("I'm back in the car. What's next?"),say("The road is clear again."),say("Copy that. Two minutes.")]]];
 // The next one of those kinds says nothing that anybody else could hear.
-const SECRET=VOICES.length;
+const SECRET=VOICES.indexOf(null,1);
 
 const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
 const toText=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
@@ -122,18 +125,20 @@ const EXAMPLES={
  music:[say("Music, until a call comes"),()=>[...HOME,['3',90,3300],['band'],['5'],['up'],['up']]],
  // Five, where nobody talks: the radio only looks in on the weather when it's quiet.
  storm:[say("A storm warning"),x=>[...HOME,['5'],...x.info()[10]&2?[]:[['menu',HOLD],...again(5,['up']),['menu',90,900],['exit']],[()=>x.core.storm(),0,100]]],
+ // In Chicago the sixth one of the list is the police, with 152 channels. Somebody is on one of them now and then.
+ police:[say("Police and fire around you"),()=>[...OPENED,['band'],['8',90,900],...again(5,['up',90,420]),[()=>{},0,2600]]],
  // The second time the radio doesn't ask any more: every channel is open until it's turned off.
- help:[say("Call for help"),x=>[...OPENED,['band'],['8'],...again(4,['torch',90,180]),...x.info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['2',90,1700],
+ help:[say("Call for help"),x=>[...OPENED,['band'],['8'],...again(4,['torch',90,180]),...x.info()[0]&64?[['torch',90,7000]]:[['torch',90,2600],['menu',90,7000]],['up',90,1700],
   [on=>on&&x.button(true),0,2600],[on=>on&&x.button(false),0,300],[()=>x.core.somebody_talks(),0,100]]],
  // First it has to know what home is like.
  drive:[say("A long drive"),x=>[['exit',HOLD,3200],[x.drives,0,300]]],
  language:[say("Another language"),()=>[...OPENED,['menu',HOLD],...again(4,['up']),['menu'],['down'],['down'],['menu'],['exit']]]};
 
-// Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists`, `words` and `exams` are the files for its memory chip. The page hears of what's on the
+// Puts the radio to work in `box`, which holds radio.html. `core` gives the program, `lists`, `safety`, `words` and `exams` are the files for its memory chip. The page hears of what's on the
 // air by `says(who, what, kind)` (in, out, secret, alarm, trip, off, dark or quiet), of a finger at the keys by `touched()`, of every key that goes down or up, also in the examples, by `fingers(key, down)`, and by `friends` and
 // `voices` whether the friend's radio or the owner's voice is on. `listens()` says whether the computer's own keys are for the radio right now. What the radio remembers lies in the
 // browser's storage under names that begin with `keeps`. `tongue` is the number of the language that the radio goes back to after the example with another one.
-async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
+async function mountRadio(box,{core,lists,safety,words,exams,keeps='beowulf.',tongue=0,says=()=>{},touched=()=>{},fingers=()=>{},friends=()=>{},voices=()=>{},listens=()=>true}){
  const kept=shelf(keeps),$=q=>box.querySelector(q),cv=$('canvas'),dots=document.createElement('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)');
  let r,saved=0,said='',plays=0,trip='',speaks=false,used=false,lent=null,shown='';
  const chip=(at,n)=>new Uint8Array(r.memory.buffer,r.chip_at()+at,n);
@@ -236,11 +241,13 @@ async function mountRadio(box,{core,lists,words,exams,keeps='beowulf.',tongue=0,
   // An example by its name. The questions of the first start are answered for whoever hasn't.
   async play(name,zip=60601){stop();lend();shown=name;if(r.answer_questions(zip))skip(2100);return x.steps(EXAMPLES[name][1](x))},
   knob(){mine();if(on())r.turn_off();else turnOn()},
+  // Police, fire and towns, for a page that fetches them when the radio is on already.
+  nearby(b){put(r.safety_at(),b);r.lists_came()},
   // As it comes from the shop.
   fresh(){stop();lent=null;shown='';for(const[k,at,n]of parts()){chip(at,n).fill(255);kept.set(k,null)}turnOn()}};
 
  r=x.core=await core();
- put(r.lists_at(),lists);if(words)put(r.languages_at(),words);if(exams)put(r.exams_at(),exams);
+ put(r.lists_at(),lists);if(safety)put(r.safety_at(),safety);if(words)put(r.languages_at(),words);if(exams)put(r.exams_at(),exams);
  for(const[k,at]of parts()){const s=kept.get(k);if(s)try{put(at,toBytes(s))}catch{}}
  // The radio as a whole can be where the keyboard is: a key that was pressed with the mouse doesn't keep Enter and the space bar for itself.
  const body=box.matches('.radio')?box:$('.radio');body.tabIndex=-1;body.style.outline='none';
