@@ -264,8 +264,8 @@ Whole US, packed into 0.6 megabytes. The format, the numbers and what's left out
 | Repeaters | see below | |
 
 The lists are sorted into squares of one degree. The radio looks up the ZIP code, reads the squares around it and keeps the nearest 40
-repeaters, 16 airports, 4 weather stations, and up to 48 FM stations and 48 of police, fire and towns in its working memory. That takes the memory chip 30 to 110 ms, so it simply does it again
-at every start. The owner's channels are elsewhere and aren't touched.
+repeaters, 16 airports, 4 weather stations, and up to 48 FM stations and 48 of police, fire and towns in its working memory. That takes the memory chip 30 to 90 ms (in the
+emulator, at ten places from Montana to New York), so it simply does it again at every start. The owner's channels are elsewhere and aren't touched.
 
 ### The repeater list
 
