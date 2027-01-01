@@ -19,7 +19,7 @@ const LOOKS: Record<string, [string, string]> = {
   "5": ["music", "KNHC, 89.5, hearing"],
   "6": ["boats", "Boats 16, 156.800"],
   "7": ["trains", "Trains 7, 160.215"],
-  "8": ["emergency", "A list: hams calling, rescue teams, boats 16, Coast Guard"],
+  "8": ["police", "A list: a hospital one mile away, then Puget Sound, 911, with 73 channels, Seattle, a town, with 102, and Washington, a state, with 27"],
   "9": ["mine", "Magnolia, 444.550, a repeater that was kept"],
   "0": ["sense", "Ham, 144.890 with the tone 103.5, hearing"],
 };
@@ -54,7 +54,7 @@ const NUMBERS = [
   ["Codes", "121 privacy codes by number. For repeaters 50 tones and 105 digital codes"],
   ["Your own channels", "Up to 1,000"],
   ["Messages", "Up to 36 letters each. At least the last 192 messages stay in the radio, until you erase them"],
-  ["In its lists", `${many(lists.zips)} ZIP codes, ${many(lists.repeaters)} ham repeaters, ${many(lists.airports)} airports, ${many(lists.weather)} weather stations, ${many(lists.fm)} FM transmitters and ${lists.emergency} emergency channels, as of ${day(lists.date)}`],
+  ["In its lists", `${many(lists.zips)} ZIP codes, ${many(lists.repeaters)} ham repeaters, ${many(lists.airports)} airports, ${many(lists.weather)} weather stations, ${many(lists.fm)} FM transmitters, ${many(lists.safety.stations)} police, fire, town and county stations and ${lists.emergency} channels that rescuers share, as of ${day(lists.date)}`],
   ["Exam questions", `${technician.questions} for Technician, used until ${day(technician.until)}. ${general.questions} for General, until ${day(general.until)}. ${extra.questions} for Extra, until ${day(extra.until)}. The ${drawings} that need a drawing are left out`],
   ["Languages", "English and 15 others"],
   ["License", "GPL 3: free to use, to read, to change and to pass on"],
@@ -89,7 +89,7 @@ const NUMBERS = [
           <h3>Sixteen languages</h3>
           <div>
             <p>
-              Chinese, Dutch, English, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian, on every screen. The names of the emergency channels and the exam questions stay in English. Vietnamese and Arabic aren't among the languages yet.
+              Chinese, Dutch, English, Filipino, French, German, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian, on every screen. The names of the channels that rescuers share and the exam questions stay in English. Vietnamese and Arabic aren't among the languages yet.
             </p>
             <p class="soft aside">Apart from English, nobody who grew up with one of them has read its words yet. <a href="/about/#help">You can help</a></p>
           </div>
@@ -99,7 +99,7 @@ const NUMBERS = [
           <h3>The whole country inside</h3>
           <div>
             <p>
-              {many(lists.repeaters)} ham repeaters, {many(lists.airports)} airports, {many(lists.weather)} weather stations and {many(lists.fm)} FM transmitters take {megabytes} megabytes in the
+              {many(lists.repeaters)} ham repeaters, {many(lists.airports)} airports, {many(lists.weather)} weather stations, {many(lists.fm)} FM transmitters, and {many(lists.safety.stations)} police, fire, town and county stations take {megabytes} megabytes in the
               radio's own memory chip. It needs no computer, no phone and no internet for that.
             </p>
           </div>
@@ -107,7 +107,7 @@ const NUMBERS = [
         <li>
           <h3>The nearest first</h3>
           <div>
-            <p>Up to 40 repeaters, 16 airports and 4 weather stations around you, the nearest first, with distance and direction. And up to 48 FM stations that reach you.</p>
+            <p>Up to 40 repeaters, 16 airports, 4 weather stations and 48 of police, fire and towns around you, the nearest first, with distance and direction. And up to 48 FM stations that reach you.</p>
           </div>
           <p class="caps"><Cap k="hash" /></p>
         </li>
@@ -193,6 +193,15 @@ const NUMBERS = [
           <h3>All channels at once</h3>
           <div><p>Every channel of the group is a bar, up to 50 at a time. Whoever talks makes theirs jump, and the green key takes you there.</p></div>
           <p class="caps"><Cap k="side" /></p>
+        </li>
+        <li>
+          <h3>Police and fire, by name</h3>
+          <div>
+            <p>{many(lists.safety.stations)} stations from the FCC's licenses: police, fire, 911 centers, ambulances, hospitals, towns, counties, buses. Pick who you want to hear, not a frequency. Most of them have several channels, some more than a hundred: the radio looks through all of them about once a second, and stays where somebody talks. Hold an arrow, and it looks through everybody around you.</p>
+            <p class="soft aside">More and more police forces are encrypted, and the licenses don't say which: those stay silent. At home nobody needs a license to listen. In a car a few states see that differently: Florida and Minnesota, for example, don't allow radios there that can hear the police, with some exceptions. In Minnesota a ham license is one.</p>
+            <Untried what="police" />
+          </div>
+          <p class="caps"><Cap k="band" /> <Cap k="8" /></p>
         </li>
         <li>
           <h3>What's on the air?</h3>
@@ -288,7 +297,7 @@ const NUMBERS = [
       <ul class="can">
         <li>
           <h3>It notices by itself</h3>
-          <div><p>A tenth of a second, and the radio knows that a voice is digital. Then it plays it, and the screen says "P25", which group is called, and the number of the network, its NAC.</p></div>
+          <div><p>A tenth of a second, and the radio knows that a voice is digital. Then it plays it, as loud as an ordinary one, and the screen says "P25", which group is called, and the number of the network, its NAC.</p></div>
         </li>
         <li>
           <h3>While it scans</h3>
@@ -313,7 +322,7 @@ const NUMBERS = [
         <li>
           <h3>What it takes</h3>
           <div>
-            <p>A strong signal, and a radio that says 5RHNRF, without a B. Beowulf stays on the frequency you've chosen: it doesn't follow a large system from one to the next.</p>
+            <p>A strong signal, and a radio that says 5RHNRF, without a B. Beowulf doesn't follow a call in a large system from one frequency to the next. But with "Police & Fire" it looks through all of a system's channels, again and again, so it comes upon most calls.</p>
           </div>
         </li>
       </ul>

@@ -14,8 +14,8 @@ const built = (file, what) => fs.readFileSync(path.join(root, "page/build", file
 const packed = (file, name) => Buffer.from(built(file, new RegExp(`window\\.${name} = "([^"]+)"`)), "base64");
 
 // The parts of the project the program is made of, and those that are taken as they are.
-const SOURCES = ["firmware/core", "firmware/languages", "firmware/exam", "page/src", "page/Cargo.lock", "lists/us.pack"];
-const PARTS = ["page/player.js", "page/radio.html", "page/radio.css", "page/beside.js", "page/beside.css", "lists/us.pack"];
+const SOURCES = ["firmware/core", "firmware/languages", "firmware/exam", "page/src", "page/Cargo.lock", "lists/us.pack", "lists/safety.pack"];
+const PARTS = ["page/player.js", "page/radio.html", "page/radio.css", "page/beside.js", "page/beside.css", "lists/us.pack", "lists/safety.pack"];
 // The pictures of the apps, as the radio has them: a name, a color, and twelve rows of twelve dots.
 const icons = [...fs.readFileSync(path.join(root, "firmware/core/src/ui/icons.txt"), "utf8").matchAll(/^(\w+) ([0-9A-F]{6})\n((?:[.x]{12}\n){12})/gm)]
   .map(([, name, color, rows]) => ({ name, color, rows: rows.trim().split("\n") }));
@@ -32,6 +32,10 @@ const files = {
 };
 const pack = fs.readFileSync(path.join(root, "lists/us.pack"));
 if (!pack.equals(packed("lists.js", "LISTS"))) throw new Error("page/build is older than lists/us.pack: run page/build.sh");
+// Police, fire and towns: how many there are each square says of its own (../../docs/LISTS.md).
+const near = fs.readFileSync(path.join(root, "lists/safety.pack"));
+if (!near.equals(packed("lists.js", "SAFETY"))) throw new Error("page/build is older than lists/safety.pack: run page/build.sh");
+const stations = Array.from({ length: near.readUInt16LE(8) }, (_, i) => near.readUInt16LE(near.readUInt32LE(40) + 7 * i + 5)).reduce((a, b) => a + b, 0);
 if (!fs.readFileSync(path.join(root, "page/build/player.js")).equals(fs.readFileSync(path.join(root, "page/player.js")))) throw new Error("page/build is older than page/player.js: run page/build.sh");
 fs.mkdirSync(to, { recursive: true });
 for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(to, name), bytes);
@@ -74,6 +78,7 @@ const made = {
     weather: l.weather.at.length,
     fm: l.music.at.length,
     emergency: pack[6],
+    safety: { stations, frequencies: near.readUInt16LE(10), bytes: near.length, date: String(near.readUInt32LE(16)).replace(/^(\d{4})(\d\d)(\d\d)$/, "$1-$2-$3") },
     states: Object.fromEntries(Object.entries(states).sort((a, b) => b[1] - a[1])),
   },
   exams,

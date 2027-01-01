@@ -51,7 +51,7 @@ const LAYERS = [
       <section class="panel night country" id="country">
         <h2>It knows the whole country</h2>
         <p class="soft">
-          {many(lists.repeaters)} ham repeaters, {many(lists.airports)} airports, {many(lists.weather)} weather stations and {many(lists.fm)} FM transmitters, in {megabytes} megabytes inside
+          {many(lists.repeaters)} ham repeaters, {many(lists.airports)} airports, {many(lists.weather)} weather stations, {many(lists.fm)} FM transmitters and {many(lists.safety.stations)} police, fire, town and county stations, in {megabytes} megabytes inside
           the radio. It needs no computer, no phone and no internet for that. Every dot here comes from its lists: choose a place on the map, and the radio sets itself up there.
         </p>
         <div id="map" role="img" aria-label="Map of the United States, drawn only from the places in the radio's lists: ZIP codes faint, repeaters bright, dense around the cities.">
@@ -140,6 +140,15 @@ const LAYERS = [
           <button class="button quiet" type="button" data-example="direct">Without the repeater</button>
           <button class="button quiet" type="button" data-example="tones">Touch tones</button>
         </Fragment>
+      </Story>
+
+      <Story title="Police and fire, by name" example="police" shows="police" alt="The radio's screen: Police & Fire. A hospital one mile away, Puget Sound, 911, with 73 channels, Seattle with 102, and Washington with 27.">
+        <p>
+          Who's around here? {many(lists.safety.stations)} police, fire, ambulance, town and county stations are in the radio, from the FCC's licenses, the nearest first. Pick one, and the radio looks through all of its channels about once a second. It stays where somebody talks.
+        </p>
+        <p>What's encrypted stays silent, and more and more police forces are. <a href="/features/#listening">And in a car a few states have rules for it</a>.</p>
+        <Untried what="police" />
+        <Fragment slot="keys"><Cap k="band" /> <Cap k="8" /> <Cap k="arrows" /></Fragment>
       </Story>
 
       <Story title="It hears digital voices" example="digital" shows="digital" alt="The radio's screen: 860.625, P25 in green. Somebody calls the group TG 1234.">

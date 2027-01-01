@@ -6,6 +6,7 @@ import plain from "../radio/plain.js?url";
 import languages from "../radio/languages.pack?url";
 import exams from "../radio/exams.pack?url";
 import pack from "../radio/us.pack?url";
+import near from "../radio/safety.pack?url";
 import { languages as numbers } from "../radio/made.json";
 import { say } from "./say.js";
 
@@ -107,6 +108,8 @@ export async function start({ heard = () => {} } = {}) {
     const { memory, chip_at, exams_at } = radio.core, at = chip_at() + exams_at();
     new Uint8Array(memory.buffer, at, all.length).set(all);
   }).catch(() => {});
+  // And so does who's around of police, fire and towns: that's half a megabyte, and only one of ten groups.
+  radio.around = get(near).then((all) => radio.nearby(all)).catch(() => {});
   stage.radio = radio; // for scripts/test.mjs, and for whoever is curious
   return radio;
 }

@@ -24,6 +24,7 @@ export const PUBLIC = true;
 export const UNTRIED = new Set(later ? [] : [
   "stock-python", // the way back to the factory firmware with the program for Python. From the browser ("stock") it worked on one of ours on 2026-12-30
   "towers", // digital voices of a real system with several towers. One of ours has heard that kind on 2026-12-29, but only from our own transmitter
+  "police", // the list of police, fire and towns, and the quick look through their channels
   "moved", // it notices that it's somewhere else
   "sense", // the search for whoever is on the air
   "match", // finding a friend's channel and code

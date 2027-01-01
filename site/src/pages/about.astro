@@ -49,6 +49,7 @@ const OPEN = [
   "The storm alert and the alarm for emergencies. Until they have worked on a real radio, nobody should rely on them.",
   "Digital voices of a real system with several towers, or of one with Phase 2. Both have only come from our own transmitter so far.",
   "What the radio sends: its frequency, its width and its sound haven't been measured.",
+  ...(UNTRIED.has("police") ? ["Police and fire by name: whether the radio finds a real call among dozens of channels."] : []),
   "Aircraft: none have been heard so far.",
   "The battery saver, hands-free talking, touch tones, and the squelch levels.",
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
@@ -73,7 +74,8 @@ const LISTS = [
   ["Airports", lists.airports, "Federal Aviation Administration, new every 28 days", "Public domain"],
   ["Weather stations", lists.weather, "National Weather Service", "Public domain"],
   ["FM transmitters", lists.fm, "Federal Communications Commission, its license database", "Public domain"],
-  ["Emergency channels", lists.emergency, "CISA, its guide for teams that have to talk to each other", "Public domain"],
+  ["Police, fire, towns and counties", lists.safety.stations, "Federal Communications Commission, its licenses for public safety", "Public domain"],
+  ["Channels that rescuers share", lists.emergency, "CISA, its guide for teams that have to talk to each other", "Public domain"],
   ["ZIP codes", lists.zips, "Census Bureau", "Public domain"],
 ] as const;
 ---

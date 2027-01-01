@@ -15,7 +15,7 @@ export const newer = made.version !== ON_RADIOS && !!UNTRIED.size;
 /** Or than the release on GitHub. */
 export const ahead = made.version !== RELEASED && !!UNTRIED.size;
 export const many = (n) => n.toLocaleString("en-US");
-export const megabytes = (lists.bytes / 1024 / 1024).toFixed(1); // 0.6
+export const megabytes = ((lists.bytes + lists.safety.bytes) / 1024 / 1024).toFixed(1); // 1.0
 export const day = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 export const SOURCE = "https://github.com/KaraZajac/Beowulf";
 export const RELEASE = `${SOURCE}/releases/latest`;

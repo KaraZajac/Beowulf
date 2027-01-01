@@ -14,13 +14,14 @@ const here = path.join(import.meta.dirname, "../src/radio"), to = path.join(impo
 const file = (f) => fs.readFileSync(path.join(here, f));
 const LANGUAGES = ["en", "es", "fr", "de", "uk", "ru", "zh", "pt", "ja"];
 const CODE = { star: 10, hash: 11, menu: 12, exit: 13, up: 14, down: 15, vfo: 16, ab: 17, band: 18, side: 19, torch: 20 };
-const program = await WebAssembly.compile(file("radio.wasm")), pack = file("us.pack");
+const program = await WebAssembly.compile(file("radio.wasm")), pack = file("us.pack"), near = file("safety.pack");
 
 function radio(language) {
   const r = new WebAssembly.Instance(program, {}).exports;
   const put = (at, b) => new Uint8Array(r.memory.buffer, r.chip_at() + at, b.length).set(b);
   r.chip_at();
   put(r.lists_at(), pack);
+  put(r.safety_at(), near);
   put(r.languages_at(), file("languages.pack"));
   put(r.exams_at(), file("exams.pack"));
   if (language !== "en") r.language(made.languages[language]);
@@ -118,7 +119,9 @@ const SCREENS = {
   aircraft: (x) => x.zip(98101).steps(["band"], ["4"], ["hash", 90, 900]),
   boats: (x) => x.zip(98101).steps(["band"], ["6", 90, 900]),
   trains: (x) => x.zip(98101).steps(["band"], ["7", 90, 900]),
-  emergency: (x) => x.zip(98101).steps(["band"], ["8"], ["hash", 90, 900]),
+  // The list, and one of them with dozens of channels, while the radio looks through them.
+  police: (x) => x.zip(98101).steps(["band"], ["8"], ["hash", 90, 900]),
+  station: (x) => x.zip(98101).steps(["band"], ["8"], ["up"], ["up", 90, 1700]),
   // A repeater, kept: "Keep in Mine" is the last of its options but one.
   mine: (x) => x.zip(98101).steps(["band"], ["2"], ["4", 90, 1500], ["menu"], ["up"], ["up"], ["menu", 90, 2600], ["exit", HOLD, 400], ["band"], ["9", 90, 1200]),
   places: (x) => x.zip(98101).steps(["band", HOLD, 900]),
