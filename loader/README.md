@@ -38,12 +38,12 @@ Copies go to `beowulf-backup` in the home folder, in a folder for each radio, na
 
 ## Back to the factory firmware
 
-`beowulf.py stock` puts Baofeng's V0.22 on a radio that has Beowulf, and in the memory chip the letters that belong to it, because Beowulf's lists are in their place. Channels and calibration
+`beowulf.py stock` puts Baofeng's V0.22 on a radio that has Beowulf, and in the memory chip the letters, the start picture and the voice that belong to it, because Beowulf's lists are in their place. Channels and calibration
 stay as they are. It takes no copy of one's own, and no buttons.
 
 **Messages and settings stay in the memory chip,** where Baofeng's firmware doesn't look. If the radio goes to somebody else, erase the messages first: "Apps", "Messages", the lime key.
 
-Both files are Baofeng's, not part of Beowulf, so they're in [a repository of their own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). The loader gets them once, checks that they're exactly
+All three files are Baofeng's, not part of Beowulf, so they're in [a repository of their own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). The loader gets them once, checks that they're exactly
 the ones it knows, and keeps them in `beowulf-backup`. First it asks the radio which chip is inside: on a board with a B it refuses.
 
 If it's interrupted while the letters go back, Beowulf is still there, only without its lists. If it's interrupted while the firmware is being replaced, hold both small buttons on the side while
