@@ -35,6 +35,8 @@ const SHOWN = [
 SHOWN.push("The installer in the browser has put Beowulf on a tester's radio that still had the factory firmware, and updated both of ours.", "What versions 0.3.0 and 0.4.0 brought works: the languages, the call sign, and the first eleven of the apps.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
 if (!UNTRIED.has("exams")) SHOWN.push("The license practice works with all three exams.");
 SHOWN.push(
+  "It looks through the channels of police and fire, 53 of them in about a second, and goes past what only buzzes.",
+  "Digital and ordinary calls are equally loud, measured with the same voice as one and as the other.",
   "It runs on a radio with a B at the end of its first line, too. Its owner has put version 0.8.1 on it.",
   "The installer in the browser has also put the factory firmware back on one of ours.",
   "Digital voices in P25 come in, from a test transmitter of our own and from a real station. Encrypted calls stay silent, and a scan goes past them.",
@@ -44,12 +46,12 @@ SHOWN.push(
   "When a frequency is typed, it says which tone or code somebody has: right for six voices out of six from our own transmitter, and nothing for two without one.",
 );
 const OPEN = [
+  "Police and fire: whether the scan stays with a real call, above all a digital one.",
   ...(UNTRIED.has("exams") ? ["The license practice with all three exams to choose from. With Technician alone it works."] : []),
   "The new functions in depth: how far a message carries, how well a voice in SSB can be understood, whether Morse code is written down right.",
   "The storm alert and the alarm for emergencies. Until they have worked on a real radio, nobody should rely on them.",
   "Digital voices of a real system with several towers, or of one with Phase 2. Both have only come from our own transmitter so far.",
   "What the radio sends: its frequency, its width and its sound haven't been measured.",
-  ...(UNTRIED.has("police") ? ["Police and fire by name: whether the radio finds a real call among dozens of channels."] : []),
   "Aircraft: none have been heard so far.",
   "The battery saver, hands-free talking, touch tones, and the squelch levels.",
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
@@ -58,6 +60,7 @@ const OPEN = [
   ...(UNTRIED.has("stock-python") ? ["The way back to the factory firmware with the program for Python. From the browser it works."] : []),
 ];
 const VERSIONS = [
+  ["0.9.0", "2027-01-01", "Police & Fire: 35,443 police, fire, ambulance, town and county stations by name, the nearest first, and the radio looks through each one's channels by itself. Digital calls are as loud as ordinary ones, wherever the knob is. The search for FM stations stops where one plays. And a radio with a B can go back to Baofeng's firmware, too."],
   ["0.8.1", "2027-01-01", "About thirty bugs fixed. The installer now always asks before it replaces firmware it can't see. A search for FM stations goes on after the weather, no key gets lost when you type fast, two radios with the same call sign can write to each other, and digital calls rattle less at their beginning."],
   ["0.8.0", "2027-01-01", "Beeps of its own: one tells you when you can talk, one tells the others that you're done. Morse, a horn, a dragon or a sword, and off until you choose one."],
   ["0.7.1", "2026-12-31", "\"What do I say?\" tells you first that others will hear you when you hold the talk button, and on which channel."],
