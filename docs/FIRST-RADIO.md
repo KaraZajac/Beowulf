@@ -49,7 +49,7 @@ perfectly. What exactly was tried on it we don't know.
 - **The new functions in depth.** They work, and nobody knows more than that: how far a message carries and how many get lost, how well a voice in SSB can be understood, whether the Morse is written down right.
 - "Find a transmitter" with a real one: where the chip's meter ends, and what its filter holds back beside a signal. One radio with "Hide a radio" and the other one looking for it shows both.
 - What it sends, measured with a receiver on a computer.
-- Radios whose first line ends with a B.
+- **Radios whose first line ends with a B:** one runs 0.8.1 since 2027-01-01, a user's ([their words](https://github.com/KaraZajac/Beowulf/issues/2)), and that's all we know. Whether it hears and talks as well as the others, nobody has said yet.
 
 ## What the first two radios taught
 

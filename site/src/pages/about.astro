@@ -35,6 +35,7 @@ const SHOWN = [
 SHOWN.push("The installer in the browser has put Beowulf on a tester's radio that still had the factory firmware, and updated both of ours.", "What versions 0.3.0 and 0.4.0 brought works: the languages, the call sign, and the first eleven of the apps.", "Messages arrive: one radio sent a text, the other one showed it, and the first one said \"delivered\".", "CHIRP has read the channels from one of them, and brought the changes back to it.");
 if (!UNTRIED.has("exams")) SHOWN.push("The license practice works with all three exams.");
 SHOWN.push(
+  "It runs on a radio with a B at the end of its first line, too. Its owner has put version 0.8.1 on it.",
   "The installer in the browser has also put the factory firmware back on one of ours.",
   "Digital voices in P25 come in, from a test transmitter of our own and from a real station. Encrypted calls stay silent, and a scan goes past them.",
   "On 800 and 900 MHz it hears what's there, but less than a receiver made for it.",
@@ -52,7 +53,7 @@ const OPEN = [
   "The battery saver, hands-free talking, touch tones, and the squelch levels.",
   "Finding a friend's channel, searching the bands, hearing others without the repeater, and noticing that it's somewhere else.",
   "Channels from a file, and a call that stops the music.",
-  "Radios with a B at the end of their first line.",
+  "Radios with a B at the end of their first line, in depth. Beowulf runs on one, and that's all we know so far.",
   ...(UNTRIED.has("stock-python") ? ["The way back to the factory firmware with the program for Python. From the browser it works."] : []),
 ];
 const VERSIONS = [
@@ -112,7 +113,7 @@ const LISTS = [
     <section id="stands">
       <h2>Where it stands</h2>
       <p>
-        Beowulf has been running on real radios since {day(FIRST_RADIO)}: on our two, and since the next day on a tester's, too. Before that it only ran in an emulator, and most of its tests still
+        Beowulf has been running on real radios since {day(FIRST_RADIO)}: on our two, since the next day on a tester's, and since January 1, 2027 on one with a B, the other kind that it's made for. Before that it only ran in an emulator, and most of its tests still
         happen there. So part of what it does hasn't been tried on a real radio yet.
       </p>
       {
@@ -211,7 +212,7 @@ const LISTS = [
         </p>
       </div>
       <ul>
-        <li>You have a radio with a B at the end of its first line? Beowulf hasn't been on a real one. <a href={`${SOURCE}/blob/main/docs/FIRST-RADIO.md#trying-it-on-another-radio`}>What to look at</a></li>
+        <li>You have a radio with a B at the end of its first line? Beowulf runs on one of those, and we'd like to know how well. <a href={`${SOURCE}/blob/main/docs/FIRST-RADIO.md#trying-it-on-another-radio`}>What to look at</a></li>
         <li>You know a repeater that's missing or wrong? Tell us, and where the people who run it say so. <a href={`${SOURCE}/blob/main/lists/README.md`}>What may go into the list</a></li>
         <li>You grew up with one of the radio's fifteen other languages? Nobody who did has read its words yet. <a href={`${SOURCE}/tree/main/firmware/languages`}>All of them, with the English beside them</a></li>
       </ul>

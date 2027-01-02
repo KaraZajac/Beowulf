@@ -1,7 +1,7 @@
 # The dumper
 
-Gets a complete copy of Baofeng's factory firmware out of two radios of the same version. **It has done that with two real ones** (`5RHNRF`, `V0.22`, 2026-12-27), and both were as before afterwards. For the
-board with a B nobody has such a copy yet.
+Gets a complete copy of Baofeng's factory firmware out of two radios of the same version. **It has done that with two real ones** (`5RHNRF`, `V0.22`, 2026-12-27), and both were as before afterwards. On
+2027-01-01 a user did the same with two that say `5RHNRF B`, `V0.07`, and that went as well.
 
 **[docs/STOCK-DUMP.md](../docs/STOCK-DUMP.md) has the steps,** why they work, and what could go wrong. Read it first: a radio that's halfway through has no working firmware.
 

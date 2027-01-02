@@ -25,8 +25,8 @@ the two-pin plug (K1); the USB-C port on the battery only charges.
    calibration doesn't look right in the copy, it stops.
 2. **Asks what the radio's own screen says** (hold 8 while turning it on). Beowulf fits `5RHNRF` and `5RHNRFB`; on any other board it would neither hear nor
    talk.
-3. **Asks for a yes.** On a `5RHNRF` the factory firmware can come back at any time, [see below](#back-to-the-factory-firmware). On a `5RHNRFB` it can't: nobody has a copy. With two of
-   those one can make it first ([STOCK-DUMP.md](../docs/STOCK-DUMP.md)).
+3. **Asks for a yes.** On a `5RHNRF` the factory firmware can come back at any time, [see below](#back-to-the-factory-firmware). For a `5RHNRFB` there's a copy since
+   2027-01-01, too, but this program doesn't have it yet: [how it goes on until then](https://github.com/KaraZajac/baofeng-5rhnrf-stock#how-to-put-it-on).
 4. **Installs the firmware** and checks it on the radio.
 5. **Copies the whole memory chip,** checks the copy, and compares the calibration with the one from before.
 6. **Writes the large letters, the apps, the lists, the languages and the license questions,** only what's new, and checks them. The settings are among the apps. Until then the radio does with its small letters, and without all of that.

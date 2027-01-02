@@ -51,7 +51,7 @@ phone and no internet.
 ## Where it stands
 
 **Beowulf 0.8.1 runs on a real radio since January 1, 2027,** one of ours. 0.6.0 followed every one of 48 digital test calls there. 0.4.0 has been on three radios since December 28, put there from the browser: two are ours, and the third is a
-tester's and still had Baofeng's own firmware. Its owner says that everything worked perfectly. Part of what Beowulf does has only been tried in an emulator so far, the storm alert and the emergency mode among it. Until those have
+tester's and still had Baofeng's own firmware. Its owner says that everything worked perfectly. And since January 1 a user has 0.8.1 on the first radio with a B. Part of what Beowulf does has only been tried in an emulator so far, the storm alert and the emergency mode among it. Until those have
 worked on a real radio, don't rely on them.
 [What has been tried, and what hasn't](docs/FIRST-RADIO.md) · [Everything it can do](docs/PLAN.md#the-screens) · [What each version brought](https://github.com/KaraZajac/Beowulf/releases)
 
@@ -62,7 +62,7 @@ Turn the radio off, hold **8**, turn it on, and read the first line. It takes te
 | First line | Radio chip | Beowulf |
 |---|---|---|
 | `5RHNRF` | FD6818 | **fits.** It runs on three radios that say exactly this, at least two of them with `V0.22` below it |
-| `5RHNRFB`, also with a space or with something behind it: `5RHNRF B`, `5RHNRFB-YP07` | FD6818B | **is made for it, too,** but hasn't been on a real one yet |
+| `5RHNRFB`, also with a space or with something behind it: `5RHNRF B`, `5RHNRFB-YP07` | FD6818B | **fits, too.** It runs on one since January 1, 2027, and that's all we know so far. Digital voices don't work on it |
 | `5RHBK` | BK4819 | not yet |
 | Anything else | another one | no |
 
@@ -92,7 +92,7 @@ If the power goes or the cable comes out, start it again: the part of the radio 
 **A radio that says `5RHNRF` can have Baofeng's firmware back at any time,** from [the browser](https://beowulf.karazajac.io/installer/#back) or with `python3 beowulf.py stock`. That puts Baofeng's V0.22 on it, from
 [a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). Your channels and the calibration stay. From the browser that has worked on a real radio; the program for Python has only met simulated ones so far.
 
-**For a radio with a B there's no way back,** because nobody has a copy of its factory firmware. With two of those radios one could be made: [how](docs/STOCK-DUMP.md).
+**For a radio with a B there's a way back, too,** since January 1, 2027: a user with two of them has given us Baofeng's V0.07. The browser and `beowulf.py stock` don't have it yet. [How to put it on until then](https://github.com/KaraZajac/baofeng-5rhnrf-stock#how-to-put-it-on).
 
 ## May I talk with it?
 
@@ -144,7 +144,7 @@ keys at random, cut the power at every moment of saving, and compare what the ra
 
 ## You can help
 
-- **You have a radio with a B?** Beowulf hasn't been on a real one. [What to look at](docs/FIRST-RADIO.md#trying-it-on-another-radio)
+- **You have a radio with a B?** Beowulf runs on one of those, and we'd like to know how well. [What to look at](docs/FIRST-RADIO.md#trying-it-on-another-radio)
 - **You know a repeater that's missing or wrong?** Tell us, and where the people who run it say so. [What may go into the list](lists/README.md)
 - **You grew up with another language than English?** The radio speaks sixteen: [every word in a text file](firmware/languages), with the English beside it. Nobody who grew up with them has read
   them yet, so please do, and correct what sounds wrong.

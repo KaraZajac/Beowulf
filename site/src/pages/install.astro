@@ -78,11 +78,11 @@ const CHIRP = "https://chirpmyradio.com";
           <h3>It fits</h3>
           <p>No B at the end. The chip is an FD6818, and Beowulf sets it the way Baofeng's own firmware does. It runs on three radios that say exactly this. A UV-5RM Plus can say it, too, but nobody has tried Beowulf on one yet.</p>
         </li>
-        <li class="should">
-          <div class="id" translate="no"><b>5RHNRFB-YP07</b></div>
-          <h3>It should fit</h3>
+        <li class="yes">
+          <div class="id" translate="no"><b>5RHNRF B</b><span>V0.07</span><span>Factory</span></div>
+          <h3>It fits</h3>
           <p>
-            A B at the end, with or without something after it, or with a space before it. That's an FD6818B, and Beowulf notices the difference by itself. It hasn't been on a real one of these yet, and for them there's no way back to the factory firmware.
+            A B at the end, with or without a space before it, or with something after it, as in 5RHNRFB-YP07. That's an FD6818B, and Beowulf notices the difference by itself. It has been running on one of these since January 1, 2027. <a href="#back">The way back</a> takes more than a click there.
           </p>
           <p>Digital voices don't work on it so far.</p>
         </li>
@@ -166,7 +166,7 @@ const CHIRP = "https://chirpmyradio.com";
           <b>If your radio says 5RHNRF, without a B,</b> you can have Baofeng's own firmware back, in version V0.22, right from the browser. That takes a few minutes and no buttons. Your channels
           and the calibration stay, and Beowulf can go on again at any time.
         </p>
-        <p><b>If there's a B at the end,</b> there's no way back: nobody has a copy of that factory firmware.</p>
+        <p><b>If there's a B at the end,</b> there's a way back, too, since January 1, 2027: somebody with two of those radios has given us Baofeng's V0.07. But the installer and the program don't have it yet. <a href="https://github.com/KaraZajac/baofeng-5rhnrf-stock#how-to-put-it-on">How to put it on until then</a></p>
         <Untried what="stock-python">From the browser it has worked on a real radio. The program for Python has only done it with simulated ones so far.</Untried>
         <p class="next">
           <a class="button quiet arrow" href="/installer/#back">
