@@ -3730,13 +3730,13 @@ def test_a_digital_voice_while_the_settings_are_open():
     r.run_ms(500)
     r.sounds.clear()
     r.rf.voices.append(p25_radio.Talk(CALLS, -70, at=r.t_us / 1e6, name="p25-clear.modem", gap=(.27, .29)))
-    # It's looked at again and again, but never for longer than that takes.
+    # It's looked at again and again, but never for longer than that takes: 220 ms at the most (`CHECKED` in radio.rs), 110 to 200 at twelve different moments.
     longest = now = 0
     for _ in range(120):
         r.run_ms(10)
         now = now + 10 if r.enabled else 0
         longest = max(longest, now)
-    assert 50 < longest < 200, f"it's heard after all, for {longest} ms"
+    assert 50 < longest <= 230, f"it's heard after all, for {longest} ms"
     rattled = sum(to - since for since, to in r.sounds)
     assert len(r.sounds) < 2 and rattled < 340, f"what was in the speaker, from when to when: {r.sounds}"
     return f"it rattled for {rattled:.0f} ms"

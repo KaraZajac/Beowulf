@@ -32,6 +32,7 @@ ON_PURPOSE = [
     (0x52, ("digital", "upside down"), "limits for the other kind of tone, unused with a digital code"),
     *((r, HEARS, MODEM) for r in (0x3F, 0x58, 0x59, 0x70)),
     *((r, ALWAYS, "what the modem waits for, and nothing else looks at it") for r in (0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x72)),
+    (0x48, (AIR,), "AM: as much softer as all other voices, which are as loud as a digital one (docs/HARDWARE.md). The others have the factory's volume here, because in this block that's softer still"),
     (0x14, (AIR,), "AM: the gain goes down earlier, as in UV-K5 firmware, so strong stations don't distort"),
     (0x49, (AIR,), "AM: the gain goes down earlier, as in UV-K5 firmware, so strong stations don't distort"),
 ]
