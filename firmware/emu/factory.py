@@ -1,8 +1,8 @@
-"""What does Baofeng's own firmware tell the radio chip on a board that says 5RHNRF? It runs here, on a simulated radio, and every register is written down.
+"""What does Baofeng's own firmware tell the radio chip on a board that says 5RHNRF, and on one that says 5RHNRF B? It runs here, on a simulated radio, and every register is written down.
 
-    python firmware/emu/factory.py          makes factory-5rhnrf.json, a minute and a half
+    python firmware/emu/factory.py          makes factory-5rhnrf.json and factory-5rhnrf-b.json, a minute and a half
 
-test_same_as_factory.py compares Beowulf with that. The firmware is one of the two that are public for this board (amoxu's collection, in reference/). Only numbers are
+test_same_as_factory.py compares Beowulf with that. For the board without a B the firmware is one of the two in amoxu's collection, and for the one with it V0.07, from Kara's repository (reference/get.sh gets both). Only numbers are
 kept: which register holds what, for some channels, while it listens, talks, listens again, and hears somebody, and what its beep at the end of a transmission is made of. Nothing here talks to a real radio.
 """
 import json
@@ -14,10 +14,12 @@ from concurrent.futures import ProcessPoolExecutor
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1] / "loader")]
 import stock  # noqa: E402
-from radio import ITS_OWN, PLAIN, calibrated, write_channel  # noqa: E402
+from radio import ITS_OWN, PLAIN, WITH_B, calibrated, write_channel  # noqa: E402
 
 VERSION = "5RH_NRF_Fangti_V0.14_231124"
 FILE = HERE / "factory-5rhnrf.json"
+V007, FILE_B = HERE.parents[1] / "reference/baofeng-5rhnrf-stock/Baofeng_UV-5RM_5RHNRF-B_V0.07.BF", HERE / "factory-5rhnrf-b.json"
+stock.VERSIONS[V007.stem] = V007
 # name, hears, talks, tones, power (0 high, 1 low, 2 medium), flags (0x40 narrow, 4 scan)
 CHANNELS = [
     ("2 m simplex", 146_520_000, 146_520_000, (0, 0), 0, 4),
@@ -52,12 +54,19 @@ class Chip(stock.parts.Rf):
         return PLAIN if a == 0 else super().read(a) | 0xC400 * (a == 0x0C and self.tone_match)
 
 
-def recorded(channel):
+class ChipB(stock.parts.Rf):
+    """And the one on a board with a B."""
+
+    def read(self, a):
+        return WITH_B if a == 0 else super().read(a) | 0xC400 * (a == 0x0C and self.tone_match)
+
+
+def recorded(channel, version=VERSION, chip=Chip):
     name, hears, talks, tones, power, flags = channel
     m = calibration(channel)
     write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
-    stock.parts.Rf = Chip
-    r = stock.Stock(VERSION, bytes(m))
+    stock.parts.Rf = chip
+    r = stock.Stock(version, bytes(m))
 
     def listening():
         """It goes back and forth between two places in its memory that both hold this channel. In between the antenna is on neither side."""
@@ -113,16 +122,27 @@ def end_beep():
     return out
 
 
+def recorded_b(channel):
+    return recorded(channel, V007.stem, ChipB)
+
+
+def written(file, version, channels, beep=None):
+    lines = [f'  {json.dumps(n)}: {{\n' + ",\n".join(f"    {json.dumps(s)}: {json.dumps(regs)}" for s, regs in states.items()) + "\n  }" for n, states in channels.items()]
+    file.write_text(f'{{"from": "{version}.BF",\n' + (f' "end beep": {json.dumps(beep)},\n' if beep else "") + ' "channels": {\n' + ",\n".join(lines) + "\n}}\n")
+    for n, states in channels.items():
+        print(n, *(f"{s}: {len(regs)}" for s, regs in states.items()), sep=", ")
+
+
 def main():
+    if V007.exists():
+        with ProcessPoolExecutor(max(2, (os.cpu_count() or 4) - 4)) as pool:
+            written(FILE_B, V007.stem, dict(pool.map(recorded_b, CHANNELS)))
     with ProcessPoolExecutor(max(2, (os.cpu_count() or 4) - 4)) as pool:
         beep = pool.submit(end_beep)
         channels = dict(pool.map(recorded, CHANNELS))
         beep = beep.result()
-    lines = [f'  {json.dumps(n)}: {{\n' + ",\n".join(f"    {json.dumps(s)}: {json.dumps(regs)}" for s, regs in states.items()) + "\n  }" for n, states in channels.items()]
-    FILE.write_text(f'{{"from": "{VERSION}.BF",\n "end beep": {json.dumps(beep)},\n "channels": {{\n' + ",\n".join(lines) + "\n}}\n")
     print("its end beep:", beep)
-    for n, states in channels.items():
-        print(n, *(f"{s}: {len(regs)}" for s, regs in states.items()), sep=", ")
+    written(FILE, VERSION, channels, beep)
 
 
 if __name__ == "__main__":

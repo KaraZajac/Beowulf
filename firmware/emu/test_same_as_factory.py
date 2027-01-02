@@ -1,4 +1,4 @@
-"""Does Beowulf set the plain radio chip, on boards that say 5RHNRF, the way Baofeng's own firmware does?
+"""Does Beowulf set the radio chip the way Baofeng's own firmware does, on boards that say 5RHNRF and on those that say 5RHNRF B?
 
     python firmware/emu/test_same_as_factory.py
 
@@ -10,8 +10,8 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
-from factory import CHANNELS, FILE, calibration
-from radio import PLAIN, Radio, Voice, write_channel
+from factory import CHANNELS, FILE, FILE_B, calibration
+from radio import PLAIN, WITH_B, Radio, Voice, write_channel
 from test_firmware import HAM, remember, said_who
 
 HEARS, AIR = ("listening", "listening again", "hearing"), "aircraft"
@@ -37,12 +37,27 @@ ON_PURPOSE = [
     (0x49, (AIR,), "AM: the gain goes down earlier, as in UV-K5 firmware, so strong stations don't distort"),
 ]
 
+# On the board with a B, Beowulf has nearly everything from Kestrel, which runs on real radios with that chip (test_same_as_kestrel.py). Baofeng's V0.07 is known since 2027-01-01, and does a lot of it in another way. Nobody has measured which
+# one is better, so this only says where they differ. What isn't in here has to be the same.
+KESTRELS = {0x13: "gain", 0x14: "gain", 0x17: "?", 0x1C: "?", 0x1D: "?", 0x1F: "?", 0x24: "dialing tones", 0x25: "?", 0x26: "?", 0x2B: "?", 0x2C: "?", 0x33: "the chip's own bits, and the antenna",
+            0x36: "the output stage is off while it listens", 0x3A: "?", 0x3D: "the way to the sound", 0x3F: "what calls", 0x40: "how loud a voice is sent", 0x43: "width", 0x44: "the sound of a voice", 0x45: "the sound of a voice",
+            0x46: "hands-free", 0x47: "the way to the speaker", 0x48: "volume", 0x49: "gain", 0x4A: "?", 0x4C: "?", 0x4D: "squelch", 0x4E: "squelch", 0x4F: "squelch", 0x52: "limits for the tones",
+            0x54: "the sound of a voice", 0x55: "the sound of a voice", 0x5C: "the modem", 0x5D: "the modem", 0x70: "oscillators", 0x71: "oscillators", 0x72: "oscillators", 0x73: "the automatic frequency control", 0x74: "the sound of a voice",
+            0x75: "the sound of a voice", 0x7D: "the microphone"}
+# Bit 13 of 0x51 turns a digital code upside down. Baofeng has it the other way round on this chip than on the plain one, while it listens and while it talks, and Beowulf has it the same on both. So one of them may be wrong on a radio with a B:
+# a user who has one with each firmware has been asked (https://github.com/KaraZajac/Beowulf/issues/2).
+ASKED = {(0x51, "digital"), (0x51, "upside down")}
 
-def registers(channel):
+
+def registers_b(channel):
+    return registers(channel, WITH_B)
+
+
+def registers(channel, chip=PLAIN):
     name, hears, talks, tones, power, flags = channel
     m = calibration(channel)
     write_channel(m, 1, name[:12], hears, talks, tones, power, flags)
-    r = Radio(nor=bytes(said_who(remember(m, HAM, group=8), b"")), chip=PLAIN)
+    r = Radio(nor=bytes(said_who(remember(m, HAM, group=8), b"")), chip=chip)
     r.run_ms(2_600)
     out = {"listening": dict(r.rf.regs)}
     if talks:
@@ -106,7 +121,21 @@ def main():
     print(("ok    " if ours == [strong] * 3 else "DIFF  ") + f"the end beep: its notes are as strong as Baofeng's own ({strong:#04x}, {[hex(x) for x in ours]})")
     idle = {r for r, _, _ in ON_PURPOSE} - used
     assert not idle, f"no longer different: {', '.join(f'{r:#04x}' for r in sorted(idle))}"
-    print("the same as Baofeng's own everywhere" if not bad else f"{bad} differences")
+    theirs, used = json.loads(FILE_B.read_text())["channels"], set()
+    with ProcessPoolExecutor(max(2, (os.cpu_count() or 4) - 2)) as pool:
+        for name, mine in pool.map(registers_b, CHANNELS):
+            for state, regs in mine.items():
+                want = {int(k, 16): int(v, 16) for k, v in theirs[name][state].items()}
+                diff = [a for a in sorted(set(want) | set(regs)) if want.get(a) != regs.get(a) and a != 0x0C]
+                used |= {a for a in diff if a in KESTRELS} | {(a, name) for a in diff if (a, name) in ASKED}
+                rest = [a for a in diff if a not in KESTRELS and (a, name) not in ASKED]
+                bad += bool(rest)
+                print(("ok    " if not rest else "DIFF  ") + f"with a B, {name}, {state}: {len(regs)} registers, {len(diff)} of them as Kestrel has them")
+                for a in rest:
+                    print(f"        {a:#04x}: Baofeng {want.get(a)}, Beowulf {regs.get(a)}")
+    idle = (set(KESTRELS) | ASKED) - used
+    assert not idle, f"no longer different with a B: {sorted(map(str, idle))}"
+    print("the same as Baofeng's own everywhere, but for what's known" if not bad else f"{bad} differences")
     return bool(bad)
 
 

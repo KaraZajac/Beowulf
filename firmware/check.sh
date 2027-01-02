@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the firmware and runs every test: the screens and rules on the computer, the real firmware file in the emulated radio, and a
-# comparison of the radio chip's registers with Kestrel's (FD6818B) and with those of Baofeng's own firmware (FD6818). Short texts go back and forth with Kestrel's own firmware.
+# comparison of the radio chip's registers with Kestrel's (FD6818B) and with those of Baofeng's own firmware (both). Short texts go back and forth with Kestrel's own firmware.
 #   ./check.sh            everything
 #   ./check.sh voice      only the emulator tests with "voice" in their name
 #   ./check.sh lint       only Rust's strict checker, clippy. It has to be silent: the rules that don't count here stand in Cargo.toml, each with its reason

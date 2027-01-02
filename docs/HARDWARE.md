@@ -58,6 +58,15 @@ On boards that say `5RHNRF`. It calls itself `0x4819` and has the registers of a
   the chip's cleanness tells it noise from somebody, however strong the noise is; beside it nothing does, so it looks at the frequency itself once a second.
 - Below 174 MHz it reads signals 20 to 25 dB too strong, as [UV-K5 firmware](https://github.com/egzumer/uv-k5-firmware-custom) corrects it. Not measured on this board yet.
 
+### What Baofeng tells the one with the B
+
+V0.07 runs in our emulator since 2027-01-01 ([where it's from](STOCK-DUMP.md)). Until then only Kestrel said how an FD6818B wants to be set, and that's what Beowulf has. On ten channels, listening and talking, Baofeng's own firmware sets some 55 registers, and does about half of them in another way: gain (`0x13`), the filters
+(`0x1C` to `0x1F`, `0x2C`), the sound of a voice that's sent and heard (`0x44`, `0x45`, `0x54`, `0x55`, `0x74`, `0x75`), the squelch (`0x4D` to `0x4F`), the microphone (`0x7D`). Kestrel runs on real radios with that chip, so its way works. Which one is better nobody has measured. `firmware/emu/factory-5rhnrf-b.json` has all the
+numbers, and `test_same_as_factory.py` says where the two differ.
+
+**Digital codes may be upside down.** Bit 13 of `0x51` turns a code around. For the same channel Baofeng has it the other way round on this chip than on the plain one, while it listens and while it talks. Beowulf and Kestrel have it the same on both. Two radios with the same firmware understand each other either way, so nobody would have
+noticed. [Asked on 2027-01-01](https://github.com/KaraZajac/Beowulf/issues/2).
+
 ### The UV-5RM Plus
 
 It says `5RHNRF` as well. **Read in the source of [UV-5RM-PLUS-Radio-Mod](https://github.com/jakegarrett13-afk/UV-5RM-PLUS-Radio-Mod) on 2026-12-28, not tried:** it's the same board with a 10-watt output stage. Its pins are those of the ordinary radio with this board, one by one
