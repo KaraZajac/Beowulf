@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import { lists, many } from "../lib/facts.js";
 import { RADIOS } from "../lib/stage.js";
 import { besideBars, besidePick, besideTable } from "../radio/beside.js";
 import "../radio/beside.css";
@@ -21,7 +22,7 @@ import "../styles/compare.css";
     <div class="wide page">
       <section>
         <h2>More repeaters than a $750 radio</h2>
-        <p class="soft">How many each one has built in, and what it costs.</p>
+        <p class="soft">How many each one has built in, and what it costs. Beowulf's {many(lists.safety.stations)} police, fire, town and county stations come on top.</p>
         <div class="bars" id="bars">
           <div class="head" aria-hidden="true"><span></span><span>Price</span><span>Repeaters built in</span></div>
           <Fragment set:html={besideBars()} />

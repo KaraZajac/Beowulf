@@ -1,6 +1,6 @@
 // The front page: the radio acts out what one reads, and sets itself up at the visitor's place.
 import { lists, goTo, start, still, touched } from "./radio.js";
-import { read } from "./lists.js";
+import { read, stations } from "./lists.js";
 import { around, drawMap, find } from "./map.js";
 import { press } from "../radio/player.js";
 import { small } from "./mini.js";
@@ -93,9 +93,17 @@ new IntersectionObserver(([e], watch) => {
   watch.disconnect();
   map = drawMap(mapBox, known, { still: still.matches, pick: (code) => setUp(code, "map") });
   if (!near.hidden) map.put(zip);
+  // Who's around of police, fire and towns is in a file of its own, and comes after everything else. Where they all are is worked out once somebody wants to see it.
+  let placed = false;
   all("#layers input").forEach((box) => {
-    map.show(box.value, box.checked);
-    box.addEventListener("change", () => map.show(box.value, box.checked));
+    const show = () => {
+      map.show(box.value, box.checked);
+      if (box.value !== "safety" || !box.checked || placed) return;
+      placed = true;
+      radio.around.then((pack) => pack && map.add("safety", stations(pack)));
+    };
+    show();
+    box.addEventListener("change", show);
   });
   mapBox.classList.add("drawn");
 }, { rootMargin: "600px" }).observe(mapBox);

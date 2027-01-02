@@ -109,7 +109,10 @@ export async function start({ heard = () => {} } = {}) {
     new Uint8Array(memory.buffer, at, all.length).set(all);
   }).catch(() => {});
   // And so does who's around of police, fire and towns: that's half a megabyte, and only one of ten groups.
-  radio.around = get(near).then((all) => radio.nearby(all)).catch(() => {});
+  radio.around = get(near).then((all) => {
+    radio.nearby(all);
+    return all;
+  }).catch(() => null);
   stage.radio = radio; // for scripts/test.mjs, and for whoever is curious
   return radio;
 }

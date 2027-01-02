@@ -116,6 +116,10 @@ const tests = [
     const before = await p.evaluate(() => document.querySelector("#map canvas").toDataURL().length);
     await p.locator("#layers label", { hasText: "Airports" }).click();
     check("another layer on the map", (await p.evaluate(() => document.querySelector("#map canvas").toDataURL().length)) !== before);
+    const green = () => p.evaluate(() => { const c = document.querySelector("#map canvas"), b = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < b.length; i += 4) n += b[i + 1] > b[i] + 40 && b[i + 1] > b[i + 2] + 15; return n; });
+    check("police, fire and towns aren't on it before somebody wants them", (await green()) === 0);
+    await p.locator("#layers label", { hasText: "Police" }).click();
+    check("and then they are, all over the country", await until(async () => (await green()) > 5_000), await green());
     await p.waitForTimeout(500);
     await shot(p, "test-map");
     await p.reload();

@@ -4,7 +4,7 @@ import { say } from "./say.js";
 import { SHEET, project, unproject } from "./usa.js";
 
 // Drawn in this order. The colors are told apart by everybody on this ground; see README.md.
-const LAYERS = { music: ["#e35a36", 1.5], airports: ["#3a86f5", 2.2], repeaters: ["#cba6f7", 2.5], weather: ["#dfe04a", 3.1] };
+const LAYERS = { music: ["#e35a36", 1.5], safety: ["#46c98b", 1.5], airports: ["#3a86f5", 2.2], repeaters: ["#cba6f7", 2.5], weather: ["#dfe04a", 3.1] };
 const GROUND = ["#62508f", 1.3];
 const [W, H] = SHEET;
 
@@ -18,7 +18,8 @@ const sheet = (xy) => {
 export function drawMap(box, lists, { pick, still }) {
   const [dots, over] = box.querySelectorAll("canvas"), d = dots.getContext("2d"), o = over.getContext("2d");
   const at = { ground: sheet(lists.zips.xy) };
-  for (const k in LAYERS) at[k] = sheet(lists[k].xy);
+  // Police, fire and towns come later, if somebody wants to see them (`add`).
+  for (const k in LAYERS) at[k] = sheet(lists[k]?.xy ?? []);
   const shown = new Set(["repeaters"]);
   let k = 1, here = null, finger = null, began = 0, busy = false;
 
@@ -109,6 +110,10 @@ export function drawMap(box, lists, { pick, still }) {
   });
 
   return {
+    add(name, xy) {
+      at[name] = sheet(xy);
+      draw();
+    },
     show(name, on) {
       on ? shown.add(name) : shown.delete(name);
       draw();

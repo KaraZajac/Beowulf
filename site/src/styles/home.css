@@ -35,7 +35,7 @@ html:not(.js) #map,html:not(.js) #layers{display:none}
 #layers input:checked+span{background:var(--night-2);box-shadow:inset 0 0 0 1.5px var(--dot)}
 #layers input:checked+span i{background:var(--dot)}
 #layers input:focus-visible+span{outline:3px solid #f9e2af;outline-offset:2px}
-#layers .repeaters{--dot:#cba6f7}#layers .airports{--dot:#3a86f5}#layers .weather{--dot:#dfe04a}#layers .music{--dot:#e35a36}
+#layers .repeaters{--dot:#cba6f7}#layers .airports{--dot:#3a86f5}#layers .weather{--dot:#dfe04a}#layers .music{--dot:#e35a36}#layers .safety{--dot:#46c98b}
 #near{margin-top:22px;border-top:1px solid var(--night-line);padding-top:18px}
 #near dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 20px;margin:12px 0 0;font-size:17px;line-height:1.4}
 #near dt{color:var(--night-soft)}

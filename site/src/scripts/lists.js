@@ -66,6 +66,38 @@ export function read(bytes) {
   return out;
 }
 
+/** Where the stations of police, fire, towns and counties are, all over the country: from a list of its own, lists/safety.pack (docs/LISTS.md). Who they are only the radio reads. */
+export function stations(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.length);
+  if (String.fromCharCode(...b.subarray(0, 4)) !== "BEOP" || b[4] !== 1) throw new Error("not a pack this page can read");
+  const squares = v.getUint16(8, true), table = v.getUint32(40, true), behind = table + 7 * squares, xy = [];
+  let at = 0;
+  const bits = (n) => {
+    let x = 0;
+    for (; n > 0; n--, at++) x = (x << 1) | ((b[at >> 3] >> (7 - (at & 7))) & 1);
+    return x;
+  };
+  // So many ones, a zero, and the rest in k bits.
+  const rice = (k) => {
+    let n = 0;
+    while (bits(1)) n++;
+    return (n << k) | bits(k);
+  };
+  for (let i = 0; i < squares; i++) {
+    const e = table + 7 * i, number = v.getUint16(e, true);
+    at = 8 * (behind + (b[e + 2] | (b[e + 3] << 8) | (b[e + 4] << 16)));
+    for (let n = v.getUint16(e + 5, true); n > 0; n--) {
+      // What it is and what it's called, then how far north and east in the square, and all its frequencies.
+      at += 18;
+      const north = bits(6), east = bits(6);
+      xy.push((number & 127) - 181 + (east + 0.5) / 64, (number >> 7) + 17 + (north + 0.5) / 64);
+      const many = rice(2), k = bits(4);
+      for (let f = 0; f <= many; f++) rice(k);
+    }
+  }
+  return Float32Array.from(xy);
+}
+
 // Distances and directions as the radio works them out, in whole numbers, so that the page never says 12 miles where the radio's screen says 11.
 // Places are counted in 1/256 degree from 17 north and 181 west, distances in 1/4096 degree. The same as cosine(), way() and near() in lists.rs.
 const TURN = (180 * 256) ** 2;

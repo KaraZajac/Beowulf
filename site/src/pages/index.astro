@@ -18,13 +18,14 @@ const LAYERS = [
   ["airports", "Airports", lists.airports, false],
   ["weather", "Weather stations", lists.weather, false],
   ["music", "FM transmitters", lists.fm, false],
+  ["safety", "Police, fire & towns", lists.safety.stations, false],
 ] as const;
 ---
 
 <Base
   front
   title="Beowulf: your way into ham radio, on a Baofeng UV-5RM"
-  description="Free firmware for the Baofeng UV-5RM, for people who want to get into ham radio. It finds the repeaters around your ZIP code, explains what hams say, teaches Morse code, and practices for the license exam. Press the real thing in your browser."
+  description="Free firmware for the Baofeng UV-5RM, for people who want to get into ham radio. It finds the repeaters, police and fire around your ZIP code, explains what hams say, teaches Morse code, and practices for the license exam. Press the real thing in your browser."
 >
   <div class="home with-radio wide">
     <section class="hero opening lilac">
@@ -249,7 +250,7 @@ const LAYERS = [
   <section class="night block" data-own-keys>
     <div class="wide">
       <h2>A $40 radio with the brains of a $500 one</h2>
-      <p class="soft">And with more repeaters than one for $750: how many each radio has built in, and what it costs.</p>
+      <p class="soft">And with more repeaters than one for $750: how many each radio has built in, and what it costs. Beowulf's {many(lists.safety.stations)} police, fire, town and county stations come on top.</p>
       <div class="bars" id="bars">
         <div class="head" aria-hidden="true"><span></span><span>Price</span><span>Repeaters built in</span></div>
         <Fragment set:html={besideBars()} />
