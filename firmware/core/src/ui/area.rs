@@ -190,7 +190,8 @@ impl Ui {
             }
             put_in(c, t.text(), at(2, 105).head().mid(), 158);
             if self.zip.is_none() {
-                keycaps::alone(c, Cap::Band, Line::new().say(Say::FindMe, m).text(), 95);
+                // In the rows that the line above wipes with either font: a radio may not have the large letters.
+                keycaps::alone(c, Cap::Band, Line::new().say(Say::FindMe, m).text(), 96);
             }
         }
         // Green goes on, skips the question, or has nothing to do yet. Red deletes, then leads back.

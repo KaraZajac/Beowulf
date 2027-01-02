@@ -79,8 +79,11 @@ pub fn fill<C: Canvas>(c: &mut C, x: i16, y: i16, w: i16, h: i16, color: Color) 
     }
 }
 
-/// A small picture of one colour: 16 dots wide at most, one number per row, its highest used bit on the left.
+/// A small picture of one colour: 16 dots wide at most, one number per row, its highest used bit on the left. None that would reach over the edge: beside a word without an end, as in a radio whose words are missing.
 pub fn stamp<C: Canvas>(c: &mut C, x: i16, y: i16, w: i16, rows: &[u16], ink: Color, paper: Color) {
+    if x < 0 || x + w > W {
+        return;
+    }
     c.open(x, y, w, rows.len() as i16);
     for r in rows {
         for k in (0..w).rev() {

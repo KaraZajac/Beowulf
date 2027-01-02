@@ -1134,6 +1134,29 @@ def test_beside_its_twin():
     same(beside_its_twin(Body("beowulf", nor=with_apps(nor), battery_adc=2400, on_air=air), beside.FIRST[1:]), [], "differences")
 
 
+def test_every_app_without_its_words():
+    """A radio has its apps, but the words for them never came, or an update has just broken off. What it shows then is nonsense, and stays on the screen: a picture of every app arrives over the cable, whole."""
+    nor = factory_chip()
+    nor[0x1_0000:0x1_0000 + len(SMALL.read_bytes())] = SMALL.read_bytes()
+    port = Body("beowulf", nor=with_apps(nor))
+    port.run(1_500)
+    radio = beowulf.Beowulf(port)
+    assert radio.hello(times=20)
+
+    def press(*keys):
+        for k in keys:
+            radio.key(k.rstrip("!"), held=k.endswith("!"))
+            port.wait(0.2)
+    lost, apps = [], re.findall(r"^(\w+) [0-9A-F]{6}$", (PROJECT / "firmware/core/src/ui/icons.txt").read_text(), re.M)
+    press("EXIT!")
+    for n, app in enumerate(apps):
+        press("EXIT!", "VFO", *["DOWN"] * n, "MENU")
+        port.wait(0.5)
+        if radio.picture() is None:
+            lost.append(app)
+    same((len(apps), lost), (16, []), "apps, and those whose picture doesn't arrive")
+
+
 def test_beside_its_twin_and_not_fine():
     found = beside_its_twin(Worn("beowulf"), [])
     same([f.split(":")[0] for f in found], ["family 1", "own channels", "sectors that nobody may write have changed"], "\n".join(found))

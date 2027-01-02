@@ -2,7 +2,7 @@
 //!
 //!     cargo run --release --features picture --example position -- FILE [LISTS]
 //!
-//! For each place the file has 8 bytes for where it is (two floats: degrees north, degrees east), 206 for how strong every 100 kHz from 87.5 MHz on came in, and 7 for the weather channels (dBm and 200; 80 is nobody). A fourth of the
+//! Of up to 40 places it also says each one's own. For each place the file has 8 bytes for where it is (two floats: degrees north, degrees east), 206 for how strong every 100 kHz from 87.5 MHz on came in, and 7 for the weather channels (dBm and 200; 80 is nobody). A fourth of the
 //! places each are in the open, among hills, in a house, and beside a computer.
 
 use beowulf_core::lists::AT;
@@ -72,8 +72,16 @@ fn main() {
     let mut all = results.into_inner().unwrap();
     all.sort_by_key(|r| r.0);
     println!("{many} places, each {} KB read in {} pieces of work, {} KB of that in the rough round", bytes.into_inner() / many as u64 / 1_000, pieces.into_inner() / many as u64, rough.into_inner() / many as u64 / 1_000);
+    if many <= 40 {
+        for (n, off, f) in &all {
+            println!("{:2}: {off:5.1} miles off, give or take {:2}, {}", n + 1, f.miles, if f.sure { "sure" } else { "not sure" });
+        }
+    }
     for (k, name) in ["in the open", "among hills", "in a house", "beside a computer"].into_iter().enumerate() {
         let mine: Vec<_> = all.iter().filter(|r| r.0 * 4 / many == k).collect();
+        if mine.is_empty() {
+            continue;
+        }
         let sorted = |sure: bool| {
             let mut v: Vec<f64> = mine.iter().filter(|r| !sure || r.2.sure).map(|r| r.1).collect();
             v.sort_by(f64::total_cmp);
