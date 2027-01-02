@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Yalnız güçlüler
 About          | 14 | About                    | Hakkında
 Lists          | 11 | Lists of                 | Listeler
 Free           | 22 | Free software, GPL 3     | Özgür yazılım, GPL 3
+Position       | 19 | Where am I?              | Neredeyim?
+Outside1       | 22 | For best results,        | En iyi sonuç
+Outside2       | 22 | go outside.              | dışarıda.
+Listens1       | 22 | It listens to the FM     | Yarım dakika boyunca
+Listens2       | 22 | stations around you      | çevrendeki FM
+Listens3       | 22 | for half a minute.       | istasyonlarını dinler.
+Listening      | 22 | Listening...             | Dinliyor...
+Thinking       | 22 | Comparing...             | Karşılaştırıyor...
+HowMany        | 22 | # stations               | # istasyon
+ProbablyNear   | 22 | Probably near            | Muhtemelen burası:
+GiveOrTake     | 22 | give or take # miles     | # mil yanılabilir
+GridSquare     | 17 | Grid square              | Konum karesi
+NotSure        | 22 | Not sure                 | Emin değil
+NotSure1       | 22 | Go outside and try       | Dışarıda tekrar dene
+NotSure2       | 22 | again, or type your      | ya da ZIP kodunu
+NotSure3       | 22 | ZIP code.                | yaz.
+WhichPlace     | 21 | Which place is this?     | Burası hangi yer?
+FindMe         | 14 | Find me                  | Beni bul
 MatchTitle     | 21 | Match a radio            | Telsizi kopyala
 Match1         | 22 | Hold down talk on it,    | Ötekinin mandalını
 Match2         | 22 | close to this one.       | buna yakın basılı tut.
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | Kaydet
 KeyWipe        |  8 | Erase                    | Sil
 KeyGo          |  8 | Go here                  | Buraya
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyStop        |  8 | Stop                     | Dur
 KeyWrite       |  8 | Write                    | Yaz
 KeySend        |  8 | Send                     | Gönder
 KeyPhrases     | 10 | Phrases                  | Kalıplar

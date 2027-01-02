@@ -34,7 +34,7 @@ fn nothing_goes_into_a_repeater_after_hearing_directly() {
         for _ in 0..1_000 {
             b.wait(5, &SILENCE);
             if let Some(Probe::Level(_)) = b.ui.probe(&mut b.chip) {
-                b.ui.answer(Answer::Level(-121), 5);
+                b.ui.answer(Answer::Level(-121), 5, &mut b.chip);
             }
             b.ui.text_round(false, false, &mut b.chip);
             assert_eq!(b.ui.permit(), None, "{app:?} sends");
@@ -56,7 +56,7 @@ fn nobody_gets_past_the_ends() {
         for _ in 0..3 * 49 {
             let Some(Probe::Level(t)) = b.ui.probe(&mut b.chip) else { panic!() };
             assert!(tunes(t.hears), "on {khz} it listens to {}", t.hears);
-            b.ui.answer(Answer::Level(if t.hears > 868_900_000 { -60 } else { -120 }), 10);
+            b.ui.answer(Answer::Level(if t.hears > 868_900_000 { -60 } else { -120 }), 10, &mut b.chip);
         }
         b.check(&SILENCE);
         b.keys("m");

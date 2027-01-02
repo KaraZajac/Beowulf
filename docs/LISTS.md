@@ -7,6 +7,7 @@ unpacked. `firmware/core/src/lists.rs` reads it. Since 0.9.0 there's a second fi
 | List | Entries | From | Allowed |
 |---|---|---|---|
 | ZIP codes | 33,780 | Census Bureau, gazetteer 2024 | public domain |
+| Towns that say where somebody is | 1,900 | Census Bureau, how many people live where, 2024 | public domain |
 | Ham repeaters | 10,294 | [HearHam](https://hearham.com) 8,183 | "free to use and free to use in your application" |
 | | | [Indiana Ham Radio](https://indianahamradio.com/data) 119, put together from the clubs' own pages, each checked and dated | "Ours. Use it freely." |
 | | | [our own list](../lists/README.md) 1,992, from 636 pages of clubs and networks | ours |
@@ -40,8 +41,8 @@ It may take 640 KB. Behind it 32 KB are free, from `0x0B8000` on come the Englis
 
 Numbers have the low byte first. Positions are in 1/256 degree (0.27 miles), counted from 17° north and 181° west.
 
-**Header, 64 bytes:** `BEOL`, the version (3), how many lists (5), how many emergency channels, a spare byte, a name (16 letters), the sources' date as `yyyymmdd` (4 bytes),
-the length of the whole file (4), CRC-32 of everything after the header (4), where the five lists begin (4 bytes each), spare bytes, CRC-16
+**Header, 64 bytes:** `BEOL`, the version (3), how many lists (6), how many emergency channels, a spare byte, a name (16 letters), the sources' date as `yyyymmdd` (4 bytes),
+the length of the whole file (4), CRC-32 of everything after the header (4), where the lists begin (4 bytes each; the sixth is there since 0.10.0, and `FFFFFFFF` before), spare bytes, CRC-16
 of the header (2). Offsets count from the start of the file.
 
 **Emergency channels.** Right behind the header, 32 bytes each, in the form in which CHIRP and the factory keep a channel.
@@ -59,8 +60,10 @@ first two bytes of each say where in the square it is.
 | Repeater, 21 bytes | step of 2.5 kHz through 144 to 148, 222 to 225 and 420 to 450 MHz (14 bits) and the shift (2 bits: none, down, up, unusual); tone (1); call sign (4); town (12) |
 | Airport, 18 + 2 for each channel | identifier (3), number of channels (1), name (12); each channel: steps of 25 kHz from 118 MHz (10 bits), what it's for (3 bits: tower, traffic, approach, weather, ground) |
 | Weather station, 19 bytes | channel 1 to 7 (1), call sign (4), town (12) |
-| FM station, 7 bytes | channel in steps of 200 kHz from 87.9 MHz (1), how far it reaches in 1/128 degree (1), the first four letters of its call sign (3) |
+| FM station, 7 bytes | channel in steps of 200 kHz from 87.9 MHz (1), how far it reaches in 1/128 degree (1), the first four letters of its call sign (3). In each square those that reach farthest come first: whoever only wants the large ones can stop there ([docs/POSITION.md](POSITION.md)) |
 
+**Towns that say where somebody is** (since 0.10.0): how many there are (2), and 17 bytes for each: its place in 1/256 degree from the corner (2 + 2), from how far away it's named, 4 times the fourth root of how many people live there (1), and its name (12). The one with the shortest distance,
+divided by that, is the one that people there would name: "near Seattle" from farther away than "near Moab". `near_where` in `lists/build.py` chooses 1,900 of 19,000: every city with 100,000 people, and of the others those that would be missed most. So half of all ZIP codes have one within 12 miles, and nine of ten within 30.
 Names have 16 letters of 6 bits each: space, `A` to `Z`, `a` to `z`, `0` to `9`, `'`. Call signs are numbers to the base 37. A tone is its number among the
 privacy codes, 1 to 121, then come the 12 tones and 22 digital codes that have none (`numbered` in `firmware/core/src/codes.rs`).
 

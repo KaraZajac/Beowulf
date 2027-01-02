@@ -611,6 +611,7 @@ class Music(base.Fm):
         # Where there's nobody it reads that much without an antenna. At a computer it can be as strong as a station.
         self.noise = lambda chan: 24 + chan * 7 % 9
         self.said = []  # every word to it: when, in milliseconds, and the station, or 0 for off
+        self.asked = 0  # and so many times it was asked something
 
     @property
     def hz(self):
@@ -645,6 +646,7 @@ class Music(base.Fm):
 
     def _status(self):
         assert self.on, "asked while it's off"
+        self.asked += 1
         v, ready = self.station(), self.radio.t_us - self.since >= self.READY
         a = 0x4000 * ready | self.chan
         # It calls hardly anything a station, only the cleanest.
@@ -742,7 +744,7 @@ class Nor(base.Nor):
     def transfer(self, byte):
         n, r = len(self.buf), self.radio
         r.nor_bytes += 1
-        r.t_us += 8 / 3.75  # the bus has 3.75 million bits a second
+        r.t_us += r.byte_us
         if n > 4 and self.buf[0] == 0x03 and r.t_us >= self.ready:
             # Reading on, by far the most frequent.
             self.buf.append(byte)
@@ -1046,9 +1048,13 @@ class Radio(base.Radio):
         self.nor, self.nor_bytes = Nor(nor, self), 0
         self.read_at_once()
         if works:
-            def work(_uc, _at, size, _):
-                self.t_us += size / 2.6 * 2 / 120
-            self.uc.hook_add(UC_HOOK_BLOCK, work)
+            self.work()
+
+    def work(self):
+        """From now on the processor's own work takes time, too: two cycles an instruction."""
+        def work(_uc, _at, size, _):
+            self.t_us += size / 2.6 * 2 / 120
+        self.uc.hook_add(UC_HOOK_BLOCK, work)
 
     def read_at_once(self):
         """The firmware reads the memory chip byte by byte, in one small loop. It asks for the first byte itself, the rest of them come at once, with the time they take on the bus. If the compiler ever makes that loop another way,
@@ -1076,7 +1082,7 @@ class Radio(base.Radio):
             nor.buf += bytes(n)
             self.nor_bytes += n
             self.at_once += n
-            self.t_us += n * (8 / 3.75 + 4 * self.ACCESS)
+            self.t_us += n * (self.byte_us + 4 * self.ACCESS)
             uc.reg_write(UC_ARM_REG_R6, uc.reg_read(UC_ARM_REG_R4))
         at = base.IMAGE_BASE + loop[0].start()
         self.uc.hook_add(base.UC_HOOK_CODE, rest, begin=at, end=at)
@@ -1161,6 +1167,15 @@ class Radio(base.Radio):
 
     t_us = property(lambda self: self.shared.now, lambda self, v: setattr(self.shared, "now", v))
     lcd_busy = property(lambda self: self.shared.sent, lambda self, v: setattr(self.shared, "sent", v))
+
+    @property
+    def byte_us(self):
+        """So many microseconds a byte takes to or from the memory chip, by what the program has set: it divides 120 MHz by that. All three of Baofeng's firmwares, for both boards, have 13 million bits a second there. So every one of these
+        radios can do that, and nobody knows about more."""
+        regs = self.regs
+        mhz = 60 / (1 << (regs.get(0x4001_3000, 0) >> 3 & 7 | (regs.get(0x4001_3004, 0) >> 8 & 1) << 3))
+        assert mhz <= 13 or not self.OURS, f"the memory chip at {mhz} MHz"
+        return 8 / mhz
 
     def paints(self):
         """Do dots come now? fast.c takes them, unless a test wants to see each byte."""
@@ -1300,7 +1315,7 @@ class Radio(base.Radio):
     @property
     def nor_ms(self):
         """How long the memory chip's bus has been busy, in milliseconds."""
-        return self.nor_bytes * 8 / 3750
+        return self.nor_bytes * self.byte_us / 1_000
 
     @property
     def speaker(self):

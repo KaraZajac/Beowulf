@@ -18,6 +18,7 @@ use beowulf_core::kept::{Kept, Uses};
 use beowulf_core::lists::{units, Air, List, Lists, Near, AT};
 use beowulf_core::memory::{Keeper, Memory, OURS};
 use beowulf_core::paint::{Canvas, Color, H, W};
+use beowulf_core::position;
 use beowulf_core::ui::{finder, keying};
 use beowulf_core::ui::texts::{self, Frame, EVERYBODY, RECEIPT, TEXT, TEXTS, WORDS};
 use beowulf_core::ui::{Digital, Key, Notice, Press, Screen, Status, Tuning, Ui};
@@ -189,6 +190,8 @@ struct Page {
     friend: Option<Station>,
     /// The FM stations that reach this place, and which one the other chip plays, since when.
     music: Vec<Station>,
+    /// What the other chip hears on every step of the dial here, in decibels above a microvolt, and the radio chip on the weather channels, in dBm (`position.rs`).
+    dial: ([u8; position::STEPS], [i8; position::WEATHER]),
     plays: (u32, u32),
     /// Until when the weather station sends its alarm.
     alarm: u32,
@@ -296,6 +299,7 @@ impl Page {
             air: vec![],
             friend,
             music: vec![],
+            dial: ([30; position::STEPS], [-120; position::WEATHER]),
             plays: (0, 0),
             alarm: 0,
             before: 0,
@@ -355,6 +359,10 @@ impl Page {
         ] {
             self.air.push(Station::new(hz, dbm, tone, kind));
         }
+        // Nobody has said where it is yet? Then it's in Seattle, as in all our examples, and can find that out.
+        if let Some(z) = Lists::open(&mut self.chip).and_then(|l| l.zip(&mut self.chip, zip.unwrap_or(98_101))) {
+            self.dial = position::heard(&mut self.chip, z.spot);
+        }
         let Some((l, z)) = Lists::open(&mut self.chip).and_then(|l| Some((l, l.zip(&mut self.chip, zip?)?))) else {
             self.air.push(Station::new(162_550_000, -80, Tone::None, Kind::Weather));
             return;
@@ -391,7 +399,7 @@ impl Page {
         for o in &near[..n] {
             let channel = l.station(&mut self.chip, o.at()).channel;
             let hz = [162_550_000, 162_400_000, 162_475_000, 162_425_000, 162_450_000, 162_500_000, 162_525_000][channel as usize - 1];
-            self.air.push(Station::new(hz, -56 - o.miles() as i16 / 2, Tone::None, Kind::Weather));
+            self.air.push(Station::new(hz, self.dial.1[channel as usize - 1].max(-118) as i16, Tone::None, Kind::Weather));
         }
         // Police, fire and towns: at every other one somebody is on the air now and then, on one of its frequencies. So the radio has something to find when it looks through them.
         let n = around::near(&mut self.chip, z.spot, around::REACH, &mut near[..around::MOST]);
@@ -445,6 +453,8 @@ impl Page {
             // The chip's filter is a narrow one then, and it can't measure anything stronger than this.
             Probe::Trace(what) => Answer::Level(self.dbm((what & (finder::VOICE - 1)) * 50, false).max(self.fox((what & (finder::VOICE - 1)) * 50)).min(-42)),
             Probe::Morse(_) => Answer::Level(0),
+            Probe::Dial(_) if since < 150 => Answer::Gone,
+            Probe::Dial(hz) => Answer::Level(self.dial.0[(hz.saturating_sub(position::LOWEST) / 100_000) as usize % position::STEPS] as i16 - 107),
             Probe::Level(t) if t.wide || self.round % 2 == 0 => Answer::Level(self.dbm(t.hears, t.wide)),
             Probe::Level(_) => return None,
             Probe::Count { high } if since > 0 && since % 200 == 0 => Answer::Count(Some(friend(high).map_or(self.round.wrapping_mul(77_777) % 500_000_000, |f| f.hz + self.round % 300))),
@@ -570,7 +580,7 @@ impl Page {
             };
             if let Some(a) = self.answer(p, since) {
                 // The narrow filter takes two rounds, so it isn't always one.
-                self.ui.answer(a, self.now - std::mem::replace(&mut self.told, self.now));
+                self.ui.answer(a, self.now - std::mem::replace(&mut self.told, self.now), &mut self.chip);
             }
             (self.tuning, elsewhere) = (None, true);
             if self.ui.screen() != Screen::Channel && !self.ui.hides() {
@@ -601,7 +611,7 @@ impl Page {
         if self.ui.blinks() {
             self.dark = self.light();
         }
-        let music = if self.sending || self.status.audio || matches!(asked, Some(Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_))) { 0 } else { self.ui.music() };
+        let music = if self.sending || self.status.audio || matches!(asked, Some(Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_) | Probe::Dial(_))) { 0 } else { self.ui.music() };
         if music != self.plays.0 {
             (self.plays, self.status.music) = ((music, self.now), false);
         }

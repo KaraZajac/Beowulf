@@ -1,13 +1,13 @@
 """Packs the lists for the whole United States into one file for the radio's memory chip: ZIP codes, ham repeaters, airports, weather stations.
 
-    python3 lists/build.py --get     downloads the sources into lists/cache (36 MB), then builds
+    python3 lists/build.py --get     downloads the sources into lists/cache (43 MB), then builds
     python3 lists/build.py           builds from what's there
     python3 lists/build.py --around 98101 40 FILE      a small pack with only what's within 40 miles, for tests
 
 It writes lists/us.pack, and the same data as plain tables into lists/us-plain/, which the tests compare the radio's answers with.
 
 Sources
-    ZIP codes, towns   US Census Bureau, 2024 gazetteer. Public domain.
+    ZIP codes, towns   US Census Bureau, 2024 gazetteer, and how many people live in each town. Public domain.
     Airports           FAA, 28-day subscription (NASR). Public domain.
     Weather stations   National Weather Service, NOAA Weather Radio. Public domain.
     Ham repeaters      Three lists; where several have a repeater, the later one wins:
@@ -41,6 +41,7 @@ SOURCES = {
     "nws-ccl.js": "https://www.weather.gov/source/nwr/JS/CCL.js",
     "census-zcta.zip": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_zcta_national.zip",
     "census-place.zip": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_place_national.zip",
+    "census-people.csv": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv",
     "census-cousubs.zip": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_cousubs_national.zip",
 }
 FAA_PAGE = "https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/"
@@ -216,9 +217,9 @@ def miles(a, b):
     return 3958.8 * math.acos(min(1, math.sin(la) * math.sin(lb) + math.cos(la) * math.cos(lb) * math.cos(d)))
 
 
-def squares(records):
+def squares(records, first_ones=None):
     """Records sorted into squares of one degree: a table of the squares that have any, then the records.
-    `records`: (row position, column position, bytes); each record's first two bytes are its place inside the square."""
+    `records`: (row position, column position, bytes); each record's first two bytes are its place inside the square. `first_ones` says which ones of a square come first."""
     by = collections.defaultdict(list)
     for y, x, b in records:
         by[(y // UNIT) << 7 | x // UNIT].append(bytes([y % UNIT, x % UNIT]) + b)
@@ -226,7 +227,7 @@ def squares(records):
     first = 2 + 5 * (len(by) + 1)
     for square in sorted(by):
         head += struct.pack("<H", square) + (first + len(body)).to_bytes(3, "little")
-        body += b"".join(sorted(by[square]))
+        body += b"".join(sorted(sorted(by[square]), key=first_ones or (lambda b: 0)))
     head += b"\xff\xff" + (first + len(body)).to_bytes(3, "little")
     return struct.pack("<H", len(by)) + head + body
 
@@ -260,6 +261,71 @@ def zip_table(every):
             where += struct.pack("<bb", round((y - y0) / 2 ** k), round((x - x0) / 2 ** k))
     print(f"{len(every)} ZIP codes; places to the nearest", ", ".join(f"{2 ** k * 69 / UNIT:.1f} mi for {n}" for k, n in sorted(rough.items())))
     return table + bytes(bits) + where, state
+
+
+# Where the Census counts no towns: in Hawaii there are only counties, and Puerto Rico and the Virgin Islands aren't in that file. So many people live there, about.
+ISLANDS = """1571550 345000 Honolulu, 1514650 44000 Hilo, 1523000 20000 Kailua Kona, 1523150 40000 Kailua, 1522700 28000 Kahului, 1542950 12000 Lahaina, 1545200 8000 Lihue, 1531100 3000 Kaunakakai,
+    7276770 340000 San Juan, 7263820 130000 Ponce, 7210334 76000 Caguas, 7252431 70000 Mayaguez, 7203368 40000 Arecibo, 7200745 14000 Aguadilla, 7235532 17000 Humacao, 7227964 28000 Fajardo, 7232221 20000 Guayama"""
+ISLANDS_TOWNS = [(8_000, 18.342, -64.931, "Charlotte Amalie"), (3_000, 17.747, -64.703, "Christiansted")]
+# Islands far out belong to it, so its middle lies in the sea.
+ASHORE = {"0667000": (37.77, -122.43)}
+TOWNS = 1_900
+
+
+def named_from(people):
+    """From how far away a town is named, compared with others. Beyond two million that doesn't grow any more: at the far end of Long Island nobody says "near New York"."""
+    return min(people, 2_000_000) ** 0.25
+
+
+def near_where(zip_places):
+    """The towns that say where somebody is, so that everybody has one that they know: how many people live there, where, and the name. Each ZIP code names one. A large town is named from farther away than a small one: whose people, to the
+    power of 1/4, are twice as much is as near at twice the distance (`named_from`). Then those go that are missed least."""
+    z = zipfile.ZipFile(CACHE / "census-place.zip")
+    rows = [[x.strip() for x in r.split("\t")] for r in z.open(z.namelist()[0]).read().decode("latin1").splitlines()]
+    number, lat, lon = (rows[0].index(x) for x in ("GEOID", "INTPTLAT", "INTPTLONG"))
+    at = {r[number]: (float(r[lat]), float(r[lon])) for r in rows[1:]} | ASHORE
+    every = list(ISLANDS_TOWNS)
+    for r in csv.DictReader(open(CACHE / "census-people.csv", encoding="latin1")):
+        people, where = int(r["POPESTIMATE2024"]), at.get(r["STATE"] + r["PLACE"])
+        if r["SUMLEV"] == "162" and where and people >= 300:
+            # "Louisville/Jefferson County metro government (balance)" is Louisville, and "San Buenaventura (Ventura) city" is Ventura.
+            n = re.sub(r"^.*\((\w+)\)", r"\1", re.sub(r" \(balance\)$", "", r["NAME"]))
+            n = re.sub(r" (city|town|village|borough|municipality|city and borough|urban county|(metro|metropolitan|unified|consolidated) government)$", "", n)
+            every.append((people, *where, fit(re.sub(r"[-/](Davidson|Fayette|Jefferson County|Clarke County|Richmond County|Bibb County|Silver Bow|Muscogee|Cusseta.*)$", "", n))))
+    for number, people, n in re.findall(r"(\d{7}) (\d+) ([^,]+)", ISLANDS):
+        every.append((int(people), *at[number], n.strip()))
+    near = collections.defaultdict(list)
+    for i, (people, a, o, _) in enumerate(every):
+        near[int(a), int(-o)].append((i, a, o, named_from(people) ** -2))
+    # The best dozen for each ZIP code: how far, in miles, and which.
+    choice = []
+    for la, lo in zip_places.values():
+        narrow, mine = math.cos(math.radians(la)), []
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                for n, a, o, less in near[int(la) + i, int(-lo) + j]:
+                    far = (a - la) ** 2 + ((o - lo) * narrow) ** 2
+                    mine.append((far * less, 69.09 * math.sqrt(far), n))
+        choice.append([(d, n) for _, d, n in sorted(mine)[:12]])
+    left = {n for c in choice for _, n in c[:1]}
+    while len(left) > TOWNS:
+        # How much farther the next one is for all who name it. Squared: a long way out in the country is worse than many short ones among suburbs.
+        missed = collections.Counter()
+        for c in choice:
+            first, second = ([x for x in c if x[1] in left] + [(150, None)] * 2)[:2]
+            missed[first[1]] += max(1, second[0] ** 2 - first[0] ** 2)
+        # A name that everybody knows stays, however close the next one is.
+        for n, _ in sorted(((n, missed[n]) for n in left if every[n][0] < 100_000), key=lambda x: x[1])[:max(1, min(len(left) - TOWNS, len(left) // 12))]:
+            left.discard(n)
+    off = sorted(next((d for d, n in c if n in left), 150) for c in choice)
+    print(f"{len(left)} towns; half of all ZIP codes have one within {off[len(off) // 2]:.0f} miles, nine of ten within {off[len(off) * 9 // 10]:.0f}, {100 * sum(d > 40 for d in off) / len(off):.1f}% none within 40")
+    return [every[n] for n in sorted(left, key=lambda n: every[n][1:3])]
+
+
+def town_near(t):
+    """A town: where it is, from how far away it's named, and what it's called."""
+    people, la, lo, name = t
+    return struct.pack("<HHB", *place(la, lo), round(4 * named_from(people))) + text(name)
 
 
 def hearham(zip_places):
@@ -458,10 +524,13 @@ def emergency():
     return out
 
 
-def pack(name, zip_places, ham, air, wx, fm):
+def pack(name, zip_places, names, ham, air, wx, fm):
     zip_part, state = zip_table(zip_places)
     parts = [zip_part, squares(map(repeater, ham)), squares(map(airport, air)),
-             squares((*place(la, lo), bytes([n]) + struct.pack("<I", call_number(call, 6)) + text(name)) for la, lo, n, call, name in wx), squares(map(station, fm))]
+             squares((*place(la, lo), bytes([n]) + struct.pack("<I", call_number(call, 6)) + text(name)) for la, lo, n, call, name in wx),
+             # The ones that reach farthest first: whoever only wants those needn't read the others.
+             squares(map(station, fm), lambda b: -b[3]),
+             struct.pack("<H", len(names)) + b"".join(map(town_near, names))]
     today = int(datetime.date.fromtimestamp((CACHE / "hearham-repeaters.json").stat().st_mtime).strftime("%Y%m%d"))
     # Right after the header, so nobody has to look for them.
     calls = emergency()
@@ -469,10 +538,10 @@ def pack(name, zip_places, ham, air, wx, fm):
     for p in parts:
         starts.append(at + len(body))
         body += p
-    head = b"BEOL" + bytes([3, len(parts), len(calls), 0xFF]) + name.encode().ljust(16)[:16] + struct.pack("<III5I", today, 64 + len(body), zlib.crc32(body), *starts)
+    head = b"BEOL" + bytes([3, len(parts), len(calls), 0xFF]) + name.encode().ljust(16)[:16] + struct.pack("<III6I", today, 64 + len(body), zlib.crc32(body), *starts)
     head = head.ljust(62, b"\xff")
     head += struct.pack("<H", checksum(head))
-    print("the pack:", ", ".join(f"{n} {len(p) / 1024:.0f} KB" for n, p in zip(("ZIP codes", "repeaters", "airports", "weather", "FM"), parts)), f"= {(64 + len(body)) / 1024:.0f} KB of 640")
+    print("the pack:", ", ".join(f"{n} {len(p) / 1024:.0f} KB" for n, p in zip(("ZIP codes", "repeaters", "airports", "weather", "FM", "towns"), parts)), f"= {(64 + len(body)) / 1024:.0f} KB of 640")
     return head + body, state
 
 
@@ -481,13 +550,13 @@ def main():
         get()
     PLAIN.mkdir(exist_ok=True)
     zip_places = zips()
-    ham, air, wx, fm = repeaters(zip_places), airports(), weather(), music()
+    names, ham, air, wx, fm = near_where(zip_places), repeaters(zip_places), airports(), weather(), music()
     if "--around" in sys.argv:
         code, reach, file = sys.argv[sys.argv.index("--around") + 1:][:3]
         near = lambda a: miles(zip_places[code], a[:2]) < float(reach)
         some = {k: v for k, v in zip_places.items() if near(v)}
-        return pathlib.Path(file).write_bytes(pack(f"near {code}", some, *(list(filter(near, x)) for x in (ham, air, wx, fm)))[0])
-    data, state = pack("United States", zip_places, ham, air, wx, fm)
+        return pathlib.Path(file).write_bytes(pack(f"near {code}", some, names, *(list(filter(near, x)) for x in (ham, air, wx, fm)))[0])
+    data, state = pack("United States", zip_places, names, ham, air, wx, fm)
     (HERE / "us.pack").write_bytes(data)
     # The same data, plain.
     def save(name, columns, rows):
@@ -496,6 +565,7 @@ def main():
             w.writerow(columns.split())
             w.writerows(rows)
     save("zips.csv", "zip lat lon state", ((k, *v, state[int(k[:3])]) for k, v in sorted(zip_places.items())))
+    save("towns.csv", "people lat lon town", names)
     save("repeaters.csv", "lat lon hz shift tone call town", sorted(ham))
     save("airports.csv", "lat lon ident name channels", ((la, lo, i, n, " ".join(f"{hz}:{k}" for k, hz in c)) for la, lo, i, n, c in sorted(air)))
     save("weather.csv", "lat lon channel call name", sorted(wx))

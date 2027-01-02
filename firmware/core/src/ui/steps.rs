@@ -1,11 +1,11 @@
 //! First steps: fifteen small adventures for somebody whose first radio this is. Hear the weather, hear a pilot, talk to a friend, learn two letters of Morse. Each one says in two lines what it's about, the green key goes straight
 //! there, and the radio ticks it off by itself once it has happened: somebody was heard, an answer came, enough questions were right.
 //!
-//! It lies in the memory chip (`extra.rs`), and so does what has been done, a bit for each. The program itself only knows which one the owner is at (`Ui::step`) and what it waits for (`Ui::goal`): then it opens this part again. The other apps
+//! It lies in the memory chip (`extra.rs`), in one part with the first question of all, and so does what has been done, a bit for each. The program itself only knows which one the owner is at (`Ui::step`) and what it waits for (`Ui::goal`): then it opens this part again. The other apps
 //! tick off what only they can know (`mark`).
 
 use super::asks;
-use super::draw::{at, bar, check, fill, line, pages, put, Tint, GREEN, GREEN_DARK, INK, LINE, MARK, PAPER, SOFT, TITLE};
+use super::draw::{at, bar, check, fill, line, pages, put, ticked, Tint, GREEN, GREEN_DARK, INK, LINE, MARK, PAPER, SOFT, TITLE};
 use super::extras::{room, Rooms};
 use super::keying::{LEARNED, SIGN};
 use super::*;
@@ -187,6 +187,72 @@ fn so_many<C: Canvas, M: Memory>(c: &mut C, many: u32, m: &mut M) {
     check(c, 141 - BODY.width(t.text()), 1, GREEN);
 }
 
+// --- two that belong to nobody else, and here's room for them: the first question, and whether the radio is still where it was ---
+
+impl Ui {
+    /// What's it for? The first question after the language.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra14")]
+    fn uses_key(&mut self, go: Go) {
+        let (row, u) = (self.row, &mut self.kept.uses);
+        match go {
+            Go::Up | Go::Down => self.row = (row + if go == Go::Up { 2 } else { 1 }) % 3,
+            Go::Ok => {
+                u.family ^= row == 0;
+                u.ham ^= row == 1;
+                u.listen ^= row == 2;
+            }
+            // What comes next the program decides: it may be a question that's in another part.
+            Go::Lime if self.asking => self.done = Some(Screen::Uses),
+            // Before it there's only the language.
+            Go::Back if self.languages > 0 => self.wants = Some(Part::Tongues),
+            _ => {}
+        }
+    }
+
+    #[cfg_attr(target_arch = "arm", link_section = ".extra14")]
+    fn draw_uses<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
+        if fresh {
+            bar(c, self.text(Word::SetUp), b"");
+            put(c, Line::new().say(Say::WhatFor, m).text(), at(W / 2, 31).head().mid());
+            self.keys(c, Cap::Menu, Word::KeyTick, Cap::Band, Word::KeyNext);
+        }
+        let u = self.kept.uses;
+        for (i, (what, on)) in [(Say::UseFamily, u.family), (Say::UseHam, u.ham), (Say::UseListen, u.listen)].into_iter().enumerate() {
+            let chosen = self.row == i as u8;
+            if self.shown.new(i, on as u32 * 2 + chosen as u32) {
+                ticked(c, 39 + i as i16 * 24, chosen, on, 0, Line::new().say(what, m).text());
+            }
+        }
+    }
+
+    /// Is this still the area it was? If not, there's something to ask.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra14")]
+    fn whereabouts(&mut self) {
+        self.check = self.now.wrapping_add(CHECK);
+        let Some(now) = sense::area(&self.levels[..READ as usize]) else { return };
+        let k = &mut self.kept;
+        let usual = &mut k.areas[k.place as usize % 5];
+        if *usual == UNKNOWN || !sense::strange(*usual, now) {
+            *usual = sense::learn(*usual, now);
+            self.strange = 0;
+            return;
+        }
+        self.strange = self.strange.saturating_add(1);
+        if self.strange < STRANGE {
+            self.check = self.now.wrapping_add(SOON);
+        } else if self.strange == STRANGE {
+            self.news = Some(Notice::Elsewhere);
+            let mut i = 5;
+            while i > 0 {
+                i -= 1;
+                if k.zips[i] != 0 && k.areas[i] != UNKNOWN && !sense::strange(k.areas[i], now) {
+                    self.news = Some(Notice::BackAgain(i as u8));
+                }
+            }
+        }
+    }
+}
+
 impl Ui {
     /// What has happened in the meantime?
     #[cfg_attr(target_arch = "arm", link_section = ".extra14")]
@@ -236,6 +302,11 @@ impl Ui {
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra14")]
     pub(super) fn steps_key<M: Memory>(&mut self, go: Go, m: &mut M) {
+        match self.part {
+            Part::Uses => return self.uses_key(go),
+            Part::Sense => return self.whereabouts(),
+            _ => {}
+        }
         let s = self.rooms.steps();
         let view = s.view;
         if go == Go::Side {
@@ -343,6 +414,9 @@ impl Ui {
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra14")]
     pub(super) fn draw_steps<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
+        if self.part == Part::Uses {
+            return self.draw_uses(c, m, fresh);
+        }
         let s = self.rooms.steps();
         let (done, view, many, row) = (s.done, s.view, s.many(), self.row);
         if view == View::List {

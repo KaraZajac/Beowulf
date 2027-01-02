@@ -33,6 +33,7 @@ part!(AREA, 11, ".extra11.doors");
 part!(STEPS, 14, ".extra14.doors");
 part!(PHRASES, 15, ".extra15.doors");
 part!(LINGO, 16, ".extra16.doors");
+part!(POSITION, 19, ".extra19.doors");
 
 /// What digital voices need beside their program: numbers, and room to work in. Behind them the way to `p25::group_in`, which only a digital voice needs.
 #[repr(C)]

@@ -77,7 +77,7 @@ WALK = [
     ("a word of it", "7 7 MENU", 0.6),
     ("spelling alphabet", "EXIT EXIT DOWN MENU", 0.6),
     ("learn Morse", "EXIT DOWN MENU", 0.4),
-    ("see the band", "EXIT DOWN DOWN MENU", 4.5),
+    ("see the band", "EXIT DOWN DOWN DOWN MENU", 4.5),
     # The first time it asks who one is. Either way red leads back to the list.
     ("messages", "EXIT DOWN DOWN DOWN MENU", 0.8, "chip"),
     ("SSB and Morse", "EXIT DOWN MENU", 0.8, "chip"),

@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Signaux forts seuls
 About          | 14 | About                    | À propos
 Lists          | 11 | Lists of                 | Listes du
 Free           | 22 | Free software, GPL 3     | Logiciel libre, GPL 3
+Position       | 19 | Where am I?              | Où suis-je ?
+Outside1       | 22 | For best results,        | C'est bien mieux
+Outside2       | 22 | go outside.              | en plein air.
+Listens1       | 22 | It listens to the FM     | Une demi-minute, il
+Listens2       | 22 | stations around you      | écoute les stations FM
+Listens3       | 22 | for half a minute.       | autour de vous.
+Listening      | 22 | Listening...             | Écoute...
+Thinking       | 22 | Comparing...             | Comparaison...
+HowMany        | 22 | # stations               | # stations
+ProbablyNear   | 22 | Probably near            | Sans doute près de
+GiveOrTake     | 22 | give or take # miles     | à # miles près
+GridSquare     | 17 | Grid square              | Carré locator
+NotSure        | 22 | Not sure                 | Pas certain
+NotSure1       | 22 | Go outside and try       | Réessayez en plein
+NotSure2       | 22 | again, or type your      | air, ou tapez votre
+NotSure3       | 22 | ZIP code.                | code ZIP.
+WhichPlace     | 21 | Which place is this?     | Quel est ce lieu ?
+FindMe         | 14 | Find me                  | Me trouver
 MatchTitle     | 21 | Match a radio            | Copier une radio
 Match1         | 22 | Hold down talk on it,    | Faites-la émettre,
 Match2         | 22 | close to this one.       | tout près de celle-ci.
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | Garder
 KeyWipe        |  8 | Erase                    | Effacer
 KeyGo          |  8 | Go here                  | Y aller
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyStop        |  8 | Stop                     | Arrêter
 KeyWrite       |  8 | Write                    | Écrire
 KeySend        |  8 | Send                     | Envoyer
 KeyPhrases     | 10 | Phrases                  | Phrases

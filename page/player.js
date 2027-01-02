@@ -67,7 +67,7 @@ const press=(b,on,off)=>{
 // The examples: which key, how long, and how long to look at the result. Instead of a key there may be something to do and to undo again.
 const HOLD=1150,HOME=[['exit',HOLD,250],['band'],['1']],OPENED=[['exit',HOLD,250]],again=(n,step)=>Array(n).fill(step);
 // The apps, in the order of the radio's own list (firmware/core/src/ui/icons.txt). The orange key opens it, and then it's down to one of them, and in.
-const APPS='steps phrases lingo spell learn exam band calls edit texts sideband finder hide quiet share'.split(' '),app=(name,ms=900)=>[['vfo',90,500],...again(APPS.indexOf(name),['down',90,220]),['menu',90,ms]];
+const APPS='steps phrases lingo spell learn exam position band calls edit texts sideband finder hide quiet share'.split(' '),app=(name,ms=900)=>[['vfo',90,500],...again(APPS.indexOf(name),['down',90,220]),['menu',90,ms]];
 // Whoever hasn't said yet that they're a ham does it now: the talk button asks.
 const ham=x=>x.info()[10]&4?[]:[['ptt',90,1800],['menu',90,900],['down'],['menu',90,900],['exit',90,900]];
 const EXAMPLES={

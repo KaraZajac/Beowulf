@@ -213,6 +213,9 @@ The usual stock backup (`radio_read.py`) reads `0x0000` to `0x803F`, `0x9000` to
 to `0xA2BF` and `0xD000` to `0xD03F`, and nothing else. The factory firmware answers for all of
 `0x0000` to `0xFFFF`, though, calibration included (found by k5njm on a real `5RHNRFB-YP07`).
 
+**How fast it can be read.** All three of Baofeng's firmwares that we have for these boards, V0.14 and V0.22 without a B and V0.07 with one, set the wires to it to 13 million bits a second (seen in the emulator, 2027-01-02: 104 MHz, divided by 8). Beowulf had 3.75 until 0.9.0, "slow enough for any of them", and has 7.5 since then.
+So a part of the program is there in 9 ms and not in 15, and the lists are searched almost twice as fast. The emulator goes by what the program sets, and stops it at more than 13.
+
 ### The factory's voice
 
 Beowulf doesn't speak ([why](PLAN.md)), and since 0.9.0 it has [police, fire and towns](LISTS.md#police-fire-and-towns) in this place. Both loaders put the voice back on the way to Baofeng's firmware. In case somebody wants to know how the factory firmware does it: V0.14 played these recordings in the emulator, from a copy of a real radio's memory chip, and every
@@ -298,6 +301,9 @@ Measured on 2027-01-01 on one of Kara's radios, beside a computer, with the vers
   times on each of the 28, it was nearly always the same answer: with 8 yes for 11 of them, with 4 for 14, and no for strong ones among the rest. On 28 empty frequencies 4 was wrong once. Good to know, but too few for a search. The chip's own search goes by it and takes 13 seconds for the dial.
 - **On 88.0, 96.0, 100.0 and 108.0 it's fooled:** there's something clean without a voice. They're all multiples of 4 MHz, so it's a clock in the radio, or in the computer.
 - **The stations' own names and words (RDS) come in,** with bit 3 of register `0x02` and the registers `0x0C` to `0x0F`. On a clean station it was in step at once and brought some 11 groups a second, as many as there are. With noise there are wrong letters among them, so whoever shows them has to wait until the same ones come twice.
+- **What tells a station from noise** is less its strength than its hill. Of all pairs of a channel where the lists expect a station and one where they don't, strength alone had 89 percent right, and how much stronger it is than what's 100 kHz beside it 94. Stations stood out by 4 to 5 dB. That's what
+  ["Where am I?"](POSITION.md) goes by. The strongest thing on that dial, 67 dB, was no station at all.
+- **The radio chip hears FM stations, too,** in "See the band" from 88 MHz on, 11 to 21 dB over the noise, and it's 30 times as fast. But it only had 75 percent of those pairs right (2027-01-02, on the same desk).
 - And about the radio chip: its own three bits in `0x33` (`0700`) make no difference to what it hears, neither at the weather stations nor on family radio.
 
 

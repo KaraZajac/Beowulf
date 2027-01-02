@@ -2,7 +2,7 @@
 
 use crate::font::{write, Side};
 use crate::fonts::BODY;
-use crate::paint::{fill, rgb, stamp, Canvas, Color, BAR, INK, SOFT};
+use crate::paint::{fill, rgb, stamp, Canvas, Color, BAR, INK, PAPER, SOFT};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Cap {
@@ -48,6 +48,13 @@ fn cap<C: Canvas>(c: &mut C, k: Cap, x: i16, y: i16) -> i16 {
         Cap::None => {}
     }
     x + WIDE
+}
+
+/// One key and what it does, in the middle of a line that begins at `y`.
+#[cfg_attr(target_arch = "arm", link_section = ".extra11")]
+pub fn alone<C: Canvas>(c: &mut C, k: Cap, what: &[u8], y: i16) {
+    let x = cap(c, k, (160 - WIDE - 5 - BODY.width(what)) / 2, y) + 5;
+    write(c, &BODY, what, x, y + 9, Side::Left, 1, SOFT, PAPER);
 }
 
 /// The bottom line: up to three keys and what they do here.

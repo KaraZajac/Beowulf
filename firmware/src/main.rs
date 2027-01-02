@@ -13,6 +13,8 @@ mod battery;
 mod board;
 mod cable;
 mod digital;
+#[cfg(feature = "diary")]
+mod diary;
 #[cfg(feature = "lab")]
 mod lab;
 mod drivers;
@@ -133,6 +135,8 @@ fn main() -> ! {
     let mut plays = 0;
     // When the last question was answered.
     let (mut told, mut blinks) = (last, 0);
+    #[cfg(feature = "diary")]
+    let mut diary = diary::Diary::NEW;
     loop {
         watchdog::feed(&dp.wdt);
         if board::read_power_key(&dp.gpiob) {
@@ -296,14 +300,24 @@ fn main() -> ! {
         // Unless somebody has a question for the receiver first.
         let asked = if radio.is_sending() && !ui.hides() { None } else { ui.probe(&mut nor) };
         // Music, but a call goes first, whatever is on the screen. So does what an app puts into the speaker by itself, and that comes right after this.
-        let music = if radio.is_sending() || status.audio || matches!(asked, Some(Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_))) { 0 } else { ui.music() };
+        // Or an app has the music chip for itself.
+        let music = match asked {
+            Some(Probe::Dial(hz)) => hz,
+            Some(Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_)) => 0,
+            _ if radio.is_sending() || status.audio => 0,
+            _ => ui.music(),
+        };
         if radio.play(syst, music) {
             status.music = false;
             plays = uptime::now32().wrapping_add(MUSIC);
         }
         if let Some(p) = asked {
             let a = radio.answer(syst, p);
-            ui.answer(a, uptime::now32().wrapping_sub(told) / 10);
+            #[cfg(feature = "diary")]
+            if ui.positions() {
+                diary.hears(&mut nor, p, a);
+            }
+            ui.answer(a, uptime::now32().wrapping_sub(told) / 10, &mut nor);
             told = uptime::now32();
             // Radio sense also looks for where it is, now and then, and that's nobody's business.
             if ui.screen() != Screen::Channel && !ui.hides() {
@@ -460,11 +474,11 @@ fn start_chips(dp: &pac::Peripherals, cp: &mut cortex_m::Peripherals) {
     // The FM chip shares a wire with the radio chip and has to let go of it.
     board::init_rda5807_scl_pin(&dp.gpioc);
 
-    // The memory chip: about 3.4 MHz, slow enough for any of them.
+    // The memory chip: 7.5 MHz. All three of Baofeng's own firmwares for these boards have 13 there, in the emulator, so that's slow enough for any of them. (Until 0.9.0 it was half of this.)
     board::init_norflash_pins(&dp.gpioa);
     dp.spi1.ctrl2().write(|w| w.mdiv3().clear_bit());
     dp.spi1.ctrl1().write(|w| unsafe {
-        w.msten().set_bit().clkpha().clear_bit().clkpol().clear_bit().mdiv2_0().bits(0b100).ltf().clear_bit().swcsen().set_bit().swcsil().set_bit().fbn().clear_bit().spien().set_bit()
+        w.msten().set_bit().clkpha().clear_bit().clkpol().clear_bit().mdiv2_0().bits(0b011).ltf().clear_bit().swcsen().set_bit().swcsil().set_bit().fbn().clear_bit().spien().set_bit()
     });
 
     // The display.

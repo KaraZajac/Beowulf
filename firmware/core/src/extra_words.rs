@@ -292,6 +292,26 @@ extra_words! {
     About        BODY 100  "About";
     Lists        BODY  77  "Lists of";
     Free         BODY 156  "Free software, GPL 3";
+    // where am I?
+    Position     BODY 133  "Where am I?";
+    Outside1     HEAD 156  "For best results,";
+    Outside2     HEAD 156  "go outside.";
+    Listens1     BODY 156  "It listens to the FM";
+    Listens2     BODY 156  "stations around you";
+    Listens3     BODY 156  "for half a minute.";
+    Listening    HEAD 156  "Listening...";
+    Thinking     HEAD 156  "Comparing...";
+    HowMany      BODY 156  "# stations";
+    ProbablyNear BODY 156  "Probably near";
+    GiveOrTake   BODY 156  "give or take # miles";
+    GridSquare   BODY 120  "Grid square";
+    NotSure      HEAD 156  "Not sure";
+    NoWord       HEAD 156  "";
+    NotSure1     BODY 156  "Go outside and try";
+    NotSure2     BODY 156  "again, or type your";
+    NotSure3     BODY 156  "ZIP code.";
+    WhichPlace   BODY 150  "Which place is this?";
+    FindMe       BODY 100  "Find me";
     // matching another radio
     MatchTitle   BODY 150  "Match a radio";
     Match1       BODY 156  "Hold down talk on it,";
@@ -330,6 +350,7 @@ extra_words! {
     KeyWipe      BODY  56  "Erase";
     KeyGo        BODY  56  "Go here";
     KeyZoom      BODY  49  "Zoom";
+    KeyStop      BODY  56  "Stop";
     KeyWrite     BODY  56  "Write";
     KeySend      BODY  56  "Send";
     KeyPhrases   BODY  70  "Phrases";

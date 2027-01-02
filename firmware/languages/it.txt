@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Solo segnali forti
 About          | 14 | About                    | Info
 Lists          | 11 | Lists of                 | Liste del
 Free           | 22 | Free software, GPL 3     | Software libero, GPL 3
+Position       | 19 | Where am I?              | Dove sono?
+Outside1       | 22 | For best results,        | Funziona meglio
+Outside2       | 22 | go outside.              | all'aperto.
+Listens1       | 22 | It listens to the FM     | Per mezzo minuto
+Listens2       | 22 | stations around you      | ascolta le stazioni FM
+Listens3       | 22 | for half a minute.       | intorno a te.
+Listening      | 22 | Listening...             | In ascolto...
+Thinking       | 22 | Comparing...             | Confronto...
+HowMany        | 22 | # stations               | # stazioni
+ProbablyNear   | 22 | Probably near            | Probabilmente vicino a
+GiveOrTake     | 22 | give or take # miles     | più o meno # miglia
+GridSquare     | 17 | Grid square              | Locatore
+NotSure        | 22 | Not sure                 | Non è chiaro
+NotSure1       | 22 | Go outside and try       | Riprova all'aperto,
+NotSure2       | 22 | again, or type your      | o scrivi il tuo
+NotSure3       | 22 | ZIP code.                | codice ZIP.
+WhichPlace     | 21 | Which place is this?     | Che luogo è questo?
+FindMe         | 14 | Find me                  | Trovami
 MatchTitle     | 21 | Match a radio            | Copia una radio
 Match1         | 22 | Hold down talk on it,    | Tieni premuto parla
 Match2         | 22 | close to this one.       | sull'altra, vicino.
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | Salva
 KeyWipe        |  8 | Erase                    | Cancella
 KeyGo          |  8 | Go here                  | Vai qui
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyStop        |  8 | Stop                     | Ferma
 KeyWrite       |  8 | Write                    | Scrivi
 KeySend        |  8 | Send                     | Invia
 KeyPhrases     | 10 | Phrases                  | Frasi

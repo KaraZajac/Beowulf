@@ -25,6 +25,8 @@ default = ["two"]
 lab = ["beowulf-core/lab"]
 # P25's Phase 2, in every version since 0.6.0. Without it: ./build.sh --no-default-features
 two = ["beowulf-core/two"]
+# For trying out "Where am I?" at real places, never for a release: the radio writes down what it has heard at each of them (src/diary.rs).
+diary = ["beowulf-core/diary"]
 
 # `./check.sh lint` runs clippy, and nothing may be left that it says. These are its rules that go against how this project is written, each with the reason. All others count.
 [workspace.lints.clippy]

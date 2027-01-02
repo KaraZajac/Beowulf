@@ -63,6 +63,8 @@ const CLEAN: u32 = 20;
 const NOISE: i16 = -112;
 /// Where it listens while it counts frequencies, below and above 300 MHz.
 const FRONTS: [u32; 2] = [145_000_000, 435_000_000];
+/// So long after the music chip was tuned an app is told how strong that is, in tenths of a millisecond. It climbs for half a second, and only readings at the same moment can be compared (docs/HARDWARE.md).
+const CLIMBS: u32 = 1_500;
 /// So many times in a row, an eighth of a second apart, a music station may be missing before it's switched off.
 const FADES: u8 = 8;
 /// Morse: from this number on `tone` isn't a touch tone, but the key's: up, and down. 700 Hz, as loud as one of the two in a touch tone.
@@ -82,8 +84,9 @@ const DIRECT: u16 = 0x6540;
 pub struct Radio<'a> {
     pub chip: Fd6818,
     fm: Rda5807<'a>,
-    /// The station the music chip plays, 0 if it's off.
+    /// The station the music chip plays, 0 if it's off. And since when.
     plays: u32,
+    tuned: u32,
     /// Its sound is in the speaker as long as this isn't 0.
     fades: u8,
     /// The touch tone that's being sent, by its place, or 0.
@@ -140,6 +143,7 @@ impl<'a> Radio<'a> {
             fm,
             // After a crash it could still be playing. So the first word to it is always spoken.
             plays: 1,
+            tuned: 0,
             fades: 0,
             tone: 0,
             sirens: false,
@@ -257,6 +261,9 @@ impl<'a> Radio<'a> {
                 })
             }
             Probe::Sideband(what) | Probe::Trace(what) | Probe::Morse(what) => Answer::Level(parts::own(self, syst, what)),
+            // `play` has tuned it. Until it's time nobody talks to it: the wire is right beside its antenna.
+            Probe::Dial(_) if uptime::now32().wrapping_sub(self.tuned) < CLIMBS => Answer::Gone,
+            Probe::Dial(_) => Answer::Level(self.fm.station(syst).1),
         }
     }
 
@@ -527,7 +534,7 @@ impl<'a> Radio<'a> {
         let new = hz != self.plays;
         if new {
             // Silent until it's there: no noise on the way from one to the next.
-            (self.plays, self.fades) = (hz, 0);
+            (self.plays, self.fades, self.tuned) = (hz, 0, uptime::now32());
             self.speaker(self.speaks());
             self.fm.tune(syst, hz);
         }

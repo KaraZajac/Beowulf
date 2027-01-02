@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Лише сильні сигн�
 About          | 14 | About                    | Про рацію
 Lists          | 11 | Lists of                 | Списки від
 Free           | 22 | Free software, GPL 3     | Вільна програма, GPL 3
+Position       | 19 | Where am I?              | Де я?
+Outside1       | 22 | For best results,        | Найкраще працює
+Outside2       | 22 | go outside.              | надворі.
+Listens1       | 22 | It listens to the FM     | Пів хвилини рація
+Listens2       | 22 | stations around you      | слухає FM-станції
+Listens3       | 22 | for half a minute.       | навколо вас.
+Listening      | 22 | Listening...             | Слухає...
+Thinking       | 22 | Comparing...             | Порівнює...
+HowMany        | 22 | # stations               | Станцій: #
+ProbablyNear   | 22 | Probably near            | Мабуть, це поряд:
+GiveOrTake     | 22 | give or take # miles     | точність: # миль
+GridSquare     | 17 | Grid square              | Локатор
+NotSure        | 22 | Not sure                 | Неясно
+NotSure1       | 22 | Go outside and try       | Спробуйте надворі
+NotSure2       | 22 | again, or type your      | або введіть свій
+NotSure3       | 22 | ZIP code.                | ZIP-код.
+WhichPlace     | 21 | Which place is this?     | Яке це місце?
+FindMe         | 14 | Find me                  | Знайти мене
 MatchTitle     | 21 | Match a radio            | Як інша рація
 Match1         | 22 | Hold down talk on it,    | Тримайте на ній кнопку
 Match2         | 22 | close to this one.       | передачі, близько.
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | Зберегти
 KeyWipe        |  8 | Erase                    | Стерти
 KeyGo          |  8 | Go here                  | Сюди
 KeyZoom        |  7 | Zoom                     | Зум
+KeyStop        |  8 | Stop                     | Стоп
 KeyWrite       |  8 | Write                    | Написати
 KeySend        |  8 | Send                     | Послати
 KeyPhrases     | 10 | Phrases                  | Фрази

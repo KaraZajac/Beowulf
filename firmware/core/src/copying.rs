@@ -23,6 +23,8 @@ pub enum Probe {
     Trace(u32),
     /// A tone for Morse, on the air or in the speaker, or none, as `ui/keying.rs` says. What the answer is doesn't matter.
     Morse(u32),
+    /// How strong does the FM chip hear this frequency, in hertz? Nothing of it is in the speaker. Ask until there's an answer: that always comes at the same moment after the chip was tuned.
+    Dial(u32),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -221,8 +223,7 @@ mod tests {
                     assert_eq!(on, hz);
                     Answer::Tone(if tone != Tone::None && c.ear.spent > 300 { Some(tone) } else { None })
                 }
-                Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_) => unreachable!(),
-                Probe::Level(_) => unreachable!(),
+                _ => unreachable!(),
             };
             c.found(a, 10);
         }

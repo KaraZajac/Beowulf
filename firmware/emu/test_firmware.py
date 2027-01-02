@@ -1912,6 +1912,119 @@ def test_radio_sense_repeater():
     return f"found after {(r.t_us - began) / 1e6:.0f} s"
 
 
+# --- where am I? ---
+
+def around(lat, lon, seed=5, hill=7, house=0):
+    """All FM stations and weather stations as they come in at a place, hills in between: by how far each one reaches, and how far away it is."""
+    here, rnd, out = {"lat": lat, "lon": lon}, random.Random(seed), []
+    weaker = lambda d: 33 * math.log10(max(d, 0.7)) + 0.26 * d
+    for s in plain("fm"):
+        d = miles(here, s) if abs(float(s["lat"]) - lat) < 1.5 else 999
+        if d < 100:
+            level = 36 - house + weaker(float(s["reach"])) - weaker(d) + rnd.gauss(0, hill)
+            if level > 15:
+                out.append(Voice(87_900_000 + int(s["channel"]) * 200_000, min(level, 80) - 107))
+    channels = [162_550_000, 162_400_000, 162_475_000, 162_425_000, 162_450_000, 162_500_000, 162_525_000]
+    for s in plain("weather"):
+        d = miles(here, s) if abs(float(s["lat"]) - lat) < 1.5 else 999
+        if d < 90:
+            out.append(Voice(channels[int(s["channel"]) - 1], -100 - house + weaker(40) - weaker(d) + rnd.gauss(0, hill)))
+    return out
+
+
+def kept_zips(r):
+    """The ZIP codes of the five places, and which one the radio is at, as it has written them down."""
+    records = [bytes(r.nor.mem[at:at + 128]) for at in range(OURS, OURS + 0x4000, 128)]
+    d = max((b for b in records if b[0] == 0xB7), key=lambda b: struct.unpack_from("<I", b, 2)[0])[6:]
+    return [int.from_bytes(d[67 + 3 * i:70 + 3 * i], "little") for i in range(5)], d[113]
+
+
+def test_where_am_i():
+    """Downtown Denver, and the radio thinks that it's in Seattle. It goes through the dial without a sound, compares that with the whole country, and the green key writes down where it is. While it thinks, the processor's work
+    takes its time here."""
+    if not plain("fm"):
+        return "skipped: no lists/us-plain (python3 lists/build.py --get makes it)"
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=around(39.74, -104.99))
+    app(r, "position")
+    r.run_ms(300)
+    assert not r.fm.on, "it listens before anybody wants it to"
+    sounds, said, asked, began = len(r.sounds), len(r.fm.said), r.fm.asked, r.t_us
+    r.tap("MENU")
+    until(r, lambda: r.fm.hz == 108_000_000, 40_000)
+    until(r, lambda: not r.fm.on, 400)
+    heard = (r.t_us - began) / 1e6
+    steps = r.fm.said[said:]
+    same([hz for _, hz in steps], [*range(87_800_000, 108_000_001, 100_000), 0], "the steps of the dial, and then it's off")
+    apart = [b[0] - a[0] for a, b in zip(steps, steps[1:])]
+    assert 150 <= min(apart) and max(apart) < 175, f"{min(apart)} to {max(apart)} ms for a step"
+    same((len(r.sounds), r.speaker), (sounds, False), "was there a sound, and is there one")
+    # Each question goes over a wire beside its antenna.
+    same(r.fm.asked - asked, 203, "how often the chip was asked how strong that is")
+    # It thinks, with the radio back on its channel, and a key still has an answer meanwhile.
+    r.work()
+    thinks, r.blind = r.t_us, 0
+    screen = lambda: tuple(r.lcd.fb[W * 20:W * 34])
+    r.run_ms(600)
+    comparing = screen()
+    until(r, lambda: screen() != comparing, 30_000)
+    thought = (r.t_us - thinks) / 1e6
+    r.run_ms(300)
+    r.tap("MENU", "MENU")
+    # It writes down what has stayed the same for a while.
+    r.run_ms(4_500)
+    zips, place = kept_zips(r)
+    same((zips[0], place, zips[4] // 100 in (800, 801, 802, 803, 804)), (98101, 4, True), f"home, where it is, and is that Denver: {zips}")
+    assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
+    return f"listens {heard:.1f} s, thinks {thought:.1f} s, {zips[4]}; at most {r.blind / 1_000:.0f} ms without a look at the keys"
+
+
+def test_where_am_i_beside_music():
+    """Somebody hears an FM station and asks where they are. The station is silent while the radio listens all over the dial, and plays again afterwards. Whoever stops it has it back at once, and whoever presses the talk button
+    meanwhile talks on their own channel, with that chip off."""
+    station = 90_300_000
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[Voice(station, -50), Voice(94_900_000, -45)])
+    r.tap("BAND", "5")
+    until(r, lambda: r.fm.hz == station or (r.tap("UP", after_ms=300), False)[1], 20_000)
+    until(r, lambda: music(r) == station, 900)
+    app(r, "position")
+    r.run_ms(600)
+    same(music(r), station, "in the list and before it begins it plays on")
+    r.tap("MENU")
+    r.run_ms(100)
+    sounds = len(r.sounds)
+    r.run_ms(3_000)
+    same((len(r.sounds), r.speaker, r.fm.on), (sounds, False, True), "while it listens")
+    r.tap("EXIT")
+    until(r, lambda: music(r) == station, 900)
+    # On a channel where one may talk.
+    r.hold("EXIT")
+    r.tap("BAND", "1", "5")
+    r.run_ms(1_500)
+    app(r, "position")
+    r.tap("MENU")
+    r.run_ms(2_000)
+    assert r.fm.on, "it doesn't listen"
+    r.talk(500)
+    same(([s.hz for s in r.sent], r.fm.on), ([family(5)], False), "what's sent, and whether the other chip is on")
+    r.run_ms(500)
+    at(r, family(5), "where it listens then")
+    assert not r.fm.on and r.stack_used() < STACK
+
+
+def test_wild_keys_while_it_finds_itself():
+    """And what it was doing just then doesn't matter. Nothing of the factory's changes, nor of the lists."""
+    r = owned(memory=load_lists(calibrated()), zips=(98101,), on_air=[*around(47.25, -122.44), Voice(family(3), -70, every=2, lasts=1)])
+    before = bytes(r.nor.mem)
+
+    def opens(r, n):
+        app(r, "position", *["MENU"] * (n % 3 > 0))
+        # Once until it thinks, or has an answer.
+        r.run_ms((0, 200, 33_500, 38_000)[n % 4] if n < 8 else 500)
+    said = wild_keys(r, 21, 120, opens, [*ANY_KEY, "MENU", "EXIT"])
+    assert bytes(r.nor.mem[0x8000:0x14_C000]) == before[0x8000:0x14_C000], "something of the factory's has changed, or of the lists"
+    return said
+
+
 # --- what's fetched from the memory chip ---
 
 # Three repeaters, two of them in no list. A real signal is wider than the raster of the picture's looks.

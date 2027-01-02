@@ -15,7 +15,7 @@ fn listen(b: &mut Bench, ms: u32, busy: &dyn Fn(u32) -> u32, dice: &mut u32) -> 
         seen.insert(t.hears);
         *dice = dice.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         let on = (*dice >> 12) % 100 < busy(t.hears);
-        b.ui.answer(Answer::Level(if on { -80 } else { -119 }), if on { 34 } else { 14 });
+        b.ui.answer(Answer::Level(if on { -80 } else { -119 }), if on { 34 } else { 14 }, &mut b.chip);
         b.wait(if on { 34 } else { 14 }, &SILENCE);
     }
     seen

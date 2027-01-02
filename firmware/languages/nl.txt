@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Alleen sterke
 About          | 14 | About                    | Over
 Lists          | 11 | Lists of                 | Lijsten van
 Free           | 22 | Free software, GPL 3     | Vrije software, GPL 3
+Position       | 19 | Where am I?              | Waar ben ik?
+Outside1       | 22 | For best results,        | Buiten werkt het
+Outside2       | 22 | go outside.              | het best.
+Listens1       | 22 | It listens to the FM     | Een halve minuut lang
+Listens2       | 22 | stations around you      | luistert hij naar alle
+Listens3       | 22 | for half a minute.       | FM-zenders om je heen.
+Listening      | 22 | Listening...             | Luistert...
+Thinking       | 22 | Comparing...             | Vergelijkt...
+HowMany        | 22 | # stations               | # zenders
+ProbablyNear   | 22 | Probably near            | Waarschijnlijk bij
+GiveOrTake     | 22 | give or take # miles     | op # mijl nauwkeurig
+GridSquare     | 17 | Grid square              | Locatorvak
+NotSure        | 22 | Not sure                 | Niet zeker
+NotSure1       | 22 | Go outside and try       | Probeer het buiten nog
+NotSure2       | 22 | again, or type your      | eens, of typ je
+NotSure3       | 22 | ZIP code.                | ZIP-code.
+WhichPlace     | 21 | Which place is this?     | Welke plek is dit?
+FindMe         | 14 | Find me                  | Vind mij
 MatchTitle     | 21 | Match a radio            | Radio kopiëren
 Match1         | 22 | Hold down talk on it,    | Houd daar de zendknop
 Match2         | 22 | close to this one.       | in, dicht bij deze.
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | Opslaan
 KeyWipe        |  8 | Erase                    | Wissen
 KeyGo          |  8 | Go here                  | Kies
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyStop        |  8 | Stop                     | Stop
 KeyWrite       |  8 | Write                    | Schrijf
 KeySend        |  8 | Send                     | Verstuur
 KeyPhrases     | 10 | Phrases                  | Zinnen

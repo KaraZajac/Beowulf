@@ -1,11 +1,11 @@
 //! Places: ZIP codes, what's near them, a journey from one to the other, and the first questions about them. One of the parts that lie in the memory chip (`crate::extra`), as the lists do that all of this
-//! is about. `Screen::house` says which screens live here. The program also has it look around when the radio is turned on (`Ui::around`).
+//! is about. `Screen::house` says which screens live here. The program also has it look around when the radio is turned on (`Ui::around`). Whoever doesn't know their ZIP code goes on to `position.rs`.
 
-use super::draw::{at, bar, check, fill, line, put, put_in, ticked, BAR, DIM, GREEN, INK, LINE, MARK, ORANGE, PAPER, SOFT};
+use super::draw::{at, bar, check, fill, line, put, put_in, BAR, DIM, GREEN, INK, LINE, MARK, ORANGE, PAPER, SOFT};
 use super::*;
 use crate::extra_words::Say;
 use crate::fonts::BODY;
-use crate::keycaps::Cap;
+use crate::keycaps::{self, Cap};
 use crate::paint::{Canvas, W};
 
 impl Ui {
@@ -29,34 +29,18 @@ impl Ui {
         }
         self.know(m);
         let row = self.row;
-        let lines = match self.screen {
-            Screen::Uses => 3,
-            Screen::Places => 5,
-            _ => 0,
-        };
         match (self.screen, go) {
-            // In lists the arrows move the mark.
-            (_, Go::Up | Go::Down) if lines > 0 => self.row = (row + if go == Go::Up { lines - 1 } else { 1 }) % lines,
-            (Screen::Uses, Go::Ok) => {
-                let u = &mut self.kept.uses;
-                u.family ^= row == 0;
-                u.ham ^= row == 1;
-                u.listen ^= row == 2;
-            }
+            (Screen::Places, Go::Up | Go::Down) => self.row = (row + if go == Go::Up { 4 } else { 1 }) % 5,
             // What comes next the program decides: it may be a question that's in another part.
-            (Screen::Uses, Go::Lime) | (Screen::Found, Go::Ok) if self.asking => self.done = Some(self.screen),
+            (Screen::Found, Go::Ok) if self.asking => self.done = Some(Screen::Found),
             (Screen::Found, Go::Back) => self.ask_zip(self.slot),
             // Back to the question before this one. The first has only the language before it.
             (Screen::Zip, Go::Back) if self.asking && self.digits == 0 => {
                 self.row = 0;
                 self.go(Screen::Uses);
             }
-            (Screen::Uses, Go::Back) => {
-                if self.languages > 0 {
-                    self.wants = Some(Part::Tongues);
-                }
-            }
-
+            // Or the radio finds out by itself (`position.rs`).
+            (Screen::Zip, Go::Lime) => (self.value, self.wants) = (position::ASKED, Some(Part::Position)),
             (Screen::Zip, Go::Digit(d)) => {
                 // A sixth digit begins a new code.
                 if self.digits == 5 {
@@ -77,15 +61,13 @@ impl Ui {
             }
             (Screen::Zip, Go::Ok) => {
                 if self.zip.is_some() {
-                    let i = self.slot.min(4) as usize;
-                    if core::mem::replace(&mut self.kept.zips[i], self.code) != self.code {
-                        self.kept.areas[i] = UNKNOWN;
-                    }
-                    self.travel(self.slot, m);
+                    self.settle_in(self.slot, m);
                 } else if self.asking && self.digits == 0 {
                     self.done = Some(Screen::Zip);
                 }
             }
+            // The radio has found out where it is: this place is there from now on.
+            (Screen::Places, Go::Ok) if self.zip.is_some() => self.settle_in(row, m),
             (Screen::Places, Go::Ok) if self.kept.zips[row.min(4) as usize] != 0 => self.travel(row, m),
             // Typing over a place gives it another ZIP code.
             (Screen::Places, Go::Ok | Go::Digit(_)) => {
@@ -103,12 +85,11 @@ impl Ui {
     #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
     pub(super) fn draw_area<C: Canvas, M: Memory>(&mut self, c: &mut C, _: &Status, m: &mut M, fresh: bool) {
         match self.screen {
-            Screen::Uses => self.draw_uses(c, m, fresh),
             Screen::Zip => {
                 self.know(m);
                 self.draw_zip(c, m, fresh);
             }
-            Screen::Places => self.draw_places(c, fresh),
+            Screen::Places => self.draw_places(c, m, fresh),
             _ if fresh => self.draw_found(c, m),
             _ => {}
         }
@@ -128,6 +109,16 @@ impl Ui {
         if let Some(z) = self.kept.zip().and_then(|code| self.book.zip(m, code)) {
             self.book.go_to(m, z.spot);
         }
+    }
+
+    /// A place has this ZIP code now, and the radio is there.
+    #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
+    fn settle_in<M: Memory>(&mut self, slot: u8, m: &mut M) {
+        let i = slot.min(4) as usize;
+        if core::mem::replace(&mut self.kept.zips[i], self.code) != self.code {
+            self.kept.areas[i] = UNKNOWN;
+        }
+        self.travel(slot, m);
     }
 
     /// The radio is at another place now: the numbers of its ham and listening channels mean other stations.
@@ -156,22 +147,6 @@ impl Ui {
             self.look_again(m);
         }
         self.go(Screen::Found);
-    }
-
-    #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
-    fn draw_uses<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
-        if fresh {
-            bar(c, self.text(Word::SetUp), b"");
-            put(c, Line::new().say(Say::WhatFor, m).text(), at(W / 2, 31).head().mid());
-            self.keys(c, Cap::Menu, Word::KeyTick, Cap::Band, Word::KeyNext);
-        }
-        let u = self.kept.uses;
-        for (i, (what, on)) in [(Say::UseFamily, u.family), (Say::UseHam, u.ham), (Say::UseListen, u.listen)].into_iter().enumerate() {
-            let chosen = self.row == i as u8;
-            if self.shown.new(i, on as u32 * 2 + chosen as u32) {
-                ticked(c, 39 + i as i16 * 24, chosen, on, 0, Line::new().say(what, m).text());
-            }
-        }
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
@@ -214,6 +189,9 @@ impl Ui {
                 t.number(z.code, 5).add(b" ").own(&z.state);
             }
             put_in(c, t.text(), at(2, 105).head().mid(), 158);
+            if self.zip.is_none() {
+                keycaps::alone(c, Cap::Band, Line::new().say(Say::FindMe, m).text(), 95);
+            }
         }
         // Green goes on, skips the question, or has nothing to do yet. Red deletes, then leads back.
         let green = match self.digits {
@@ -264,14 +242,21 @@ impl Ui {
     }
 
     #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
-    fn draw_places<C: Canvas>(&mut self, c: &mut C, fresh: bool) {
+    fn draw_places<C: Canvas, M: Memory>(&mut self, c: &mut C, m: &mut M, fresh: bool) {
+        // Somewhere was found, and the question is which place that is.
+        let found = self.zip.is_some();
         if fresh {
-            bar(c, self.text(Word::Places), b"");
-            self.keys(c, Cap::Menu, Word::KeyGo, Cap::Exit, Word::KeyBack);
+            if found {
+                bar(c, Line::new().say(Say::WhichPlace, m).text(), b"");
+                self.more_keys(c, m, Cap::Menu, Say::KeySave, Cap::Exit, Say::KeyBack);
+            } else {
+                bar(c, self.text(Word::Places), b"");
+                self.keys(c, Cap::Menu, Word::KeyGo, Cap::Exit, Word::KeyBack);
+            }
         }
         for (i, w) in PLACES.into_iter().enumerate() {
             let chosen = self.row == i as u8;
-            let code = self.kept.zips[i];
+            let code = if found && chosen { self.code } else { self.kept.zips[i] };
             let here = code != 0 && self.kept.place == i as u8;
             if self.shown.new(i, code << 2 | (here as u32) << 1 | chosen as u32) {
                 let mut t = Line::new();

@@ -1,5 +1,5 @@
 //! Saves the screens as PNG files: cargo run --features picture --example screens -- FOLDER [LANGUAGE ...]
-use beowulf_core::{channels::write_mine, codes, copying::{Answer, Probe}, exam, extra::Part, kept::Kept, letters::LANGUAGES, memory::Chip, picture::Picture, tongues, ui::*};
+use beowulf_core::{channels::{self, write_mine}, codes, copying::{Answer, Probe}, exam, extra::Part, kept::Kept, letters::LANGUAGES, lists::Spot, memory::Chip, position, picture::Picture, tongues, ui::*};
 
 const QUIET: Status = Status { audio: false, signal: false, dbm: -118, battery: 4, flat: false, voice: 0, music: false, digital: Digital::None, group: 0, network: 0 };
 const VOICE: Status = Status { audio: true, signal: true, dbm: -79, battery: 3, flat: false, voice: 13, music: false, digital: Digital::None, group: 0, network: 0 };
@@ -72,7 +72,7 @@ impl Radio {
     fn morse(&mut self, dbm: i16, ms: u32) -> &mut Self {
         for _ in 0..ms / 5 {
             self.ui.tick(5, &QUIET, &mut self.chip);
-            self.ui.answer(Answer::Level(dbm), 5);
+            self.ui.answer(Answer::Level(dbm), 5, &mut self.chip);
         }
         self
     }
@@ -82,7 +82,7 @@ impl Radio {
         for _ in 0..ms / 5 {
             self.ui.tick(5, &QUIET, &mut self.chip);
             if self.ui.probe(&mut self.chip).is_some() {
-                self.ui.answer(Answer::Level(-121), 5);
+                self.ui.answer(Answer::Level(-121), 5, &mut self.chip);
             }
         }
         self
@@ -94,9 +94,24 @@ impl Radio {
             let here = self.ui.tuning().hears;
             let Some(Probe::Trace(what)) = self.ui.probe(&mut self.chip) else { return };
             let beside = ((what & (finder::VOICE - 1)) * 50 - here) as i32 / 350;
-            self.ui.answer(Answer::Level((dbm - beside).min(-42) as i16), 8);
+            self.ui.answer(Answer::Level((dbm - beside).min(-42) as i16), 8, &mut self.chip);
             self.ui.tick(8, &QUIET, &mut self.chip);
         }
+    }
+
+    /// The radio listens to the FM stations and the weather stations of this place for so many milliseconds, or until it knows where that is. A bare table has none.
+    fn dial(&mut self, at: Option<Spot>, ms: u32) -> &mut Self {
+        let (dial, weather) = at.map_or(([30; 203], [-121; 7]), |at| position::heard(&mut self.chip, at));
+        for _ in 0..ms / 5 {
+            let level = match self.ui.probe(&mut self.chip) {
+                Some(Probe::Dial(hz)) => dial[(hz - position::LOWEST) as usize / 100_000] as i16 - 107,
+                Some(Probe::Level(t)) => (0..7).find(|&c| channels::weather(c) == t.hears).map_or(-121, |c| weather[c as usize] as i16),
+                _ => -121,
+            };
+            self.ui.answer(Answer::Level(level), 5, &mut self.chip);
+            self.wait(5, &QUIET);
+        }
+        self
     }
 
     fn save(&mut self, name: &str, st: &Status) -> &mut Self {
@@ -170,7 +185,7 @@ fn main() {
         for i in 0..44 {
             let on = |n: usize| i % 22 == n - 1;
             r.ui.probe(&mut r.chip);
-            r.ui.answer(Answer::Level(if on(7) { -62 } else if on(15) { -91 } else if on(20) { -108 } else { -126 + (i as i16 * 7 % 5) }), 12);
+            r.ui.answer(Answer::Level(if on(7) { -62 } else if on(15) { -91 } else if on(20) { -108 } else { -126 + (i as i16 * 7 % 5) }), 12, &mut r.chip);
         }
         r.save("88-busy", &QUIET).press(&[Down]).save("89-busy-moved", &QUIET).press(&[Exit]);
         hold(&mut r, Up);
@@ -178,11 +193,11 @@ fn main() {
         // Matching a radio on channel 5 with code 12.
         r.press(&[d(5), Menu, Up, Menu]).save("92-match", &QUIET);
         for _ in 0..3 {
-            r.ui.answer(Answer::Count(Some(462_662_700)), 200);
+            r.ui.answer(Answer::Count(Some(462_662_700)), 200, &mut r.chip);
         }
         r.save("93-match-tone", &QUIET);
         for _ in 0..3 {
-            r.ui.answer(Answer::Tone(Some(codes::Tone::Ctcss(1000))), 10);
+            r.ui.answer(Answer::Tone(Some(codes::Tone::Ctcss(1000))), 10, &mut r.chip);
         }
         r.save("94-matched", &QUIET).press(&[Menu]).save("95-using-it", &VOICE);
         hold(&mut r, Menu);
@@ -300,7 +315,7 @@ fn main() {
                 if let Some(Probe::Level(t)) = r.ui.probe(&mut r.chip) {
                     dice = dice.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                     let on = (dice >> 12) % 100 < t.hears / 5_000 % 11 * 8;
-                    r.ui.answer(Answer::Level(if on { -80 } else { -119 }), 14);
+                    r.ui.answer(Answer::Level(if on { -80 } else { -119 }), 14, &mut r.chip);
                 }
                 r.ui.tick(14, &QUIET, &mut r.chip);
                 if i == 2_000 {
@@ -309,6 +324,12 @@ fn main() {
             }
             r.save(&format!("h{n}-quietest"), &QUIET);
         }
+        // Where am I? Once in the middle of Tacoma, and once in a cellar.
+        r.ui.key(Exit, Press::Hold, &mut r.chip);
+        r.app(Part::Position).save("q1-position", &QUIET).press(&[Menu]).dial(Some(Spot { y: 7_750, x: 14_987 }), 20_000).save("q2-position", &QUIET);
+        r.dial(Some(Spot { y: 7_750, x: 14_987 }), 90_000).save("q3-position", &QUIET).press(&[Menu]).save("q4-places", &QUIET);
+        r.ui.key(Exit, Press::Hold, &mut r.chip);
+        r.app(Part::Position).press(&[Menu]).dial(None, 90_000).save("q5-position", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);
         r.press(&[Band, d(1), d(5)]).app(Part::Share).save("h3-share", &QUIET);
         r.ui.key(Exit, Press::Hold, &mut r.chip);

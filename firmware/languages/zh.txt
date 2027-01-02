@@ -389,6 +389,24 @@ SquelchHigh    | 13 | Only strong signals      | 只听强信号
 About          |  8 | About                    | 关于
 Lists          |  6 | Lists of                 | 列表
 Free           | 13 | Free software, GPL 3     | 自由软件，GPL 3
+Position       | 11 | Where am I?              | 我在哪里？
+Outside1       | 13 | For best results,        | 在室外
+Outside2       | 13 | go outside.              | 效果最好。
+Listens1       | 13 | It listens to the FM     | 用半分钟收听
+Listens2       | 13 | stations around you      | 您周围的FM电台，
+Listens3       | 13 | for half a minute.       | 找出您的位置。
+Listening      | 13 | Listening...             | 正在收听...
+Thinking       | 13 | Comparing...             | 正在比较...
+HowMany        | 13 | # stations               | #个电台
+ProbablyNear   | 13 | Probably near            | 可能在附近：
+GiveOrTake     | 13 | give or take # miles     | 误差约#英里
+GridSquare     | 10 | Grid square              | 网格
+NotSure        | 13 | Not sure                 | 无法确定
+NotSure1       | 13 | Go outside and try       | 请到室外再试，
+NotSure2       | 13 | again, or type your      | 或输入您的
+NotSure3       | 13 | ZIP code.                | ZIP邮编。
+WhichPlace     | 12 | Which place is this?     | 这是哪个地点？
+FindMe         |  8 | Find me                  | 查找位置
 MatchTitle     | 12 | Match a radio            | 自动对频
 Match1         | 13 | Hold down talk on it,    | 靠近本机，按住
 Match2         | 13 | close to this one.       | 那台的发射键。
@@ -424,6 +442,7 @@ KeySave        |  4 | Save                     | 保存
 KeyWipe        |  4 | Erase                    | 删除
 KeyGo          |  4 | Go here                  | 去这里
 KeyZoom        |  4 | Zoom                     | 缩放
+KeyStop        |  4 | Stop                     | 停止
 KeyWrite       |  4 | Write                    | 写消息
 KeySend        |  4 | Send                     | 发送
 KeyPhrases     |  5 | Phrases                  | 常用语

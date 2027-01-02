@@ -126,6 +126,12 @@ const CALL: &[u8; 37] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 /// off by half a percent where it's worst.
 #[cfg_attr(target_arch = "arm", link_section = ".extra11")]
 pub fn cosine(y: i32) -> i32 {
+    narrow(y)
+}
+
+/// The same for whoever is in another part of the program (`position.rs`): each has a copy.
+#[inline(always)]
+pub(crate) fn narrow(y: i32) -> i32 {
     // 180 degrees in the same units, squared.
     const TURN: u32 = (180 * 256) * (180 * 256);
     let y = y.clamp(0, 55 * 256) as u32 + 17 * 256;
@@ -164,7 +170,7 @@ pub fn way(dy: i32, dx: i32) -> u8 {
     }
 }
 
-fn text(b: &[u8]) -> [u8; 16] {
+pub(crate) fn text(b: &[u8]) -> [u8; 16] {
     core::array::from_fn(|i| {
         // Four letters in three bytes.
         let three = &b[i / 4 * 3..];

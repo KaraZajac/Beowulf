@@ -18,6 +18,8 @@ letters = []
 two = []
 # For tests on a real radio: digital voices count what goes wrong on the way to the speaker.
 lab = []
+# The same for trying out "Where am I?" at real places (firmware/src/diary.rs).
+diary = []
 # A screen in memory that can be saved as a PNG, for tests and previews on the computer.
 picture = ["letters"]
 
@@ -28,6 +30,10 @@ required-features = ["picture"]
 
 [[example]]
 name = "language"
+required-features = ["picture"]
+
+[[example]]
+name = "position"
 required-features = ["picture"]
 
 [[example]]

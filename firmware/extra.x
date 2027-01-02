@@ -23,6 +23,7 @@ SECTIONS
     .extra14 { KEEP(*(.extra14.doors)); *(.extra14 .extra14.*); . = ALIGN(4); }
     .extra15 { KEEP(*(.extra15.doors)); *(.extra15 .extra15.*); . = ALIGN(4); }
     .extra16 { KEEP(*(.extra16.doors)); *(.extra16 .extra16.*); . = ALIGN(4); }
+    .extra19 { KEEP(*(.extra19.doors)); *(.extra19 .extra19.*); . = ALIGN(4); }
   } > EXTRA
   /* Errands: small ones that run for a moment in the lowest kilobyte of the stack, whatever is in the other place. */
   OVERLAY ORIGIN(ERRAND) : AT(0x90400000)
@@ -49,5 +50,6 @@ ASSERT(SIZEOF(.extra13) <= 6400, "part 13 for the memory chip is too large");
 ASSERT(SIZEOF(.extra14) <= 6400, "part 14 for the memory chip is too large");
 ASSERT(SIZEOF(.extra15) <= 6400, "part 15 for the memory chip is too large");
 ASSERT(SIZEOF(.extra16) <= 6400, "part 16 for the memory chip is too large");
+ASSERT(SIZEOF(.extra19) <= 6400, "part 19 for the memory chip is too large");
 ASSERT(SIZEOF(.errand17) <= 1024, "errand 17 for the memory chip is too large");
 ASSERT(SIZEOF(.errand18) <= 1024, "errand 18 for the memory chip is too large");

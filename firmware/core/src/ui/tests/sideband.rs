@@ -98,7 +98,7 @@ fn morse_on_the_screen() {
     let mut changes = 0;
     for (dbm, ms) in sent("VVV DE W1XQZ BEACON W1XQZ SEATTLE WA 10 WATTS AND A SMALL ANTENNA = ALL REPORTS ARE WELCOME = 73 DE W1XQZ", 20.0, -90.0, 1.0, 0.0, &mut d) {
         b.wait(ms as u32, &SILENCE);
-        b.ui.answer(Answer::Level(dbm), ms as u32);
+        b.ui.answer(Answer::Level(dbm), ms as u32, &mut b.chip);
         let before = b.p.dots.clone();
         b.ui.draw(&mut b.p, &SILENCE, &mut b.chip);
         changes += (before != b.p.dots) as u32;

@@ -59,7 +59,7 @@ impl Fox {
             self.rounds += 1;
             assert!(beep == 0 || what & VOICE == 0, "a beep into somebody's words");
             let dbm = self.reads(hz - here);
-            self.b.ui.answer(Answer::Level(dbm), took);
+            self.b.ui.answer(Answer::Level(dbm), took, &mut self.b.chip);
             self.b.wait(took, &SILENCE);
         }
     }

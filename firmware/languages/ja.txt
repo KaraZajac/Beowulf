@@ -389,6 +389,24 @@ SquelchHigh    | 13 | Only strong signals      | 強い信号だけ受信
 About          |  8 | About                    | 情報
 Lists          |  6 | Lists of                 | リスト
 Free           | 13 | Free software, GPL 3     | 自由ソフトウェア、GPL 3
+Position       | 11 | Where am I?              | ここはどこ？
+Outside1       | 13 | For best results,        | 屋外がいちばん
+Outside2       | 13 | go outside.              | 確実です。
+Listens1       | 13 | It listens to the FM     | まわりのFM局を
+Listens2       | 13 | stations around you      | 30秒ほど聞いて
+Listens3       | 13 | for half a minute.       | 場所を調べます。
+Listening      | 13 | Listening...             | 受信中...
+Thinking       | 13 | Comparing...             | 比較中...
+HowMany        | 13 | # stations               | #局
+ProbablyNear   | 13 | Probably near            | おそらくこの近く：
+GiveOrTake     | 13 | give or take # miles     | 誤差 約#マイル
+GridSquare     | 10 | Grid square              | グリッド
+NotSure        | 13 | Not sure                 | はっきりしません
+NotSure1       | 13 | Go outside and try       | 屋外でもう一度試すか
+NotSure2       | 13 | again, or type your      | ZIPコードを
+NotSure3       | 13 | ZIP code.                | 入力してください。
+WhichPlace     | 12 | Which place is this?     | ここはどの場所？
+FindMe         |  8 | Find me                  | 現在地を探す
 MatchTitle     | 12 | Match a radio            | 相手の設定に合わせる
 Match1         | 13 | Hold down talk on it,    | 近くで相手の無線機の
 Match2         | 13 | close to this one.       | 送信ボタンを長押し。
@@ -424,6 +442,7 @@ KeySave        |  4 | Save                     | 保存
 KeyWipe        |  4 | Erase                    | 消す
 KeyGo          |  4 | Go here                  | ここへ
 KeyZoom        |  4 | Zoom                     | ズーム
+KeyStop        |  4 | Stop                     | 停止
 KeyWrite       |  4 | Write                    | 書く
 KeySend        |  4 | Send                     | 送る
 KeyPhrases     |  5 | Phrases                  | 定型文

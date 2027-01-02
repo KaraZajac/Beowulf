@@ -389,6 +389,24 @@ SquelchHigh    | 13 | Only strong signals      | 강한 신호만
 About          |  8 | About                    | 정보
 Lists          |  6 | Lists of                 | 목록
 Free           | 13 | Free software, GPL 3     | 자유 소프트웨어 GPL 3
+Position       | 11 | Where am I?              | 여기가 어디죠?
+Outside1       | 13 | For best results,        | 야외에서
+Outside2       | 13 | go outside.              | 가장 잘 됩니다.
+Listens1       | 13 | It listens to the FM     | 30초 동안 주변의
+Listens2       | 13 | stations around you      | FM 방송을 듣고
+Listens3       | 13 | for half a minute.       | 위치를 찾습니다.
+Listening      | 13 | Listening...             | 듣는 중...
+Thinking       | 13 | Comparing...             | 비교 중...
+HowMany        | 13 | # stations               | 방송국 #개
+ProbablyNear   | 13 | Probably near            | 아마 이 근처:
+GiveOrTake     | 13 | give or take # miles     | 오차 약 #마일
+GridSquare     | 10 | Grid square              | 그리드
+NotSure        | 13 | Not sure                 | 확실하지 않음
+NotSure1       | 13 | Go outside and try       | 야외에서 다시 하거나
+NotSure2       | 13 | again, or type your      | ZIP 코드를
+NotSure3       | 13 | ZIP code.                | 입력하세요.
+WhichPlace     | 12 | Which place is this?     | 여기는 어느 장소?
+FindMe         |  8 | Find me                  | 내 위치 찾기
 MatchTitle     | 12 | Match a radio            | 상대 무전기에 맞추기
 Match1         | 13 | Hold down talk on it,    | 가까이에서 상대 무전기의
 Match2         | 13 | close to this one.       | 송신 버튼을 길게 누르세요
@@ -424,6 +442,7 @@ KeySave        |  4 | Save                     | 저장
 KeyWipe        |  4 | Erase                    | 지우기
 KeyGo          |  4 | Go here                  | 여기로
 KeyZoom        |  4 | Zoom                     | 확대
+KeyStop        |  4 | Stop                     | 중지
 KeyWrite       |  4 | Write                    | 쓰기
 KeySend        |  4 | Send                     | 전송
 KeyPhrases     |  5 | Phrases                  | 상용구

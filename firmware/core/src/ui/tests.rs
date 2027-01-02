@@ -15,6 +15,7 @@ use crate::typing::WAIT;
 mod finder;
 mod found;
 mod keying;
+mod position;
 mod quiet;
 mod quiz;
 mod share;
@@ -208,9 +209,9 @@ impl Bench {
 #[test]
 fn the_list_has_what_is_there() {
     let all: Vec<Part> = (0..).map_while(|n| Ui::app(n, !0)).collect();
-    assert_eq!((all.len(), all[0]), (15, Part::Steps));
+    assert_eq!((all.len(), all[0]), (16, Part::Steps));
     assert_eq!(icons::names(), all.iter().map(|p| format!("{p:?}").to_lowercase()).collect::<Vec<_>>());
-    for gone in (0..10).chain([14, 15, 16]) {
+    for gone in (0..10).chain([14, 15, 16, 19]) {
         let some: Vec<Part> = (0..).map_while(|n| Ui::app(n, !(1 << gone))).collect();
         assert_eq!(some, all.iter().copied().filter(|p| p.number() != gone).collect::<Vec<_>>());
     }
@@ -2268,7 +2269,7 @@ fn sweep(b: &mut Bench, rounds: usize, air: &[(u32, i16)]) {
     for _ in 0..rounds * b.ui.bars() as usize {
         let Some(Probe::Level(t)) = b.ui.probe(&mut b.chip) else { panic!("no question on {:?}", b.ui.screen) };
         let dbm = air.iter().find(|a| a.0 == t.hears).map_or(-126, |a| a.1);
-        b.ui.answer(Answer::Level(dbm), 12);
+        b.ui.answer(Answer::Level(dbm), 12, &mut b.chip);
     }
 }
 
@@ -2324,11 +2325,11 @@ fn the_busy_view() {
 fn matching_a_radio() {
     let answer = |b: &mut Bench, hz: u32, tone: Tone| {
         while let Some(Probe::Count { high }) = b.ui.probe(&mut b.chip) {
-            b.ui.answer(Answer::Count(Some(hz).filter(|&hz| high == (hz > 300_000_000))), 200);
+            b.ui.answer(Answer::Count(Some(hz).filter(|&hz| high == (hz > 300_000_000))), 200, &mut b.chip);
         }
         b.check(&SILENCE);
         for _ in 0..if tone == Tone::None { 300 } else { 3 } {
-            b.ui.answer(Answer::Tone(Some(tone).filter(|&t| t != Tone::None)), if tone == Tone::None { 10 } else { 100 });
+            b.ui.answer(Answer::Tone(Some(tone).filter(|&t| t != Tone::None)), if tone == Tone::None { 10 } else { 100 }, &mut b.chip);
         }
         b.check(&SILENCE);
     };
@@ -2440,7 +2441,7 @@ fn somewhere_else() {
             b.wait(100, &SILENCE);
             while let Some(Probe::Level(t)) = b.ui.probe(&mut b.chip) {
                 let i = (0..7).find(|&i| channels::weather(i) == t.hears).unwrap();
-                b.ui.answer(Answer::Level(area[i as usize]), 6);
+                b.ui.answer(Answer::Level(area[i as usize]), 6, &mut b.chip);
                 reads += 1;
             }
         }
@@ -3101,9 +3102,9 @@ fn somebody_on_the_air(b: &mut Bench, hz: u32) {
         let a = match p {
             Probe::Level(t) => Answer::Level(-60 - (t.hears.abs_diff(hz) / 300).min(62) as i16),
             Probe::Tone { .. } => Answer::Tone(Some(Tone::Ctcss(1148))),
-            Probe::Count { .. } | Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_) => panic!(),
+            _ => panic!(),
         };
-        b.ui.answer(a, 6);
+        b.ui.answer(a, 6, &mut b.chip);
         b.wait(6, &SILENCE);
     }
 }
@@ -3213,8 +3214,12 @@ fn anything(seed: u32) -> (Vec<Screen>, u32) {
                     assert!(b.ui.screen == Screen::Extra && (what & super::keying::AIR != 0) == b.ui.hides());
                     Answer::Level(0)
                 }
+                Probe::Dial(hz) => {
+                    assert!(b.ui.screen == Screen::Extra && (87_800_000..=108_000_000).contains(&hz) && hz % 100_000 == 0);
+                    if random(3) > 0 { Answer::Level(-80 + random(40) as i16) } else { Answer::Gone }
+                }
             };
-            b.ui.answer(a, 200);
+            b.ui.answer(a, 200, &mut b.chip);
         }
         b.check(&st);
         if !seen.contains(&b.ui.screen) {
@@ -3712,7 +3717,7 @@ fn live_in(b: &mut Bench, ms: u32, strong: impl Fn(u32, bool) -> i16, air: &[u32
         b.wait(10, &if air.contains(&on) && t - since >= 60 { SPEECH } else { Status { dbm: strong(on, air.contains(&on)), ..SILENCE } });
         each(b, b.ui.tuning().hears);
         if let Some(Probe::Level(q)) = b.ui.probe(&mut b.chip) {
-            b.ui.answer(Answer::Level(strong(q.hears, air.contains(&q.hears))), 10);
+            b.ui.answer(Answer::Level(strong(q.hears, air.contains(&q.hears))), 10, &mut b.chip);
             (on, since) = (0, t);
             // On the channel it's only asking the weather stations where it is.
             if b.ui.screen == Screen::Scan {
@@ -4482,7 +4487,7 @@ fn receive(b: &mut Bench, air: &[(u32, i16)], questions: usize) {
         let flat = if t.wide { 10_500 } else { 4_000 };
         let level = air.iter().map(|&(hz, dbm)| dbm - (t.hears.abs_diff(hz).saturating_sub(flat) / 280).min(200) as i16).max().unwrap_or(-200);
         let level = level.max(-120 + (n * 7 % 5) as i16) + b.shift;
-        b.ui.answer(Answer::Level(level), 5);
+        b.ui.answer(Answer::Level(level), 5, &mut b.chip);
         if n % 6 == 0 {
             b.wait(30, &SILENCE);
             b.check(&SILENCE);
@@ -4871,7 +4876,7 @@ fn where_the_storm_alert_looks() {
             looked += (b.ui.outlook != 0) as u32;
             // As in the main loop: whoever asks has the receiver.
             if b.ui.probe(&mut b.chip).is_some() {
-                b.ui.answer(Answer::Level(-120), 10);
+                b.ui.answer(Answer::Level(-120), 10, &mut b.chip);
             }
             assert!(!b.ui.astray, "{part:?}");
         }
@@ -5291,7 +5296,7 @@ fn radio_sense_after_a_long_scan() {
         b.keys("b1");
         while b.ui.reading < READ || b.ui.now.wrapping_sub(b.ui.check) < 1 << 31 {
             if let Some(Probe::Level(_)) = b.ui.probe(&mut b.chip) {
-                b.ui.answer(Answer::Level(-120), 10);
+                b.ui.answer(Answer::Level(-120), 10, &mut b.chip);
             }
             b.wait(10, &SILENCE);
         }

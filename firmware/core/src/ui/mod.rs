@@ -18,6 +18,7 @@ pub mod keying;
 mod lists;
 mod matching;
 mod phrases;
+mod position;
 mod lingo;
 mod icons;
 mod quiet;
@@ -221,7 +222,8 @@ impl Screen {
         match self {
             Screen::Options | Screen::Settings | Screen::Code | Screen::Squelch | Screen::Tone | Screen::Licenses | Screen::FamilyTalk => Some(Part::Settings),
             Screen::Groups | Screen::List | Screen::Busy => Some(Part::Lists),
-            Screen::Uses | Screen::Zip | Screen::Found | Screen::Places => Some(Part::Area),
+            Screen::Uses => Some(Part::Uses),
+            Screen::Zip | Screen::Found | Screen::Places => Some(Part::Area),
             _ => None,
         }
     }
@@ -749,9 +751,13 @@ impl Ui {
     /// Has something done by the part that knows places (`area.rs`): it looks around, or goes to another one. Without it there's nothing near, as there is without the lists.
     fn around<M: Memory>(&mut self, go: Go, m: &mut M) {
         self.looked = true;
+        self.has_done(Part::Area, go, m);
+    }
+
+    fn has_done<M: Memory>(&mut self, part: Part, go: Go, m: &mut M) {
         let was = self.part;
-        if self.borrow(Part::Area, m) {
-            self.part = Part::Area;
+        if self.borrow(part, m) {
+            self.part = part;
             self.extra_key(go, m);
         }
         if matches!(self.screen, Screen::Start | Screen::Extra) {
@@ -879,7 +885,7 @@ impl Ui {
     }
 
     /// The answer, and the milliseconds since the last one.
-    pub fn answer(&mut self, a: Answer, ms: u32) {
+    pub fn answer<M: Memory>(&mut self, a: Answer, ms: u32, m: &mut M) {
         // Whoever asked had the receiver, so it wasn't at the weather station, and nobody can say who's there.
         self.outlook = 0;
         match (self.screen, a) {
@@ -894,11 +900,18 @@ impl Ui {
                 self.levels[self.reading as usize] = dbm;
                 self.reading += 1;
                 if self.reading == READ {
-                    self.whereabouts();
+                    // Is this still the same place?
+                    self.has_done(Part::Sense, Go::Around, m);
                 }
             }
             _ => {}
         }
+    }
+
+    /// "Where am I?" is on the screen. For the version with a diary.
+    #[cfg(feature = "diary")]
+    pub fn positions(&self) -> bool {
+        self.screen == Screen::Extra && self.part == Part::Position
     }
 
     /// For how long nobody has been on the air and no key was touched.
@@ -1059,26 +1072,6 @@ impl Ui {
             self.leave().ok()
         } else {
             None
-        }
-    }
-
-    /// Is this still the area it was? If not, there's something to ask.
-    fn whereabouts(&mut self) {
-        self.check = self.now.wrapping_add(CHECK);
-        let Some(now) = sense::area(&self.levels[..READ as usize]) else { return };
-        let k = &mut self.kept;
-        let usual = &mut k.areas[k.place as usize % 5];
-        if *usual == UNKNOWN || !sense::strange(*usual, now) {
-            *usual = sense::learn(*usual, now);
-            self.strange = 0;
-            return;
-        }
-        self.strange = self.strange.saturating_add(1);
-        if self.strange < STRANGE {
-            self.check = self.now.wrapping_add(SOON);
-        } else if self.strange == STRANGE {
-            let other = (0..5).find(|&i| k.zips[i] != 0 && k.areas[i] != UNKNOWN && !sense::strange(k.areas[i], now));
-            self.news = Some(other.map_or(Notice::Elsewhere, |i| Notice::BackAgain(i as u8)));
         }
     }
 
@@ -1618,6 +1611,8 @@ impl Ui {
 
     /// Home, work and the others, if there are lists that know what's there.
     fn places(&mut self) {
+        // Nothing was found that would have to go to one of them (`position.rs`).
+        self.zip = None;
         self.row = self.kept.place;
         if self.book.has_lists() {
             self.go(Screen::Places);

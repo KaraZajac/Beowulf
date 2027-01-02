@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Nur starke Signale
 About          | 14 | About                    | Info
 Lists          | 11 | Lists of                 | Listen vom
 Free           | 22 | Free software, GPL 3     | Freie Software, GPL 3
+Position       | 19 | Where am I?              | Wo bin ich?
+Outside1       | 22 | For best results,        | Am besten geht's
+Outside2       | 22 | go outside.              | draußen.
+Listens1       | 22 | It listens to the FM     | Es hört eine halbe
+Listens2       | 22 | stations around you      | Minute lang alle
+Listens3       | 22 | for half a minute.       | UKW-Sender ringsum.
+Listening      | 22 | Listening...             | Hört zu...
+Thinking       | 22 | Comparing...             | Vergleicht...
+HowMany        | 22 | # stations               | # Sender
+ProbablyNear   | 22 | Probably near            | Wahrscheinlich bei
+GiveOrTake     | 22 | give or take # miles     | auf # Meilen genau
+GridSquare     | 17 | Grid square              | Locator-Feld
+NotSure        | 22 | Not sure                 | Nicht sicher
+NotSure1       | 22 | Go outside and try       | Versuch es draußen
+NotSure2       | 22 | again, or type your      | noch einmal, oder
+NotSure3       | 22 | ZIP code.                | tipp den ZIP-Code ein.
+WhichPlace     | 21 | Which place is this?     | Welcher Ort ist das?
+FindMe         | 14 | Find me                  | Finde mich
 MatchTitle     | 21 | Match a radio            | Gerät kopieren
 Match1         | 22 | Hold down talk on it,    | Dort die Sprechtaste
 Match2         | 22 | close to this one.       | halten, nah an diesem.
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | Sichern
 KeyWipe        |  8 | Erase                    | Löschen
 KeyGo          |  8 | Go here                  | Hierhin
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyStop        |  8 | Stop                     | Stopp
 KeyWrite       |  8 | Write                    | Neu
 KeySend        |  8 | Send                     | Senden
 KeyPhrases     | 10 | Phrases                  | Vorlagen

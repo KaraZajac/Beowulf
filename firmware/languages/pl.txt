@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Tylko silne sygnały
 About          | 14 | About                    | O radiu
 Lists          | 11 | Lists of                 | Listy z
 Free           | 22 | Free software, GPL 3     | Wolny program, GPL 3
+Position       | 19 | Where am I?              | Gdzie jestem?
+Outside1       | 22 | For best results,        | Najlepiej działa
+Outside2       | 22 | go outside.              | na dworze.
+Listens1       | 22 | It listens to the FM     | Przez pół minuty
+Listens2       | 22 | stations around you      | słucha stacji FM
+Listens3       | 22 | for half a minute.       | w okolicy.
+Listening      | 22 | Listening...             | Słucha...
+Thinking       | 22 | Comparing...             | Porównuje...
+HowMany        | 22 | # stations               | Stacje: #
+ProbablyNear   | 22 | Probably near            | Prawdopodobnie tutaj:
+GiveOrTake     | 22 | give or take # miles     | dokładność: # mil
+GridSquare     | 17 | Grid square              | Lokator
+NotSure        | 22 | Not sure                 | Brak pewności
+NotSure1       | 22 | Go outside and try       | Spróbuj na dworze
+NotSure2       | 22 | again, or type your      | albo wpisz swój
+NotSure3       | 22 | ZIP code.                | kod ZIP.
+WhichPlace     | 21 | Which place is this?     | Które to miejsce?
+FindMe         | 14 | Find me                  | Znajdź mnie
 MatchTitle     | 21 | Match a radio            | Kopiuj radio
 Match1         | 22 | Hold down talk on it,    | Przytrzymaj nadawanie
 Match2         | 22 | close to this one.       | w tamtym, blisko tego.
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | Zapisz
 KeyWipe        |  8 | Erase                    | Usuń
 KeyGo          |  8 | Go here                  | Idź tu
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyStop        |  8 | Stop                     | Stop
 KeyWrite       |  8 | Write                    | Napisz
 KeySend        |  8 | Send                     | Wyślij
 KeyPhrases     | 10 | Phrases                  | Zwroty

@@ -231,26 +231,48 @@ const AUDIBLE: i16 = -106;
 const SHADOW: u32 = 5;
 const STRANGE: u32 = 9;
 
+/// The part with the first question has all of this (`Ui::whereabouts`).
+#[cfg_attr(target_arch = "arm", link_section = ".extra14")]
 pub fn area(levels: &[i16]) -> Option<Area> {
-    let top = levels.iter().copied().max().filter(|&t| t >= AUDIBLE)?;
-    Some(levels.iter().rev().fold(0, |a, &l| a << 4 | (15 - (top - l) / 2).max(0) as u32))
+    let (mut top, mut a) = (AUDIBLE - 1, 0);
+    for &l in levels {
+        top = if l > top { l } else { top };
+    }
+    for (i, l) in levels.iter().enumerate() {
+        let step = (15 - (top - l) / 2).max(0) as u32;
+        a |= step << (i * 4);
+    }
+    (top >= AUDIBLE).then_some(a)
 }
 
-/// The seven steps of an area.
-fn steps(a: Area) -> impl Iterator<Item = u32> {
-    (0..7).map(move |i| a >> (i * 4) & 15)
+/// One of the seven steps of an area.
+#[inline(always)]
+fn step(a: Area, i: usize) -> u32 {
+    a >> (i * 4) & 15
 }
 
+#[cfg_attr(target_arch = "arm", link_section = ".extra14")]
 pub fn strange(a: Area, b: Area) -> bool {
-    steps(a).zip(steps(b)).map(|(a, b)| a.abs_diff(b).saturating_sub(SHADOW)).sum::<u32>() > STRANGE
+    let (mut sum, mut i) = (0, 0);
+    while i < 7 {
+        sum += step(a, i).abs_diff(step(b, i)).saturating_sub(SHADOW);
+        i += 1;
+    }
+    sum > STRANGE
 }
 
 /// The area as it's remembered moves a third of the way to what it's like now.
+#[cfg_attr(target_arch = "arm", link_section = ".extra14")]
 pub fn learn(old: Area, new: Area) -> Area {
     if old == UNKNOWN {
         return new;
     }
-    steps(old).zip(steps(new)).enumerate().fold(0, |a, (i, (old, new))| a | (old * 2 + new + 1) / 3 << (i * 4))
+    let (mut a, mut i) = (0, 0);
+    while i < 7 {
+        a |= (step(old, i) * 2 + step(new, i) + 1) / 3 << (i * 4);
+        i += 1;
+    }
+    a
 }
 
 #[cfg(test)]
@@ -275,7 +297,7 @@ mod tests {
             assert_eq!(strange(a, town), n < 2, "after {n}");
             a = learn(a, town);
         }
-        assert!(steps(a).zip(steps(town)).all(|(a, b)| a.abs_diff(b) <= 1), "{a:x} {town:x}");
+        assert!((0..7).all(|i| step(a, i).abs_diff(step(town, i)) <= 1), "{a:x} {town:x}");
     }
 
     /// The real stations, and a model of how far they're heard: at home it's quiet, elsewhere it notices.
@@ -391,7 +413,7 @@ mod tests {
                         Some(s) => (Answer::Tone(Some(s.2).filter(|t| *t != Tone::None && t_now - *since.get_or_insert(t_now) >= takes)), 5),
                     }
                 }
-                Probe::Count { .. } | Probe::Sideband(_) | Probe::Trace(_) | Probe::Morse(_) => unreachable!(),
+                _ => unreachable!(),
             };
             r.hear(a, took, &known);
             t += took;

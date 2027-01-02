@@ -57,11 +57,11 @@ impl Table {
                         Some((was, t)) if *was == down && *t != u32::MAX => *t += ROUND,
                         _ => self.keyed.push((down, ROUND)),
                     }
-                    b.ui.answer(Answer::Level(0), ROUND);
+                    b.ui.answer(Answer::Level(0), ROUND, &mut b.chip);
                 }
                 Some(Probe::Level(t)) => {
                     assert!(b.ui.part == Part::Hide && t.hears == b.ui.here.hears);
-                    b.ui.answer(Answer::Level(self.dbm), ROUND);
+                    b.ui.answer(Answer::Level(self.dbm), ROUND, &mut b.chip);
                 }
                 None => {}
                 p => panic!("{p:?}"),
@@ -218,7 +218,7 @@ fn who_may_not_hide_a_radio() {
                 b.wait(5, &SILENCE);
                 if let Some(p) = b.ui.probe(&mut b.chip) {
                     assert!(matches!(p, Probe::Level(_)), "{why}");
-                    b.ui.answer(Answer::Level(-121), 5);
+                    b.ui.answer(Answer::Level(-121), 5, &mut b.chip);
                 }
                 assert!(b.ui.permit().is_none() && !b.ui.texting, "{why}");
             }

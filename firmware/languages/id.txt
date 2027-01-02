@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Hanya sinyal kuat
 About          | 14 | About                    | Tentang
 Lists          | 11 | Lists of                 | Daftar
 Free           | 22 | Free software, GPL 3     | Software bebas, GPL 3
+Position       | 19 | Where am I?              | Saya di mana?
+Outside1       | 22 | For best results,        | Hasil terbaik
+Outside2       | 22 | go outside.              | di luar ruangan.
+Listens1       | 22 | It listens to the FM     | Selama 30 detik ia
+Listens2       | 22 | stations around you      | mendengar stasiun FM
+Listens3       | 22 | for half a minute.       | di sekitar Anda.
+Listening      | 22 | Listening...             | Mendengarkan...
+Thinking       | 22 | Comparing...             | Membandingkan...
+HowMany        | 22 | # stations               | # stasiun
+ProbablyNear   | 22 | Probably near            | Mungkin dekat
+GiveOrTake     | 22 | give or take # miles     | kurang lebih # mil
+GridSquare     | 17 | Grid square              | Kotak lokator
+NotSure        | 22 | Not sure                 | Belum yakin
+NotSure1       | 22 | Go outside and try       | Coba lagi di luar,
+NotSure2       | 22 | again, or type your      | atau ketik
+NotSure3       | 22 | ZIP code.                | kode ZIP Anda.
+WhichPlace     | 21 | Which place is this?     | Tempat mana ini?
+FindMe         | 14 | Find me                  | Temukan saya
 MatchTitle     | 21 | Match a radio            | Samakan radio
 Match1         | 22 | Hold down talk on it,    | Tahan tombol bicara di
 Match2         | 22 | close to this one.       | radio lain, dekat sini
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | Simpan
 KeyWipe        |  8 | Erase                    | Hapus
 KeyGo          |  8 | Go here                  | Ke sini
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyStop        |  8 | Stop                     | Henti
 KeyWrite       |  8 | Write                    | Tulis
 KeySend        |  8 | Send                     | Kirim
 KeyPhrases     | 10 | Phrases                  | Frasa

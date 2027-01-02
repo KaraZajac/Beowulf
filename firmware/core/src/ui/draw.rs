@@ -149,6 +149,11 @@ impl Put {
     pub(super) const fn ink(self, t: Tint) -> Put {
         set(self, t.0 as u32, 4, 21)
     }
+    /// The same on another line.
+    #[inline(always)]
+    pub(super) const fn y(self, y: i16) -> Put {
+        set(self, y as u32 & 255, 8, 8)
+    }
     #[inline(always)]
     pub(super) const fn on(self, t: Tint) -> Put {
         set(self, t.0 as u32, 4, 25)

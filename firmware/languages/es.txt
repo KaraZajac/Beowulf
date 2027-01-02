@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Solo señales fuertes
 About          | 14 | About                    | Acerca de
 Lists          | 11 | Lists of                 | Listas de
 Free           | 22 | Free software, GPL 3     | Software libre, GPL 3
+Position       | 19 | Where am I?              | ¿Dónde estoy?
+Outside1       | 22 | For best results,        | Funciona mejor
+Outside2       | 22 | go outside.              | al aire libre.
+Listens1       | 22 | It listens to the FM     | Durante medio minuto
+Listens2       | 22 | stations around you      | escucha las emisoras
+Listens3       | 22 | for half a minute.       | de FM que hay cerca.
+Listening      | 22 | Listening...             | Escuchando...
+Thinking       | 22 | Comparing...             | Comparando...
+HowMany        | 22 | # stations               | # emisoras
+ProbablyNear   | 22 | Probably near            | Probablemente cerca de
+GiveOrTake     | 22 | give or take # miles     | más o menos # millas
+GridSquare     | 17 | Grid square              | Cuadrícula
+NotSure        | 22 | Not sure                 | No está claro
+NotSure1       | 22 | Go outside and try       | Prueba otra vez al
+NotSure2       | 22 | again, or type your      | aire libre o escribe
+NotSure3       | 22 | ZIP code.                | tu código ZIP.
+WhichPlace     | 21 | Which place is this?     | ¿Qué lugar es este?
+FindMe         | 14 | Find me                  | Encuéntrame
 MatchTitle     | 21 | Match a radio            | Emparejar un radio
 Match1         | 22 | Hold down talk on it,    | Pulsa hablar en el
 Match2         | 22 | close to this one.       | otro, cerca de este.
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | Guardar
 KeyWipe        |  8 | Erase                    | Borrar
 KeyGo          |  8 | Go here                  | Ir aquí
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyStop        |  8 | Stop                     | Parar
 KeyWrite       |  8 | Write                    | Escribir
 KeySend        |  8 | Send                     | Enviar
 KeyPhrases     | 10 | Phrases                  | Frases

@@ -389,6 +389,24 @@ SquelchHigh    | 22 | Only strong signals      | Malalakas lamang
 About          | 14 | About                    | Tungkol
 Lists          | 11 | Lists of                 | Listahan
 Free           | 22 | Free software, GPL 3     | Free software, GPL 3
+Position       | 19 | Where am I?              | Nasaan ako?
+Outside1       | 22 | For best results,        | Pinakamabuti ito
+Outside2       | 22 | go outside.              | sa labas.
+Listens1       | 22 | It listens to the FM     | Sa loob ng 30 segundo
+Listens2       | 22 | stations around you      | makikinig sa mga FM
+Listens3       | 22 | for half a minute.       | station sa paligid mo.
+Listening      | 22 | Listening...             | Nakikinig...
+Thinking       | 22 | Comparing...             | Naghahambing...
+HowMany        | 22 | # stations               | # istasyon
+ProbablyNear   | 22 | Probably near            | Malamang malapit sa
+GiveOrTake     | 22 | give or take # miles     | margin: # milya
+GridSquare     | 17 | Grid square              | Grid square
+NotSure        | 22 | Not sure                 | Hindi sigurado
+NotSure1       | 22 | Go outside and try       | Subukan ulit sa labas,
+NotSure2       | 22 | again, or type your      | o i-type ang iyong
+NotSure3       | 22 | ZIP code.                | ZIP code.
+WhichPlace     | 21 | Which place is this?     | Aling lugar ito?
+FindMe         | 14 | Find me                  | Hanapin ako
 MatchTitle     | 21 | Match a radio            | Gayahin ang radyo
 Match1         | 22 | Hold down talk on it,    | I-hold doon ang talk,
 Match2         | 22 | close to this one.       | malapit dito.
@@ -424,6 +442,7 @@ KeySave        |  8 | Save                     | I-save
 KeyWipe        |  8 | Erase                    | Burahin
 KeyGo          |  8 | Go here                  | Dito
 KeyZoom        |  7 | Zoom                     | Zoom
+KeyStop        |  8 | Stop                     | Tigil
 KeyWrite       |  8 | Write                    | Sumulat
 KeySend        |  8 | Send                     | Ipadala
 KeyPhrases     | 10 | Phrases                  | Parirala

@@ -14,7 +14,7 @@ ERRANDS_AT, ERRAND = RUNS_AT + ROOM, 1_024
 # They have so much room in the chip.
 ALL = 24 * 4096
 # What belongs to the parts, as it stands in the names of their functions.
-MODULES = [b"8our_beep", b"2ui4band", b"2ui8matching", b"2ui6finder", b"2ui5quiet", b"two_", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse", b"2ui6keying", b"2ui4quiz", b"4exam", b"2ui5share", b"2qr", b"five_", b"2ui8settings", b"2ui5lists", b"2ui4area", b"ears_", b"3two4half", b"3Two", b"3p255group", b"2ui5steps", b"steps_", b"2ui7phrases", b"phrases_", b"2ui5spell", b"spell_", b"lingo_", b"2ui5icons"]
+MODULES = [b"8our_beep", b"8position", b"2ui4band", b"2ui8matching", b"2ui6finder", b"2ui5quiet", b"two_", b"small_", b"2ui5calls", b"2ui4edit", b"_tongues", b"tongues_", b"2ui5texts", b"5modem", b"2ui8sideband", b"5morse", b"2ui6keying", b"2ui4quiz", b"4exam", b"2ui5share", b"2qr", b"five_", b"2ui8settings", b"2ui5lists", b"2ui4area", b"ears_", b"3two4half", b"3Two", b"3p255group", b"2ui5steps", b"steps_", b"2ui7phrases", b"phrases_", b"2ui5spell", b"spell_", b"lingo_", b"2ui5icons"]
 
 
 def part_of(name):

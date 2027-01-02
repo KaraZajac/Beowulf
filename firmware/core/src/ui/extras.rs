@@ -43,6 +43,8 @@ pub struct Rooms {
     #[cfg(not(target_arch = "arm"))]
     pub(super) lingo: lingo::Lingo,
     #[cfg(not(target_arch = "arm"))]
+    pub(super) position: position::Position,
+    #[cfg(not(target_arch = "arm"))]
     pub(super) menu: Menu,
 }
 
@@ -78,6 +80,8 @@ impl Rooms {
         phrases: phrases::Phrases::NEW,
         #[cfg(not(target_arch = "arm"))]
         lingo: lingo::Lingo::NEW,
+        #[cfg(not(target_arch = "arm"))]
+        position: position::Position::NEW,
         #[cfg(not(target_arch = "arm"))]
         menu: Menu::NEW,
     };
@@ -140,6 +144,7 @@ impl Doors {
             14 => doors!(steps_open steps_key steps_probe steps_answer draw_steps),
             15 => doors!(phrases_open phrases_key phrases_probe phrases_answer draw_phrases),
             16 => doors!(lingo_open lingo_key lingo_probe lingo_answer draw_lingo),
+            19 => doors!(position_open position_key position_probe position_answer position_draw),
             _ => panic!(),
         }
     }
@@ -194,6 +199,7 @@ impl Ui {
             14 => self.steps_open(m),
             15 => self.phrases_open(m),
             16 => self.lingo_open(m),
+            19 => self.position_open(m),
             _ => self.area_open(m),
         }
     }
@@ -212,6 +218,7 @@ impl Ui {
             14 => self.steps_key(go, m),
             15 => self.phrases_key(go, m),
             16 => self.lingo_key(go, m),
+            19 => self.position_key(go, m),
             _ => self.area_key(go, m),
         }
     }
@@ -230,6 +237,7 @@ impl Ui {
             14 => self.steps_probe(m),
             15 => self.phrases_probe(m),
             16 => self.lingo_probe(m),
+            19 => self.position_probe(m),
             _ => self.area_probe(m),
         }
     }
@@ -248,6 +256,7 @@ impl Ui {
             14 => self.steps_answer(a, ms),
             15 => self.phrases_answer(a, ms),
             16 => self.lingo_answer(a, ms),
+            19 => self.position_answer(a, ms),
             _ => self.area_answer(a, ms),
         }
     }
@@ -266,6 +275,7 @@ impl Ui {
             14 => self.draw_steps(c, st, m, fresh),
             15 => self.draw_phrases(c, st, m, fresh),
             16 => self.draw_lingo(c, st, m, fresh),
+            19 => self.position_draw(c, st, m, fresh),
             _ => self.draw_area(c, st, m, fresh),
         }
     }
@@ -430,6 +440,7 @@ static LIST: [(Say, Part); super::icons::MANY] = [
     (Say::Spelling, Part::Spell),
     (Say::Learn, Part::Learn),
     (Say::Exam, Part::Exam),
+    (Say::Position, Part::Position),
     (Say::SeeBand, Part::Band),
     (Say::WhoWas, Part::Calls),
     (Say::MyChannels, Part::Edit),

@@ -27,6 +27,7 @@ mod pairs;
 pub mod paint;
 #[cfg(any(test, feature = "picture"))]
 pub mod picture;
+pub mod position;
 pub mod qr;
 pub mod rules;
 pub mod sense;
