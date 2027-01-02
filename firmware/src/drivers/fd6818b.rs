@@ -34,6 +34,8 @@ pub const REG_BANDWIDTH: u8 = 0x43;
 /// | [1]     | txon                                         |
 /// | [0]     | rxon                                         |
 const STATE_RX_ON: u16 = 0xBFF1; // 1 0 1111 1 11111 0001
+/// The sound converter's bit in there.
+const AF_DAC: u16 = 0x0200;
 pub const STATE_TX_ON: u16 = 0xC1FE; // 1 1 0000 0 11111 1110
 /// The transmitter with the oscillators instead of the microphone, and with a sound output, so whoever dials hears it.
 pub const STATE_TX_TONE: u16 = 0xC3FA; // 1 1 0000 1 11111 1010
@@ -336,7 +338,10 @@ const AF_STATE_RX_AUDIO: u16 = 0x0100;
 const AF_STATE_BEEP: u16 = 0x0300;
 /// Aircraft on the plain chip: another way out of it, with a volume of its own.
 const PLAIN_AF_AM: u16 = 0x0700;
-const PLAIN_AM_VOLUME: u16 = 0xB3AA;
+const PLAIN_AM_VOLUME: u16 = 0xB20A;
+/// As loud as this, in steps of half a decibel, an ordinary voice gets on the plain chip at most. The factory has 55. But a digital voice comes out of the processor's pin and can't get that loud, so it was 16 dB softer, and whoever
+/// had turned the knob for the one heard nothing of the other. With this both are equally loud, wherever the knob is (Kara, 2027-01-01; measured on one of her radios, docs/HARDWARE.md). Aircraft have 26 steps less, too.
+const EVEN: u8 = 29;
 /// Beep tone volume is independent of the calibrated wideband/narrowband
 /// levels: fixed digital gain 10, analog gain 2.
 const AF_OUT_BEEP_VOLUME: u16 = 0xB800 | (10 << 4) | 2;
@@ -541,9 +546,11 @@ static WATCH_TWO: [[u8; 3]; 14] = [
 ];
 /// As fast as the modem gets, a call for every byte, packets as long as they can be. The squelch shut, and the narrowest filter. Before a packet, the chip looks for sixteen bits that it knows, and it begins that
 /// with nothing but zeros. So with fifteen zeros and a one it's always there at once (docs/HARDWARE.md).
-static HURRY: [[u8; 3]; 16] = [
+/// At the end its own sound converter goes off: it hangs on the same wire as the processor's pin, and a digital voice is 4 dB louder without it.
+static HURRY: [[u8; 3]; 17] = [
     set(0x59, 0), set(0x58, 0), set(REG_TONE_GAIN, 0x00E0), set(0x72, 0xFFFF), set(0x5A, 0x0001), set(0x5B, 0x0001), set(0x5C, 0x5627), set(0x5E, 0x3201), set(REG_WORK_MODE, 0x3002), set(REG_CALLED, 0),
     set(0x4F, 0), set(0x4E, 0x4700), set(0x4D, 0xA000), set(REG_BANDWIDTH, 0x0048), set(0x58, 0x00C9), set(0x5D, 0xFFE0),
+    set(REG_STATE, STATE_RX_ON & !AF_DAC),
 ];
 /// The modem off again, for digital voices and for short texts (`src/modem.rs`): nothing calls, nothing is received or sent, and its oscillator is silent. It would be in every voice otherwise.
 const MODEM_OFF: [[u8; 3]; 4] = [set(REG_WORK_MODE, 0), set(0x59, 0), set(0x58, 0), set(REG_TONE_GAIN, 0)];
@@ -832,7 +839,10 @@ impl Fd6818 {
 
     /// What the audio output carries, and how loud.
     pub fn sound(&mut self, syst: &mut SYST, s: Sound, wide: bool) {
-        let volume = if wide { self.vol_wideband } else { self.vol_narrowband };
+        let mut volume = if wide { self.vol_wideband } else { self.vol_narrowband };
+        if self.plain() {
+            volume = volume.min(EVEN);
+        }
         let volume = 0x8000 | ((volume & 0x3F) as u16) << 4 | DAC_GAIN;
         let (state, volume) = match s {
             Sound::Mute => (AF_STATE_MUTE, volume),
