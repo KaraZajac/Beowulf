@@ -25,7 +25,6 @@ const somebody = `<script type="module">
     line.value = "5rhnrf b";
     await press("#check .go");
     await press("#firmware .save");
-    await press("#firmware label.tick");
     await press("#firmware [data-do=replace]");
     await until("#firmware .bar.waits");
     real.turnOff();
