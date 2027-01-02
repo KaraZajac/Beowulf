@@ -248,6 +248,8 @@ Measured on 2026-12-27 on one of Kara's radios, over the cable, listening only. 
 - **The squelch is slow.** With the chip's own delays (`0x4E` = `6F08`, which Baofeng leaves as they are) it opened on a clear weather station within 0.9 s in one of seven tries. So a scan went past
   everybody, and the battery saver, watching two channels and the storm alert missed them, too. Bits 13 to 11 are the wait before it opens: with 0 it takes 41 to 49 ms, with 1 mostly 47, with 2
   some 300 or never. Bits 10 and 9 are the wait before it closes: with 0 it flutters, 3 is right. **Beowulf 0.2.0 uses 0 and 3** (`4708`).
+- **Something that buzzes can look like somebody.** On Kara's desk one channel was 17 dB stronger than those beside it, for an hour and more, and nobody talked there. `0x65` read 51 to 58 and `0x63` 2 to 11, right where Baofeng's squelch (level 3) opens, below 50, and shuts, above 55: a scan stayed there for good. One
+  level stricter, 46 and 51, and it went past it, 45 seconds long. How loud it is says it even more clearly (`0x6F`): noise reads 88 to 91 all the time, as this did, and a voice 67 to 86, up and down with every word. (Measured on 2027-01-01.)
 - **Whoever asks it all the time shuts its squelch.** With some 200 reads a second over the cable, of any register, it closed on a clear weather station after 0.2 s and stayed shut, although strength and cleanness were good. With 50 a second it
   stayed open. So a measurement has to take its time (2026-12-30).
 - **Bit 11 of `0x0C` is the tone of 55 Hz that some radios end with,** as on Kestrel's chip. With that tone from a HackRF it was there at every one of 192 looks. In 3,080 others it never was, with bare carriers from -64 down to

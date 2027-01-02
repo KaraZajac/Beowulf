@@ -822,7 +822,11 @@ impl Ui {
     fn wanted(&self, c: &Channel) -> Tuning {
         // At 0 the squelch never closes, and everybody is heard. That's no use to whatever has to know when it's quiet.
         let closes = self.alarm || self.screen == Screen::Scan || self.music() != 0 || self.guest || self.kept.hands_free > 0;
-        let level = self.kept.squelch.max(closes as u8);
+        // A scan of police and fire goes past hundreds of channels, and on some of them something buzzes that's strong and nearly clean: with Baofeng's level, 3, it stayed there for good (on a real radio, docs/HARDWARE.md). So it wants one step more, and 4 at least.
+        let mut level = self.kept.squelch.max(closes as u8);
+        if self.screen == Screen::Scan && c.many > 0 {
+            level = (level + 1).max(4);
+        }
         // A weather station talks all the time, so a weak one is worth more than silence: never stricter than Baofeng is.
         let mut t = Tuning { hears: c.hears, wide: c.wide, am: c.am, tone: c.wants, squelch: if c.never_quiet() { level.min(USUAL) } else { level } };
         match self.screen {

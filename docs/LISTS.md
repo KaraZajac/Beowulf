@@ -66,11 +66,11 @@ privacy codes, 1 to 121, then come the 12 tones and 22 digital codes that have n
 
 ## Police, fire and towns
 
-Who's that on 453.125? And what's there to hear around here besides ham radio? `lists/safety.py` packs that into `lists/safety.pack`, **468 KB**. It goes into the memory chip at `0x0C0000`, where the factory keeps
+Who's that on 453.125? And what's there to hear around here besides ham radio? `lists/safety.py` packs that into `lists/safety.pack`, **464 KB**. It goes into the memory chip at `0x0C0000`, where the factory keeps
 the picture it starts with and a recorded voice that Beowulf never used (Kara, 2027-01-01). The loaders put both back on the way to the factory firmware. `firmware/core/src/around.rs` reads it.
 
 **From the FCC's license database** (ULS, private land mobile, as of 2026-12-27), which is public domain. It's the same one that everybody else's lists begin with, and nobody has to be asked. Of 106,596 active licenses for
-public safety it takes those with a transmitter that stands somewhere, on a frequency that the radio hears, with a kind of signal that it understands: **35,542 stations with 166,181 frequencies.** A station is whoever has the license, in one
+public safety it takes those with a transmitter that stands somewhere, on a frequency that the radio hears, with a kind of signal that it understands: **35,443 stations with 162,858 frequencies.** A station is whoever has the license, in one
 neighborhood: all of its towers within 17 miles count as one.
 
 | | |
@@ -86,7 +86,7 @@ neighborhood: all of its towers within 17 miles count as one.
 - **Whether anybody still uses it.** A license lasts for ten years.
 
 **The names** are short, because the radio has room for 16 letters: `KING COUNTY FIRE PROTECTION DISTRICT 20` is "King 20", and beside it stands "Fire". The program knows every town in the country by the Census Bureau's list, so Port Angeles stays a town and
-doesn't become a port, and College Station no school. Nothing about persons is read.
+doesn't become a port, and College Station no school. **No persons:** 14 of these licenses belong to one, and they stay out. Nobody's own name belongs in a list with the place beside it.
 
 **A place has the 48 nearest within 40 miles.** At 400 random ZIP codes there was always somebody, 40 stations in the middle, with some 120 different frequencies.
 

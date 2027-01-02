@@ -2987,7 +2987,8 @@ def test_police_and_fire():
     quiet = name()
     talks = Voice(went[many // 2], -80, every=1e6, lasts=5, at=r.t_us / 1e6 + 1)
     r.rf.voices.append(talks)
-    found = until(r, lambda: r.speaker, long + 1_500)
+    # A round, a tenth of a second to listen, and perhaps the storm alert has just looked at the weather.
+    found = until(r, lambda: r.speaker, long + 1_800)
     at(r, talks.hz, "where somebody talks")
     r.run_ms(300)
     same(name() == quiet, True, "the same name as before")
@@ -3022,6 +3023,22 @@ def test_police_and_fire_in_a_noisy_place():
         at(r, hz, "where somebody talks")
         until(r, lambda: not r.speaker, 6_000)
     return f"{len(first)} channels in the first two seconds, {len(went) * 2 // 3} afterwards"
+
+
+def test_police_and_a_channel_that_buzzes():
+    """On Kara's desk one channel was 17 dB stronger than those beside it, day and night, and nearly clean. The scan stayed there for good. On the channel itself the owner's squelch may open for it, but nobody has to listen to that while the radio looks for voices."""
+    for level in (1, 3, 5):
+        r = owned(memory=load_lists(calibrated()), zips=(98101,), group=7, at=(1, 1, 1, 1, 1, 16, 7, 1), chip=PLAIN, squelch=level)
+        r.tap("UP", after_ms=900)
+        all_ = next(all_ for _, all_ in around_seattle() if len(all_) > 40)
+        hz, other = sorted(all_)[20], sorted(all_)[-5]
+        r.rf.voices.append(Voice(hz, -80, buzz=True))
+        r.run_ms(3_000)
+        went = looks_through(r, 6_000)
+        same(set(went), all_, f"where it is while one of them buzzes, with the squelch at {level}")
+        r.rf.voices.append(Voice(other, -90, every=1e6, lasts=3, at=r.t_us / 1e6 + 0.5))
+        until(r, lambda: r.speaker and round(r.mhz * 1e6) == other, 3_500)
+        at(r, other, "where somebody talks")
 
 
 def test_police_with_a_digital_voice():

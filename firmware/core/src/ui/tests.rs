@@ -3883,6 +3883,26 @@ fn the_neighbors_of_a_strong_signal() {
     }
 }
 
+/// The scan of a station wants to hear one step cleaner than the owner does, and 4 at least. On the channel itself, with the channels that all rescuers share, and in every other scan it's the owner's own level.
+#[test]
+fn a_cleaner_squelch_while_it_looks() {
+    for level in 0..10 {
+        let mut b = on_a_station(5, Kept { squelch: level, ..USED });
+        assert_eq!(b.ui.tuning().squelch, level, "on the channel");
+        b.wait(1_500, &SILENCE);
+        assert_eq!((b.ui.screen, b.ui.tuning().squelch), (Screen::Scan, (level + 1).max(4)), "while it looks");
+        b.keys("m");
+        assert_eq!((b.ui.screen, b.ui.tuning().squelch), (Screen::Channel, level), "green stays there");
+        b.ui.tune(Place { group: Group::Emergency, n: b.ui.book.shared() }, &mut b.chip);
+        b.ui.key(Key::Up, Press::Hold, &mut b.chip);
+        let shared = b.ui.here.many == 0;
+        assert_eq!(b.ui.tuning().squelch, if shared { level.max(1) } else { (level + 1).max(4) }, "in the scan of everybody");
+        b.keys("x1");
+        b.ui.key(Key::Up, Press::Hold, &mut b.chip);
+        assert_eq!((b.ui.screen, b.ui.tuning().squelch), (Screen::Scan, level.max(1)), "family radio");
+    }
+}
+
 /// Some of a network's channels never stop: what it says to its own radios buzzes there day and night. The star key leaves out just that one, for this station and for the scan of all of them. And where it's known that there's
 /// only data, nobody has to press anything.
 #[test]

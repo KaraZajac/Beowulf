@@ -35,7 +35,7 @@ perfectly. What exactly was tried on it we don't know.
 ## What's open
 
 - **Digital voices** in the version for everybody, and of real stations, above all of systems with several towers. And talking right after one: the radio chip gets its usual speed back and two milliseconds to settle, and nobody has measured yet whether that's enough.
-- **Police and fire** (since 0.9.0): whether the radio stays with a real call while it looks through a station's channels, and how much there is to hear around here at all. It goes by strength alone at first. What the noise is like on such channels is measured, and the rule is made for that ([how](PLAN.md#police-and-fire)). But nobody has tried it on the air yet.
+- **Police and fire** (since 0.9.0) has been on one of Kara's radios since 2027-01-01: a round through 53 channels takes 1.15 seconds there, beside a computer. It got stuck on a channel where something buzzed ([what that was](HARDWARE.md#what-the-plain-chip-does-on-the-air)), and since then this scan wants to hear one step cleaner. What's open: whether it stays with a real call, in P25 above all, and how much there is to hear around here at all.
 - **The storm alert,** and **the emergency mode:** until they've worked on a real radio, nobody should rely on them. Every Wednesday between 11 and noon the weather stations test their alarm.
 - **The louder digital voices,** 3 dB since the same day ([how](P25.md#what-a-real-radio-did)): beside an ordinary voice, with the knob where one usually has it.
 - **Aircraft:** none have been heard so far. The noise there was too strong, at least beside a computer ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)).

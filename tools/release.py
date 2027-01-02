@@ -5,6 +5,7 @@
 
 The same commit always gives the same zip file, byte for byte. It refuses to pack something that isn't committed: whoever gets the program may have its source, and has to be told which.
 """
+import csv
 import hashlib
 import pathlib
 import re
@@ -73,6 +74,16 @@ and the Census Bureau.
 """
 
 
+def out_of_date(safety_pack):
+    """The channels that all rescuers share are in one list, and lists/safety.py leaves them out of the other. So if there are any in both, police and fire were packed before one of them was added (it happened, on 2027-01-01)."""
+    sys.path.insert(0, str(PROJECT / "lists"))
+    import safety
+    p = safety.Pack(safety_pack)
+    with open(PROJECT / "lists/emergency.csv") as f:
+        shared = {round(float(r["mhz"]) * 1e6) for r in csv.DictReader(f)}
+    return sorted(shared & {p.hz(i) for i in range(p.many)})
+
+
 def main():
     git = lambda *a: subprocess.run(["git", "-C", PROJECT, *a], capture_output=True, text=True, check=True).stdout.strip()
     if dirty := git("status", "--porcelain", "--", *SOURCES):
@@ -82,6 +93,8 @@ def main():
     inside = {name: (PROJECT / path).read_bytes() for name, path in FILES.items()}
     if version.encode() not in inside["beowulf.bin"]:
         sys.exit(f"firmware/build/beowulf.bin isn't version {version}. Run firmware/build.sh")
+    if both := out_of_date(inside["safety.pack"]):
+        sys.exit(f"lists/safety.pack is older than lists/emergency.csv: {both} are in both. Run lists/safety.py")
     title = f"Beowulf {version}, free firmware for the Baofeng UV-5RM"
     # Windows' own editor shows lines without a carriage return, too, since 2018.
     inside["README.txt"] = README.format(version=version, line="=" * len(title), commit=commit).encode()

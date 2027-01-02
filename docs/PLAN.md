@@ -100,8 +100,8 @@ somebody talks it stays with them, like every scan, and shows on which frequency
 what it does on a channel: the looking began by itself, so nobody has to end it first. Side key 1 shows all channels of the station at once, as bars.
 
 **It looks by strength,** and only listens where there's somebody: that takes 8 ms for a channel and not 100. In the emulator it's once around 73 channels in 0.6 seconds, and around everybody near Seattle, 302 channels, in 4. Beside a
-computer, noise alone can be stronger than somebody far away ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)): the radio learns how strong it usually is, for each 20 MHz of the dial, and stops for what's 6 dB above that. On Kara's desk the noise stays within 1 dB on each channel, but differs by 10 and more from one to the next (344 channels, 2027-01-01). Worked out with that, it stops for nothing at 4 or 5 channels of 53, and a round takes a second. Other rules, such as smaller parts of the dial, were no better. Where something buzzes day
-and night, such as an older network's own data, the star key leaves out that one channel until the radio is turned off. What calls itself data in P25 is left out without a key.
+computer, noise alone can be stronger than somebody far away ([measured](HARDWARE.md#what-the-plain-chip-does-on-the-air)): the radio learns how strong it usually is, for each 20 MHz of the dial, and stops for what's 6 dB above that. On Kara's desk the noise stays within 1 dB on each channel, but differs by 10 and more from one to the next (344 channels, 2027-01-01). Worked out with that, it stops for nothing at 4 or 5 channels of 53, and a round takes a second. Other rules, such as smaller parts of the dial, were no better. While it looks, the squelch is
+one step stricter than the owner's, and 4 at least, or it would get stuck where something only buzzes (one did, on a real radio). If a clean one never stops, such as an older network's own data, the star key leaves out that one channel until the radio is turned off. What calls itself data in P25 is left out without a key.
 
 In frequency mode, under "Heard" and wherever else a frequency is known to belong to somebody around here, their name stands beside it now and not "Unknown". Nobody can talk there, as ever. [Where the list is from, and what it can't know](LISTS.md#police-fire-and-towns):
 above all, who's encrypted.
@@ -376,7 +376,7 @@ that are there, so a radio could do without some of them. They take 88 of the 96
 | `0x0B0000` | 32 KB | free since the parts have moved |
 | `0x0B8000` | 20 KB | the parts' English words, 7 KB of them: first where each one begins, then one behind the other, and at the end what the ham lingo means |
 | `0x0BD000` | 12 KB | the large letters |
-| `0x0C0000` | 560 KB | police, fire and towns, 468 KB. Until 0.8.1 the factory's start-up logo and its voice prompts were left alone here |
+| `0x0C0000` | 560 KB | police, fire and towns, 464 KB. Until 0.8.1 the factory's start-up logo and its voice prompts were left alone here |
 | `0x14C000` | 16 KB | what the owner set: record after record, the newest counts, so a power cut costs the last change at most |
 | `0x150000` | 36 KB | "My channels": the channels' sectors as they'll be, until they're in their place, and a mark that says so. A radio that finds the mark when it's turned on finishes the work |
 | `0x159000` | 28 KB | free |

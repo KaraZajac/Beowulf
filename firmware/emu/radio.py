@@ -100,6 +100,7 @@ class Voice:
     at: float = 0
     half: int = 6_000  # family channels are 12.5 kHz wide: heard on its own channel only
     storm: float = None  # a weather station that sends its alarm from this second on, for ten seconds
+    buzz: bool = False  # nobody's voice: as strong as one, but it never gets cleaner than this (measured on a real radio on 2027-01-01, docs/HARDWARE.md)
 
     def alarm(self, now):
         return self.storm is not None and 0 <= now - self.storm < 10
@@ -478,6 +479,8 @@ class Chip(base.Rf):
                 # Nobody at all reads 57 with the narrower filter. How much it crackles then hasn't been measured: here it's never enough to shut the squelch.
                 return 55 + k // 3, 18 + k
             return (62 + k, 40 + 5 * k) if self.hears(36_000) else (48, 17 + k)
+        if v.buzz:
+            return (55, 53, 56, 51, 55, 49, 58, 54, 52, 55, 56, 53, 57)[k], 2 + k * 5 % 9
         noise = max(16, round(50 - (over - 10) * 1.6))
         # A narrower filter lets in less of it: 40 is 16 then, and 17, a strong station, 8 (measured on 2026-12-31).
         return noise if self.regs.get(WIDTH) != 0x1028 else 8 + (noise - 16) * 3 // 8, max(3 * (k == 0), 18 - round(over))

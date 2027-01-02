@@ -181,7 +181,8 @@ def rows(name, fields, wanted=None):
 def read():
     """Every frequency that a licensee has at a fixed place: what it is, its name, where, and the frequency in hertz."""
     active = {x[1] for x in rows("HD", 8) if x[5] == "A" and x[6] in SERVICES}
-    who = {x[1]: called(x[7], x[17]) for x in rows("EN", 18, active) if x[5] == "L"}
+    # "I" is a person: 14 of these licenses, on 2026-12-27. Nobody's own name belongs in a list with the place beside it, so they stay out.
+    who = {x[1]: called(x[7], x[17]) for x in rows("EN", 24, active) if x[5] == "L" and x[23] != "I"}
     place = {}
     for x in rows("LO", 27, who):
         if x[6] == "F" and x[19] and x[23]:
