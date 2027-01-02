@@ -21,9 +21,9 @@ FOUND = {"beowulf": "The radio has another Beowulf.", "flash": "", "kestrel": "F
 # What the page shows, in the words the tests know.
 TELL = {"found": lambda d: FOUND[d["who"]], "kept": lambda d: f"Kept in radio-{d['radio']}, {d['name']}, {d['size']} bytes", "chip": lambda d: "Now a copy of the whole memory chip.",
         "hold": lambda d: Python.HOLD, "flashing": lambda d: "", "installed": lambda d: f"Beowulf {d['version']} is on the radio.",
-        "back found": lambda d: "The radio has Beowulf." * (d["who"] == "beowulf"), "starts": lambda d: "It starts...", "stocked": lambda d: "Done. The factory firmware is back, and it runs.",
+        "back found": lambda d: {"V0.22": "The radio has Beowulf.", "V0.07": "The radio has Beowulf, and it's a board with a B."}.get(d.get("baofeng"), ""), "starts": lambda d: "It starts...", "stocked": lambda d: "Done. The factory firmware is back, and it runs.",
         "same": lambda d: f"The radio has this Beowulf already ({d['version']}).", "up to date": lambda d: "Its lists and languages are up to date, too.", "done": lambda d: "Done."}
-ASK = {"board": (Python.BOARD, lambda a: a), "no way back": (Python.WARNING, lambda a: a == "yes"), "back": (Python.BACK, lambda a: a == "yes"), "halfway": (Python.HALFWAY, lambda a: a == "go on"),
+ASK = {"board": (Python.BOARD, lambda a: a), "no way back": (Python.REPLACE, lambda a: a == "yes"), "back": (Python.BACK, lambda a: a == "yes"), "halfway": (Python.HALFWAY, lambda a: {"5RHNRF": "V0.22", "5RHNRFV0.22": "V0.22", "5RHNRFB": "V0.07", "5RHNRFB-YP07": "V0.07"}.get(a.upper().replace(" ", ""), False)),
        "unseen": (Python.UNSEEN, lambda a: a == "go on")}
 WORK = {"copy": "Copying channels, settings and calibration", "chip": "Copying the memory chip", "firmware": "Installing the firmware", "lists": "Writing the lists", "safety": "Writing police and fire",
         "words": "Writing the letters", "languages": "Writing the languages", "exams": "Writing the license questions", "apps": "Writing the apps", "letters": "Putting the factory's letters back", "voices": "Putting the factory's voice back", "stock": "Installing the factory firmware"}
@@ -84,7 +84,8 @@ class Loader:
 
     def on_ask(self, what, d=None):
         question, meaning = ASK[what]
-        return meaning(self.person.ask(Python.REPLACE if (d or {}).get("plain") else question))
+        d = d or {}
+        return meaning(self.person.ask(question.replace("{}", d.get("baofeng") or ("V0.22" if d.get("plain") else "V0.07"))))
 
     def on_progress(self, what, done):
         self.person.progress(WORK[what], done)
@@ -98,8 +99,8 @@ class Loader:
     def backup(self):
         self.order("backup")
 
-    def stock(self, firmware, letters, voices):
-        for name, b in (("stock.BF", firmware), ("letters.bin", letters), ("voices.bin", voices)):
+    def stock(self, firmware, with_b, letters, voices):
+        for name, b in (("stock.BF", firmware), ("stock-b.BF", with_b), ("letters.bin", letters), ("voices.bin", voices)):
             (self.folder / name).write_bytes(b)
         self.order("stock")
 

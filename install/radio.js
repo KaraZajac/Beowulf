@@ -11,8 +11,8 @@
 
 // MARKS: from there to 0x1_0000 is what tells one radio from another. SAFETY: police, fire, towns and counties. The factory has the picture it starts with and its voice there.
 const CHIP = 0x20_0000, SECTOR = 4096, MARKS = 0xE000, CALIBRATION = 0xF000, LISTS = 0x1_0000, LISTS_ROOM = 640 * 1024, WORDS = 0xB_0000, WORDS_ROOM = 64 * 1024, LANGUAGES = 0x16_0000, LANGUAGES_ROOM = 256 * 1024, EXAMS = 0x1B_0000, EXAMS_ROOM = 224 * 1024, APPS = 0x1E_8000, APPS_ROOM = 96 * 1024, SAFETY = 0xC_0000, SAFETY_ROOM = 560 * 1024, PROGRAM_ROOM = 61_440;
-/** What the radio chip says on boards without a B. */
-const FD6818 = 0x4819;
+/** Which of Baofeng's firmwares fits goes by what the radio chip says it is: the first one is on boards without a B. */
+const FITS = {0x4819: "V0.22", 0x4829: "V0.07"};
 const ACK = 6, NOTHING = new Uint8Array(0);
 
 /** Something the owner has to know, in words for them. `kind` lets the page add a picture. */
@@ -648,26 +648,28 @@ export class Loader {
     await person.tell("done", {version: this.hello.version});
   }
 
-  /** Back to the factory firmware. First its letters, its picture and its voice, because only Beowulf can write there, then the firmware and its block of data. */
-  async stock({firmware, letters, voices}) {
-    const {person} = this, parts = regions(firmware), room = new Uint8Array(SAFETY - LISTS).fill(255);
+  /** Back to the factory firmware. First its letters, its picture and its voice, because only Beowulf can write there, then the firmware and its block of data. There are two: `with_b` is for boards that say 5RHNRFB. */
+  async stock({firmware, with_b, letters, voices}) {
+    const {person} = this, parts = {"V0.22": regions(firmware), "V0.07": regions(with_b)}, room = new Uint8Array(SAFETY - LISTS).fill(255);
     if (!letters.length || letters.length > room.length || voices.length !== SAFETY_ROOM) throw new Trouble("damaged", "The factory's letters or its voice aren't what they should be. Nothing was changed.");
     room.set(letters);
     const who = await this.who();
-    let inside = FD6818, before = null;
+    let baofeng = null, before = null;
     if (who === "nobody") throw this.nobody();
     if (who === "factory") throw new Trouble("stock already", "This radio has its factory firmware already. Nothing was changed.");
+    if (who === "kestrel") {
+      throw new Trouble("kestrel", "Put Beowulf on it first, with the other way through this page. Then it knows what's in the radio, and can put Baofeng's firmware back. Nothing was changed.");
+    }
     if (who === "beowulf") {
       // Before anything else: once a computer reads the memory chip, the radio chip is off.
-      inside = await this.radio.inside();
+      const inside = await this.radio.inside();
       if (this.hello.battery === 0) throw new Trouble("battery", "The radio's battery is too low for this. Charge it first.");
+      baofeng = FITS[inside];
+      if (!baofeng) throw new Trouble("no stock", `There's a radio chip in it that this page doesn't know (0x${inside.toString(16).padStart(4, 0)}). So it can't say which firmware fits. Nothing was changed.`);
     }
-    if (who === "kestrel" || inside !== FD6818) {
-      throw new Trouble("no stock", "This is the board with a B, 5RHNRFB. Nobody has a factory firmware for it, and this one doesn't fit. Nothing was changed.");
-    }
-    await person.tell("back found", {who, version: this.hello?.version});
+    await person.tell("back found", {who, version: this.hello?.version, baofeng});
     if (who === "beowulf") {
-      if (!await person.ask("back")) throw new Stopped("back", "Nothing was changed.");
+      if (!await person.ask("back", {baofeng})) throw new Stopped("back", "Nothing was changed.");
       if (!await this.radio.takes(SAFETY + 64) && !same(await this.radio.sums(SAFETY, SAFETY_ROOM / SECTOR), sectors(voices).map(crc32))) {
         throw new Trouble("older", "Where the factory has its voice are the lists of a newer Beowulf, and the one that's on the radio can't write there. So bring it up to date first, with the other way through this page. Nothing was changed.");
       }
@@ -677,11 +679,13 @@ export class Loader {
       await this.radio.write(APPS, new Uint8Array(64).fill(255));
       await this.fill("letters", LISTS, room, true);
       await this.fill("voices", SAFETY, voices, true);
-    } else if (!await person.ask("halfway")) {
-      throw new Stopped("back", "Nothing was changed.");
+    } else {
+      // In flash mode nobody can see which board it is, so the owner says it.
+      baofeng = await person.ask("halfway");
+      if (!parts[baofeng]) throw new Stopped("back", "Nothing was changed.");
     }
     await this.flashMode(who === "beowulf");
-    await this.send("stock", ...parts);
+    await this.send("stock", ...parts[baofeng]);
     await person.tell("starts");
     await this.port.wait(3);
     for (let i = 0; await this.who() !== "factory"; i++) {
@@ -690,7 +694,7 @@ export class Loader {
     if (before && !same((await this.copyFactory()).subarray(SECTOR), before.subarray(SECTOR))) {
       throw new Trouble("calibration", "The radio's calibration isn't what it was. Please don't transmit with it, and report this with the copies.");
     }
-    await person.tell("stocked");
+    await person.tell("stocked", {baofeng});
   }
 
   /** Copies everything the radio's firmware gives away, whichever it is, and changes nothing. */

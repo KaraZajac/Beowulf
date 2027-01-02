@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """The finished page in real browsers, and at their serial port the loader's simulated radio, in real time: the real bootloader's code, the real firmware file,
-and for the way back Baofeng's V0.22, which the page gets from GitHub by itself.
+and for the way back Baofeng's own firmware, which the page gets from GitHub by itself: V0.22, or V0.07 with --with-b.
 
-  python3 test_whole.py [--page FILE_OR_ADDRESS] [--old FOLDER] [--memory FILE] [--pictures FOLDER] [firefox] [chromium]
+  python3 test_whole.py [--page FILE_OR_ADDRESS] [--old FOLDER] [--memory FILE] [--pictures FOLDER] [--with-b] [firefox] [chromium]
 
-One radio's life: it has an older Beowulf and gets this one, goes back to V0.22, and gets Beowulf again; and in the middle of both ways the cable comes out. At the very beginning somebody
+One radio's life: it has an older Beowulf and gets this one, goes back to Baofeng's firmware, and gets Beowulf again; and in the middle of both ways the cable comes out. At the very beginning somebody
 connects it first and turns it on then. That takes ten minutes, in both browsers at the same time. Without --page it's the page of this folder, built for the test. --old is a released version, unpacked; --memory the copy of a real radio's memory chip.
 
 The page is the one that everybody gets, to the last letter. Only its rules on what it may load let in this test, too, which puts two scripts into it: a serial port with the
-radio behind it, and somebody who presses what has to be pressed. It needs what the loader's tests need, the internet for V0.22, and nothing here talks to a real radio.
+radio behind it, and somebody who presses what has to be pressed. It needs what the loader's tests need, the internet for Baofeng's files, and nothing here talks to a real radio.
 """
 import argparse
 import base64
@@ -135,7 +135,7 @@ try {
   await press("#home .save");
   took();
   await press("#connect [data-do=connect]");
-  (await until("#check input", 120)).value = "5rhnrf";
+  (await until("#check input", 120)).value = "5rhnrfWITH_B";
   await press("#check .go");
   await press("#firmware .save");
   await press("#firmware [data-do=replace]");
@@ -166,11 +166,12 @@ def wanted(page):
     return pathlib.Path(page).read_text()
 
 
-def with_us(page):
+def with_us(page, with_b):
     """The page with this test's two scripts in it, and its rules let in those two and this computer, and nothing else."""
+    somebody = SOMEBODY.replace("5rhnrfWITH_B", "5rhnrf b" if with_b else "5rhnrf")
     one = lambda s: f"'sha256-{base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()}'"  # noqa: E731
-    for old, new in (("connect-src ", "connect-src 'self' "), ("script-src ", f"script-src {one(CABLE)} {one(SOMEBODY)} "), ('<script type="module">', f'<script>{CABLE}</script><script type="module">'),
-                     ("</body>", f'<script type="module">{SOMEBODY}</script></body>')):
+    for old, new in (("connect-src ", "connect-src 'self' "), ("script-src ", f"script-src {one(CABLE)} {one(somebody)} "), ('<script type="module">', f'<script>{CABLE}</script><script type="module">'),
+                     ("</body>", f'<script type="module">{somebody}</script></body>')):
         assert page.count(old) == 1, f"{old} is in the page {page.count(old)} times"
         page = page.replace(old, new)
     return page
@@ -218,17 +219,19 @@ class Table(threading.Thread):
 class Life:
     """The radio, what it had at first, and what has to be true after each step."""
 
-    def __init__(self, page, old=None, memory=None, pictures=None, name=""):
-        self.page, self.name, self.pictures, self.bad, self.done = with_us(page), name, pictures, 0, threading.Event()
+    def __init__(self, page, old=None, memory=None, pictures=None, name="", with_b=False):
+        self.page, self.name, self.pictures, self.bad, self.done = with_us(page, with_b), name, pictures, 0, threading.Event()
         parts = {k: zlib.decompress(base64.b64decode(re.search(f'<script type="text/plain" id="{k}">(.*?)</script>', page, re.S)[1]), -15) for k in ("program", "pack", "safety", "words", "languages", "exams", "apps")}
         self.version = json.loads(re.search(r'<script type="application/json" id="about">(.*?)</script>', page, re.S)[1])["version"]
         self.program = parts["program"].ljust(-(-len(parts["program"]) // 1024) * 1024, b"\0")
         self.packs = ((LISTS, parts["pack"]), (SAFETY, parts["safety"]), (WORDS, parts["words"]), (LANGUAGES, parts["languages"]), (EXAMS, parts["exams"]), (APPS, parts["apps"]))
         keep = pathlib.Path.home() / "beowulf-backup"
         self.temp = pathlib.Path(tempfile.mkdtemp(prefix="beowulf-whole-"))
-        firmware, letters, voices = beowulf.Files().stock(keep if keep.exists() else self.temp, lambda _: None)
-        self.v022 = self.temp / "V0.22.BF"
-        self.v022.write_bytes(firmware)
+        firmware, other, letters, voices = beowulf.Files().stock(keep if keep.exists() else self.temp, lambda _: None)
+        # The board with a B has another radio chip, and gets another firmware.
+        self.with_b, self.theirs = with_b, "V0.07" if with_b else "V0.22"
+        self.baofengs = self.temp / f"{self.theirs}.BF"
+        self.baofengs.write_bytes(other if with_b else firmware)
         nor = bytearray(memory.read_bytes() if memory else simulated.factory_chip())
         if not memory:
             nor[LISTS:OURS] = letters.ljust(SAFETY - LISTS, b"\xff") + voices
@@ -250,10 +253,12 @@ class Life:
         # Somebody has learned with it: some letters, and with the sum of the questions in front the first hundred of them, as 0.4.0 writes it down.
         nor[LEARNED] = (bytes(range(1, 200)).ljust(4096, b"\xff") + b"\xbd\xb2" + bytes(12) + b"\xf0").ljust(8192, b"\xff")
         self.learned = bytes(nor[LEARNED])
-        # The simulated radio knows its factory firmware by its first bytes: here it's the real V0.22.
+        # The simulated radio knows its factory firmware by its first bytes: here it's the real one.
         self.body = Body(older, nor=bytes(nor))
-        self.body.factory, self.data = stock.unpacked(self.v022)
+        self.body.factory, self.data = stock.unpacked(self.baofengs)
         self.body.image, self.body.old = self.program, older
+        if with_b:
+            self.body.around["chip"] = 0x4829
         self.body.turn_on()
         self.body.run(2_000)
         self.first = bytes(self.body.chip.flash[:0x1000])
@@ -279,7 +284,7 @@ class Life:
             self.say(f"the cable comes out while {whose} firmware is written: no whole one is on it", isinstance(b.state, simulated.Boot))
             return self.say("the page says what helps", "both small buttons" in told["says"].lower(), told["says"].split("\n")[0])
         if what == "back":
-            self.say("and then the way back goes on: Baofeng's V0.22 is on it, to the last byte", isinstance(b.state, simulated.Factory) and flash[0x1000:].startswith(b.factory), time_)
+            self.say("and then the way back goes on: Baofeng's " + self.theirs + " is on it, to the last byte", isinstance(b.state, simulated.Factory) and flash[0x1000:].startswith(b.factory), time_)
             at = at32emu.EXT - at32emu.INFO
             self.say("and its block of data", bytes(b.chip.info)[at:at + 0x1000] == self.data.ljust(0x1000, b"\xff"))
             self.say("channels, settings, calibration, letters and voices are as they came from the shop", without_list(nor)[:OURS] == without_list(self.shop)[:OURS])
@@ -420,12 +425,12 @@ def browse(name, temp, address):
 
 
 def baofengs_own(life):
-    """And then V0.22 itself on what's in the memory chip now, not the stand-in: does it start, and show its picture?"""
-    stock.VERSIONS["V0.22"] = life.v022
-    r = stock.Stock("V0.22", life.after)
+    """And then Baofeng's own firmware itself on what's in the memory chip now, not the stand-in: does it start, and show its picture?"""
+    stock.VERSIONS[life.theirs] = life.baofengs
+    r = stock.Stock(life.theirs, life.after)
     r.wait(2.5)
     lit = sum(map(bool, r.lcd.fb))
-    life.say("Baofeng's V0.22 starts from there and has something on its screen", lit > 1_000 and len(set(r.lcd.fb)) > 3, f"{lit} of {W * H} dots")
+    life.say(f"Baofeng's {life.theirs} starts from there and has something on its screen", lit > 1_000 and len(set(r.lcd.fb)) > 3, f"{lit} of {W * H} dots")
     if life.pictures:
         draw(r.lcd.fb, life.pictures / f"{life.name}-back.png")
 
@@ -435,16 +440,18 @@ def main():
     a.add_argument("--page")
     for name in ("--old", "--memory", "--pictures"):
         a.add_argument(name, type=pathlib.Path)
+    a.add_argument("--with-b", action="store_true", help="a radio that says 5RHNRF B")
     a.add_argument("browsers", nargs="*", default=["firefox", "chromium"])
     a = a.parse_args()
     if len(a.browsers) > 1:  # each with a radio and a processor of its own
         more = [x for k in ("page", "old", "memory", "pictures") if getattr(a, k) for x in ("--" + k, str(getattr(a, k)))]
+        more += ["--with-b"] * a.with_b
         all_ = [subprocess.Popen([sys.executable, "-W", "ignore", __file__, *more, b]) for b in a.browsers]
         sys.exit(any([p.wait() for p in all_]))
     if a.pictures:
         a.pictures.mkdir(exist_ok=True)
     [name] = a.browsers
-    life = Life(wanted(a.page), a.old, a.memory, a.pictures, name)
+    life = Life(wanted(a.page), a.old, a.memory, a.pictures, name, a.with_b)
     life.table.start()
     browser = browse(name, life.temp, server(life))
     try:

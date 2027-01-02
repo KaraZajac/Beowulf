@@ -41,7 +41,7 @@ export class Pretend {
   /** Files like Baofeng's for this radio: a firmware that isn't Beowulf, with a block of data, and the letters and the voice it came with. */
   baofengs() {
     const some = (n, seed) => Uint8Array.from({length: n}, (_, i) => 1 + (i * seed >>> 9) % 251), size = n => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];
-    return {firmware: join([2], size(61_440), size(4096), new Uint8Array(7), some(61_440, 40503), some(4096, 9973)), letters: this.letters, voices: this.voices};
+    return {firmware: join([2], size(61_440), size(4096), new Uint8Array(7), some(61_440, 40503), some(4096, 9973)), with_b: join([2], size(61_440), size(4096), new Uint8Array(7), some(61_440, 30011), some(4096, 7919)), letters: this.letters, voices: this.voices};
   }
 
   // The browser's end of the cable.

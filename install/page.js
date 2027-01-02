@@ -171,13 +171,14 @@ const owner = {
       if (now === "copy") result("copy", d.name.startsWith("memory-chip") ? "The whole memory chip is copied." : "Channels, settings and calibration are copied.");
     } else if (what === "back found") {
       if (d.who !== "flash") state = "before";
-      result("plug-in", d.who === "beowulf" ? `It has Beowulf ${d.version}, and Baofeng's V0.22 fits it.` : FOUND.flash);
+      if (d.baofeng) can.baofeng = d.baofeng;
+      result("plug-in", d.who === "beowulf" ? `It has Beowulf ${d.version}, and Baofeng's ${d.baofeng} fits it.` : FOUND.flash);
       if (d.who === "beowulf") screen("percent 0");
     } else if (what === "starts") {
       go("stock", "starts");
       screen("off");
     } else if (what === "stocked") {
-      result("stock", "Baofeng's V0.22 is on it.");
+      result("stock", `Baofeng's ${d.baofeng} is on it.`);
       $("#label").textContent = "UV-5RM";
       go("home", "home");
       document.title = "Done · Beowulf";
@@ -232,23 +233,23 @@ const owner = {
     if (what === "back" || what === "halfway") {
       if (what === "halfway") {
         result("letters", "They're back already.", true);
-        // This page has seen itself how it was interrupted.
-        if (state === "flashing") return true;
+        // This page has seen itself how it was interrupted, and which radio it is.
+        if (state === "flashing") return can.baofeng;
+        go("stock", "halfway");
+        look("whole");
+        return answered();
       }
-      go(what === "back" ? "letters" : "stock", what === "back" ? "sure" : "halfway");
+      go("letters", "sure");
+      $("#letters [data-part=baofeng]").textContent = d.baofeng;
       look("whole");
       if (await answered() !== "replace") return false;
-      if (what === "back") {
-        // From here on Beowulf has no lists any more.
-        state = "letters";
-        go("letters", "letters");
-      }
+      // From here on Beowulf has no lists any more.
+      state = "letters";
+      go("letters", "letters");
       return true;
     }
     // This page has begun to replace its firmware, and seen how something interrupted that: so it knows which radio it is, and has asked already.
     if (what === "unseen" && state === "flashing") return true;
-    can.plain = d.plain;
-    can.oneway = !d.plain;
     go("firmware", what === "unseen" ? "unseen" : "replace");
     look("whole");
     return await answered() === "replace";
@@ -283,7 +284,7 @@ const owner = {
 
 const TITLES = {gone: "The cable is out.", plug: "The plug isn't all the way in.", nobody: "Nobody answers.", silent: "The radio fell silent.", board: "Beowulf doesn't fit this radio.",
   battery: "The battery is too low.", "no way back": "All right, your radio stays as it is.", port: "The cable can't be opened.", calibration: "Something's wrong with the calibration.",
-  flash: "The radio is in flash mode.", back: "All right, nothing was changed.", "stock already": "It has the factory firmware already.", "no stock": "For this radio there's no way back.",
+  flash: "The radio is in flash mode.", back: "All right, nothing was changed.", "stock already": "It has the factory firmware already.", "no stock": "This page doesn't know what fits.", kestrel: "It has Kestrel or Radio-Mod.",
   files: "The files can't be fetched.", damaged: "The file isn't what it should be.", starting: "It doesn't answer yet."};
 // What it means if the talk breaks off, and what helps.
 const BROKEN = {
@@ -302,7 +303,7 @@ function trouble(e) {
   $("[data-part=text]", box).textContent = broken ? BROKEN[state] : e.kind === "nobody" ? "Is the radio on, with its normal screen? Is the plug all the way in, without a gap? It takes some force." : e.message;
   // The browser's list shows other things with a plug, too.
   $("[data-part=other]", box).hidden = !!radio || !["nobody", "port", "silent"].includes(e.kind);
-  $("[data-do]", box).dataset.do = now === "files" ? "get" : ["board", "no way back", "back", "stock already", "no stock"].includes(e.kind) ? "fresh" : "again";
+  $("[data-do]", box).dataset.do = now === "files" ? "get" : ["board", "no way back", "back", "stock already", "no stock", "kestrel"].includes(e.kind) ? "fresh" : "again";
   unplugged = e.kind === "gone";
   show();
   look(broken && state === "flashing" ? "sides" : broken || ["plug", "nobody"].includes(e.kind) ? "plug" : "whole");
@@ -351,7 +352,7 @@ function forget() {
   unplugged = false;
   written.clear();
   for (const s of STEPS) for (const k of ["result", "skipped"]) delete $("#" + s).dataset[k];
-  if (back() && stock) result("files", "Baofeng's V0.22, its letters and its voice are here, and nothing in them was changed.");
+  if (back() && stock) result("files", "Baofeng's firmware, its letters and its voice are here, and nothing in them was changed.");
 }
 
 /** Which way: the address says so, so that a link can lead to either. */
@@ -502,8 +503,9 @@ const DO = {
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
     says.textContent = `Saved as ${name}`;
   },
-  know: () => ready(),
   replace: () => said?.("replace"),
+  v022: () => said?.("V0.22"),
+  v007: () => said?.("V0.07"),
   keep: () => said?.("keep"),
   async hands(button) {
     button.disabled = true;
@@ -515,7 +517,7 @@ const DO = {
 
 function ready() {
   const b = $("#firmware [data-do=replace]");
-  if (b?.classList.contains("go")) b.disabled = !($("#firmware .save")?.dataset.saved && ($("#firmware [data-do=know]")?.checked ?? true));
+  if (b?.classList.contains("go")) b.disabled = !$("#firmware .save")?.dataset.saved;
 }
 
 document.addEventListener("click", e => {

@@ -4,7 +4,7 @@ The goal is a complete copy of Baofeng's firmware, so that a radio can go back t
 how it would be done with the next version. Neither was public when we looked ([2026-12-25](#is-it-online)).
 
 **For `5RHNRF B` it's done since 2027-01-01, with way 4, by a user of Beowulf** ([the story](https://github.com/KaraZajac/Beowulf/issues/2)) with two radios that came out of the box. The second one got its data block back and runs, and the complete V0.07 went back on the first one and runs, too. It's in
-[the same repository](https://github.com/KaraZajac/baofeng-5rhnrf-stock) as V0.22. In that radio's memory chip the letters, the start picture and the voice are the same as in Kara's, byte for byte. So only the firmware is different. `loader/beowulf.py stock` and the page in the browser don't have it yet; `dumper/dump.py stock FILE` puts it on.
+[the same repository](https://github.com/KaraZajac/baofeng-5rhnrf-stock) as V0.22. In that radio's memory chip the letters, the start picture and the voice are the same as in Kara's, byte for byte. So only the firmware is different. Since 0.9.0 `loader/beowulf.py stock` and the page in the browser put it back, and take by themselves the one that fits.
 
 **For `5RHNRF` it's done, 2026-12-27, with way 4.** Two radios with `V0.22` gave their part, and both were as before afterwards: the second one got its data block back, and the first one the complete
 V0.22. The file isn't part of Beowulf, because it's Baofeng's. It has [a repository of its own](https://github.com/KaraZajac/baofeng-5rhnrf-stock), and [`loader/beowulf.py stock`](../loader/README.md#back-to-the-factory-firmware)

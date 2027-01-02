@@ -14,7 +14,7 @@ python3 build.py                                        # makes build/index.html
 ```
 
 That one file is the whole thing: the firmware, the lists, the languages, the license questions, the fonts, the pictures. It works from a web server (`https`) or saved on a disk, without the
-internet. Its own rules (a Content-Security-Policy) forbid it to connect to anything but the place where Baofeng's three files are, and it only asks there when somebody presses the button for the way
+internet. Its own rules (a Content-Security-Policy) forbid it to connect to anything but the place where Baofeng's four files are, and it only asks there when somebody presses the button for the way
 back. So what it copies from a radio stays on that computer. It knows all three by their sums and takes no others.
 
 | File | |

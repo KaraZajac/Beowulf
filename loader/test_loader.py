@@ -27,6 +27,8 @@ beowulf_loader = beowulf.Loader  # the installer's tests put the page's own in i
 SMALL, AROUND = (PROJECT / f"firmware/core/tests/{name}.pack" for name in ("seattle", "seattle-safety"))
 YES = [("What does the first line say", "5RHNRF"), ("Type yes", "yes")]
 V14 = "NRF_FD6818/5RH_NRF_Fangti_V0.14_231124"  # Baofeng's public one for this board, in the place of V0.22, which isn't in reference/
+V13 = "NRF_FD6818/5RH_NRF_V0.13_231121"  # and another one in the place of V0.07, for the board with a B. Which one it is only matters to the tests: nothing of it runs here
+WITH_B = 0x4829  # what the radio chip says there
 
 
 class Few(beowulf.Files):
@@ -371,7 +373,7 @@ def test_the_boards_it_fits():
     for said, plain in (("5RHNRF", True), ("5rhnrf ver:v0.22", True), ("5RHNRF V0.13", True), ("5RHNRF B", False), ("5RHNRFB-YP07", False), ("5RH NRF B V0.07", False)):
         t = Table(says=[("What does the first line say", said), ("Type yes", "no")])
         assert "Nothing was changed" in t.trouble(t.loader.install), said
-        same(("have Baofeng's V0.22 back" in t.owner.text, "THERE'S NO WAY BACK" in t.owner.text), (plain, not plain), said)
+        same(("have Baofeng's V0.22 back" in t.owner.text, "have Baofeng's V0.07 back" in t.owner.text), (plain, not plain), said)
         nothing_changed(t)
 
 
@@ -665,12 +667,14 @@ def test_a_bad_cable_while_flashing():
 
 # --- back to the factory firmware ---
 
-def with_beowulf():
-    """A radio from the shop that has had Beowulf since yesterday. From here on the stand-in for the factory firmware runs when Baofeng's file is on it, both parts."""
+def with_beowulf(with_b=False):
+    """A radio from the shop that has had Beowulf since yesterday. From here on the stand-in for the factory firmware runs when Baofeng's file is on it, both parts: the one that's for its board."""
     t = Table()
+    if with_b:
+        t.body.around["chip"] = WITH_B
     t.loader.install()
     t.body.run(3_000)
-    t.body.factory, t.data = factory_program(V14)
+    t.body.factory, t.data = factory_program(V13 if with_b else V14)
     starts, block = t.body.start_program, lambda: bytes(t.body.chip.info)[at32emu.EXT - at32emu.INFO:][:len(t.data)]
 
     def start_program():
@@ -681,13 +685,13 @@ def with_beowulf():
             starts()
     t.body.start_program = start_program
     t.again()
-    t.owner.says = [("Type yes", "yes"), ("type go on", "go on")]
+    t.owner.says = [("Type yes", "yes"), ("type the first line", "5RHNRF B" if with_b else "5RHNRF")]
     return t
 
 
 def baofengs(t):
-    """The firmware as a file, and the letters, the picture and the voice as they were in this radio."""
-    return (RE / f"factory_firmware/{V14}.BF").read_bytes(), t.before[0x1_0000:0x9_0000], t.before[0xC_0000:0x14_C000]
+    """The firmware for each board as a file, and the letters, the picture and the voice as they were in this radio."""
+    return *((RE / f"factory_firmware/{v}.BF").read_bytes() for v in (V14, V13)), t.before[0x1_0000:0x9_0000], t.before[0xC_0000:0x14_C000]
 
 
 def stocked(t):
@@ -715,9 +719,17 @@ def test_stock():
     return f"{took / 60_000:.1f} minutes on a real radio"
 
 
-def stock_cut(what, share, cable=False, buttons=False):
+def test_stock_with_a_b():
+    """The board with the other radio chip gets the other firmware, and nobody has to say which one it is."""
+    t = with_beowulf(with_b=True)
+    t.loader.stock(*baofengs(t))
+    assert "Baofeng's V0.07 goes on the radio now" in t.owner.text and "V0.22" not in t.owner.text, t.owner.text
+    stocked(t)
+
+
+def stock_cut(what, share, cable=False, buttons=False, with_b=False):
     """The power goes, or the cable comes out, in the middle of the way back. Then the same once more."""
-    t = with_beowulf()
+    t = with_beowulf(with_b)
 
     def progress(name, done, plain=t.owner.progress):
         plain(name, done)
@@ -738,7 +750,7 @@ def stock_cut(what, share, cable=False, buttons=False):
         assert bytes(t.body.nor[0x1_0000:0x1_0004]) != b"BEOL", "half of the lists look like whole ones"
         assert "voice" not in what or bytes(t.body.nor[0xC_0000:0xC_0004]) != b"BEOP", "half of police and fire look like all of them"
     t.again()
-    t.owner.says = [("Type yes", "yes"), ("type go on", "go on")]
+    t.owner.says = [("Type yes", "yes"), ("type the first line", "5rhnrfb-yp07" if with_b else "5RHNRF V0.22")]
     t.loader.stock(*baofengs(t))
     stocked(t)
 
@@ -759,6 +771,10 @@ def test_stock_and_the_power_goes_while_flashing():
     stock_cut("Installing the factory", 0.3, buttons=True)
 
 
+def test_stock_with_a_b_and_the_power_goes_while_flashing():
+    stock_cut("Installing the factory", 0.6, buttons=True, with_b=True)
+
+
 def test_stock_and_the_power_goes_in_the_block_of_data():
     main, data = map(len, beowulf.regions((RE / f"factory_firmware/{V14}.BF").read_bytes()))
     stock_cut("Installing the factory", (main + 1024) / (main + data), buttons=True)
@@ -777,29 +793,31 @@ def beowulf_stays(t, why, says=()):
 
 
 def test_stock_only_where_it_fits():
-    """Not on the board with a B, not with a damaged file, not over itself, and not without a yes."""
+    """Not on a radio chip that nobody knows, not with a damaged file, not over itself, and not without a yes."""
     t = Table("beowulf", says=[])
-    t.body.around["chip"], t.give = 0x4829, baofengs(t)
+    t.body.around["chip"], t.give = 0x4810, baofengs(t)
     t.body.turn_on()
     # Ten quiet seconds, and the radio chip sleeps most of the time.
     t.body.run(16_000)
-    beowulf_stays(t, "5RHNRFB")
+    beowulf_stays(t, "0x4810")
     t = Table("beowulf", says=[])
-    file, letters, voices = baofengs(t)
-    t.give = file, letters, voices
+    file, with_b, letters, voices = t.give = baofengs(t)
     beowulf_stays(t, "Nothing was changed", [("Type yes", "no")])
-    for give in ((file[:-1], letters, voices), (b"", letters, voices), (file[16:], letters, voices), (file, b"", voices), (file, bytes(0xC_0000), voices), (file, letters, b""), (file, letters, voices[1:])):
+    for give in ((file[:-1], with_b, letters, voices), (b"", with_b, letters, voices), (file[16:], with_b, letters, voices), (file, with_b[:-1], letters, voices), (file, b"", letters, voices), (file, with_b, b"", voices), (file, with_b, bytes(0xC_0000), voices),
+                 (file, with_b, letters, b""), (file, with_b, letters, voices[:-1])):
         t.give, sent = give, t.body.sent
         beowulf_stays(t, "Nothing was changed")
         same(t.body.sent, sent, "bytes sent to the radio")
     t = Table(says=[])
-    assert "already" in t.trouble(lambda: t.loader.stock(file, letters, voices))
+    assert "already" in t.trouble(lambda: t.loader.stock(file, with_b, letters, voices))
     nothing_changed(t)
-    t.body.turn_on(buttons=True)
-    t.body.run(1_500)
-    t.again()
-    t.owner.says = [("type go on", "no")]
-    assert "Nothing was changed" in t.trouble(lambda: t.loader.stock(file, letters, voices))
+    # In flash mode it can't see which board it is. Whoever doesn't say it gets neither of the two.
+    for said in ("no", "", "go on", "5RHBK", "NRFB"):
+        t.body.turn_on(buttons=True)
+        t.body.run(1_500)
+        t.again()
+        t.owner.says = [("type the first line", said)]
+        assert "Nothing was changed" in t.trouble(lambda: t.loader.stock(file, with_b, letters, voices)), said
     t.body.turn_on()
     t.body.run(1_500)
     nothing_changed(t)
@@ -826,7 +844,7 @@ def test_stock_from_an_older_beowulf():
     assert "bring it up to date first" in said and "Nothing was changed" in said, said
     t.body.run(6_000)
     installed(t)
-    t.body.nor[0xC_0000:0x14_C000] = t.give[2]
+    t.body.nor[0xC_0000:0x14_C000] = t.give[-1]
     t.again()
     t.owner.says = [("Type yes", "yes")]
     t.loader.stock(*t.give)
@@ -845,7 +863,7 @@ def test_what_the_radio_takes():
 
 
 def test_put_back_from_the_internet():
-    """Baofeng's three files are kept once they're here, and one that isn't what it should be is refused."""
+    """Baofeng's four files are kept once they're here, and one that isn't what it should be is refused."""
     import io
     import urllib.request
     # A computer where this program has never run has no folder for copies yet.
@@ -854,7 +872,7 @@ def test_put_back_from_the_internet():
     urllib.request.urlopen = lambda url, timeout: asked.append(url) or io.BytesIO(right[url.rsplit("/", 1)[1]])
     beowulf.STOCK_FILES.update({k: (name, beowulf.hashlib.sha256(right[name]).hexdigest()) for k, (name, _) in sums.items()})
     try:
-        for n in (3, 3):
+        for n in (4, 4):
             same(beowulf.Files().stock(keep, print), list(right.values()), "the files")
             same((len(asked), all(u.startswith("https://") for u in asked)), (n, True), "how often it asked")
         next(keep.iterdir()).write_bytes(b"something else")

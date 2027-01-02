@@ -11,7 +11,7 @@ python3 beowulf.py save FILE.csv       # writes the channels in "Mine" to such a
 python3 beowulf.py backup              # copies everything the radio gives away, whichever firmware it has, and changes nothing
 python3 beowulf.py restore FILE        # puts back what was where the lists are now, and the channels of that day; today's are kept in a file first
 python3 beowulf.py screen FILE.png     # a picture of the radio's screen
-python3 beowulf.py stock               # Baofeng's own firmware back, V0.22, for radios that say 5RHNRF without a B
+python3 beowulf.py stock               # Baofeng's own firmware back: V0.22, or V0.07 if the radio says 5RHNRF B
 ```
 
 [The page in `install/`](../install/README.md) does the same as `install` in the browser. **What changes here has to change in its `radio.js`**; both pass the same tests.
@@ -25,8 +25,8 @@ the two-pin plug (K1); the USB-C port on the battery only charges.
    calibration doesn't look right in the copy, it stops.
 2. **Asks what the radio's own screen says** (hold 8 while turning it on). Beowulf fits `5RHNRF` and `5RHNRFB`; on any other board it would neither hear nor
    talk.
-3. **Asks for a yes.** On a `5RHNRF` the factory firmware can come back at any time, [see below](#back-to-the-factory-firmware). For a `5RHNRFB` there's a copy since
-   2027-01-01, too, but this program doesn't have it yet: [how it goes on until then](https://github.com/KaraZajac/baofeng-5rhnrf-stock#how-to-put-it-on).
+3. **Asks for a yes.** On a `5RHNRF` the factory firmware can come back at any time, [see below](#back-to-the-factory-firmware). So it can
+   on a `5RHNRFB`, since 0.9.0.
 4. **Installs the firmware** and checks it on the radio.
 5. **Copies the whole memory chip,** checks the copy, and compares the calibration with the one from before.
 6. **Writes the large letters, the apps, the lists, the languages and the license questions,** only what's new, and checks them. The settings are among the apps. Until then the radio does with its small letters, and without all of that.
@@ -38,13 +38,14 @@ Copies go to `beowulf-backup` in the home folder, in a folder for each radio, na
 
 ## Back to the factory firmware
 
-`beowulf.py stock` puts Baofeng's V0.22 on a radio that has Beowulf, and in the memory chip the letters, the start picture and the voice that belong to it, because Beowulf's lists are in their place. Channels and calibration
+`beowulf.py stock` puts Baofeng's firmware on a radio that has Beowulf, V0.22, or V0.07 if it's a board with a B, and in the memory chip the letters, the start picture and the voice that belong to it, because Beowulf's lists are in their place. Channels and calibration
 stay as they are. It takes no copy of one's own, and no buttons.
 
 **Messages and settings stay in the memory chip,** where Baofeng's firmware doesn't look. If the radio goes to somebody else, erase the messages first: "Apps", "Messages", the lime key.
 
-All three files are Baofeng's, not part of Beowulf, so they're in [a repository of their own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). The loader gets them once, checks that they're exactly
-the ones it knows, and keeps them in `beowulf-backup`. First it asks the radio which chip is inside: on a board with a B it refuses.
+All four files are Baofeng's, not part of Beowulf, so they're in [a repository of their own](https://github.com/KaraZajac/baofeng-5rhnrf-stock). The loader gets them once, checks that they're exactly
+the ones it knows, and keeps them in `beowulf-backup`. First it asks the radio which chip is inside, and goes by that:
+each of the two boards has a firmware of its own, and the letters and the voice are the same. In flash mode it can't see that, so it asks for the first line of the screen.
 
 If it's interrupted while the letters go back, Beowulf is still there, only without its lists. If it's interrupted while the firmware is being replaced, hold both small buttons on the side while
 turning the radio on. Start it again in both cases, and it goes on.
@@ -63,7 +64,7 @@ Start it again. The part of the radio that takes in a firmware is never touched,
 buttons on the side, orange and black, while turning the radio on. If only the lists were interrupted, the radio works without them.
 
 In flash mode nobody can see which radio it is. So the program asks before it goes on: say `go on` if the radio was just getting Beowulf or had it before, and not if its factory firmware is still on it. Until 0.8.0 it didn't ask as soon
-as it had a copy of any radio, and a board with a B could lose its factory firmware that way.
+as it had a copy of any radio, and a board with a B, for which there was no way back then, could lose its factory firmware.
 
 | It says | Usually |
 |---|---|

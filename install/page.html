@@ -238,8 +238,7 @@ header,.steps,.more{grid-column:1}
 <p>It has to be on, with its normal screen, and the plug all the way in, without a gap. That takes some force.</p>
 <p>If the radio starts transmitting, with a red light, as soon as the cable is in: unplug it. That cable is made for another radio.</p></div></details>
 <details><summary>Can I go back?</summary><div>
-<p><b>If your radio says <code>5RHNRF</code>, without a B:</b> yes, at any time. <a href="#back">This page puts Baofeng's V0.22 back.</a> Your channels stay.</p>
-<p><b>If it says <code>5RHNRFB</code>:</b> no. Nobody has a copy of the factory firmware for that board, and the radio doesn't give one away.</p>
+<p>Yes, at any time. <a href="#back">This page puts Baofeng's own firmware back:</a> V0.22, or V0.07 if your radio says <code>5RHNRF B</code>. It sees by itself which one fits. Your channels stay.</p>
 <p>To another Beowulf: always. The part of the radio that takes in a new firmware is never touched.</p></div></details>
 <details><summary>What if something interrupts it?</summary><div>
 <p>Nothing is lost. Start again here. If the screen stays dark, hold both small buttons on the left side, the orange one and the black one, while you turn the radio on, and connect then.</p></div></details>
@@ -277,17 +276,15 @@ header,.steps,.more{grid-column:1}
 <div class="row"><button class="go">That's what it says</button></div></form>
 </template>
 <template id="t-replace">
-<p data-if="plain"><b>Baofeng's firmware goes off your radio now, and Beowulf goes on.</b> If you change your mind, this page puts Baofeng's back at any time.</p>
-<p data-if="oneway"><b>There's no way back to the factory firmware.</b> Nobody has a copy of it for your board, and the radio doesn't give one away. You can always put on another Beowulf.</p>
-<p data-if="plain">Save the copy of your radio first. Its channels are in it, and the calibration from the factory.</p>
+<p><b>Baofeng's firmware goes off your radio now, and Beowulf goes on.</b> If you change your mind, this page puts Baofeng's back at any time.</p>
+<p>Save the copy of your radio first. Its channels are in it, and the calibration from the factory.</p>
 <div class="row"><button class="save" data-do="save"><svg width="20" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 0v13M4 8l6 6 6-6M1 20h18"/></svg><span>Save the copy of this radio</span></button></div>
-<label class="tick" data-if="oneway"><input type="checkbox" data-do="know"><i><svg width="18" height="16" fill="none" stroke="var(--bg)" stroke-width="4" aria-hidden="true"><path d="M1 8l5 5L16 2"/></svg></i><span>I know that the factory firmware can't come back.</span></label>
 <div class="row"><button class="go" data-do="replace" disabled>Replace it</button><button class="plain" data-do="keep">Leave my radio as it is</button></div>
 </template>
 <template id="t-unseen">
 <p>The radio is in flash mode. Nothing can be copied from it then, and this page can't see which radio it is.</p>
 <p><b>Did it have Beowulf before, or was it just getting it?</b> Then go on: its channels and settings stay where they are.</p>
-<p><b>Is Baofeng's firmware still on it?</b> Then turn the radio off and on normally first. This page looks whether Beowulf fits then, and copies what it can. On a radio with a B there's no way back.</p>
+<p><b>Is Baofeng's firmware still on it?</b> Then turn the radio off and on normally first. This page looks whether Beowulf fits then, and copies what it can.</p>
 <div class="row"><button class="go" data-do="replace">Go on</button><button class="plain" data-do="keep">I've turned it on normally</button></div>
 </template>
 <template id="t-hold">
@@ -308,8 +305,8 @@ header,.steps,.more{grid-column:1}
 <div class="row"><button class="save" data-do="save"><svg width="20" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 0v13M4 8l6 6 6-6M1 20h18"/></svg><span>Save the copies of this radio</span></button><button class="plain" data-do="fresh">Another radio</button></div>
 </template>
 <template id="t-files">
-<p>Baofeng's firmware V0.22, and the letters and the voice that belong to it, a megabyte in all. They aren't part of Beowulf, so this page gets them <a href="https://github.com/KaraZajac/baofeng-5rhnrf-stock" target="_blank" rel="noopener">from GitHub</a> and checks that nothing in them was changed.</p>
-<p class="soft">They're for radios that say <b>5RHNRF</b>, without a B. This page looks before it changes anything.</p>
+<p>Baofeng's own firmware, and the letters and the voice that belong to it, a megabyte in all. They aren't part of Beowulf, so this page gets them <a href="https://github.com/KaraZajac/baofeng-5rhnrf-stock" target="_blank" rel="noopener">from GitHub</a> and checks that nothing in them was changed.</p>
+<p class="soft">They're for radios that say <b>5RHNRF</b>, or <b>5RHNRF B</b>. Each has a firmware of its own, and this page looks which one fits before it changes anything.</p>
 <div class="row"><button class="go" data-do="get" data-if="finished">Get the files</button><button class="plain" data-do="pretend">Try it with a simulated radio</button></div>
 </template>
 <template id="t-plug-in">
@@ -319,19 +316,19 @@ header,.steps,.more{grid-column:1}
 <p class="soft" data-if="firefox">The first time, Firefox wants to install an add-on. That's its way of asking whether this page may use your cable: choose <b>Continue to Installation</b>, then <b>Add</b>, then your cable in the list, and <b>Allow</b>.</p>
 </template>
 <template id="t-sure">
-<p><b>Beowulf goes off your radio now, and Baofeng's V0.22 goes on.</b> Your channels stay, and so does the calibration. What you've set in Beowulf, like your place, only Beowulf understands.</p>
+<p><b>Beowulf goes off your radio now, and Baofeng's <span data-part="baofeng">firmware</span> goes on.</b> Your channels stay, and so does the calibration. What you've set in Beowulf, like your place, only Beowulf understands.</p>
 <p>You can put Beowulf on again whenever you like.</p>
 <div class="row"><button class="go" data-do="replace">Go back to Baofeng's</button><button class="plain" data-do="keep">Leave Beowulf on it</button></div>
 </template>
 <template id="t-halfway">
 <p>The radio is in flash mode, where this page can't see which one it is.</p>
-<p><b>Was it on its way back to the factory firmware, and something interrupted that?</b> Then it goes on from here.</p>
-<div class="row"><button class="go" data-do="replace">Yes, go on</button><button class="plain" data-do="keep">No, leave it</button></div>
+<p><b>Was it on its way back to the factory firmware, and something interrupted that?</b> Then it goes on from here. But each of the two boards has a firmware of its own. What did the first line of its screen say, when you turned it on with 8 held?</p>
+<div class="row"><button class="go" data-do="v022">5RHNRF, without a B</button><button class="go" data-do="v007">5RHNRF B</button><button class="plain" data-do="keep">It was something else</button></div>
 </template>
 <template id="t-letters"><p>Beowulf's lists are where Baofeng's firmware keeps its letters and its voice. So those go back first.</p></template>
 <template id="t-starts"><p>Baofeng's firmware is on it. The radio is starting, and this page looks whether everything is as it should be.</p><div class="bar waits"><i></i></div></template>
 <template id="t-home">
-<p>Baofeng's V0.22 runs on it again. You can unplug the cable.</p>
+<p>Baofeng's firmware runs on it again. You can unplug the cable.</p>
 <div class="row"><a class="save" href="#there">Put Beowulf on it again</a><button class="plain" data-do="fresh">Another radio</button></div>
 </template>
 <template id="t-trouble"><div class="note" role="alert"><b data-part="title"></b><span data-part="text"></span></div><div class="row"><button class="go" data-do="again">Start again</button><button class="plain" data-do="connect" data-part="other" hidden>Choose another cable</button></div></template>

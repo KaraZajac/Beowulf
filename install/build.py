@@ -63,7 +63,7 @@ def around(pack):
     return sum(struct.unpack_from("<H", pack, at + 7 * i + 5)[0] for i in range(squares))
 
 
-SIZES = {"firmware": 65_552, "letters": 495_616, "voices": 573_440}
+SIZES = {"firmware": 65_552, "with_b": 65_552, "letters": 495_616, "voices": 573_440}
 
 
 def stock(test=None):

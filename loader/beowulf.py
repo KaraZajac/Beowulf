@@ -9,7 +9,7 @@
   beowulf.py backup              copies everything the radio's firmware gives away, whichever it is, and changes nothing
   beowulf.py restore FILE        puts the channels, and what was where the lists are now, back from such a copy
   beowulf.py screen FILE.png     a picture of the radio's screen
-  beowulf.py stock               puts Baofeng's firmware back, V0.22, for radios that say 5RHNRF without a B. The channels stay
+  beowulf.py stock               puts Baofeng's firmware back: V0.22, or V0.07 if the radio says 5RHNRFB. The channels stay
 
 Linux and macOS need nothing but Python 3.9 or later. Windows also needs pyserial: pip install pyserial
 Only "stock" needs the internet, and only once: it gets Baofeng's three files, which aren't part of Beowulf.
@@ -49,10 +49,11 @@ EXAMS, EXAMS_ROOM = 0x1B_0000, 224 * 1024
 APPS, APPS_ROOM = 0x1E_8000, 96 * 1024
 LISTS_END = SAFETY + SAFETY_ROOM
 PROGRAM_ROOM = 61_440
-FD6818 = 0x4819  # what the radio chip says on boards without a B
-# Baofeng's firmware for those, and what it has in the memory chip where Beowulf's lists are: its letters, and the picture and the voice. They're Baofeng's, so they have a place of their own.
+FD6818, FD6818B = 0x4819, 0x4829  # what the radio chip says: the first one is on boards without a B
+# Baofeng's firmware for both, and what it has in the memory chip where Beowulf's lists are: its letters, and the picture and the voice, which are the same on both. They're Baofeng's, so they have a place of their own.
 STOCK = "https://raw.githubusercontent.com/KaraZajac/baofeng-5rhnrf-stock/main/"
 STOCK_FILES = {"firmware": ("Baofeng_UV-5RM_5RHNRF_V0.22.BF", "628d194c66d4ba94fca012968664dfbe09331d48d0d2552140d134de35663eac"),
+               "with_b": ("Baofeng_UV-5RM_5RHNRF-B_V0.07.BF", "d43aced4d07867ffcb65e264da992183257f2b76d040880ed760180cc6cdd893"),
                "letters": ("Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin", "11a11141cbf6f4e79c2c4e795b1cf58b1f35fbf7ad6825a340c253cb916cb3a7"),
                "voices": ("Baofeng_UV-5RM_5RHNRF_V0.22_voices.bin", "8380fc0c3d777344cd26486b3fdf4b70e306d51de8c9f0725997e7ce394161be")}
 ACK = b"\x06"
@@ -835,7 +836,7 @@ class Files:
         return b
 
     def stock(self, keep, say):
-        """Baofeng's firmware, its letters, and its picture and voice: from the folder `keep`, or from the internet, and then they're kept there."""
+        """Baofeng's firmware for a board without a B and for one with it, its letters, and its picture and voice: from the folder `keep`, or from the internet, and then they're kept there."""
         out = []
         for name, sum_ in STOCK_FILES.values():
             places = [f / name for f in (self.folder, keep) if f]
@@ -1035,14 +1036,8 @@ class Loader:
                           "It has to be 5RHNRF, or 5RHNRFB, sometimes with a space before the B or with -YP07 after it.")
         return not said.startswith("5RHNRFB")
 
-    WARNING = ("Now the factory firmware is replaced.\n"
-               "  THERE'S NO WAY BACK to it: nobody has a copy, and the radio doesn't give one away.\n"
-               "  You can always put on another Beowulf.\n"
-               "  If it's interrupted, nothing is lost: just start this program again.\n"
-               "Type yes to go on:")
-
     REPLACE = ("Now the factory firmware is replaced.\n"
-               "  You can have Baofeng's V0.22 back whenever you like: beowulf.py stock\n"
+               "  You can have Baofeng's {} back whenever you like: beowulf.py stock\n"
                "  If it's interrupted, nothing is lost: just start this program again.\n"
                "Type yes to go on:")
 
@@ -1050,8 +1045,7 @@ class Loader:
               "  - Did it have Beowulf before, or was it just getting it? Then type go on: its channels and\n"
               "    settings stay where they are.\n"
               "  - Is the factory firmware still on it? Then turn it off and on normally, and start this program\n"
-              "    again. I look whether Beowulf fits then, and copy what can be copied. On a board with a B\n"
-              "    there's no way back to the factory firmware.\n"
+              "    again. I look whether Beowulf fits then, and copy what can be copied.\n"
               "Type go on only if it was Beowulf:")
 
     HOLD = ("Turn the radio off. Then hold both small buttons on its left side, the orange one above\n"
@@ -1170,7 +1164,7 @@ class Loader:
                     say()
                     plain = self.ask_board()
                     say()
-                    if self.person.ask(self.REPLACE if plain else self.WARNING).lower() != "yes":
+                    if self.person.ask(self.REPLACE.format("V0.22" if plain else "V0.07")).lower() != "yes":
                         raise Stopped("Nothing was changed.")
             if who != "flash":
                 self.flash_mode(who == "beowulf")
@@ -1193,16 +1187,18 @@ class Loader:
         self.radio.restart()
         say("Done. The radio is ready.")
 
-    BACK = ("Baofeng's V0.22 goes on the radio now, and Beowulf goes off. Your channels stay.\n"
+    BACK = ("Baofeng's {} goes on the radio now, and Beowulf goes off. Your channels stay.\n"
             "You can put Beowulf on again whenever you like.\n"
             "Type yes to go on:")
     HALFWAY = ("The radio is in flash mode, where I can't see which one it is. If it was on its way back to\n"
                "the factory firmware and something interrupted that, I can go on from here.\n"
-               "Only then, and only if it's a 5RHNRF without a B, type go on:")
+               "Only then, type the first line of its screen, 5RHNRF or 5RHNRFB. It had a B at the end? Then the B\n"
+               "has to be there, because each of the two has a firmware of its own:")
 
-    def stock(self, firmware, letters, voices):
-        """Back to the factory firmware. First its letters, its picture and its voice, because only Beowulf can write there, then the firmware and its block of data."""
-        say, parts = self.person.say, regions(firmware)
+    def stock(self, firmware, with_b, letters, voices):
+        """Back to the factory firmware. First its letters, its picture and its voice, because only Beowulf can write there, then the firmware and its block of data. There are
+        two: `with_b` is for boards that say 5RHNRFB, with the other radio chip."""
+        say, parts = self.person.say, {"V0.22": regions(firmware), "V0.07": regions(with_b)}
         room = SAFETY - LISTS
         if not 0 < len(letters) <= room or len(voices) != SAFETY_ROOM:
             raise Trouble("The factory's letters or its voice aren't what they should be. Nothing was changed.")
@@ -1211,17 +1207,19 @@ class Loader:
             raise Trouble(self.NOBODY)
         if who == "factory":
             raise Trouble("This radio has its factory firmware already. Nothing was changed.")
+        if who == "kestrel":
+            raise Trouble("This radio has Kestrel or Radio-Mod. Put Beowulf on it first, beowulf.py install: then I know what's\n"
+                          "in it, and can put Baofeng's firmware back. Nothing was changed.")
         if who == "beowulf":
             # Before anything else: once a computer reads the memory chip, the radio chip is off.
             inside = self.radio.inside()
             if self.hello.battery == 0:
                 raise Trouble("The radio's battery is too low for this. Charge it first.")
-        if who == "kestrel" or who == "beowulf" and inside != FD6818:
-            raise Trouble("This is the board with a B, 5RHNRFB. Nobody has a factory firmware for it, and this one\n"
-                          "doesn't fit. Nothing was changed.")
-        if who == "beowulf":
-            say("The radio has Beowulf.")
-            if self.person.ask(self.BACK).lower() != "yes":
+            version = {FD6818: "V0.22", FD6818B: "V0.07"}.get(inside)
+            if not version:
+                raise Trouble(f"I don't know the radio chip in there ({inside:#06x}), nor which firmware fits. Nothing was changed.")
+            say("The radio has Beowulf." if version == "V0.22" else "The radio has Beowulf, and it's a board with a B.")
+            if self.person.ask(self.BACK.format(version)).lower() != "yes":
                 raise Stopped("Nothing was changed.")
             if not self.radio.takes(SAFETY + 64) and self.radio.sums(SAFETY, SAFETY_ROOM // SECTOR) != [crc(s) for s in sectors(voices)]:
                 raise Trouble("Where the factory has its voice are the lists of a newer Beowulf, and the one that's on the radio\n"
@@ -1231,10 +1229,13 @@ class Loader:
             self.without_apps()
             self.fill("Putting the factory's letters back", LISTS, letters.ljust(room, b"\xff"), first_last=True)
             self.fill("Putting the factory's voice back", SAFETY, voices, first_last=True)
-        elif self.person.ask(self.HALFWAY).lower() != "go on":
-            raise Stopped("Nothing was changed.")
+        else:
+            board = re.match("5RHNRF(B?)(V|-|$)", self.person.ask(self.HALFWAY).upper().replace(" ", ""))
+            if not board:
+                raise Stopped("Nothing was changed.")
+            version = "V0.07" if board[1] else "V0.22"
         self.flash_mode(who == "beowulf")
-        self.send("Installing the factory firmware", *parts)
+        self.send("Installing the factory firmware", *parts[version])
         say("It starts...")
         self.port.wait(3)
         for _ in range(6):

@@ -42,7 +42,7 @@ Kara's own firmware for the Baofeng UV-5RM, on Kestrel's base (GPL-3.0). What it
 - **A third radio runs Beowulf since 2026-12-28, the first one that isn't Kara's.** A tester put it on with the page in the browser, over Baofeng's own firmware. It says `5RHNRF`, too, and got 0.4.0, in
   the morning, before 0.5.0 was out. "Everything worked perfectly", Kara passed on.
 - **A fourth radio, and the first one with a B, runs 0.8.1 since 2027-01-01:** a user's, who has also given us Baofeng's V0.07 for that board, made with our dumper out of two new radios ([issue 2](https://github.com/KaraZajac/Beowulf/issues/2)). It's in [Kara's other repository](https://github.com/KaraZajac/baofeng-5rhnrf-stock) since then. It's only the firmware that's different:
-  letters, start picture and voice are the same as in V0.22. The way back with the loaders doesn't have it yet.
+  letters, start picture and voice are the same as in V0.22. Both loaders put it back since 2027-01-01 (not released yet), by what the radio chip says it is. **Baofeng turns digital codes (DCS) around on that chip, and Beowulf doesn't:** one of them may be wrong, and that user has been asked (`ASKED` in `firmware/emu/test_same_as_factory.py`, which compares both boards with Baofeng's own firmware now).
 - Kara has two radios. Both say `5RHNRF`, `V0.22`, `Factory`: the board **without** the B, radio chip FD6818. Beowulf fits both boards and asks the chip. **Kestrel doesn't fit Kara's.**
 - **Both have the same calibration, byte for byte.** Programs that tell radios apart need more than that ([how](docs/HARDWARE.md#two-real-radios)).
 - **The page in `install/` has updated both of Kara's radios, and put Beowulf on the tester's.** The way back worked from the page (`#back`)

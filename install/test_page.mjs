@@ -16,8 +16,8 @@ const VERSION = /^version = "(.+)"/m.exec(fs.readFileSync(path.join(import.meta.
 const pictures = process.argv[2], temp = fs.mkdtempSync(path.join(os.tmpdir(), "beowulf-page-"));
 const build = (name, ...options) => { const f = path.join(temp, name); execFileSync("python3", [path.join(import.meta.dirname, "build.py"), "--out", f, ...options]); return f; };
 const READY = build("ready.html"), EARLY = build("early.html", "--early");
-// Something in the place of Baofeng's three files, and somebody in the place of GitHub who gives them away.
-const baofengs = new Pretend({pace: 0}).baofengs(), names = {firmware: "Baofeng_UV-5RM_5RHNRF_V0.22.BF", letters: "Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin", voices: "Baofeng_UV-5RM_5RHNRF_V0.22_voices.bin"};
+// Something in the place of Baofeng's four files, and somebody in the place of GitHub who gives them away.
+const baofengs = new Pretend({pace: 0}).baofengs(), names = {firmware: "Baofeng_UV-5RM_5RHNRF_V0.22.BF", with_b: "Baofeng_UV-5RM_5RHNRF-B_V0.07.BF", letters: "Baofeng_UV-5RM_5RHNRF_V0.22_letters.bin", voices: "Baofeng_UV-5RM_5RHNRF_V0.22_voices.bin"};
 for (const [k, b] of Object.entries(baofengs)) fs.writeFileSync(path.join(temp, names[k]), b);
 const server = http.createServer((q, a) => {
   const name = path.basename(q.url);
@@ -69,7 +69,6 @@ async function answer(page, line = "5rhnrf b") {
   await page.press("#check input", "Enter");
 }
 async function agree(page) {
-  await page.click("#firmware label.tick");
   check("the copy has to be saved first", await page.isDisabled("#firmware [data-do=replace]"));
   const [file] = await Promise.all([page.waitForEvent("download"), page.click("#firmware .save")]);
   await page.click("#firmware [data-do=replace]");
@@ -103,7 +102,9 @@ const older = page => page.evaluate(async version => {
   real.program = p;
   real.turnOn();
 }, VERSION);
-const asFromTheShop = page => page.evaluate(() => real.runs === "factory" && T["radio.js"].crc32(real.memory.subarray(0, 0x14_C000)) === shop && real.block?.length === 4096);
+/** Everything as it was, and the firmware that's for this board, known by its block of data. */
+const blocks = Object.fromEntries(["firmware", "with_b"].map(k => [k, crc32(baofengs[k].subarray(16 + 61_440))]));
+const asFromTheShop = (page, which = "firmware") => page.evaluate(sum => real.runs === "factory" && T["radio.js"].crc32(real.memory.subarray(0, 0x14_C000)) === shop && real.block?.length === 4096 && T["radio.js"].crc32(real.block) === sum, blocks[which]);
 
 const tests = {
   async "back to the factory firmware"(name) {
@@ -118,7 +119,7 @@ const tests = {
     await page.click("#letters [data-do=replace]");
     await page.waitForSelector("#home .save");
     check(`${name}: everything is as it came from the shop, and no buttons were needed`, await asFromTheShop(page));
-    check(`${name}: it asked for the three files, and nobody for anything else`, page.asked.length === 4 && page.asked.slice(1).every(u => u.startsWith(FROM)), page.asked.join());
+    check(`${name}: it asked for the four files, and nobody for anything else`, page.asked.length === 5 && page.asked.slice(1).every(u => u.startsWith(FROM)), page.asked.join());
     await picture(page, "back-home");
     // And Beowulf once more, right from there.
     await page.click("#home .save");
@@ -149,12 +150,35 @@ const tests = {
   async "back on the board with a B"(name) {
     const page = await wayBack(name);
     await page.evaluate(() => { real.inside = 0x4829; });
+    await page.click("#files [data-do=get]");
+    await page.click("#plug-in [data-do=connect]");
+    await page.waitForSelector("#letters [data-do=keep]");
+    check(`${name}: it sees which firmware fits`, /V0\.07 fits it/.test(await text(page, "#plug-in")) && /V0\.07 goes on/.test(await text(page, "#letters .what")), await text(page, "#letters .what"));
+    await picture(page, "back-other-board");
+    await page.click("#letters [data-do=replace]");
+    await page.waitForSelector("#home .save");
+    check(`${name}: and that's the one it gets`, await asFromTheShop(page, "with_b") && /V0\.07 is on it/.test(await text(page, "#stock")));
+    // Once more in flash mode, with a page that doesn't know anything about it.
+    for (const [which, button] of [["with_b", "v007"], ["firmware", "v022"]]) {
+      await page.reload();
+      await page.evaluate(() => { const r = window.real; r.block = null; r.turnOn(true); });
+      await page.click("#files [data-do=get]");
+      await page.click("#plug-in [data-do=connect]");
+      await page.waitForSelector("#stock [data-do=keep]");
+      if (which === "with_b") await picture(page, "back-halfway");
+      await page.click(`#stock [data-do=${button}]`);
+      await page.waitForSelector("#home .save");
+      check(`${name}: in flash mode its owner says which board it is: ${button}`, await page.evaluate(sum => real.runs === "factory" && T["radio.js"].crc32(real.block) === sum, blocks[which]));
+    }
+  },
+  async "back with a radio chip that nobody knows"(name) {
+    const page = await wayBack(name);
+    await page.evaluate(() => { real.inside = 0x4810; });
     const was = await onIt(page);
     await page.click("#files [data-do=get]");
     await page.click("#plug-in [data-do=connect]");
     await page.waitForSelector("#plug-in [role=alert]");
-    check(`${name}: no`, /5RHNRFB/.test(await text(page, "#plug-in [role=alert]")) && (await onIt(page)).all === was.all && (await onIt(page)).runs === "beowulf");
-    await picture(page, "back-other-board");
+    check(`${name}: no`, /0x4810/.test(await text(page, "#plug-in [role=alert]")) && (await onIt(page)).all === was.all && (await onIt(page)).runs === "beowulf");
   },
   async "back, and it stays"(name) {
     const page = await wayBack(name);
@@ -465,7 +489,6 @@ async function lookAt(name, options) {
   await page.waitForSelector("#firmware .save");
   await looks("4-replace");
   await page.click("#firmware .save");
-  await page.click("#firmware label.tick");
   await page.click("#firmware [data-do=replace]");
   await page.waitForSelector("#firmware [data-do=hands]");
   await looks("4-hold");
