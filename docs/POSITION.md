@@ -1,7 +1,7 @@
 # Where am I?
 
 The radio finds out where it is without GPS, without a phone and without a network. It listens for half a minute how strong all FM stations and the seven weather channels come in, and compares that with what its lists say about them. Kara's idea
-of 2027-01-01, "RPS, radio positioning system". **It's in no release yet, and no real radio has tried it.**
+of 2027-01-01, "RPS, radio positioning system". **It's in no release yet.** One of Kara's radios has it for trying it out.
 
 It's an [app](PLAN.md#the-screens) of its own, and it's behind the lime key wherever the radio asks for a ZIP code: at the very beginning, and when it notices that it's somewhere new. The answer is a ZIP code for one of the owner's
 five places, and if nobody chooses another, for "On the way".
@@ -18,7 +18,7 @@ five places, and if nobody chooses another, for "On the way".
 So it says "For best results, go outside", and when it isn't sure it says that and no place at all. Ten miles off is good enough for what the radio does with it: then 98 percent of the ten nearest repeaters are still in its list, and the nearest
 weather station always is. **It must never tell rescuers where somebody is.**
 
-The one real dial so far, measured on a radio in a house beside a computer, came out 7 miles from where that was. Microsoft Research got to about 5 miles around Seattle with seven FM stations in 2005
+**On a real radio,** in a house, beside a computer, it was 5.5, 7.5 and 5.7 miles off on 2027-01-02, three times in a row, sure each time, and it said "give or take" 12 to 15. All three times it heard the same within half a decibel. That's one place, and a hard one. Others are still to come. Microsoft Research got to about 5 miles around Seattle with seven FM stations in 2005
 ([Computing Location from Ambient FM Radio Signals](https://www.microsoft.com/en-us/research/?p=319532)).
 
 ## What it listens to
