@@ -1378,6 +1378,22 @@ class Radio(base.Radio):
         low = base.RAM_BASE + RUNS_AT + ROOM
         self.uc.mem_write(low, b"\xa5" * (self.uc.reg_read(base.UC_ARM_REG_SP) - 64 - low & ~15))
 
+    def loudness(self, digital=False):
+        """How loud a voice is in the speaker, in decibels, wherever the knob is. 0 is an ordinary call with the factory's volume, 55. Heard by a microphone beside one of Kara's radios on 2027-01-01, in the ear, give or take 1
+        (docs/HARDWARE.md). None: the speaker is off."""
+        if not self.speaker:
+            return None
+        regs, volume = self.rf.regs, self.rf.regs.get(0x48, 0)
+        if digital:
+            # Out of the processor's pin, always as loud as it can. The radio chip's sound converter hangs on the same wire and holds it down.
+            return -15.8 if regs[STATE] & 0x0200 else -11.5
+        if self.fm.on:
+            # A station, with the FM chip's own volume at the top. How much one of its steps is nobody knows yet.
+            return -9.5
+        steps = volume >> 4 & 63
+        # The loudest ones are held down a little. The other two gains are as the chip's maker says, and nobody has measured them.
+        return (-13.6 + 0.52 * (steps - 25) if steps <= 35 else -8.4 + 0.42 * (steps - 35)) - 6 * (volume >> 10 & 3) - 2 * (15 - (volume & 15))
+
     def stack_used(self):
         """Bytes of the 16 KB the stack has ever touched, from the marks it left untouched. Below it is the place of what's fetched from the memory chip: if one of those is there,
         and its first half is whole, the stack hasn't been in it."""

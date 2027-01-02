@@ -3097,11 +3097,13 @@ def test_wild_keys_in_police_and_fire():
 CALLS = 146_520_000
 
 
-def digital_radio(*on_air, screen=(), beep=0, both=0, **k):
-    """A radio on a ham channel, whose chip hears digital voices, too, and whose processor can be interrupted."""
+def digital_radio(*on_air, screen=(), beep=0, both=0, block=(), **k):
+    """A radio on a ham channel, whose chip hears digital voices, too, and whose processor can be interrupted. `block`: bytes of the factory's calibration that are different, and where."""
     import p25_radio
     talks = [p25_radio.Talk(CALLS, -70, at=at, name=f"p25-{name}.modem") for name, at in on_air]
     m = said_who(load_letters(remember(load_lists(calibrated()), GMRS | HAM | FAMILY, zips=(98101,), group=1, beep=beep, both=both)), b"")
+    for at, v in block:
+        m[at] = v
     r = p25_radio.Digital(nor=bytes(m), on_air=[*talks, *k.pop("others", [])], **k)
     r.run_ms(330)
     r.tap("EXIT", after_ms=100)
@@ -3275,6 +3277,26 @@ def test_an_encrypted_phase_two_voice():
     same((loud(r)[0], [s for s in r.sounds if s[0] > since]), (None, []), "what came out of the speaker")
     assert r.stack_used() < STACK, f"the stack used {r.stack_used()} bytes"
     return f"noticed after {since - t.at * 1000:.0f} ms"
+
+
+def test_all_voices_are_equally_loud():
+    """Until 0.8.1 an ordinary call was 16 dB louder than a digital one, so whoever had turned the knob for the one heard nothing of the other (Kara, 2027-01-01). With the volumes of her radios, 55 for wide and for narrow channels, and with those
+    of a radio that the factory has made softer."""
+    out = []
+    for factory in (55, 29, 25):
+        r, (t,) = digital_radio(("clear", 1.2), others=[Voice(CALLS, -75, every=99, lasts=3, at=5.2), Voice(88_100_000, -50, half=100_000)], block=((0xF213, factory), (0xF214, factory)))
+        until(r, lambda: r.enabled, 1_200)
+        r.run_ms(900)
+        digital = r.loudness(digital=True)
+        r.run_ms(6_500 - r.t_us / 1000)
+        assert not r.enabled and r.rf.voice(), "no ordinary voice after the digital one"
+        ordinary = r.loudness()
+        r.run_ms(2_500)
+        r.tap("BAND", "5", after_ms=1_500)
+        music = r.loudness()
+        assert None not in (digital, ordinary, music) and max(digital, ordinary, music) - min(digital, ordinary, music) < 4.5 and abs(digital - ordinary) < (1 if factory > 28 else 2.5), (factory, digital, ordinary, music)
+        out.append(f"{ordinary - digital:+.1f} dB and {music - digital:+.1f}")
+    return f"an ordinary voice and an FM station against a digital one: {', '.join(out)}"
 
 
 def test_a_weak_digital_voice():

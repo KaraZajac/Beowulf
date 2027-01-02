@@ -376,6 +376,22 @@ What the chip has in its registers right after a reset, before anybody has told 
 76=A126 77=A8FF 78=4846 79=4040 7A=889A 7B=AE34 7C=8000 7D=E550 7E=302E
 ```
 
+### How loud what is
+
+Three things hang on the wire that goes to the knob: the radio chip's sound output, a pin of the processor, which makes digital voices and the beeps, and the FM chip. Measured on 2027-01-01 with a laptop's microphone beside one of Kara's radios, which she held, without a cable: the same sentences as an ordinary call and as
+a digital one from a HackRF, weighted as the ear does it, each step two or three times. Give or take 1 dB. 0 is an ordinary call with the factory's volume, which is 55 in bits 9 to 4 of `0x48` on both of Kara's radios.
+
+| | |
+|---|---|
+| An ordinary call, volume 55, 35, 25 | 0, -8.4, -13.6 dB. So a step is half a decibel, as the chip's maker says, and the loudest ones are held down a little |
+| A digital voice, 3 dB louder already than in 0.8.1 | -15.8 dB, and in a first test -16.5 to -17.2 |
+| The same with the radio chip's sound converter off (`0x30` = `BDF1` instead of `BFF1`) | -11.5 dB. That converter holds the processor's pin down. The chip goes on receiving without it |
+| And with the FM chip's output let go (`1264` instead of `9264`) | -11.3 dB, so that makes no difference |
+| An FM station, with that chip's volume at its highest | -10 to -8 dB |
+
+**So since 0.9.0 all of them are equally loud, wherever the knob is** (Kara's idea): the converter is off during a digital voice, and an ordinary one has the volume 29 at most. Then there were 0.6 dB between them, and the knob does the same for both (Kara). At its loudest an ordinary call is a little less than half as loud as
+before. The emergency siren has every gain of the chip at the top, as ever, and the beeps are as they were. Aircraft got the same 26 steps less, and nobody has measured those, nor the other board. The emulator knows these numbers (`loudness` in `firmware/emu/radio.py`), and a test holds all voices together.
+
 ## Flash mode
 
 Hold both small side buttons, the orange one and the black one, while turning the radio on; the screen stays black. Serial at
