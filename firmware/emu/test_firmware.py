@@ -273,14 +273,18 @@ def test_a_filter_for_noise():
         def __setitem__(self, a, v):
             if a == 0x43:
                 written.append(v)
+                when[v] = r.t_us
             super().__setitem__(a, v)
-    r.rf.regs.__class__ = Told
+    r.rf.regs.__class__, when = Told, {}
 
     def says(dbm):
+        when.clear()
         r.rf.voices = [Voice(CALLS, dbm)]
         until(r, lambda: r.speaker, 2_000)
-        same(r.rf.regs[0x43], wide, "when the speaker opens")
+        opened = r.t_us
         r.run_ms(300)
+        # The squelch decides with the usual one. The look at the noise comes eight times a second, and so perhaps in the very round in which the speaker opens.
+        assert when.get(medium, opened) > opened - 6_000, f"the narrower one {(opened - when[medium]) / 1_000:.0f} ms before the speaker opens"
         assert r.speaker, "it isn't heard any more"
         return r.rf.regs[0x43]
 
@@ -295,6 +299,11 @@ def test_a_filter_for_noise():
     r.run_ms(1_500)
     assert medium not in written, "a strong one got the narrower filter for a moment"
     gone()
+    # Whenever it begins: at any moment between two of those looks.
+    for later in range(0, 125, 25):
+        r.run_ms(later)
+        same(says(-104), medium, "one with noise around it")
+        gone()
     same(says(-104), medium, "one with noise around it")
     # It comes closer, and goes away again. In between, where the noise wavers, nothing goes back and forth.
     r.rf.voices = [Voice(CALLS, -70)]
